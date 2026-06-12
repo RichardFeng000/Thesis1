@@ -1,0 +1,147 @@
+= Texture Optical Flow =
+
+#type:     node
+#context:  sop
+#internal: textureopticalflow
+#icon: SOP/textureopticalflow
+#tags: textures, volumes
+
+"""An operator that uses computer vision to track movement between two textures embedded as two-dimensional volumes."""
+
+== Overview ==
+
+Optical flow is the pattern of apparent motion of image objects between two consecutive frames caused by the movement of the objects or the movement of the camera. This node performs dense optical flow between a __source__ image and a __goal__ image.  The images are input as two-dimensional volumes.  The output is another two-dimensional volume containing the direction vectors of the flow. This works best if goal volume is a slight variation on the source volume. An example is if they are created from the pixel data of adjacent frames of a video. 
+
+@parameters
+
+Source Group:
+	A list of volume primitives to use from the first input. If blank, the node uses all volumes in the input. 
+
+    NOTE:
+	You should have the same number of volumes from each input.
+
+Goal Group:
+    A list of volume primitives to use from the second input. If blank, the node uses all volumes in the input.
+
+    NOTE:
+	You should have the same number of volumes from each input.
+
+Output Name:
+    #id: outputname
+
+    Group name for volume primitive.
+
+Method:
+    #id: method
+
+    Farneback: 
+
+    	A standard algorithm for computing dense optical flow over a pair of images. It compares neighboring regions of pixels to estimate motion vectors using a successively refined pyramid scheme. 
+
+	DIS (Dense Inverse Search): 
+
+		A more complex algorithm that can be more accurate when computing the dense optical flow by using additional data and smoothness related to variations in image properties.
+
+== Optical Flow - Method Farneback ==
+
+Blurring Window Radius:
+    #id: blurringwindowradius
+
+    The radius of the window to blur the displacement in each iteration. Higher values smooth out motion more.
+
+Use Gaussian Filter:
+    #id: usegaussianfilter
+
+    The slower but more accurate Gaussian calculations instead of the default box filter.
+
+Pyramid Levels:
+    #id: pyramidlevels
+
+    Higher values help track larger displacements but takes longer to compute.
+
+Pyramid Scale:
+    #id: pyramidscale
+
+    The ratio size of each pyramid layer to the next one. Higher values help track larger displacements but takes longer to compute.
+
+Iterations:
+    #id: iterations
+
+    The number of iterations of refinement at each layer in the pyramid. Higher numbers give more precise motion but takes longer to compute.
+
+Approximation Window Radius:
+    #id: approximationwindowradius
+
+    The size of a window around each voxel to approximate the voxels as polynomials. Higher values may smooth over noise by approximating larger areas, but may take longer to compute.
+
+Smoothness Degree:
+	#id: smoothnessdegree
+
+	The degree of the polynomials to approximate the voxels. Higher values may smooth over noise by approximating larger areas, but may take longer to compute.
+
+== Optical Flow - Method DIS ==
+
+Patch Size:
+	#id: patchsize
+
+	The size of an image patch for matching (in pixels). Th default 8-by-8 patches works in most cases.
+
+Patch Stride:
+	#id: patchstride
+	
+	The stride between neighbor patches. Must be less than patch size. Lower values correspond to higher flow quality.
+
+Finest Scale:
+	#id: finestscale
+
+	The finest level of the pyramid the flow is computed (zero level corresponds to the original image resolution). The final flow is obtained by bilinear upscaling.
+    
+Gradient Descent Iterations:
+	#id: gradientdescentiterations
+
+	The maximum number of gradient descent iterations in the patch inverse search stage. Higher values may improve quality in some cases.
+
+Smoothness Weight:
+	#id: smoothnessweight
+
+	The weight of the smoothness term. Higher values may improve the smoothness of the final flow.
+
+Color Constancy Weight:
+	#id: colorconstancyweight
+
+	The weight of the color constancy term. Higher values may improve accuracy of the flow with respect to the values at each texture element. 
+
+Gradient Constancy Weight:
+	#id: gradientconstancyweight
+
+	The weight of the gradient constancy term. Higher values may improve accuracy of the flow with respect to the gradients of the values at each texture element.
+
+Variational Refinement Iterations:
+	#id: variationalrefinementiterations
+
+	Number of fixed point iterations of variational refinement per scale. Set to zero to disable variational refinement completely. Higher values will typically result in more smooth and high-quality flow.
+
+Use Mean Normalization:
+	#id: usemeannormalization
+
+	Controls the mean-normalization of patches when computing patch distance. On by default as it provides a quality boost because of increased robustness to illumination variations. Turn off if your sequence doesn't contain any changes in illumination.
+
+Use Spatial Propagation:
+	#id: usespatialpropagation
+	Control the spatial propagation of good optical flow vectors. On by default as it can help recover from major errors from the coarse-to-fine scheme by the DIS optical flow algorithm. When off, can make the output flow field smoother.
+
+@inputs
+
+Source Image:
+	#id: sourceimage
+
+	The source volume(s). The node computes displacements from values in this volume to corresponding values in the second input. 
+
+Goal Image:
+	#id: goalimage
+
+	The goal volume(s). The node computes displacements from values in the first input to corresponding values in this volume. 
+    
+@related
+- [Node:sop/volumeopticalflow]
+- [Node:sop/texturefeature]

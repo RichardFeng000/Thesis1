@@ -1,0 +1,105 @@
+#type: node
+#context: sop
+#icon: SOP/mpmdeformpieces
+#internal: mpmdeformpieces
+#tags: MPM
+#since: 21.0
+
+= MPM Deform Pieces =
+
+"""Transfers the dynamics of the MPM simulation onto the renderable geometry."""
+
+== Overview ==
+
+The [MPM Deform Pieces|Node:sop/mpmdeformpieces] transfers the dynamics of the MPM simulation onto the renderable geometry. The renderable geometry must first be fractured using the [MPM Post-Fracture|Node:sop/mpmpostfracture] once you are satisfied with the dynamics of the MPM simulation.
+
+NOTE:
+    In comparison with the RBD workflow, this might feel a little bit backward. With MPM, first you get the simulation that you like, then you use the last frame of the simulation to fracture the renderable geometry, and lastly you retarget the dynamics of the MPM simulation onto the fractured geometry.
+
+    This has the benefit of allowing the geometry to dynamically fracture where it needs to instead of blindly predefining where things can break. On the other hand, you need to refracture the renderable geometry each time the MPM simulation changes.
+    
+For more information, see the [Destruction|/mpm/destruction] help page in the MPM Chapter.
+    
+WARNING:
+    The deformation gradient `F` needs to be cached for the destruction workflow. It is not by default. You must turn on the __Deformation Gradient (F)__ checkbox on the __Output__ tab of the [MPM Solver|Node:sop/mpmsolver#exportf].
+
+@inputs
+
+Named Pieces to Deform:
+    The output of the [MPM Post-Fracture|Node:sop/mpmpostfracture] or any named geometry. This could be packed fragments if __Piece (Transform)__ is selected as the __Retargeting Type__.
+
+MPM Particles:
+    The output of the [MPM Solver|Node:sop/mpmsolver].
+
+@parameters
+    
+Start Frame:
+    #id: startframe
+    Manually define the start frame of the MPM simulation. The start frame usually comes as a detail attribute on the MPM particles.
+    
+End Frame:
+    #id: endframe
+    Manually define the end frame of the MPM simulation. The end frame usually comes as a detail attribute on the named pieces to deform.
+    
+Retargeting Type:
+    #id: type
+    Defines how the MPM dynamics will be applied to the fractured geometry.
+    
+    Point + Piece:
+        The fractured geometry will be both transformed per piece and deformed per point. The __Stretch Ratio Tolerance__ will define when to smoothly transition from the deformation to the transformation to prevent too much deformation to occur.
+    Piece (Transform):
+        Transform each piece of the fractured geometry with a single transformation extracted from the MPM points. Packed fragments can be processed directly in this mode.
+    Point (Deform):
+        Deform each point of the fractured geometry with its nearest MPM point at rest.
+
+Rigid Transformations:
+    #id: orthogonalize
+    Make the pieces' transformations orthogonal which removes the shear and scale components from the 3x3 transform matrix.
+
+Convert to PolySoup:
+    #id: polysoup
+    Converts the deformed polygon mesh into a polysoup to reduce disk and memory footprint. This parameter is ignored when packed primitives are used in __Piece (Transform)__ mode.
+    
+Compute Point Velocity:
+    #id: computevel
+    Compute the point velocity on the deformed fractured geometry.
+    
+Stretch Ratio Tolerance:
+    #id: stretchtol
+    When in __Point + Piece__ mode, it defines the amount of piece deformation that will trigger a smooth transition from the deformation to the transformation.  Very high values will be equivalent to using the __Point (Deform)__ type while a value of `0` will be equivalent to using the __Piece (Transform)__ type.
+
+    When in __Piece (Transform)__ or __Point (Deform)__ mode, this parameter can still be used to define the threshold for piece deletion in the __Delete Stretched Pieces__ tab.
+    
+== Close Gaps ==
+
+Close Gaps:
+    #id: enableclosegaps
+    Allows per point corrections to close cracks that appear when a piece is transitioning from deforming to transforming. This is especially useful when simulating plastically deformable material like metal where things can stretch a fair bit before actually tearing.
+
+Tolerance:
+    #id: gaptol
+    The maximum distance to fix the gaps between pieces. This distance threshold is relative to the particle separation to make it scene scale agnostic. The distance is the difference between the point position in __Piece (Transform)__ vs __Point (Deform)__ mode.
+    
+Transition Width:
+    #id: gapwidth
+    This is the width of the transition region between full correction and no correction.
+    
+    For example a __Tolerance__ of `1.0` and __Transition Width__ of `1.0` means that the gaps of distance `0.5` are fully closed while the gaps of distance `1.5` are untouched. The gaps between `0.5` and `1.5` are partially corrected following a smooth transition.
+
+== Attribute Transfer ==
+
+Attribute List:
+    #id: attriblist
+    The list of point attributes to transfer from the MPM particles.
+    
+Kernel Radius:
+    #id: kernelradius
+    Scales the transfer kernel radius as a multiplier of the particle separation.
+    
+Max Sample Count:
+    #id: maxsamplecount
+    Maximum number of points to interpolate from.
+    
+@related
+- [MPM Solver|Node:sop/mpmsolver]
+- [MPM Post-Fracture|Node:sop/mpmpostfracture]

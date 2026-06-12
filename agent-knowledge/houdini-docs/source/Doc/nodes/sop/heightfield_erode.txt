@@ -1,0 +1,210 @@
+= HeightField Erode =
+
+#type:     node
+#context:  sop
+#internal: heightfield_erode
+#icon:     SOP/heightfield_erode
+#version: 3.0
+#since: 21.0
+
+"""Simulates hydraulic and thermal erosion at a specific scale to create more realistic terrain."""
+
+This node uses rainfall and weathering to simulate the removal and transport of material, at a scale specified by the __Erosion Feature Size__. Larger scaled erosion can reshape terrain into broader landforms. Smaller scaled erosion can carve finer details. You can chain Numerous HeightField Erode nodes together to create erosion features at multiple scales.
+
+NOTE:
+    HeightField Erode will produce very similar features if the resolution of the input terrain is changed.
+
+This node can simulate a range of frames altogether, or each frame iteratively. When you turn on __Freeze__, a range of frames are simulated from the start frame (__Start Frame__) to the frozen frame (__Freeze at Frame__). When you turn off __Freeze__, this node works iteratively with the playbar.
+
+TIP:
+    It's recommended to freeze the eroded output once the desired amount of erosion has been reached. If you chain several unfrozen HeightField Erode nodes together, they may not cook sequentially, leading to unexpected results or increased cook times.
+
+Most parameters in this node can vary spatially if a supplementary mask layer is provided (see [Masking|/heightfields/masking] for a guide on masking HeightFields). The __Erodability__ parameter can scale the effects of erosion, and its supplementary __Erodability Mask__ can restrict erosion to masked areas.
+
+Several output layers are generated, including eroded `height`, `sediment`, `debris`, `flow` and `flowdir`. You can use these layers for visualization with the [HeightField Visualize|Node:sop/heightfield_visualize] node, or for texture synthesis inside of [Copernicus|/copernicus/index] networks. See [Erosion|/heightfields/erosion] for a more detailed guide on eroding terrains in Houdini.
+
+== How to ==
+
+# Navigate to the __Terrain FX__ shelf tab.
+# Create the __Terrain: Mountain__ preset, or the __Terrain: Canyon__ preset.
+# Go to the __Start Frame__, then click [Icon:PLAYBAR/play_forward] in the playbar to play the simulation.
+# Freeze the output by setting __Freeze at Frame__ to a preferred frame.
+# Try appending another HeightField Erode node; change its __Erosion Feature Size__ to a finer scale.
+
+@inputs
+Terrain to Erode:
+    The HeightField to erode. You can bind named layers in the __Layer Bindings__ tab. You can also create auxiliary output layers as newly named primitives. You can reset existing auxiliary layers to zero at the beginning of the simulation.
+
+Masks:
+    Optional input masks. To use a mask with a parameter, wire the mask into the _second_ port, change the parameter's associated mask setting to `Mask On`, and bind the mask by its primitive name.
+
+@parameters
+
+Reset Simulation:
+    #id: resimulate
+
+    Clears the entire simulation cache. ((Ctrl))-click to also reset to the start frame.
+
+Freeze:
+    #id: dofreeze
+    
+    Freeze the output at the specified frame. When turned on, the entire frame range is simulated from the start frame to the frozen frame. When turned off, the node cooks iteratively with each frame.
+
+Freeze at Frame:
+    #id: freezeframe
+
+    The frame to freeze the output at.
+
+== Solver ==
+
+Erosion Feature Size:
+    #id: featuresize
+
+    The width of erosion features, in meters. Higher values will create wider channels, slopes, and deposits. Lower values will create sharper features. The smallest possible feature size is 3x the input terrain's voxel size: features will be clamped to this size.
+
+    NOTE:
+        This node will usually produce very similar features if the input terrain is resampled. Although, the features can differ if the feature size was clamped.
+
+Spread Iterations:
+    #id: spreaditers
+
+    How many iterations of material transport to simulate in each frame. The number of iterations, together with the __Erosion Feature Size__, control the distance that eroded material can be transported within a single frame.
+
+Random Seed:
+    #id: seed
+
+    The seed used to randomize the erosion process.
+
+Erodability:
+    #id: erodability
+
+    How prone the terrain is to hydro and thermal erosion. You can use the supplementary __Erodability Mask__ to restrict erosion to masked areas.
+
+~~~ Hydro ~~~
+
+Flow Force:
+    #id: flow
+
+    The force of hydro erosion. With `0` you turn off hydro erosion.
+
+Bank Angle:
+    #id: bankangle
+
+    Controls the angle of channel walls. Higher values will create steeper channels that appear to cut deeper into the terrain, creating a jagged appearance.
+
+Rainfall Coverage:
+    #id: coverage
+
+    The amount of rainfall to simulate each frame as a proportion of the terrain's surface. This controls the intensity of hydro erosion in each frame.
+
+Slope Influence:
+    #id: slopeinfluence
+
+    Controls how closely streams will follow the slope of the terrain. Lower values will result in straighter channels. Higher values will result in winding channels.
+
+Erosion Rate:
+    #id: erosion
+
+    The rate at which a stream erodes and accumulates material from the terrain.
+
+Deposition Rate:
+    #id: deposition
+
+    The rate at which a stream deposits its excess accumulated sediment.
+
+Removal Rate:
+    #id: removal
+
+    The rate at which a stream's accumulated sediment decays. Higher values will _reduce_ the amount of deposited sediment, allowing hydro erosion to cut deeper into the terrain, creating a rocky appearance.
+
+Evaporation Rate:
+    #id: evaporation
+
+    The rate at which a stream's sediment capacity decays. Lower values will create more prominent channels that persist across longer distances with a rocky appearance. Higher values will create smaller local depressions with a soil-like or sandy appearance.
+
+~~~ Thermal ~~~
+
+Weathering Force:
+    #id: weathering
+
+    The force of thermal erosion. With the `0` you can turn off thermal erosion.
+
+Cut Angle:
+    #id: cutangle
+
+    The angle that thermal erosion will cut until. A lower angle will make the cuts flatter, and allow for more thermal erosion to take place.
+
+Repose Angle:
+    #id: reposeangle
+
+    The angle at which the thermal erosion debris will remain in place without sliding.
+
+== Layer Bindings ==
+
+Height Layer:
+    #id: heightlayer
+
+    The name of the layer containing the height to erode.
+
+Debris Layer:
+    #id: debrislayer
+
+    The name of the layer containing the amount of deposited debris from thermal erosion. If __Reset__ is turned on, the layer's values are reset to zero on the start frame.
+
+Sediment Layer:
+    #id: sedimentlayer
+
+    The name of the layer containing the amount of deposited sediment from hydro erosion. If __Reset__ is turned on, the layer's values are reset to zero on the start frame.
+
+Flow Layer:
+    #id: flowlayer
+
+    The name of the layer containing the flow of eroded material from hydro erosion. If __Reset__ is turned on, the layer's values are reset to zero on the start frame.
+
+Flow Direction Layer:
+    #id: flowdirlayer
+
+    The name of the layer containing the average flow direction of eroded material from hydro erosion. If __Reset__ is turned on, the layer's values are reset to zero on the start frame.
+
+Add Debris Layer to Final Height Layer:
+    #id: adddebris
+
+    Adds the amount of accumulated debris to the output `height` layer.
+
+Add Sediment Layer to Final Height Layer:
+    #id: addsediment
+
+    Adds the amount of accumulated sediment to the output `height` layer.
+
+== Simulation ==
+
+Start Frame:
+    #id: startframe
+
+    The frame on the Houdini playbar where the simulation starts. If __Freeze__ is turned, all frames are simulated from the beginning frame (__Start Frame__) to the frozen frame (__Freeze at Frame__).
+
+Iterations:
+    #id: iterations
+    
+    How many iterations of the simulation to run per frame. Higher values create stronger erosion effects, but also take longer to simulate, because the erosion process is executed once per iteration.
+
+Cache Simulation:
+    #id: cacheenabled
+
+     Turns on caching of the simulation. If the simulation is uncached, it will always have to cook from the start frame on any new frame.
+
+Cached Frames:
+    #id: cachedframes
+    
+    How many frames behind the current frame to keep cached.
+
+Checkpoint Rate:
+    #id: checkpointframes
+    
+    The rate at which the node continually caches a single frame.
+    
+    For example, set this to `5` to cache frames `5`, `10`, `15`,
+    and such.  This allows random-scrubbing to be faster as it only
+    has to re-cook from the checkpoint frame.
+
+    Set to `0` to turn off checkpointing.

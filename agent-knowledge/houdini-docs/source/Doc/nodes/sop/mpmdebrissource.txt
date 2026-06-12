@@ -1,0 +1,116 @@
+#type: node
+#context: sop
+#icon: SOP/mpmdebrissource
+#internal: mpmdebrissource
+#tags: MPM
+#since: 21.0
+
+= MPM Debris Source =
+
+"""Extracts points of potential emission for secondary simulations derived from a primary MPM simulation."""
+
+== Overview ==
+
+The [MPM Debris Source|Node:sop/mpmdebrissource] extracts points of potential emission for secondary simulations derived from a primary MPM simulation. It detects material stretch and creates source points where the material is breaking to emit secondary simulations such as debris. The output of this node will usually be passed to a [POP Solver|Node:dop/popsolver] to perform the secondary simulation using an SDF representation of the MPM simulation as a collider.
+
+For more information, see the [Sourcing debris|/mpm/sourcingdebris] help page in the MPM Chapter.
+
+@inputs
+
+MPM Particles:
+    The output of the [MPM Solver|Node:sop/mpmsolver].
+
+MPM Surface and Vel:
+    A VDB representation of the primary MPM simulation to act as a collider. This could be the output of the [MPM Surface|Node:sop/mpmsurface].
+
+@parameters
+
+Start Frame:
+    #id: startframe
+    Manually define the start frame of the MPM simulation. The start frame usually comes as a detail attribute on the MPM particles.
+    
+Time Scale:
+    #id: timescale
+    Manually define the timescale of the MPM simulation. The timescale usually comes as a detail attribute on the MPM particles.
+    
+Only Emit on Integer Frames:
+    #id: emitonintegerframe
+    Prevent particles from being emitted on substeps.
+    
+== Prune Points ==
+    
+Min Stretching:
+    #id: mindjp
+    The minimum stretching variation (time derivative of `Jp`) a particle must reach for it to be selected as potential emission.
+    
+Min Speed:
+    #id: minspeed
+    The minimum speed at which a particle should be traveling for it to be selected as potential emission.
+    
+Max Dist to Surface:
+    #id: maxdist
+    The maximum distance a point can be from the MPM surface for it to be selected as potential emission. This parameter is a multiplier on the particle separation__ of the MPM simulation, so it does not require adjustments when you change the scale of your scene.
+    
+Ratio to Keep:
+    #id: ratiotokeep
+    The proportion of points to keep for emission.
+    
+== Replicate Points ==
+    
+=== Stretching Based ===
+
+Points per Point:
+    #id: stretchnptsperpt
+    Scales the point replication based on the points' stretching variation (time derivative of `Jp`). 
+    
+Remap Stretching:
+    #id: enablestretchremap
+    Remap the points' stretching variation before it is used to drive the point replication.
+    
+In:
+    #id: remapstretchin
+    Input stretching variation range.
+    
+Out:
+    #id: remapstretchout
+    Output stretching variation range.
+    
+=== Speed Based ===
+
+Points per Point:
+    #id: speednptsperpt
+    Scales the point replication based on the points' speed. 
+    
+Remap Speed:
+    #id: enablespeedremap
+    Remap the points' speed before it is used to drive the point replication.
+    
+In:
+    #id: remapspeedin
+    Input speed range.
+    
+Out:
+    #id: remapspeedout
+    Output speed range.
+
+Spread Points Along Velocity:
+    #id: spreadacrossvel
+    Distribute the emission points along the velocity vector to cover the distance traveled between two frames. This ensures no stepping artifacts will be visible during the simulation.
+    
+== Attribute Edits ==
+
+Attributes to Delete:
+    #id: ptattribdel
+    Delete point attributes that are no longer required to minimize the footprint of the point cloud in memory and on disk.
+    
+Particle Scale:
+    #id: pscalemult
+    Scale the `pscale` attribute of the secondary points such that they are smaller than the MPM points. This will add high frequency details when combined with the primary MPM simulation.
+
+Initialize Random Orient:
+    #id: initorient
+    Generate a random `orient` point attribute on the output points so that geometry can be instanced on them more naturally.
+    
+@related
+- [MPM Solver|Node:sop/mpmsolver]
+- [MPM Surface|Node:sop/mpmsurface]

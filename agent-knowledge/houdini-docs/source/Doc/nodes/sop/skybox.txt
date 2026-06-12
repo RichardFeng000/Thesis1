@@ -1,0 +1,419 @@
+= Sky Box =
+
+#type:     node
+#context:  sop
+#internal: skybox
+#icon:     SOP/skybox
+#tags: clouds, volumes
+#since: 20.0
+
+"""Creates a volume filled with volumetric clouds."""
+
+== Overview ==
+
+This node can create a volume filled with clouds generated from noise.
+
+You can also connect in a [Sky Field|Node:sop/skyfield] volume, and the Sky Box will generate 3D clouds from it. Various parameters have a pop-up menu controlling how the parameter is set. The default, __Set Uniform__, uses the Sky Box's parameter values. You can change this to __Use Sky Layer__ to use the related parameter from the connected Sky Field node. See [/model/skyfield] for how to use the Sky Box node with Sky Fields.
+
+[Image:/images/sop/skybox.jpg]
+
+@inputs
+
+Sky Volume:
+    #id: input0
+    When you connect a volume to this node's first input, this is the name of the source volume for the skybox. You can connect multiple Sky Box nodes in sequence to combine multiple cloud types.
+
+Sky Field:
+    #id: input1
+    If you connect a [Sky Field|Node:sop/skyfield] to this node's second input, this is the name of the volume to use as the source of the cloud pattern. If you don't connect the second input, this node generates cloud-like noise itself. The Sky Field node has parameters, such as __Thickness__, that influence how Sky Box generates the 3D clouds.
+
+Bounding Box Geometry:
+    #id: input2
+    If you connect geometry to the third input, this node uses its bounding box as the size of the sky box. You can turn this on or off using the __Use Input If Wired__ checkbox on the __Sky Setup__ tab. If the third input is not connected, or __Use Input If Wired__ is off, the node uses the __Size__ and __Center__ parameters.
+
+@parameters
+
+~~ General ~~
+
+Sky Mask:
+    #id: skymask
+    If a mask volume named `skymask` is wired into the node’s second input, this blends between the original input and the Sky Field. If you set the popup menu to __Use Sky Layer__, this slider is disabled and the node uses the Sky Field node's mask. If you set the popup menu to __Scale Sky Layer__, this slider multiplies the value in the `skymask` layer.
+
+:include /nodes/sop/pyrosolver#divsize:
+
+Seed:
+    #id: seed
+    Random seed for this node's noise. Changing this number generates different cloud patterns.
+    
+~~ Weather ~~
+
+Coverage:
+    #id: coverage
+    #contentfrom: /nodes/vop/skybox#coverage
+
+    When a Sky Field named `coverage` is wired into this node's second input, change the menu on the right side of this parameter from __Set Uniform__ to __Use Sky Layer__ to overwrite the value of the parameter using the Sky Field.
+
+Precipitation:
+    #id: precipitation
+    #contentfrom: /nodes/vop/skybox#precipitation
+
+    When a Sky Field named `precipitation` is wired into this node's second input, change the menu on the right side of this parameter from __Set Uniform__ to __Use Sky Layer__ to overwrite the value of the parameter using the Sky Field.
+
+Anvil:
+    #id: anvil
+    #contentfrom: /nodes/vop/skybox#anvil
+
+    When a Sky Field named `anvil` is wired into this node's second input, change the menu on the right side of this parameter from __Set Uniform__ to __Use Sky Layer__ to overwrite the value of the parameter using the Sky Field.
+
+~~ Override Look ~~
+    
+Shading:
+    #id: shading
+    Controls how to shade the volume. When generating cloud patterns, use __Occlusion__ to see all the finer details and __Reversed Occlusion__ to display clouds in a more realistic manner.
+
+    Ambient Occlusion:
+        Uses ambient shadowing to display the volume.
+        
+    Reversed Occlusion:
+        Reverses the ambient shadowing for volumes which can be used to give a more realistic cloud look with internal scattering.
+    
+:include volumevisualization#densityscale:
+    
+:include volumevisualization#ambientshadows:
+
+:include volumevisualization#ambientexposed:
+
+:include volumevisualization#ambientoccluded:
+
+== Sky Setup ==
+
+~~~ Bounds ~~~
+
+Size:
+    #id: size
+    #contentfrom: /nodes/vop/skybox#bbox_size
+    
+Center:
+    #id: t
+    #contentfrom: /nodes/vop/skybox#bbox_center
+    
+Use Input If Wired:
+    #id: useboundinput
+    When this is on and geometry is connected to the third input, this node uses the bounding box of the third input instead of the __Size__ and __Center__ parameters. Turn this off to ignore anything connected to the third input and use __Size__ and __Center__ instead.
+    
+Use Convex Hull:
+    #id: usehull
+    Use the convex hull of the points for activation.
+    
+Automatic Y Bounds:
+    #id: calculateybounds
+    Ignores the Y components of __Size__ and __Center__ , and calculates them using the __Altitude__ and __Thickness__ parameters.
+    
+~~~ Sky Layer ~~~
+
+Altitude:
+    #id: skyaltitude
+    #contentfrom: /nodes/vop/skybox#altitude
+
+    When a Sky Field named `altitude` is wired into this node's second input, change the menu on the right side of this parameter from __Set Uniform__ to __Use Sky Layer__ to overwrite the value of the parameter using the Sky Field.
+
+Thickness:
+    #id: skythickness
+    #contentfrom: /nodes/vop/skybox#thickness
+    
+    When a Sky Field named `thickness` is wired into this node's second input, change the menu on the right side of this parameter from __Set Uniform__ to __Use Sky Layer__ to overwrite the value of the parameter using the Sky Field.
+
+:include /nodes/vop/skybox#curvesky:
+
+:include /nodes/vop/skybox#horizonaltitude:
+
+:include /nodes/vop/skybox#horizondist:
+
+:include /nodes/vop/skybox#horizonoffset:
+
+:include /nodes/vop/skybox#curvatureramp:
+
+~~~ Sky Fields ~~~
+
+Sample With Noise:
+    #id: sampleskyfieldswithnoise
+    When you convert a Sky Field (connected to the second input) to 3D clouds, the results might be visually displeasing. You can try turning on this option, which adds noise to the sampling points across the 3D Sky Box.
+    
+Amplitude:
+    #id: samplenoiseamp
+    When __Sample With Noise__ is on, this is the strength of the noise used to vary the sampling position. Larger values create more broken-up shapes, but also could distort the look of the Sky Field.
+    
+Element Size:
+    #id: samplenoisesize
+    Uniform scale of elements in the noise.
+    
+Offset:
+    #id: samplenoiseoffset
+    Offset within the evaluated noise field (added to each axis). If you have the general noise effect you want but want to get a different set of values for a different look, try changing the offset.
+    
+Roughness:
+    #id: samplenoiserough
+    #contentfrom: /nodes/vop/unifiednoise#rough
+    
+~~~ Vertical Profile ~~~
+
+Top Profile:
+    #id: top_profile
+    Scales the falloff from cloud to emptiness at the _top_ of the cloud, from 0 to 1 relative to the __Thickness__ of the Sky Box. Raising the first number gives the top of the clouds more density before they fall off. Lowering the second number makes the density at the top of the clouds fall off faster.
+
+    When a Sky Field named `topprofile` is wired into this node's second input, change the menu on the right side of this parameter from __Set Uniform__ to __Use Sky Layer__ to overwrite the value of the parameter using the Sky Field.
+
+:include /nodes/vop/skybox#flattentop:
+    
+Bottom Profile:
+    #id: bottom_profile
+    Scales the falloff from cloud to emptiness at the _bottom_ of the cloud, from 0 to 1 relative to the __Thickness__ of the Sky Box. Raising the first number gives the bottom of the clouds more density before they fall off. Lowering the second number makes the density at the bottom of the clouds fall off faster.
+
+    When a Sky Field named `bottomprofile` is wired into this node's second input, change the menu on the right side of this parameter from __Set Uniform__ to __Use Sky Layer__ to overwrite the value of the parameter using the Sky Field.
+
+:include /nodes/vop/skybox#flattenbottom:
+
+Vertical Extrusion:
+    #id: verticalextrusion
+    #contentfrom: /nodes/vop/skybox#verticalextrusion
+    
+    When a Sky Field named `verticalextrusion` is wired into this node's second input, change the menu on the right side of this parameter from __Set Uniform__ to __Use Sky Layer__ to overwrite the value of the parameter using the Sky Field.
+
+~~~ Erode Boundary ~~~
+
+:include /nodes/vop/skybox#erodeboundary:
+
+:include /nodes/vop/skybox#erosion:
+
+:include /nodes/vop/skybox#erosion_elementsize:
+
+:include /nodes/vop/skybox#erosion_offset:
+
+:include /nodes/vop/skybox#erosion_contrast:
+    
+~~~ Camera Frustum ~~~
+
+Use Camera:
+    #id: usecamera
+    When this is turned on, sizes and positions the voxels of the VDB based on the frustum of a [camera object|Node:obj/cam].
+
+Camera:
+    #id: camera
+    The path to the camera object to align the VDB to. For example, `/obj/cam1`.
+    
+Z Far:
+    #id: zmax
+    The distance, in Houdini units, from the camera to the near side of the frustum used to calculate voxel size.
+    
+Z Scale:
+    #id: zscale
+    The distance, in Houdini units, from the camera to the far side of the frustum used to calculate voxel size.
+    
+== Billowy Noise ==
+
+The default noise generated inside the sky box to create billowy cumulus cloud like shapes.
+
+~~~ Billowy Noise ~~~
+
+:include /nodes/vop/skybox#noisetype:
+
+:include /nodes/vop/skybox#elementsize:
+
+:include /nodes/vop/skybox#elementscale:
+
+:include /nodes/vop/skybox#offset:
+
+:include /nodes/vop/skybox#offsetv:
+
+:include attribnoise#linkworleydetails:
+    
+=== Value Correction ===
+
+:include /nodes/vop/skybox#gamma:
+    
+:include /nodes/vop/skybox#contrast:
+
+~~~ Fractal ~~~
+
+:include /nodes/vop/skybox#oct:
+
+:include /nodes/vop/skybox#lac:
+
+:include /nodes/vop/skybox#rough:
+    
+=== Warping ===
+
+:include /nodes/vop/skybox#distort:
+
+:include /nodes/vop/skybox#stretch:
+
+:include /nodes/vop/skybox#droop:
+
+:include /nodes/vop/skybox#droopdir:
+    
+== Alligator Noise ==
+
+Applies an additional alligator noise to the default billowy noise generated inside the Sky Box to create billowy cumulus cloud like shapes.
+    
+~~~ Alligator Noise ~~~
+
+:include /nodes/vop/skybox#addalligatornoise:
+
+:include /nodes/vop/skybox#alligator_strength:
+
+:include /nodes/vop/skybox#alligator_elementsizecale:
+
+:include /nodes/vop/skybox#alligator_elementscale:
+
+:include /nodes/vop/skybox#alligator_offset:
+
+:include /nodes/vop/skybox#alligator_offsetv:
+
+~~~ Value Correction ~~~
+
+:include /nodes/vop/skybox#alligator_gamma:
+
+:include /nodes/vop/skybox#alligator_contrast:
+    
+~~~ Fractal ~~~
+
+:include /nodes/vop/skybox#alligator_oct:
+
+:include /nodes/vop/skybox#alligator_lac:
+
+:include /nodes/vop/skybox#alligator_rough:
+    
+~~~ Masking ~~~
+
+:include /nodes/vop/skybox#alligatormask_verticalprofileramp:
+    
+== Wispy Noise ==
+
+Generates wispy noise inside the Sky Box to create more broken-up cloud shapes.
+
+~~~ Wispy Noise ~~~
+
+:include /nodes/vop/skybox#addwispynoise:
+
+:include /nodes/vop/skybox#wispy_amp:
+
+:include /nodes/vop/skybox#wispy_amplitudescale:
+
+:include /nodes/vop/skybox#wispy_elementsizecale:
+
+:include /nodes/vop/skybox#wispy_elementscale:
+
+:include /nodes/vop/skybox#wispy_offset:
+
+:include /nodes/vop/skybox#wispy_offsetv:
+    
+~~~ Turbulence ~~~
+
+:include /nodes/vop/skybox#wispy_doturbulence:
+
+:include /nodes/vop/skybox#wispyturb_noisetype:
+
+:include /nodes/vop/skybox#wispyturb_amp:
+
+:include /nodes/vop/skybox#wispyturb_amplitudescale:
+
+:include /nodes/vop/skybox#wispyturb_atten:
+    
+=== Value Correction ===
+
+:include /nodes/vop/skybox#wispy_gamma:
+
+:include /nodes/vop/skybox#wispy_contrast:
+
+~~~ Fractal ~~~
+
+:include /nodes/vop/skybox#wispy_oct:
+
+:include /nodes/vop/skybox#wispy_lac:
+
+:include /nodes/vop/skybox#wispy_rough:
+    
+~~~ Warping ~~~
+
+:include /nodes/vop/skybox#wispy_distort:
+
+:include /nodes/vop/skybox#wispy_stretch:
+
+:include /nodes/vop/skybox#wispy_droop:
+
+:include /nodes/vop/skybox#wispy_droopdir:
+    
+~~~ Masking ~~~
+
+:include /nodes/vop/skybox#wispymask_center:
+
+:include /nodes/vop/skybox#wispymask_width:
+
+:include /nodes/vop/skybox#wispymask_verticalprofileramp:
+    
+== Animation ==
+
+~~~ Animation ~~~
+
+:include /nodes/vop/skybox#pulseduration:
+
+Time:
+    #id: time
+    The time at which to evaluate the cloud noise.
+    
+~~~ Directional Offset ~~~
+
+:include /nodes/vop/skybox#dodiroffset:
+
+:include /nodes/vop/skybox#offsetspeed:
+
+:include /nodes/vop/skybox#offsetdir:
+
+:include /nodes/vop/skybox#offsetupwardbias:
+
+:include /nodes/vop/skybox#cloudtopoffset:
+
+== Output ==
+
+~~~ Density ~~~
+
+:include /nodes/vop/skybox#normalisedensity:
+
+:include /nodes/vop/skybox#maxdensity:
+    
+:include /nodes/vop/skybox#billowydensityscale:
+
+:include /nodes/vop/skybox#wispydensityscale:
+
+:include /nodes/vop/skybox#enableremap:
+
+:include /nodes/vop/skybox#densityremapramp:
+
+:include /nodes/vop/skybox#verticaldensityscale:
+
+:include /nodes/vop/skybox#verticaldensityramp:
+
+~~~ Post-Process ~~~
+
+Deactivate:
+    #id: deactivate
+    Deactivates any voxels that have the background value. This is useful for cleaning up the result of an operation that may have speculatively activated a large band of voxels, but may not have placed non-background values in all of them.
+
+    For example, you may have a [VDB Activate|Node:sop/vdbactivate] before a [Volume VOP|Node:vop/volume] with __Expand__ turned on to ensure you have room to displace the volume. Then you can use one with __Deactivate__ to free up the voxels you didn't need to use.
+    
+Compute Max Density:
+    #id: computeminmax
+    Computes the minimum and maximum values of the density volume given by __Density Volume__.
+    
+== Bindings ==
+
+~~~ Bindings ~~~
+
+Density Volume:
+    #id: density_volumename
+    The name of the volume to be used as density for the cloud box. Usually you should leave it as `density`.
+
+@related
+- [Sky Box|Node:vop/skybox]
+- [Cloud Noise|Node:vop/cloudnoise]
+- [/model/skyfield]

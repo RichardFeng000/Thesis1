@@ -1,0 +1,117 @@
+= Agent Clip Transition Graph =
+
+#type: node
+#context: sop
+#internal: agentcliptransitiongraph
+#icon: CROWDS/transition
+#since: 15.5
+
+"""Creates geometry describing possible transitions between animation clips."""
+
+:include /nodes/dop/crowdtransition#cliptransitiongraph/:
+
+@parameters
+
+== Transitions ==
+
+Units:
+    The units for which time parameters are specified. This can be __Frames__ (at the Houdini FPS) or __Samples__ (in the clip's sample rate).
+
+Compute Transition Graph:
+    When turned on, automatically builds a transition graph for the agent's animation clips.
+    For each pair of clips, this searches for groups of consecutive frames where the agent's poses are similar.
+
+Tolerance:
+    When __Compute Transition Graph__ is turned on, this specifies the tolerance used when comparing poses to find suitable transition points between clips.
+    A tolerance of `0` requires the poses to be identical, and larger tolerances allow the poses to be less similar.
+
+Blend Frames:
+    When __Compute Transition Graph__ is turned on, this specifies the length of the transitions between animation clips.
+
+Transform Group:
+    When __Compute Transition Graph__ is turned on, the comparison between pairs of poses is limited to this [group|Node:sop/agenttransformgroup] of transforms from the agent's rig (such as the lower body).
+
+Filters:
+    Restricts the pairs of clips to search for transition points between.
+    The standard pattern matching syntax (such as that used by the [Vex:match] VEX function) can be used to specify multiple source and destination clips.
+
+    For example, to start a transition from a `sit_to_stand` clip, and only search for transitions to the `stand_1` and `stand_2` clips, set __Clip A__ to `sit_to_stand`, and __Clip B__ to `stand_*`.
+
+    If a clip does not match at least one of the __Clip A__ patterns, all other clips are considered as potential clips to use (the same behavior as when no filters are specified).
+    Including a filter where __Clip A__ is set to `*` and __Clip B__ is empty excludes all transitions except for the ones specified by the other filters.
+
+Clip A Pattern:
+    When __Compute Transition Graph__ is turned on, this is the name(s) of the animation clip(s) to transition from. Can also be a pattern as described in __Filters__.
+
+Clip B Pattern:
+    When __Compute Transition Graph__ is turned on, this is the name(s) of the animation clip(s) to transition to. Can also be a pattern as described in __Filters__.
+
+Extra Transitions:
+    The number of additional transitions to set up between pairs of animation clips.
+
+Clip A:
+    The name of the animation clip to transition from.
+
+Clip B:
+    The name of the animation clip to transition to.
+
+Initialize from Computed Transition Regions:
+    Sets the __Transition Regions__ parameters to the values that are computed when the transition graph is built with __Compute Transition Graph__ turned on. 
+    This can be used to perform manual edits to the computed transition regions.
+
+Transition Regions:
+    The number of regions in the clip where a transition may occur.
+
+Sync Frame A:
+    Specifies a frame in __Clip A__ where the pose is similar to __Sync Frame B__ in __Clip B__.
+
+Transition Region:
+    Specifies the range of frames where a transition may begin. This should typically include __Sync Frame A__.
+
+Sync Frame B:
+    Specifies a frame in __Clip B__ where the pose is similar to __Sync Frame A__ in __Clip A__.
+
+Blend Frames:
+    Specifies the length of the transition between the clips.
+
+Show Guide Geometry:
+    When turned on, displays guide geometry to visualize the agent's pose at __Sync Frame A__ in __Clip A__ and __Sync Frame B__ in __Clip B__. This can be useful to find a pair of frames where the clips are suitably aligned. This parameter is not available when __Visualize Sync Frames__ is turned off.
+
+== Guides ==
+
+Point Separation:
+    When visualizing the transition graph geometry, the points are moved apart according to this radius.
+
+Visualize Clip Name:
+    When turned on, displays the clip name that each point in the transition graph geometry represents.
+
+Visualize Sync Frames:
+    When turned off, disables visualization of the sync frames (overrides the __Show Guide Geometry__ parameter). Since there can be many multiparm entries for __Extra Transitions__ and __Transition Regions__, this lets you quickly turn off all guide geometry.
+
+Agent Separation:
+    When __Visualize Sync Frames__ is turned on, this controls how far apart the two poses are when visualizing the sync frames.
+
+@inputs
+
+Agent:
+    Agent primitive.
+
+Existing Clip Transition Graph:
+    An existing clip transition graph to add transitions to. 
+
+Clip Properties:
+    Geometry describing advanced options for how clips should be played back (from the [Agent Clip Properties SOP|Node:sop/agentclipproperties]). Any overrides to the start frame or loop range are taken into account, as well as allowing transitions to be set up for aliased clips.
+
+@outputs
+
+Clip Transition Graph:
+    The clip transition graph geometry that contains the original clip transition graph geometry plus any transitions added by this SOP (overrides any transition regions for the same pair of clips in the original graph).
+
+Agent:
+    The input agent primitive, with the clip transition graph geometry added to its shape library.
+
+@related
+- [Transition graphs|/crowds/transitions]
+- [Node:sop/testsim_crowdtransition]
+- [Node:dop/crowdobject]
+- [Node:dop/crowdtransition]

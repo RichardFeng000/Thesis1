@@ -1,0 +1,235 @@
+#type:	    node
+#context:   top
+#internal:  perforce
+#icon:	    TOP/perforce
+#since: 17.5
+
+= Perforce =
+
+"""Execute Perforce commands through PDG"""
+
+This node acts as a wrapper around Perforce functionality. It provides an
+interface for executing <i>p4</i> commands.
+
+@installation
+
+In order to use this node, you must ensure that Perforce is installed on any
+systems where jobs for this node are going to run.
+
+In addition, the Perforce node must be able to find the <i>p4</i> executable.
+When the job runs, it will first look for an environment variable called
+<b>PDG_PERFORCE</b>. If this variable is defined, the job will use its value as
+the path to Perforce's executable. If the <b>PDG_PERFORCE</b> environment
+variable is not defined, the node will assume that <i>p4</i> is available via
+the system's path.
+
+@top_attributes
+
+::`opduring`
+    #type: int
+
+    Indicates when the operation will be performed:
+
+    * *Generate* = 0
+    * *Cook (In-Process)* = 1
+    * *Cook (Out-of-Process)* = 2
+
+::`perforceop`
+    #type: string
+
+    Indicates the Perforce operation to perform (status, update, sync, edit,
+    submit, add, change, or version)
+
+::`overridebin`
+    #type: integer
+
+    Specifies whether the user has overriden the default behaviour for
+    determining the location of the P4 executable. When this is set to 1, the
+    work script will use the custom binary path specified by the user.
+
+::`perforcebin`
+    #type: string
+
+    This is set to the custom P4 executable path specified by the user. This is
+    used as the path to the P4 executable when `overridebin` is set to 1
+
+::`sourcefiles`
+    #type: integer
+
+    Indicates the user's selected menu item from the *Source Files* parameter.
+
+::`filepattern`
+    #type: string
+
+    The file pattern to use in the Perforce operation.    
+
+::`filetag`
+    #type: string
+    
+    The file tag of the input results included in the Perforce operation.
+
+::`changelistnum`
+    #type: integer
+
+    For the `edit`, `submit`, and `add` operations: specifies the changelist
+    number for the operation
+
+::`changelistchoice`
+    #type: string
+
+    Specifies whether the default changelist or a numbered changelist is being
+    used.
+
+::`changelistdescription`
+    #type: string
+
+    For the `submit` and `change` operations: specifies the changelist
+    description
+
+::`p4configfile`
+    #type: string
+
+    Specifies the location of the P4 config file
+
+::`forcesync`
+    #type: integer
+
+    For the `sync` operation: indicates whether a force sync should be performed
+
+::`emptychangelist`
+    #type: integer
+
+    *Change* operation only: specifies whether the new change list should be
+    empty or include all pending files 
+
+::`updateall`
+    #type: integer
+
+    *Update* and *Sync* operation only: indicates whether the entire workspace
+    should be updated
+
+::`changelist`
+    #type: integer
+
+    *Change* operation only: when a change list is successfully created by the
+    change operation, its number will be specified via this attribute.
+
+::`input_files`
+    #type: string
+
+    The list of file paths or the file pattern to be used in the *p4* command.
+
+@parameters
+
+== Node ==
+
+:include processor_common#pdg_workitemgeneration:
+
+Perform Op During:
+    #id: pdg_cooktype
+
+    This parameter dictates when to perform the Perforce operation. The Perforce
+    command can be executed in the work item generation phase, or during the
+    cook phase (either in-process or out-of-process).
+
+Perforce Operation:
+    #id: perforceop
+
+    This menu is used to select the Perforce command that will be executed.
+
+:include processor_common#pdg_useserviceblock:
+
+:include processor_common#pdg_servicename:
+
+=== File Source ===
+
+This folder provides options for choosing which files will be included in the
+Perforce command.
+
+All Files in Workspace:
+    #id: updateall
+
+    *Update* and *Sync* commands only: the entire workspace will be updated or
+    synced when this option is enabled.
+
+Empty Changelist:
+    #id: emptychangelist
+
+    *Change* command only: when this option is enabled, any currently pending
+    files will *not* be included in the newly created changelist.
+
+Source Files:
+    #id: sourcefiles
+
+    Selects the source of the files that will be included in the Perforce
+    operation. The included files can either be provided by the upstream work
+    item's results or by a Perforce file pattern.
+
+File Tag:
+    #id: filetag
+
+    A file tag to filter input files by. Only input results with this tag will
+    be included in the work item's operation.
+
+File Pattern:
+    #id: filepattern
+
+    Perforce file pattern to use in the operation.
+
+=== Operation ===
+
+Force Sync:
+    #id: forcesync
+
+    If performing the sync command, this will enable or disable a force sync.
+
+Changelist:
+    #id: changelistchoice
+
+    If the Perforce command involves a changelist, this provides the choice of
+    using the default changelist or a numbered changelist.
+
+Changelist Number:
+    #id: changelistnum
+
+    If the Perforce command involves a changelist and the changelist option is
+    set to 'Numbered', this allows for the changelist number to be specified.
+
+Description:
+    #id: changelistdescription
+
+    This parameter is used to create the description for any Perforce commands
+    that require a changelist description.
+
+=== Common ===
+
+P4 Config File:
+    #id: p4configfile
+
+    Specifies the location of a P4 Config file. This will cause the
+    <b>P4CONFIG</b> environment variable to be set in the job's environment.
+
+Override Perforce Path:
+    #id: perforcebin
+
+    This allows the path to the <i>p4</i> executable to be completely
+    overwritten with a custom path.
+
+== Schedulers ==
+
+:include processor_common#topscheduler:
+
+:include processor_common#pdg_schedulewhen:
+
+:include processor_common#pdg_workitemlabel:
+
+:include processor_common#pdg_workitemlabelexpr:
+
+:include processor_common#pdg_workitempriority:
+
+:include processor_common#pdg_workitempriorityexpr:
+
+:include processor_common#pdg_commandtype:
+
+:include processor_common#pdg_command:
+

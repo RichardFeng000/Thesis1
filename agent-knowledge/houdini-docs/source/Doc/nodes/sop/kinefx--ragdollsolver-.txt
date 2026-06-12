@@ -1,0 +1,631 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: ragdollsolver
+#icon: SOP/kinefx-ragdollsolver
+#tags: animation, character, kinefx, rbd
+#since: 19.0
+
+= Ragdoll Solver =
+
+"""Runs a ragdoll RBD simulation on the target skeleton."""
+
+This node runs a ragdoll RBD simulation on the target skeleton. This node is also a wrapper around a DOP network to simplify the running of ragdoll solves.
+
+* The first input is the KineFX skeleton to solve. 
+* The second input represents the constraint geometry as set up by the [Icon:/icons/SOP/kinefx-ragdollconstraints.svg] [Ragdoll Constraints SOP|Node:sop/kinefx--ragdollconstraints].
+* The third input provides the collision shapes as set up by the [Icon:/icons/SOP/kinefx-ragdollcollisionshapes.svg] [Ragdoll Collisions Shapes SOP|Node:sop/kinefx--ragdollcollisionshapes].
+* The fourth input is an optional geometry to act as a collider. This input must be in form of a valid packed geometry or RBD packed geometry as set up by a [Icon:/icons/SOP/rbdpack.svg] [RBD Pack SOP|Node:sop/rbdpack] node, if the geometry has its own set of constraints.
+
+You can dive into this node to add DOP nodes and apply custom forces.
+
+@parameters
+
+Reset Simulation:
+    #id: resimulate
+    Clears the entire simulation cache.   Ctrl-click to also jump to the
+    start frame.
+
+    See [Node:obj/dopnet].
+
+Start Frame:
+    #id: startframe
+    Specifies the frame at which the simulation will start cooking. 
+
+    See [Node:obj/dopnet].
+
+== Solver == (solver)
+
+Time Scale:
+    #id: timescale
+    :include /nodes/dop/bullet_solver_parms#timescale/:
+
+Number of Substeps:
+    #id: substeps
+    :include /nodes/dop/bullet_solver_parms#substeps/:
+
+Constraint Iterations:
+    #id: numiteration
+    :include /nodes/dop/bullet_solver_parms#numiteration/:
+
+Enable Gravity:
+    #id: enablegravity
+    When on, gravity is applied to the skeleton. 
+
+Gravity:
+    #id: gravity
+    Specifies the amount of gravity force to apply to the skeleton along a given axis.
+
+    This parameter is only available when __Enable Gravity__ is _on_.
+
+Enable Bullet World Scale:
+    #id: enablescale
+    When on, the constraint rest lengths are scaled.
+
+Bullet World Scale:
+    #id: scale
+    Specifies the scale value (multiplier).
+
+=== Ground Plane === (groundplane)
+
+Add Ground Plane:
+    #id: useground
+
+    None:
+        The ground plane is disabled.
+
+    Ground Plane:
+        Adds a ground plane to the simulation.
+
+        Position:
+            #id: ground_t
+            Specifies the location of the center of the ground plane.
+
+        Rotation:
+            #id: ground_r
+            Specifies the rotation of the ground plane.
+
+    Height Field:
+        Adds a height field static object to the simulation.
+
+        Height Field:
+            #id: heightfieldsop
+            Specified the SOP path to the height field geometry.
+
+        Use Deforming Geometry:
+            #id: ground_animategeo
+            When on, the geometry for the object is pulled from the chosen SOP at each timestep.
+
+    Bounce:
+        #id: ground_bounce
+        Specifies the elasticity of the object. If two objects of bounce 1.0 collide, they will rebound without losing energy. If two objects of bounce 0.0 collide, they will come to a standstill.
+
+    Friction:
+        #id: ground_friction
+        Specifies the coefficient of friction for the object. A value of 0 means the object is frictionless.
+
+        This governs how much tangential velocity is affected by collisions and resting contacts.
+
+=== Collision Geometry === (collisiongeo)
+
+Initial Object Type:
+    #id: collision_initialstate
+    Specifies the initial state of the objects. 
+    
+    See [Node:dop/rbdpackedobject].
+
+Collision Shape:
+    #id: collision_georep
+    :include /nodes/dop/standard_bulletdata_parm#georep/:
+
+Overwrite Constraints from SOP:
+    #id: collision_reloadfromsops
+    When on, the constraints from the __Collision Geometry__ input are imported on every time step.
+
+Overwrite Attributes from SOP:
+    #id: collision_overwritefromsop
+    When on, specifies a list of point attributes that are updated on each frame from the simulation geometry.
+
+Overwrite Attributes from SOP:
+    #id: collision_overwriteattributes
+    Specifies the names of the point attributes to update on each frame.
+
+    This parameter is only available when the __Overwrite Attributes from SOP__ checkbox is _on_.
+
+Density:
+    #id: collision_density
+    Specifies the mass of an object as its volume times its density.
+
+    See [Node:dop/rbdpackedobject].
+
+Rotational Stiffness:
+    #id: collision_inertialtensorstiffness
+    When an object receives a glancing blow, it will often acquire a spin. The amount of spin acquired depends on the shape and mass distribution of the object, known as the inertial tensor. The __Rotational Stiffness__ is a scale factor applied to this. A higher stiffness will make the object less liable to spinning, and a lower value will make it more ready to spin.
+
+    See [Node:dop/rbdpackedobject].
+
+Bounce:
+    #id: collision_bounce
+    Specifies the elasticity of the object.
+
+    See [Node:dop/rbdpackedobject].
+
+Friction:
+    #id: collision_friction
+    Specifies the coefficient of friction of the object.
+
+    See [Node:dop/rbdpackedobject].
+
+Transfer Attributes:
+    #id: collision_transferattribs
+    Specifies the listed attributes to be transferred to the output collision geometry.
+
+== Ragdoll == (ragdoll)
+
+Rest Pose Attribute:
+    #id: restposeattrib
+    Specifies the name of the rest transform point attribute.
+
+    NOTE:
+        In order for the solve to behave as expected, the __Rest Pose Attribute__ has to be the same as the rest pose attribute used to configure the collision shapes, in the [Icon:/icons/SOP/kinefx-ragdollcollisionshapes.svg] [Ragdoll Collision Shapes SOP|Node:sop/kinefx--ragdollcollisionshapes] node.
+
+:include _kinefx_common#cliprangemode:
+:include _kinefx_common#framerange: 
+
+Allow Initial Violation of Limits:
+    #id: computeinitialerror
+    When on, if the rotation limits are initially violated, then the limits will not be enforced but further rotation will be prevented. This allows the objects to naturally move back within the rotation limits, instead of introducing sudden motion at the beginning of the simulation.
+
+Overwrite Internal Constraints from SOP:
+    #id: internal_reloadfromsops
+    When on, the ragdoll internal constraints are imported on every time step.
+
+Overwrite External Constraints from SOP:
+    #id: external_reloadfromsops
+    When on, the ragdoll external constraints are imported on every time step.
+
+Partial Ragdoll:
+    #id: partialragdoll
+    Some points in the skeleton will be simulated, while others will follow the animation clip. For example, you can have the lower body animated by a walking clip, but the upper body can be ragdolled and react to hits from simulated objects.
+
+    Joints With Collision Shapes:
+        All the points in the skeleton that have a collision shape will be simulated.
+
+    Custom Joint Group:
+
+        Partial Ragdoll Group:
+            #id: partialgroup
+            Specifies which points to simulate.
+
+Pin Root Collision Shapes:
+    #id: pinroot
+    When on, pin constraints are created for the collision shapes that are at a beginning of a chain (and have no parent shape) in order to keep them attached to the skeleton.
+
+=== Stiffness === (stiffness)
+
+Enable Stiffness:
+    #id: enablestiffness
+    When on, stiffness adds a certain resistance to the solver’s attempts to move points from their current orientation to their _target_ (animated or simulated) orientation.
+
+Group:
+    #id: stiffnessgroup
+    Specifies which points you want to become stiff.
+
+Stiffness Value:
+    #id: stiffnessvalue
+    
+    Constant:
+        The stiffness is the same for the duration of the simulation. 
+
+    Ramp:
+        Changes the stiffness value according to a ramp based on how long the skeleton has been affected by the simulation.
+
+Stiffness:
+    #id: stiffness
+    Specifies how much to resist changes to the current point rotations. A value between 0.2 (the default) and 0.5 appear as _stiff but not too stiff_. Values of 1 or more appear very stiff.
+
+    This parameter is only available when __Stiffness Value__ is set to __Constant__.
+
+Time Range:
+    #id: stiffnessramprangemin
+    Sets the start and end times (in seconds) corresponding to the start and end of 
+    the ramp. For example, if you set __Time Range__ to 0.0 and 5.0, the ramp will let you control the stiffness over the first 5 seconds of the simulation. Outside this range, the ramp will extend the first and last values.
+
+    This parameter is only available when __Stiffness Value__ is set to __Ramp__.
+
+Stiffness Scale:
+    #id: stiffnessscale
+    A scale (multiplier) on the value of the __Stiffness Ramp__.
+
+    This parameter is only available when __Stiffness Value__ is set to __Ramp__.
+
+Enable Stiffness Scale Attribute:
+    #id: enablestiffnessscaleattrib
+    Scale the __Stiffness__ value by the specified point attribute.
+
+    NOTE:
+        The point attribute must be a float between 0 and 1.
+
+Stiffness Scale Attribute:
+    #id: stiffnessscaleattrib
+    Name of the point attribute to use for scaling the __Stiffness__ value.
+
+Stiffness Ramp:
+    #id: stiffnessramp
+    Sets the stiffness at each point during the simulation. You have to set up a __Time Range__ and define the stiffness in just that range. Outside this range, the ramp extends the first and last values.
+
+    This parameter is only available when __Stiffness Value__ is set to __Ramp__.
+
+=== Motors === (motors)
+
+Enable Motor:
+    #id: enablemotor
+    When on, a certain amount of effort is spent to make points follow the animation clip, however the points are still simulated and simulated forces can modify or 
+    overcome the motor effect.
+
+Group:
+    #id: motorgroup
+    Specifies which points should be (partially) animated by the clip.
+
+Strength Value:
+    #id: motorstrengthvalue
+    
+    Constant:
+        The motor strength is the same for the duration of the simulation. 
+
+    Ramp:
+        Changes the motor strength value according to a ramp and how long the skeleton has been affected by the simulation.
+
+Motor Strength:
+    #id: motorstrength
+    Sets how much effort to spend making the points follow the clip. The default value of 10 is enough to overcome gravity but still allows collisions to overcome the motor. You can play with increasing or decreasing this value to get the effect you want.
+
+    This parameter is only available when __Strength Value__ is set to __Constant__.
+
+Correction Time:
+    #id: motorcorrectiontime
+    Sets how quickly or slowly (in seconds) it takes the solver to correct deviations from the target point rotations (such as after a collision). Lower values make the character _recover_ from impacts quickly, and higher values make impacts affect the character for longer.
+
+Constraint Force Mixing:
+    #id: motorcfm
+    Increasing this value makes the motor component of the constraint softer. A small positive value can increase the stability of the simulation.
+
+Time Range:
+    #id: motorstrengthramprange
+    The start and end times (in seconds) correspond to the start and end of the ramp. For example, if you set this to 0.0 and 5.0, the ramp lets you control the motor strength over the first 5 seconds of the simulation. Outside this range, the ramp extends the first and last values.
+
+    This parameter is only available when __Strength Value__ is set to __Ramp__.
+
+Strength Scale:
+    #id: motorstrengthscale
+    Specifies a scale (multiplier) for the value of the Strength Ramp.
+
+    This parameter is only available when __Strength Value__ is set to __Ramp__.
+
+Enable Motor Strength Scale Attribute:
+    #id: enablemotorstrengthscaleattrib
+    Scale the __Motor Strength__ value by the specified point attribute.
+
+    NOTE:
+        The point attribute must be a float between 0 and 1.
+
+Motor Strength Scale Attribute:
+    #id: motorstrengthscaleattrib
+    Name of the point attribute to use for scaling the __Motor Strength__ value.
+
+Strength Ramp:
+    #id: motorstrengthramp
+    Sets the motor strength at each point during the simulation. You have to set up a __Time Range__ and define the strength in just that range. Outside this range, the ramp extends the first and last values.
+
+    This parameter is only available when __Strength Value__ is set to __Ramp__.
+
+=== Transitions === (transitions)
+
+Enable Transitions:
+    #id: enabletransitions
+    When on, the current animation clip will transition to the ragdoll simulation based on specific criteria.
+
+Type:
+    #id: type
+    Specifies what the criteria is for the transition. For example, object attribute, particle speed, time, and so on.
+
+    Object Bounds:
+        Checks if the skeleton is bounded by an object.
+
+        Object SOP Path:
+            #id: boundingobjectsop
+            Path to the bounding SOP object.
+
+        Check:
+            #id: boundscondition
+            Incoming:
+                Transition when the skeleton goes inside the bounding shape.
+
+            Outgoing:
+                Transition when the skeleton goes outside the bounding shape.
+
+            Continuous:
+                Run the simulation as long as the skeleton is inside the bounding shape.
+
+    Object Attribute:
+        Reads an attribute from the specified SOP object and performs a comparison.
+
+        Object SOP Path:
+            #id: attributeobjectsop
+            Specifies the path to the object SOP to read the attribute from.
+
+        Attribute Name:
+            #id: attributename
+            Specifies the name of the attribute to read.
+
+        Search Radius:
+            #id: attributesearchradius
+            Sets the distance to search to find the closest point from the skeleton to the object.
+
+        Comparison:
+            #id: attributecondition
+            Specifies what type of comparison will be made: Less Than, Equal, or Greater Than.
+
+        Comparison Value:
+            #id: attributecomparisonvalue
+            Specifies the value to compare the attribute against.
+
+    Object Distance:
+        Checks the distance between the skeleton and the specified SOP object.
+
+        Object SOP Path:
+            #id: distanceobjectsop
+            Specifies the path to the SOP object to calculate the distance to.
+
+        Distance To:
+            #id: distto
+            Specifies how the distance is measured: measures the distance to the object's centroid or finds the closest point.
+        
+        Comparison:
+            #id: distancecondition
+            Specifies the type of comparison to be made: Less Than, Equal, or Greater Than.
+
+        Comparison Distance:
+            #id: distance
+            Specifies the distance to compare against.
+
+    Object Distance (pointcloud):
+        Checks the distance between the skeleton and a point cloud.
+
+        Object SOP Path:
+            #id: pointcloudobjectsop
+            Specifies the path to the SOP point cloud object to calculate the distance to.
+
+        Search Radius:
+            #id: pointcloudsearchdistance
+            Sets the distance to search to find the closest point from the skeleton to the object.
+
+        Comparison:
+            #id: pointcloudcondition
+            Specifies the type of comparison to be made: Less Than, Equal, or Greater Than.
+
+        Comparison Distance:
+            #id: pointclouddistance
+            Sets the distance to compare against.
+
+    Object Raycast:
+        Sends a ray along the __Reference Direction__ from the root point of the skeleton and checks if it hits the object.
+
+        Object SOP Path:
+            #id: raycastobjectsop
+            Specifies the path to the SOP object to intersect with.
+
+        Ray Direction:
+            #id: raycastdir
+            
+            Orientation:
+                Casts a ray in the direction the skeleton is currently facing.
+
+            Velocity:
+                Casts a ray in the direction of the computed skeleton's velocity
+
+        Reference Direction:
+            #id: refdir
+            Specifies the original direction of the skeleton. This will be transformed by the skeleton's current orientation to determine the ray direction when __Ray Direction__ is set to __Orientation__.
+
+        Raycast Length:
+            #id: raycastraylength
+            Sets the maximum distance to look for a hit.
+
+        Raycast:
+            #id: raycasthitcheck
+            Hit:
+                Transition activates when the object is hit.
+
+            No Hit:
+                Transition activate when the object is _not_ hit.
+
+    Speed:
+        Compares skeleton locomotion speed against given value.
+
+        Angular Speed:
+            #id: particlespeedangulartoggle
+            When on, use angular speed in degrees per second. 
+
+        Comparison:
+            #id: speedcondition
+            Sets which type of comparison should be made: Less Than, Equal, or Greater Than.
+
+        Speed:
+            #id: particlespeed
+            Sets the value to compare against.
+
+    Time:
+        Compares the current scene time against a given value.
+
+        Units:
+            #id: timeunits
+            Sets whether the __Playback Time__ and __Random Offset__ are specified in frames or seconds.
+
+        Comparison:
+            #id: timeframecondition
+            Sets which type of comparison should be made: Less Than, Equal, or Greater Than.
+
+        Playback Time:
+            #id: timeframe
+            Sets the value to compare against.
+
+        Random Offset:
+            #id: timeframerandom
+            Sets the random amount that is added to the compared value.
+
+    Animated Parameter:
+        Animates a parameter to create the transition.
+
+        Value:
+            #id: animatedparametervalue
+            Specifies the value to be animated (int).
+
+    Custom VEXpression:
+        
+        Parameters:
+            Specifies custom wrangle code to manipulate when the transition should start.
+
+        Inputs:
+            The SOP geometry is cooked prior to running the VEX and the result will be wired to this input.
+
+    RBD Impact Data:
+        RBD impact data greater than the threshold will activate the trigger.
+
+        DOP Impact Objects:
+            #id: impactobjects
+            Specifies which DOP objects should be considered for impacts.
+
+        Impact Threshold:
+            #id: impactvalue
+            Sets the magnitude of the impact that is required to activate the trigger.
+
+        Joint Group:
+            #id: rbdimpactjointgroup
+            Specifies which points to detect the impact for.
+
+~~~ Locomotion ~~~
+    The locomotion data is used when __Transitions__ is on and set to a __Type__ that is meant to trigger when the skeleton is moving/rotating through the world. For example, __Transition Type__ set to __Object Bounds__ requires the skeleton's locomotion in order to accurately calculate when the skeleton meets the bounds conditions.
+
+    Locomotion:
+        #id: locomotion
+        Specifies the method that is used to determine the locomotion of the skeleton.
+
+        Existing Locomotion:
+            The locomotion is obtained from the `__locomotion__` point of the skeleton. 
+            This point can be created by the [Icon:/icons/CHOP/extractlocomotion.svg] [Extract Locomotion SOP|Node:sop/kinefx--extractlocomotion] node.
+
+        Compute Locomotion:
+            The locomotion of the skeleton is computed by this node.
+
+    Locomotion Source:
+        #id: locomotionsource
+        Specifies the source of the locomotion of the skeleton.
+
+        Joint:
+            A joint in the skeleton is used as a reference for extracting the locomotion.
+
+        Center of Mass:
+            The joint at the center of mass of the skeleton is used as a reference for extracting the locomotion. This joint can be created by the [Icon:/icons/SOP/kinefx-configurejoints.svg] [Configure Joints SOP|Node:sop/kinefx--configurejoints] node.
+
+        This parameter is only available when __Locomotion__ is set to __Compute Locomotion__.
+
+    Locomotion Joint:
+        #id: locomotionjoint
+        Specifies the joint in the input skeleton to use as reference for extracting the translation and orientation.
+
+        This parameter is only available when __Locomotion Source__ is set to __Joint__.
+
+    COM Joint:
+        #id: comtargetname
+        Specifies the center of mass (COM) joint in the input skeleton to use as reference for extracting the translation and orientation.
+
+        This parameter is only available when __Locomotion Source__ is set to __Center of Mass__.
+
+    Configuration Attribute:
+        #id: configurationattrib
+        Specifies the name of the configuration point attribute from which to read the `mass` and `local_com` attributes from. See the [Icon:/icons/SOP/kinefx-configurejoints.svg] [Configure Joints SOP|Node:sop/kinefx--configurejoints] node.
+
+        This parameter is only available when __Locomotion Source__ is set to __Center of Mass__.
+
+    ~~~ Translation ~~~
+        Ground Plane:
+            Specifies which plane acts as the ground plane.
+
+        Convert to In-Place:
+            #id: inplaceaxis
+            Sets from which axis to extract the translation from the character animation.
+            Selecting an axis will remove the translation on that axis from the character animation and add it to the `__locomotion__` joint.
+
+            These parameter is only available when __Locomotion__ is set to __Compute Locomotion__.
+
+    ~~~ Orientation ~~~
+        Extract Orientation Around Up Axis:
+            #id: extractorientation
+            When on, extracts the rotational velocity around the Up axis of the character. The Up axis is deduced from the viewport orientation option.
+
+        Up Axis:
+            Specifies which method to use when extracting the orientation around the Up axis. 
+
+            Use Joint Orientation:
+                Extracts the orientation by pulling out the Euler angles from the locomotion joint and using those to extract the orientation data around the chosen axis.
+
+            Direction Between Joints:
+                Extracts the orientation by specifying an extra joint and drawing a direction vector between the locomotion joint and the joint specified in __Look At Joint__. This direction vector is then projected on the relevant plane and used to determine the orientation around the chosen axis.
+
+        Look At Joint:
+            #id: updirvector
+            Specifies an extra joint that will act as the tip of the direction vector.
+
+== Guide Geometry ==
+
+Display Collision Shapes:
+    #id: showcollisionshapes
+    When on, the guide geometry for the collision shapes appears in the viewport.
+
+Display Constraint Geometry:
+    #id: showconstraintgeo
+    When on, the guide geometry for the constraints appears in the viewport.
+
+Guide Size:
+    #id: constraintgeo_guidesize
+    Controls the size of the Bullet constraint DOP's guide geometry.
+
+    This parameter is only available when __Display Constraint Geometry__ is _on_.
+
+Display Ground Plane Geometry:
+    #id: showgroundplanegeo
+    When on, the guide geometry for the ground plane appears in the viewport.
+
+Display Collision Geometry:
+    #id: showcollisiongeometry
+    When on, the guide geometry for the external collisions appears in the viewport.
+
+@inputs
+
+Input 1:
+    Target Skeleton. The skeleton to run through the ragdoll simulation.
+
+Input 2:
+    Constraint Geometry. The constraint geometry belonging to the __Target Skeleton__.
+
+Input 3:
+    Collision Shapes. The collision shapes belonging to the __Target Skeleton__.
+
+Input 4:
+    Collision Geometry. Geometry to use as a collider in the simulation. This input must be in the form of packed geometry or RBD packed geometry like that which is set up by a [Icon:/icons/SOP/rbdpack.svg] [RBD Pack SOP|Node:sop/rbdpack] node.
+
+@outputs
+
+Output 1:
+    Target Skeleton. The input skeleton after the simulation.
+
+Output 2:
+    Collision Geometry. The collision geometry after the simulation.
+
+@related
+
+- [Setting up ragdoll simulations for characters|/character/kinefx/ragdoll]
+- [Node:sop/kinefx--ragdollcollisionshapes]
+- [Node:sop/kinefx--ragdollconstraints]
+- [Node:sop/kinefx--configurejoints]

@@ -1,0 +1,139 @@
+= hou.ViewerHandleContext =
+#type: homclass
+#cppname: HOM_ViewerHandleContext
+#superclass: hou.GadgetContext
+#group: view
+
+"""Represents the execution context of a [Python viewer handle|/hom/python_handles]."""
+
+== Overview ==
+A `hou.ViewerHandleContext` holds the state related to the running viewer handle. A Viewer handle 
+context holds the information about the viewer handle gadgets (see [Hom:hou.GadgetContext]) and about 
+the viewer handle itself, such as the parms states.
+
+@methods
+
+::`isParameterEnabled(parm_name)` -> `bool`
+    #cppname: HOM_ViewerHandleContext::isParameterEnabled
+
+    `parm_name`:
+        Returns `True` if a given parm name is enabled. The returned 
+        value is typically used in the handle implementation for enabling 
+        or disabling (hide) the functionality that may depend on this parm.
+
+::`scaleFactor(ref_position)` -> `double`
+    #cppname: HOM_ViewerHandleContext::scaleFactor
+
+    This method returns a scale factor that can be used to maintain a fixed scale size of the handle gadgets 
+    when zooming in or out. `scaleFactor` is normally used in [onDrawSetup|/hom/python_handles#draw].
+
+    `ref_position`:
+        A reference position (related to the handle) used for computing 
+        the scale factor. This could be the handle's pivot position 
+        (if one exists) or any other relevant position. If omitted, the 
+        reference position is (0,0,0).
+
+::`scaleValue()` -> `double`
+    #cppname: HOM_ViewerHandleContext::scaleValue
+
+    Returns the [handle scale|/ref/windows/mainprefs.html#handles] preference value. The handle scale is computed 
+    proportionally to the current viewport size and can be used to scale up handle gadgets to a preferred size. 
+    You would normally call `scaleValue` from [onDrawSetup|/hom/python_handles#draw].
+
+::`handleScaleValue(ref_position=None)` -> `double`
+    #cppname: HOM_ViewerHandleContext::handleScaleValue
+
+    Returns the computed scaling factor for the current handle within the active Houdini viewport. Although Houdini 
+    automatically scales drawables to maintain a consistent display size across different zoom levels, this value is 
+    crucial for COP Python handle implementations. It allows for adjusting the display size of drawables, particularly 
+    to compensate for the handle's own scaling when interactively dragging elements.
+
+    `ref_position`:
+        A reference position (related to the handle) used for computing 
+        the scale value. This is likely a drawable position or any other 
+        relevant position. If omitted, the reference position is (0,0,0).
+
+    This code snippet demonstrates how to use `handleScaleValue()` in a COP python handle.
+    {{{
+    #!python
+    import hou
+    import drawable2d as d2d
+
+    MY_LINE_DRAWABLE = "line"
+    MY_MARKER_DRAWABLE = "marker"
+
+    TX = "tx"
+    TY = "ty"
+
+    def __init__(self, **kwargs):
+        self.__dict__.update(kwargs)
+
+        self._line = None
+        self._marker = None
+
+        # handle dragger
+        self._dragger = d2d.Dragger2D(self.scene_viewer)
+
+    def onActivate(self, kwargs):
+        # Drawables creation omitted for brievity
+        pass
+
+    def onMouseEvent(self, kwargs):
+        """ Drags a marker position and update the line point #2
+            with the new position.
+        """
+        ui_event = kwargs["ui_event"]
+        reason = ui_event.reason()
+        
+        if reason == hou.uiEventReason.Changed:
+            # End the current drag operation on mouse up
+            self._dragger.endDrag()
+            return True
+        
+        if not self._dragger.update(kwargs, self._marker):
+            return False
+
+        drawable_name = self.handle_context.name()
+        
+        consumed = True
+        if reason == hou.uiEventReason.Start:
+            if drawable_name == MY_MARKER_DRAWABLE:
+                self._dragger.startDrag(p1=self.handle_parms[TX], p2=self.handle_parms[TY], 
+                    transform_mode=d2d.Drawable2D.TransformMode.PARAMS)
+                                                                    
+        elif reason in [hou.uiEventReason.Active, hou.uiEventReason.Changed]:
+            if drawable_name == MY_MARKER_DRAWABLE:
+                # Drag the drawable
+                self._dragger.dragXY()
+
+                # Change the drawable positions  
+                dx, dy = self._dragger.delta()
+                delta = hou.Vector3(dx,dy,0)
+
+                # Adjust the delta with the handle scaling factor
+                handle_scale = self.handle_context.handleScaleValue(delta)
+                delta /= handle_scale
+
+                dx = delta[0]
+                dy = delta[1]
+
+                su.addToDrawablePos(self._marker, dx, dy)                                
+                su.addToDrawablePoint(self._line, 1, dx, dy)
+
+        return consumed
+
+        ...
+    }}}
+
+::`objectWorldTransform()` -> `[Hom:hou.Matrix4]
+    #cppname: HOM_ViewerHandleContext::objectWorldTransform
+
+    Returns the world space transform of the handle's parent object. 
+
+::`objectLocalTransform()` -> `[Hom:hou.Matrix4]
+    #cppname: HOM_ViewerHandleContext::objectLocalTransform
+
+    Returns the local space transform of the handle's parent object. 
+
+@related 
+    [Hom:hou.ViewerHandleTemplate]

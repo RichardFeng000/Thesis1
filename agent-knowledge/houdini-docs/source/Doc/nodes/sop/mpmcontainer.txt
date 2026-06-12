@@ -1,0 +1,128 @@
+#type: node
+#context: sop
+#icon: SOP/mpmcontainer
+#internal: mpmcontainer
+#tags: MPM
+#since: 20.5
+
+= MPM Container =
+
+"""Defines the simulation resolution, start frame, and domain limits of a MPM simulation."""
+
+== Overview ==
+
+The [MPM Container|Node:sop/mpmcontainer] defines the resolution and start frame of the MPM simulation. For this reason, it must be known by all MPM nodes involved in the solve. The [MPM Source|Node:sop/mpmsource], [MPM Collider|Node:sop/mpmcollider], and [MPM Solver|Node:sop/mpmsolver] all have an input to be connected to this node. You can optionally add boundaries to the simulation container. By default the container is unbounded, but it can be useful to define some limits where material particles are bounced or deleted on contact.
+
+TIP:
+    You can optionally use node references to prevent the network from being cluttered with wires.
+
+@inputs
+
+Domain Geometry:
+    Geometry to use as container.
+
+@parameters
+
+Start Frame:
+    #id: startframe
+    The frame that marks the start of the simulation.
+    
+Geometry Type:
+    #id: geotype
+    The type of geometry to define the simulation domain limits.
+
+    Axis-Aligned BBox:
+        Uses the axis-aligned bounding box of the input geometry or the size and position defined in the __Domain__ tab to define the container.
+        
+    Convex Geometry:
+        Uses the provided geometry as convex domain. This allows containers to not be axis aligned or even use the camera frustum to delete material points going outside of the camera view.
+        
+        NOTE:
+            Each polygon from the input will represent an infinite plane in 3d space, so high polygon counts could lead to poor performance. Using a static [MPM Collider|Node:sop/mpmcollider] is recommended over complex domain shapes.
+
+        TIP:
+            You can either set all the boundary walls to behave the same using the __All__ parameter from the  __Boundaries__ tab or control each of the boundary planes individually by setting the `boundtype` string primitive attribute to `opened` `closed`, or `delete`.
+    
+== Resolution ==
+
+Particle Separation:
+    #id: particlesep
+    The global particle separation used to drive the resolution of the whole simulation. This parameter is used by all [MPM Sources|Node:sop/mpmsource] and [MPM Colliders|Node:sop/mpmcollider] that are not overriding it.
+    
+Grid Scale:
+    #id: gridscale
+    Multiplies the __Particle Separation__ to define the voxel width `dx` of the background grid. The default of `2` will pack `8` particles per voxel on average.
+    
+== Domain ==
+
+Size:
+    #id: size
+    Dimensions of the simulation domain.
+
+    NOTE:
+        Since the [MPM Solver|Node:sop/mpmsolver] is sparse, defining a domain size has no impact on the simulation if the boundaries are all set to `opened`, which is the default.
+    
+Center:
+    #id: center
+    Position of the simulation domain.
+    
+Upper Padding:
+    #id: maxpad
+    Adds padding to the container size along the positive X, Y, Z axes.
+    
+Lower Padding:
+    #id: minpad
+    Adds padding to the container size along the negative X, Y, Z axes.
+    
+Friction:
+    #id: friction
+    Amount of friction applied from the container walls to the material in contact.
+    
+Sticky:
+    #id: sticky
+    Allows projection of the material velocity even when moving away from the boundary walls. This prevents the material from detaching from the surface, making it sticky if friction is high enough. If the dot product between the boundary wall's normal vector and the velocity of the material is smaller than this value, the velocity of the material gets projected onto the boundary walls.
+    
+=== Boundaries ===
+    
+All:
+    #id: allbounds
+    Defines the collision response of the container boundaries all at once.
+    
+    Opened:
+        The material will ignore the boundaries.
+        
+    Closed:
+        The material will be bounced or stopped when hitting the boundaries.
+        
+    Delete:
+        The material will be deleted when hitting the boundaries.
+        
++X:
+    #id: xpos
+    Defines the collision response of the positive X wall.        
+    
+-X:
+    #id: xneg
+    Defines the collision response of the negative X wall.            
+    
++Y:
+    #id: ypos
+    Defines the collision response of the positive Y wall.         
+    
+-Y:
+    #id: yneg
+    Defines the collision response of the negative Y wall.            
+    
++Z:
+    #id: zpos        
+    Defines the collision response of the positive Z wall. 
+    
+-Z:
+    #id: zneg
+    Defines the collision response of the negative Z wall.            
+    
+@related
+- [MPM Source|Node:sop/mpmsource]
+- [MPM Collider|Node:sop/mpmcollider]
+- [MPM Solver|Node:sop/mpmsolver]
+

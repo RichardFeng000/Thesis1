@@ -1,0 +1,269 @@
+= PolyHinge =
+
+#type: node
+#context: sop
+#internal: polyhinge
+#icon: SOP/polyhinge
+#tags: polygons, edges, model
+#since: 20.0
+
+"""Extrudes polygonal faces around a pivot line."""
+
+== Overview ==
+
+This node extrudes the polygonal faces of your geometry around the specified pivot line (hinge).
+
+NOTE:
+    When __Pivot Mode__ is set to `Edge Centric`, a warning message appears if no __Hinge Edge__ is selected.
+
+[Image:/images/sop/polyhinge.jpg]
+
+TIP:
+     Use the [Convert Line|Node:sop/convertline] node (not a Split or Blast) to isolate edge group outputs from this node.
+     
+@inputs
+
+Source Geometry:
+    This is the geometry on which to create the hinge.
+
+@parameters
+
+Group:
+    #id: group
+
+    The group of primitives or edges to extrude and rotate around the specified hinge.
+
+Group Type:
+    #id: grouptype
+
+    The type of the group to use to specify the elements to extrude.
+
+    Primitives:
+        Treats __Group__ as a group of primitives. Pieces are identified using primitive connectivity, and all attributes are expected on primitives.
+
+    Edges:
+        Treats __Group__ as a group of edges. Pieces are identified using edge connectivity, and all attributes are expected on points.
+
+Pivot Mode:
+    #id: pivotmode
+
+    The method of specifying the hinge pivot line.
+
+    Edge Centric (default):
+        Computes the pivot line using the position and direction of an edge.
+
+    Position and Direction:
+        Computes the piviot line using a fixed position and direction.
+
+    From Attributes:
+        Computes the pivot line for each connected piece using vector attributes on the primitives or points (depending on the __Group Type__) for the pivot position and direction.
+
+Hinge Edge:
+    #id: hingeedge
+
+    When __Pivot Mode__ is set to `Edge Centric`, this is the group of edges that specify the hinge line. You must select at least one edge to create the hinge.
+
+    If you select more than one edge, the hinge center and direction is the direction and position halfway along the curve specified by the edges.
+
+Pivot Pos:
+    #id: hingepivotposx hingepivotposy hingepivotposz
+
+    When __Pivot Mode__ is set to `Position and Direction`, this is the position of the pivot line on the grid.
+
+    The default value is `0, 0, 0`.
+
+Pivot Direction:
+    #id: hingepivotdirx hingepivotdiry hingepivotdirz
+
+    When __Pivot Mode__ is set to `Position and Direction`, this is the direction of the pivot line.
+
+    The default value is `0, 0, 1`.
+
+Pivot Pos Attribute:
+    #id: pivotposattrib
+
+    When __Pivot Mode__ is set to `From Attributes`, this is the vector attribute that specifies the pivot position. When the __Group Type__ is set to `Primitives` this must be a primitive attribute, and when set to `Edges` this must be a point attribute.
+
+    The default value is `pivotpos`.
+
+Pivot Dir Attribute:
+    #id: pivotdirattrib
+
+    When __Pivot Mode__ is set to `From Attributes`, this is the vector attribute that specifies the pivot direction. When the __Group Type__ is set to `Primitives` this must be a primitive attribute, and when set to `Edges` this must be a point attribute.
+
+    The default value is `pivotdir`.
+
+Hinge Angle:
+    #id: hingeangle
+
+    The angle of the hinge, in degrees. A positive value pulls the selected faces away from the surface and a negative value pushes them into the surface. Set this to `By Attribute` to scale the angle by a float attribute on the primitives or points (depending on the __Group Type__).
+
+    The hinge direction depends on the relative positions of the selected faces and the hinge pivot. A center and normal of the selected faces is computed using the respective averages of the faces' centroids and normals, weighted by the area of each face.
+
+    The default values are `45` and `No Scaling`.
+
+Hinge Angle Attribute:
+    #id: hingeangleattrib
+
+    When __Hinge Angle__ is set to `By Attribute`, this is the float attribute that specifies the amount to scale the __Hinge Angle__. When the __Group Type__ is set to `Primitives` this must be a primitive attribute, and when set to `Edges` this must be a point attribute.
+
+    The default value is `hingeangle`.
+
+Specify Divisions:
+    #id: specifydivisions
+
+    The method you use to determine the number of divisions for the __Hinge Angle__.
+
+    Maximum Division Angle (default):
+        Specifies the maximum angle for each division.
+
+    Number of Divisions:
+        Specifies a number of divisions.
+
+Max Division Angle:
+    #id: maxdivisionangle
+
+    When __Specify Divisions__ is set to `Maximum Division Angle`, this is the maximum angle for each division. The number of divisions is the ceiling of the __Hinge Angle__ divided by the __Max Division Angle__. Set this to `By Attribute` to scale this value by a float attribute on the primitives or points (depending on the __Group Type__).
+
+    The default values are `15` and `No Scaling`.
+
+Max Division Angle Attribute:
+    #id: maxdivisionattrib
+
+    When __Max Division Angle__ is set to `By Attribute`, this is the float attribute that specifies the amount to scale the __Max Division Angle__. When the __Group Type__ is set to `Primitives` this must be a primitive attribute, and when set to `Edges` this must be a point attribute.
+
+    The default value is `maxdivangle`.
+
+Equal Division Spacing:
+    #id: equalspacing
+
+    When __Specify Divisions__ is set to `Maximum Division Angle`, this equally spaces the angle divisions determined by the __Hinge Angle__ divided by the __Max Division Angle__.
+
+    When turned off, all except the last division have an angle equal to the __Max Division Angle__ value. The spacing of the last division is equal to the difference of the __Hinge Angle__ and the total angle of the previous divisions.
+
+Divisions:
+    #id: divisions
+
+    When __Specify Divisions__ is set to `Number of Divisions`, this is the number of divisions for the __Hinge Angle__. Set this to `By Attribute` to scale this value by a float attribute on the primitives or points (depending on the __Group Type__).
+
+    The default values are `5` and `No Scaling`. This value must be a positive integer, and any fractions are rounded to a positive integer.
+
+Divisions Attribute:
+    #id: divisionsattrib
+
+    When __Divisions__ is set to `By Attribute`, this is the float attribute that specifies the amount to scale the __Divisions__. When the __Group Type__ is set to `Primitives` this must be a primitive attribute, and when set to `Edges` this must be a point attribute.
+
+    The floor of the attribute value multiplied by the __Divisions__ is used for each component.
+
+    The default value is `ndivs`.
+
+Fuse Points on Hinge Pivot Line:
+    #id: fusehingeline
+
+    Fuses the points on the pivot line. The points must be within the __Tolerance__ value of the pivot line to be considered on the pivot line.
+
+Tolerance:
+    #id: tol3d
+
+    The maximum distance that points fuse together. Determines when to fuse points if __Fuse Points on Hinge Pivot Line__ or __Fuse Collided Points__ is on.
+
+    The default value is `0.001`.
+
+Inset:
+    #id: inset
+
+    The height of the row of quads that's inserted at the top and bottom of the hinge side geometry. Set this to `By Attribute` to scale this value by a float attribute on the primitives or points (depending on the __Group Type__).
+
+    The default values are `0.1` and `No Scaling`.
+
+Inset Attribute:
+    #id: insetattrib
+
+    When __Inset__ is set to `By Attribute`, this is the float attribute that specifies the amount to scale the __Inset__. When you use this parameter, the __Common Inset Limit__ is applied per piece. When the __Group Type__ is set to `Primitives` this must be a primitive attribute, and when set to `Edges` this must be a point attribute.
+
+    The default value is `inset`.
+
+Common Inset Limit:
+    #id: commonlimit
+
+    Computes the height of all inset points first, accounting for any limits, and uses the minimal value for all inset points.
+
+    When turned off, the inset row may not be the same height all the way around and is limited by the halfway point between the top and bottom.
+
+Fuse Collided Points:
+    #id: fusecollided
+
+    Fuses points pushed together as a result of insetting. This fuses points that either have an __Inset__ equal to 0.0 or reach their __Inset__ limit.
+
+Output Front:
+    #id: outputfront
+
+    Outputs the geometry on the top of the hinge. This geometry is the selected faces that the __Hinge Angle__ rotates around the pivot line.
+
+    When the __Group Type__ is set to `Edges`, there is no `Front` geometry.
+
+Front Group:
+    #id: frontgroup
+
+    Outputs a group that contains the front geometry. Turn on __Output Front__ to use this parameter.
+
+    The default value is `front`.
+
+Output Back:
+    #id: outputback
+
+    Outputs the geometry on the bottom of the hinge. This geometry is the selected faces, but reversed.
+
+    When the __Group Type__ is set to `Edges`, there is no `Back` geometry.
+
+Back Group:
+    #id: backgroup
+
+    Outputs a group that contains the back geometry. Turn on __Output Back__ to use this parameter.
+
+    The default value is `back`.
+
+Output Side:
+    #id: outputside
+
+    Outputs the geometry on the side of the hinge. This is the newly constructed polygonal geometry that bridges the front geometry and the original surface.
+
+Reverse Side:
+    #id: reverseside
+
+    Reverse the side geometry. This is particularly useful when hinging an edge group if the winding of the constructed topology is not expected.
+
+Side Group:
+    #id: sidegroup
+
+    Outputs a group that contains the side geometry. Turn on __Output Side__ to use this parameter.
+
+    The default value is `side`.
+
+Inset Group:
+    #id: insetgroup
+
+    Outputs a group that contains the top and bottom row of inset primitives. Turn on __Output Side__ and __Inset__ to use this parameter.
+
+    The default value is `inset`.
+
+Front Boundary Group:
+    #id: frontboundarygroup
+
+    Outputs a group that contains the boundary edges of the front primitives. Turn on __Output Front__ or __Output Side__ to use this parameter.
+
+    The default value is `frontboundary`.
+
+Back Boundary Group:
+    #id: backboundarygroup
+
+    Outputs a group that contains the boundary edges of the back primitives.
+
+    The default value is `backboundary`.
+
+@related
+
+:: [Node:sop/polybridge]
+:: [Node:sop/polybevel]
+:: [Node:sop/extrude]
+:: [Node:sop/polyextrude]

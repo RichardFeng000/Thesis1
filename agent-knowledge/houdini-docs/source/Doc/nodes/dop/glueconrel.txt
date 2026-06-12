@@ -1,0 +1,70 @@
+#type: node
+#context: dop
+#internal: glueconrel
+#icon: DOP/applyrel
+#since: 13.0
+
+= Glue Constraint Relationship =
+
+The Glue Constraint Relationship DOP is one of several constraint relationship data types. These constraint relationships can be attached as subdata to a [Constraint Network DOP|Node:dop/constraintnetwork] node to control the relationships defined by the constraint network.
+
+In a Glue Constraint Relationship, the objects move as one whole object until enough force is applied to break the glue bond. Glue constraints can only be broken by things colliding with them, generating an impact.
+
+This constraint type is currently only supported by the [Bullet Solver|Node:dop/bulletrbdsolver].
+
+@parameters
+
+== Data Options ==
+
+Strength:
+    #id: strength
+    Specifies the strength of the glue bond. If the value is -1, the connection will never break.
+
+Half-Life:
+    #id: impulse_halflife
+    The number of seconds for the glue impulse to decay by one half. Whenever a glued object gets hit, it accumulates a glue impulse force. This controls how fast that force decays.
+
+Propagation Rate:
+    #id: propagate_rate
+        
+    Specifies how impulses from collisions spread across the [Constraint Network|Node:dop/constraintnetwork].  The solver records impacts on the objects (basically the points of the constraint network). It then propagates those impulses around to the neighboring objects based on the constraint network, and then finally transfers the impulse onto the constraint (adding it to the impact attribute).
+    
+    The propagation rate is clamped between `0` and `1`, and the propagation works like a weighted average where the object also propagates to itself with a rate of `1`.  So if the constraint to a neighboring object also has a rate of `1`, then the impulse is evenly split with the neighboring object after 1 iteration.
+    
+    For example, let's say object A has two neighboring pieces (`B` and `C`), which have constraints with a propagation rate of `1.0` for `A-B` and `0.5` for `A-C`. If object `A` gets an initial impulse of `1000`, with one iteration the impulse on each object (the solver just accumulates this internally) should be A: 400, B: 400, C: 200. This is because the impulse is spread with a weighted average and weights 1 (`A` back to itself) 1 (`A-B`) and 0.5 (`A-C`). If you stop at that point and accumulate the object impulses onto the constraint's impact attribute, you get `800` for `A-B` and `600` for `A-C`.
+    
+    [Image:/images/sop/glueconrel.jpg]
+    
+
+Propagation Iterations:
+    #id: propagationiterations
+    Specifies the number of impact propagation iterations for the glue bond.
+    If this value is less than zero, the global number of iterations will be used (which is specified by the `propagate_iteration` detail attribute on the [constraint network|Node:dop/constraintnetwork#attributes]).
+
+    When a glued object is hit, its impact value is spread along the constraint network to other glue bonds.
+    This allows distant glue bonds that are weak to be broken prior to nearer, strong bonds.
+    The impact propagations is the number of rounds of propagation to do.
+    Impulses will not travel more than this number of bonds each solve step.
+
+== Guide Options ==
+
+Color:
+    Controls the color of the constraint guide geometry.
+
+:include standard_data_parms:
+
+@inputs
+    :include standard_data_inputs:
+
+@outputs
+    :include standard_data_outputs:
+
+@locals
+    :include standard_locals:
+
+@related
+    - [Node:dop/conetwistconrel]
+    - [Node:dop/constraintnetwork]
+    - [Node:dop/hardconrel]
+    - [Node:dop/sliderconrel]
+    - [Node:dop/springconrel]

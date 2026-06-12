@@ -1,0 +1,441 @@
+#type:     node
+#context:  top
+#internal: ropfetch
+#icon:     TOP/ropfetch
+#since: 17.5
+
+= ROP Fetch =
+
+"""Creates work items that cook a ROP node or network."""
+
+This node cooks a ROP node or network using TOPs in either the current `.hip` file or an external file. It creates one work item per frame, based on the frame generation parameters.
+
+Optionally, you can batch the work items into a single job for all frames, or divide them into smaller groups of frames. This node cooks each batch as a single job on the farm or locally. Batching all frames into one job is typically used for simulations so that the simulation data can be kept in memory rather than be cached to disk. Smaller batch sizes, like a 4-frames-per job, can also help avoid overhead loading the `.hip` file when cooking a ROP that cooks quickly.
+
+TIP:
+    Oftentimes a custom driver node will write out several files which are _not_ automatically picked up as output files by PDG. 
+
+    However, if you give the driver node a toggle parameter named `pdg_logoutput`, and you toggle that parameter to `true` before it is cooked by the __ROP Fetch__, then its printed output will be parsed for lines that match the pattern `OUTPUT_FILE:{file_path};` and each matched `file_path` will become output files for the __ROP Fetch__ work items.
+
+TIP:
+    The `$HH/help/files/pdg_examples/top_ocean` example shows how you can use this node to cook ROPs in an existing scene file.
+
+@top_attributes
+
+::`hip`:
+    #type: string
+
+    The path to the `.hip` file that contains the ROP node.
+
+::`outputparm`:
+    #type: string
+
+    The name of the parameter on the target ROP node that contains the output
+    file path. For example, when used with a ROP Geometry node, this attribute
+    will be set to `sopoutput`.
+
+::`executeparm`:
+    #type: string
+
+    The name of the parameter on the target ROP node that is pressed in order to trigger a cook of the ROP node. If the node is an instance of [Hom:hou.RopNode] the [Hom:hou.RopNode#render] method will be used instead of pressing a button parm. By default, this attribute is set to `execute` unless a custom button name is specified using the __Execute Parm Name__ parameter.
+
+::`rop`:
+    #type: string
+
+    The ROP node path within the `.hip` file.
+
+::`top`:
+    #type: string
+
+    If the ROP is contained within a TOP asset, such as the ROP Geometry
+    node, then this attribute is set to the path to that TOP node.
+
+::`sourceop`
+    #type: string
+
+    If the [Source Node Path|#oppath] is set, then this attribute contains the path to the source data used by the ROP this work item is cooking.
+
+::`control`:
+    #type: string
+
+    When running a distributed sim, this attribute is set to the path to the Control DOP
+    node.
+
+::`sharedserver`:
+    #type: string
+
+    When running a distributed sim, this attribute is set to the identifier for
+    the shared sim tracker process.
+
+::`trackerhost`:
+    #type: string
+
+    When running a distributed sim, this attribute is set to the hostname of the
+    machine that has the distributed sim tracker.
+
+::`trackerport`:
+    #type: integer
+
+    When running a distributed sim, this attribute is set to the port used to
+    connect to the sim tracker. In combination with `trackerhost`, this forms
+    the complete address of the simulation tracker. For example, `trackerhost:trackerpor`.
+
+::`range`:
+    #type: float3
+
+    The start, end, and increment frame range values associated with the work
+    item. If the work item is in a batch, then these values refer to the range
+    for the entire batch.
+
+::`slice`:
+    #type: integer
+
+    When running a distributed sim, this attribute is set to the slice number
+    associated with the work item.
+
+::`slicetype`:
+    #type: integer
+
+    The type of distributed sim being used, set to either `0` for particles or `1` for volumes.
+
+::`slicedivs`:
+    #type: integer3
+
+    When using volume slices, this attribute is set to the x, y, and z slice
+    divisions.
+
+::`tileindex`:
+    #type: integer
+
+    When using the __ROP Fetch__ node to cook a tiled Mantra render, this value is set
+    to the render tile index associated with the work item.
+
+::`ifdoutput`:
+    #type: file
+
+    When using the __ROP Fetch__ node to generate an IFD instead of render a scene, this will be set to the value of __Output Picture__, which is the path to the image file that will be written when the IFD is rendered with Mantra.
+
+@parameters
+
+== ROP Fetch ==
+
+:include processor_common#pdg_workitemgeneration:
+
+:include processor_common#pdg_cachemode:
+
+:include processor_common#pdg_cooktype:
+
+:include processor_common#pdg_servicename:
+
+~~~
+
+ROP Cook Order:
+    #id: roporder
+
+    When __ROP Path__ points to a chain of ROPs or a ROP network, this parameter determines how the ROP nodes should be cooked. This parameter only affects cooking when the __ROP Fetch TOP__ is configured to use batching or a single work item for all frames.
+    
+    Frame by Frame:
+        The entire ROP chain is cooked for the current frame before moving onto the next frame in the sequence. 
+    
+    Node by Node:
+        Each ROP node in the chain is cooked for the entire frame range, one ROP at a time.
+
+ROP Path:
+    #id: roppath
+
+    The path to the ROP node or network that is cooked by this TOP node.
+
+    TIP:
+        When cooking as a batch, the target ROP should have the `preframe` and `postframe` callback parms.
+
+Execute Parm Name:
+    #id: custombutton
+
+    When on, specifies the name of the button parameter on the [ROP Path|#roppath] that triggers a cook of that node. If this parameter is not specified, then the __ROP Fetch TOP__ will first try to use the `render` method on the ROP, and then fallback to pressing the button if the target ROP node has no render method. By default, the button name is `execute`.
+
+Reload Parm Path:
+    #id: reloadpath
+
+    When on, specifies the path to a parameter that should be be pressed before each frame cooks. This can be useful when cooking a ROP that references nodes that need to manually reload external resources with a Reload button.
+
+Source Node Path:
+    #id: oppath
+
+    When on, specifies the path to the underlying node or network that the [ROP Path|#roppath] will use when the ROP evaluates. This creates a dependency between that node and this TOP node, so that this TOP node is correctly marked as dirty when the source node changes. 
+
+    For example, if you're using this ROP Fetch node to cook a Geometry ROP, then you would set the value of this parameter to the SOP network associated with your Geometry ROP.
+    
+    If this parameter is _not_ set, then no dependency is created. Likewise, if __External HIP File__ is _on_, this parameter is _not_ used since the ROP being cooked is in a different `.hip` file.
+
+External HIP File:
+    #id: externalhip
+
+    When on, specifies the path to the `.hip` file that contains the ROP node.
+
+    This is most commonly used when generating a `.hip` file procedurally as part of an earlier step in the TOP network.
+
+    When selecting a ROP in the current file, it is _not_ necessary to specify this parameter.
+
+Reset $HIP On Cook:
+    #id: resethip
+
+    When on, sets the `$HIP` variable in the job to the value of the `$HIP` on the submitting machine.  This can be used to keep `$HIP`-based file references in the scene file valid when it is copied to the scheduler working directory at the start of the PDG cook.  The original `.hip` file can then be safely modified while the cook proceeds.
+
+Ignore Scene Load Errors:
+    #id: ignoreerrors
+
+    When this parameter is enabled, work items ignore any errors that occur when loading the .hip file. This can be useful when the scene has a load error that does not interfere with the nodes involved in cooking the __ROP Path__.
+
+Cook Input ROP Nodes:
+    #id: cookinputrops
+
+    By default, PDG will cook the target ROP node and any input nodes wired into it. You can disable this parameter to only cook the ROP node specified using the __ROP Path__ and ignore its inputs.
+
+    This parameter only matters when cooking a ROP node and won't have any effect on nodes that render using an "execute" button -- for example, a File Cache SOP.
+
+Unlocked Target ROP Node:
+    #id: unlocktargetrop
+
+    By default, PDG will unlock the node specified using the __ROP Path__ before cooking it, in order to ensure that frame range and progress reporting parameters are set correctly. You can disable this parameter to stop PDG from unlocking the node, but may see warnings in the work item log if PDG is unable to modify parameters on the ROP.
+
+Output Paths From:
+    #id: outputsfrom
+
+    Determines how PDG should detect output file cache paths for work items on this node.
+
+    ROP Node Parameters:
+        PDG uses the output path(s) from the ROP node specified using the using the __ROP Path__ parameter.
+
+    Custom Path List:
+        PDG uses the list of custom output file paths specified by the __Output Paths__ and __Output Files__ parameters. The custom output paths don't override the ROPs output -- they should be set to match the files already produced by the ROP.
+
+Output File Tag:
+    #id: filetag
+
+    Specifies a custom file tag for the output files. By default, the __ROP Fetch__ node tags output files based on their file extensions. You can use this parameter to _override_ that behavior.
+
+    This parameter is only available when __Output Paths From__ is set to __ROP Node Parameters__.
+
+Output Parm Name:
+    #id: customoutput
+
+    Specifies the name of the output file parameter on the target ROP node. By default, for standard ROP nodes shipped with Houdini, PDG is able to automatically determine the output name based on the type of ROP. When using a custom ROP or a ROP that PDG fails to detect automatically, this parameter should be set to the string name of the output parameter on the ROP specified in the __ROP Path__ field. If the output parameter is in a multiparm, you can specify the multiparm like `outputfile#`. You can also set the parameter to a space-separated list of output parm names.
+
+    This parameter is only available when __Output Paths From__ is set to __ROP Node Parameters__.
+
+Output Paths:
+    #id: outputpaths
+
+    Determines the number of custom output files.
+
+    This parameter is only available when __Output Paths From__ is set to __Custom Path List__.
+
+Output File:
+    #id: outputfilepath
+
+    Specifies the path to a custom output file. This file is added as an _expected output_ to all the work items on this node. The file path can be an expression or contain work item attribute references. The custom output path doesn't override the output of the ROP. It just tells PDG where the ROP is already writing it's output files in the event that the outputs can't be captured by evaluating a parm.
+
+    This parameter is only available when __Output Paths From__ is set to __Custom Path List__.
+
+Output File Tag:
+    #id: customtag
+
+    Specifies the file tag that should be associated with the corresponding __Output File__ entry. If a tag is not specified, PDG will choose one based on the file's extension.
+
+    This parameter is only available when __Output Paths From__ is set to __Custom Path List__.
+
+Output Log Parsing:
+    #id: logoutput
+
+    By default, the ROP Fetch TOP looks for a toggle named `pdg_logoutput` on ROP nodes to determine if it should detect output files by parsing the standard output log when the ROP cooks. You can change that behavior so that PDG will always or never apply log parsing using this parameter.
+
+    Log messages that match the format `OUTPUT_FILE:<file_name>;<file_tag>` are matched and automatically added as work item outputs. The format string can be changed using the __Custom Log Format_ parameter.
+
+    None:
+	No log parsing is done, regardless of the settings on the ROP itself
+
+    If Supported by ROP Node:
+	Log parsing is only performed is the ROP node has a `pdg_logoutput` toggle. The toggle is enabled by the ROP Fetch job script.
+
+    Always:
+	The output log while cooking work items is always parsed for output file messages.
+
+Custom Log Format:
+    #id: logformat
+
+    When output log parsing is not disabled by setting __Output Log Parsing__ to __None__, this parameter determines the regular expression used to match output files in the work item log.
+
+    The regular expression must have two capture groups -- one for the file path, and one for the file tag. The second can optionally be empty/unset, and PDG will assign a tag based on the extension of the file instead.
+
+~~~
+
+:include processor_common#framegeneration:
+
+:include processor_common#frameoverride:
+
+:include processor_common#range:
+
+Cook Frames as Single Work Item:
+    #id: singletask
+
+    Groups the work for all frames into a single work item.
+
+    This is most commonly used when cooking a ROP that produces an FBX, Alembic, or USD file which contains multiple frames of data in the same file.
+
+    This parameter is only available when __Evaluate Using__ is set to __Frame Range__.
+
+Expand Input Files Across Frame Range:
+    #id: expandinputs
+
+    Spreads the input file list across the frame range.
+
+    For example, if the upstream work item has 100 output files and the frame range on this node is set to 1 to 50, then each work item in this node will have 2 input files. The first work item will have file 1 and file 2, the second work item will have file 3 and file 4, and so on.
+
+    This parameter is only available when __Evaluate Using__ is set to __Frame Range__.
+
+~~~
+
+:include processor_common#batchall:
+
+:include processor_common#framesperbatch:
+
+Cook Batch When:
+    #id: cookwhen
+
+    Determines when batches of frames are scheduled.
+
+    By default, the batch is scheduled once the dependencies for all frames are cooked. However, it is possible to schedule the batch as soon as its first frame can run.
+
+    All Frames are Ready:
+	   The batch is scheduled only when all dependencies on all frames in the batch are satisfied.
+
+    First Frame is Ready:
+	   The batch is scheduled as soon as its first frame is ready.
+
+       This is possible because the ROP wrapper script used by PDG ensures that subsequent frames correctly wait for their dependencies. This is done by communicating back to PDG as the job is running to check the status of the dependencies before each frame. This incurs slightly more network overhead, and requires ongoing communication between the job and PDG.
+
+       This option is _not_ available when cooking a [Icon:NETWORKS/cop2.svg] [Composite ROP|Node:out/comp] node since COP file nodes must be able to load their entire input file sequence on the first frame.
+
+    Fixed Number of Frames are Ready:
+	    The batch is scheduled once a fixed number of frames have cook dependencies, starting from the first frame in the range. The number of frames is determined by the __Number of Frames__ parameter.
+
+	    For example, if a batch is cooking from frame 1 to frame 24 and the __Number of Frames__ parameter is set to 6, the batch will be scheduler after the dependencies for batch frames 1 to 6 have cooked.
+
+    Percentage of Frames are Ready:
+	    The batch is scheduled once a percentage of its frames dependencies have been cooked. The percentage of frames is determined by the __Percentage of Frames__ parameter.
+
+Automatically Set Missing Frames:
+    #id: setframes
+
+    When on, the node will attempt to assign a `frame` and `range` value to work items that are missing those values. It determines the range based on the number of input work items, and sets the frame based on the work item's position in the input list. If only _some_ of the input work items are missing a frame, the behavior may be inconsistent.
+
+Resume Partially Cached Batches:
+    #id: resumebatch
+
+    Determines whether or not batches produced by this node should resume cooking from partially cached output files. You should only enable this option for simulations if the DOP network itself is already configured to write sim cache files.
+
+~~~ Distribution ~~~
+
+    Distributed Sim:
+        #id: distributed
+
+        When on, the node treats the target ROP as part of a distributed simulation. This enables the parameters for configuring a distributed sim, and disables the frame generation parameters.
+
+    Control DOP:
+        #id: control
+
+        The control DOP for the distributed sim.
+
+    Specify Host Using:	
+	#id: hostname
+
+	Determines how the sim tracker task reports connection information about the host machine. By default, the `trackerhost` attribute is set to the hostname of the machine running the tracker, but it's also possible to use an IP address by changing this parameter to __ID Address__.
+
+    Custom Tracker Port:
+        #id: trackerport
+
+        When this parameter is enabled, the specified port is used for the sim tracker that transmits slice information between jobs. Otherwise, if this parameter is disabled, PDG will automatically use an available port.
+
+    Web Port:
+        #id: webport
+
+        When this parameter is enabled, the specified port is used to host the web page for monitor distributed sim status. Otherwise, if this parameter is disabled, PDG will automatically use an available port.
+
+    Slice Type:
+        #id: slicetype
+
+        The type of slicing used for the distributed sim.
+
+        Particles:
+	       Use the particle slicing method for the distributed sim.
+
+        Volumes:
+	       Use the volume slicing method for the distributed sim.
+
+    Slice Count:
+        #id: slicecount
+
+        Specifies the number of slices for the distributed sim.
+
+        This parameter setting is only available when __Slice Type__ is set to __Particles__.
+
+    Slice Divisions:
+        #id: slicedivs
+
+        Determines the x, y, and z volume divisions for the distributed sim.
+
+        This parameter setting is only available when __Slice Type__ is set to __Volumes__.
+
+~~~ Debugging and Performance ~~~
+    #id: debuggingandperf
+
+    Enable Performance Monitor Logging:
+        #id: enableperfmon
+
+        When on, the Performance Monitor is enabled when cooking the ROP. The Performance Monitor prints performance information to the work item log.
+
+    Performance File:
+        #id: perffile
+
+        When on, this parameter determines where the performance monitor output is saved to on disk. When off, the output is written to the work item's output log instead.
+
+        If the specified file ends with a `.csv` extension, then it is exported as the CSV format. If the specified file is any other file type, then the file is saved using the Houdini performance monitor output syntax. A file in that format can be imported back into the [Performance Monitor pane|/ref/panes/perfmon] tab for viewing.
+
+        One file is written out for each process that performs a ROP cook. For example, if batching is enabled, then a single `.hperf ` file is written out for each batch process. If every frame is cooked in a separate process, then one performance file is written out for each frame.
+
+        This parameter is only available when __Enable Performance Monitor Logging__ is _on_. 
+
+    Save Debug .hip File:
+        #id: debughip
+
+        When on, the state of the `.hip` file containing the ROP node is saved to the specified path after the cook has completed. This includes all wedge parameter and environment changes, or scene state modified by cooking the network. If the cook fails due to an error in the ROP evaluation, then the `.hip` file is still saved.
+
+    Report Debug Files as Outputs:
+        #id: debugoutputs
+
+        When on, if the generation of the performance monitor output file (__Performance File__) or debug `.hip` file (__Save Debig .hip File__) is enabled, then they are reported (attached) as work item outputs. This provides easier access to the files.
+
+== Schedulers ==
+
+:include processor_common#topscheduler:
+
+:include processor_common#pdg_schedulewhen:
+
+:include processor_common#pdg_workitemlabel:
+
+:include processor_common#pdg_workitemlabelexpr:
+
+:include processor_common#pdg_workitempriority:
+
+:include processor_common#pdg_workitempriorityexpr:
+
+:include processor_common#pdg_commandtype:
+
+:include processor_common#pdg_command:
+
+== External Files ==
+
+:include processor_common#pdgnodedeps:
+
+@related
+- [Node:top/hdaprocessor]

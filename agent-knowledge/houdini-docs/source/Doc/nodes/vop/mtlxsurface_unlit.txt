@@ -1,0 +1,86 @@
+#type: node
+#context: vop
+#internal: mtlxsurface_unlit
+#icon: COMMON/materialx
+#since: 19.5
+
+"""An unlit surface shader node."""
+
+= MtlX Surface Unlit =
+
+An unlit surface shader, constructed from emission and transmission values. It represents a surface that can emit and transmit light, but does not receive illumination from light sources or other surfaces.
+
+* Karma can render unlit surfaces so they don't emit any light into the scene. Use a [Render Geometry Settings|Node:lop/rendergeometrysettings] node, to set _Light Source Diffuse Scale_ and _Light Source Specular Scale_ to 0.
+* This shader is useful for glowing/emissive particles.
+
+== Create emissive particles ==
+
+You can use this shader to emit light from particles, e.g. from a [POP Network OBJ|Node:obj/dopnet]. 
+
+NOTE:
+    The following guide only explains how to create emissive particles, not a complete scene setup with [Camera LOP|Node:lop/camera], [Karma Render Settings LOP|Node:lop/karmarendersettings], etc.
+
+# On the _stage_ level, press ((Tab)) to open the Tab menu. From there, create [SOP Create LOP|Node:lop/sopcreate].
+# Click the node's name and rename it to `particles`.
+# Double-click the node to dive into it.
+# Inside the SOP Create LOP, add a particle source object. This can be any geometry, e.g. a [Sphere SOP|Node:sop/sphere].
+# Add a downstream POP Network and connect its _first_ input with the output of the sphere.
+# Double-click `popnet` to dive into it.
+
+=== Particle network ===
+
+Inside the POP Network you can see a complete and fully working network. When you go to the Playbar and click [Smallicon:PLAYBAR/play_forward] to start the simulation, you will see that new particles are added, but they remain static. You need a force to move the particles.
+
+# Press ((Tab)) again, and add a [POP Force DOP|Node:dop/popforce].
+# Place the node between `source_first_input` and `wire_pops_into_here` to connect the force.
+# On the __Noise__ tab, set __Amplitude__ to `1`.
+# Select `source_first_input`.
+# On the __Birth__ tab, change __Const. Birth Rate__ to `200` to decrease the number of particles.
+# Return to the _stage_ level.
+
+=== Emissive material ===
+
+The material lets you define emission strength and color.
+
+# Add a [Material Library LOP|Node:lop/materiallibrary] and connect its input with the output of the `particles` SOP Create LOP.
+# Double-click the new node to dive into it. There, lay down an [USD MaterialX Builder VOP|Node:vop/subnet]. This node is basically a modified Sub Network VOP.
+# Dive into the `mtlxmaterial` node, create the MtlX Surface Unlit VOP node and connect its output with the input of `surface_output`.
+# Increase __Emission__ to make the lights brighter, while __Emission Color__ tints the particles.
+# Return to the _stage_ level.
+
+=== Assign the material ===
+
+You must assign the material to the particles through paths to see the lights.
+
+# Add an [Assign Material LOP|Node:lop/assignmaterial] and connect its input with the output of `materiallibrary1`.
+# For __Primitives__, enter `/particles`. This is the path to the SOP Create LOP.
+# For __Material Path__, enter `/materials/mtlxmaterial`. This path points to the `mtlxmaterial` subnet inside the library.
+
+You can see a graphic representation of the network's hierarchy in the [Scene Graph Tree|../../ref/panes/scenegraphtree] pane. You can also drag elements from the Scene Graph Tree to the parameters of the Assign Material LOP.
+
+@parameters
+
+Emission:
+    #id: emission
+
+    Surface emission amount. Multiplier of the _Emission Color_.
+
+Emission Color:
+    #id: emission_color
+
+    Color emitted by the surface.
+
+Transmission:
+    #id: transmission
+
+    Surface transmission amount. Multiplier of the _Emission Color_.
+
+Transmission Color:
+    #id: transmission_color
+
+    Color transmitted through the surface.
+
+Opacity:
+    #id: opacity
+
+    Surface presence, useful for cutting out shapes with images or other signals.

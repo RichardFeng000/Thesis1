@@ -1,0 +1,147 @@
+#type: node
+#context: dop
+#internal: gasopenclmergevdb
+#since: 19.0
+
+= Gas OpenCL Merge VDB =
+
+"""Uses OpenCL to import VDB data from source geometry into simulation fields."""
+
+Gas OpenCL Merge VDB node imports VDB data into DOP fields. Its functionality is
+very similar to the volume sourcing features of the [Volume Source DOP|Node:dop/volumesource] (when __Source Type__ is set to __Individual Volumes__) and [Volume Instance Source DOP|Node:dop/volumeinstancesource] (when __Source Type__ is set to __Packed Sets__). The main difference is that the Gas OpenCL Merge VDB node leverages NanoVDB to perform the merging operations in OpenCL.
+
+NOTE:
+    If the object has an attached position data, this DOP will respect its
+    translation.
+
+NOTE:
+    This node only applies the sources within their active regions. This is
+    equivalent to having the __Clamped__ parameter enabled on the
+    [Volume Source DOP|Node:dop/volumesource].
+
+@parameters
+
+Source Type:
+    #id: sourcetype
+    Controls the mode of operation for this DOP.
+
+    Individual Volumes:
+        This option merges individual VDBs from __Geometry__ using the specified __Operations__.
+
+    Packed Sets:
+        In this mode, packed source sets from __Geometry__ are instanced and sourced using instance points in __Instance Geometry__. __Operations__ are hidden in this mode, since the sourcing rules are expected to be present on the instance points. You can use [Pyro Spawn Sources|Node:sop/pyrospawnsources] and [Pyro Source Instance|Node:sop/pyrosourceinstance] operators to easily generate these instance points.
+    
+Geometry:
+    #id: dopgeo
+    Name of the geometry data on the simulation object containing the source VDBs.
+
+Source Name Suffix:
+    #id: srcsuffix
+    This string will be appended at the end of each __Volume__ to construct the effective name of the source VDB.
+
+Instance Geometry:
+    #id: instgeo
+    If __Source Type__ is set to __Individual Volumes__ and this is enabled, all source VDBs will be instanced at every point of the specified geometry data.
+    `P` (position), `orient` (unit quaternion for orientation), and `pivot` (pivot location for rotations) point attributes on the instance geometry affect the placement of each instance.
+
+    If __Source Type__ is set to __Packed Sets__, this geometry must contain instance points for the packed sets. In addition to the placement attributes listed above, each instance point must have a `name` attribute to identify its source set along with a `source_rules` dictionary array that contains the merging operations. An optional `frame_offset` attribute signals the frame offset within the respective packed source set.
+
+Position:
+    #id: loc
+    The source VDBs will be spatially offset by this vector before merging with the destination field.
+
+Operations:
+    #id: numsources
+    The number of volume merging operations to perform. These operations are only available when __Source Type__ is set to __Individual Volumes__. If __Source Type__ is __Packed Sets__, then the merging operations are read from point attributes of the instance points instead.
+
+Rank:
+    #id: rank#
+    Rank of the target field.
+
+Volume:
+    #id: srcvdb#
+    Base name of the VDB to merge. This string will be combined with __Source Name Suffix__ to construct the full name of the source VDB.
+
+Weight:
+    #id: srcweight#
+    Base name of the VDB containing the weights for __Volume__, when __Operation__ is set to __Blend__. This string will be combined with __Source Name Suffix__ to construct the full name of the weight VDB.
+
+Field:
+    #id: targetfield#
+    The DOP field that is to be modified.
+
+Weight:
+    #id: weightfield#
+    Name of the weight field for the destination; applicable only when the __Operation__ is set to __Blend__.
+
+Operation:
+    #id: operation#
+    The merging operation.
+
+    Copy:
+        Values in the target __Field__ will be overwritten by those in the source __Volume__.
+    Add:
+        Result is the sum of values in __Field__ and __Volume__.
+    Subtract:
+        Result is the difference between values in __Field__ and __Volume__; the difference can optionally be clamped against zero by enabling __Avoid Negatives__.
+    Multiply:
+        Result is the product of values in __Field__ and __Volume__.
+    Divide:
+        Values in the __Field__ will be divided by the corresponding values in the __Volume__.
+    Maximum:
+        Result is the larger of the values in __Field__ and __Volume__. For vector fields, comparison can be performed length-wise by enabling __Use Vector Length__.
+    Minimum:
+        Result is the smaller of the values in __Field__ and __Volume__. For vector fields, comparison can be performed length-wise by enabling __Use Vector Length__.
+    Average:
+        Result is the average of values in __Field__ and __Volume__.
+    Pull:
+        Values in the __Field__ are pushed towards the corresponding entries in __Source Volume__, in accordance to settings of __Acceleration Strength__, __Deceleration Strength__, and __Direction Strength__.
+    Blend:
+        Result stored in the __Field__ is `(s * v + d * w) / (v + w)`, where `s`, `v`, `d`, `w` represent values of the source, source weight, target field, and target weight, respectively. Additionally, the values of source weight are added to the target weight field.
+    None:
+        __Field__ is left untouched.
+
+Use Vector Length:
+    #id: useveclength#
+    With vector fields, when __Operation__ is set to __Maximum__ or __Minimum__, this option can be enabled to signal that comparisons are to be done using lengths of the vectors, rather than component-wise.
+
+Avoid Negatives:
+    #id: noneg#
+    When __Operation__ is set to `Subtract` and this option is enabled, negative results will be changed to zero.
+
+Acceleration Strength:
+    #id: accguidestr#
+    Controls how strongly the __Field__'s values are pushed towards the source __Volume__. Applies for the voxels in which the __Volume__ has larger values than the target __Field__.
+
+Deceleration Strength:
+    #id: decguidestr#
+    Controls how strongly the __Field__'s values are pushed towards the source __Volume__. Applies for the voxels in which the __Volume__ has smaller values than the target __Field__.
+
+Direction Strength:
+    #id: enabledirblend# dirguidestr#
+    When enabled, controls how strongly the __Field__'s vectors are pushed to align with source __Volume__'s. This option can only be used with vector fields. When disabled for vector fields, guiding is performed independently for each component of the target __Field__.
+
+    NOTE:
+        __Acceleration Strength__ and __Deceleration Strength__ apply to the
+        vector lengths when this option is enabled.
+
+Scale:
+    #id: vscale#
+    A multiplier applied to the source values before merging.
+
+Use Timestep:
+    #id: vnormalize#
+    Normalizes the __Scale__ against the timestep and the canonical frame rate of 24. This ensures that sourcing is performed to the same real extent, regardless of the simulation timescale.
+
+    For example, with the default frame rate of 24, normalization causes the __Scale__ to be used as is for every frame. If frame rate is increased to 48, effective scale will be halved per frame, resulting in the same amount of additive sourcing.
+
+@locals
+
+:include standard_data_locals:
+
+:include standard_locals:
+
+@related
+
+- [Volume Source|Node:dop/volumesource]
+

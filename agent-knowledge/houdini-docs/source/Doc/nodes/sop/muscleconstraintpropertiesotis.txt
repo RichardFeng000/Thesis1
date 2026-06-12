@@ -1,0 +1,420 @@
+#type:     node
+#context:  sop
+#internal: muscleconstraintpropertiesotis
+#icon:     SOP/muscleconstraintpropertiesotis
+#since:    21.0
+
+= Muscle Constraint Properties Otis =
+
+"""Creates and modifies the muscle Otis constraints for the input solid muscle geometry in preparation for the muscle simulation."""
+
+== Overview ==
+
+This node creates and modifies the attributes that drive multiple layers of muscle Otis constraints. These constraints are then created by the [Otis Muscle and Tissue Configure SOP|Node:sop/otisconfiguremuscleandtissue] which are used by the [Otis Solver SOP|Node:sop/otissolver] to:
+* Constrain the [muscle ends|#muscleends] so that they are very inflexible and closely follow the bones' animation.
+* Glue [muscles to muscle|#musclestomuscles] to strongly attach muscles together.
+* Constrain [muscles to tissue|#muscletotissue] to stop muscles from separating from each other and from the bones.
+
+
+<h3>How-to</h3>
+
+:task:Set up muscle properties for your muscles:
+    # Create your _first_ [Property Assignments|#propertyassignments] multiparm.
+    # In the first multiparm's [tab|#tab], leave the [Group|#group] parameter field _empty_ and then set all the broad general constraint settings that you want to apply to _all_ the muscles for your character.
+        This tab will be your constraint settings _master page_, and most of these settings will most likely use the [Absolute|#absoluterelative] versions of the parameters.
+    # Simulate using [Otis Muscle and Tissue Configure SOP|Node:sop/otisconfiguremuscleandtissue] and [Otis Solver SOP|Node:sop/otissolver].
+    # Create your _second_ [Property Assignments|#propertyassignments] multiparm.
+    # In the second multiparm, select the names of the muscle or group of muscles you want to define the constraint settings for in the [Group|#group] parameter field using the `@muscle_id` grouping syntax, and then set all the constraint settings that you want to apply to those muscles. 
+        This tab will be a _specific constraint behaviors page_ where you will dial in the constraint settings for the muscles you specified, and most of these settings will most likely be a mixture of __Absolute__ and __Relative__ versions of the parameters.
+    # Run your simulation once again to view the result of your specific constraint behavior properties set-up.
+    # Repeat steps 4-6 for each additional page of constraint properties you need to create.
+
+
+:task: Setup viewport for muscle visualization
+    # Select the Muscle Constraint Properties Otis node.
+    # In the viewport, select ((Enter)).
+        * The muscleID section displays in the viewport allowing you to select the muscle to visualize.
+    # In the __Visualize__ options for the node, you can switch between the different sections such as Muscle Ends and Muscle Glue to visualize the other areas. 
+
+@state
+
+~~~ Muscle Constraint Otis hotkeys ~~~
+
+    Hotkey or Interaction ||
+        Action ||
+    Press ((A)) |
+        Adds a new [Property Assignments|#propertyassignments] multiparm for the currently selected muscle in the viewport state.    
+
+
+@parameters
+
+Visualize:
+    #id: viztype
+
+    Determines which main constraint properties are currently being displayed in the node's viewport state. Clicking on a button will also select the relevant tab.
+    
+         Muscle Ends  :
+
+            Displays a heat map of the regions of a muscle that are designated as muscle ends in the viewport state. These areas indicate where the constraints attach the muscle rigidly to the bones.
+
+        
+         Muscle Glue  :
+
+            Displays the `muscletomuscleglue` attribute to show where muscle glue constraints can be formed.
+        
+         Muscle to Tissue  :
+
+            Displays the `muscletotissuemask` attribute to show where muscle to tissue constraints can be formed.
+        
+         Tendon Mask  :
+
+            Displays the muscle body in red and the tendon regions in white.
+        
+         Modified     :
+        
+            Displays a light pink overlay over all the muscles that are explicitly specified in a group.
+    
+Display Bone Geometry:
+    #id: displayguide
+    
+    When on, shows the node's second input in the viewport state. Bones are only displayed if you provide them as the second input.
+    
+Muscle End Radii Use World Space Distance:
+    #id: absoluteradius
+    When _off_, [End Regions|#endregions] will be proportional to the computed length of a given muscle. The computed length of a muscle will be stored in the `musclelength` point attribute.  If the `musclelength` attribute already exists, it will be used instead of being computed. When this parameter is _on_, __End Regions__ disregards `musclelength`, and the muscle end mask values are measured in _world units_.  Muscle Ends use the `axialramp` attribute to determine the extents of individual muscles.
+
+    
+Axial Ramp Correction:
+    #id: enableaxialcorrection
+    
+    When on, the `axialramp` attribute will tend to be more sensible about which way is up.  This will affect the correlation between the __Muscle End Radius__ parameters, and the orientation of the affected muscles.  When off, this orientation can appear somewhat arbitrary.  The `axialramp` attribute will only be computed if it doesn't already exist.  Therefore, this toggle will only have an effect when the incoming muscle geometry does not have an axialramp.
+    
+Constrain Surface Points Only:
+    #id: constrainsurfacepointsonly
+    
+    When off, masks created by this node are allowed to be non-zero on interior tet points.
+    
+Use Multiparm Tab Labels:
+    #id: usetablabels
+    
+    Use the [Property Label|#propertylabel] if it is specified, otherwise the [Group|#group] to label the the multiparm tabs. Any occurance of `@muscle_id=` will be stripped. Uses numbers instead when off. 
+    
+Strip Prefix from Tab Labels:
+    #id: strip_prefix
+    
+    Strips _anything_ preceding the first underscore from the label, if multiparm labels are enabled. This is useful for removing prefixes such as `L_` from the label when only dealing with one side.
+    
+    
+== Property Assignments ==
+    #id: propertyassignments
+    When you first create a __Property Assignment__ multiparm, all its parameters are _off_ by default and each parameter has a _default value_. You can choose to enable only the parameters you want to use in that multiparm, and you can also choose to keep their default values or modify them. If you ever need to view the default values for the muscle proprieties, just look at the unmodified __Absolute__ values of the parameters. Only parameters that are turned _on_ (with the check boxes next to their parameter names) are applied to their respective muscles.
+
+<h3>Absolute and Relative parameters</h3>
+    #id: absoluterelative
+
+Each parameter has an _Absolute_ or _Relative_ version of the setting. 
+
+When a parameter is __Absolute__, its value is explicit and it functions as an _override_. For example, if on multiparm _tab 1_ __Shape Stiffness__ = 100 and then on multiparm on _tab 2_ __Shape Stiffness__ =  50, then the shape stiffness property value the muscle solver would use is `solidshapestiffness` = 50.
+
+When a parameter is __Relative__, it is a multiplier of the parameter's default value (if only the __Relative__ versions for a parameter are used across all __Property Assignment__ multiparm tabs) or a multiplier of an __Absolute__ value from a previous tab. For example, if on multiparm _tab 1_ __Shape Stiffness__ = 100 and then on multiparm _tab 2_ __Relative Shape Stiffness__ = 2, then the shape stiffness property value the muscle solver would use is `solidshapestiffness` = 200.
+<br/>
+<br/>
+
+Number of Assignments:
+    #id: numprops
+
+    The number of defined muscle property setting assignments. Adds or removes a __Property Assignment__ multiparm.
+    <br/>
+    <br/>
+    
+    *Property Assignment multiparm tabs*
+        #id: tab
+
+    * A single multiparm tab can define the muscle property settings for a single muscle or multiple muscles (`muscle_ids`). See [Group|#group]. 
+    * A single muscle can appear on multiple multiparm tabs.
+    * Each multiparm tab is processed in sequential order, from lowest numbered tab to highest numbered tab. So if a muscle appears on more than one multiparm tab, then the property setting values on the highest numbered tab takes priority and either _multiply_ (when set to __Relative__) or _override_ (when set to __Absolute__) the settings from lower numbered tabs.
+
+    See [Working with Muscle Property Assignments|/muscles/propertyassignments] for more information.
+   
+Group:
+    #id: group
+    
+    Determines which muscle(s) to assign the current __Property Assignment__ multiparm's settings to. This parameter only accepts single muscles or lists of muscles formatted in the `@muscle_id` grouping syntax. For example, `@muscle_id=L_biceps`, `@muscle_id=L_biceps,L_triceps`, or `@muscle_id=L_biceps @muscle_id=L_triceps @muscle_id=L_deltoid`. This parameter does _not_ accept regular geometry groups.
+
+    You can specify the group selections for your __Group__ parameter in the following ways:
+    * In the viewport state, press ((A)), select the muscle(s) you want to add to the group, and then press ((Enter)).
+    A new __Property Assignment__ multiparm is created and the muscle(s) you selected are added to its __Group__.
+    * In the __Parameter Editor__, click the arrow icon next to the __Group__ parameter, select the muscle(s) you want to add to the group from the viewport state, and then press ((Enter)).
+    The muscle(s) you selected are added to the __Group__.
+    * In the Parameter Editor, manually type the names (`muscle_ids`) of the muscles you want to add to the group in the __Group__ field.
+
+    TIP:
+        If you leave the __Group__ parameter field _empty_, then its multiparm settings are applied to all your muscles.
+    
+Property Label:
+    #id: propertylabel
+
+    This parameter allows you to enter a desctiptive string of text to help you name or identify the properties configured on this multiparm tab.
+
+Enable All:
+    #id: enableall
+
+    Turn off to bypass this multi parameter instance without having to delete it.
+
+=== Muscle Ends ===    
+    #id: muscleends
+
+This constraint is applied where the muscle insertions exist near the _ends_ of your muscles. You can disable it entirely or apply it in one of two ways: 
+* As a target constraint. Muscle ends will attempt to follow pre-animated positions during a simulation.
+* As a nearest bone attachment. Muscles will attach themselves to nearby bones in the t-pose position.
+
+ You can choose which constraint method to use by setting the [Muscle Ends|Node:sop/musclesolvervellum#enablemusclesends] parameter on the [Icon:/icons/SOP/musclesolvervellum.svg] [Muscle Solver Vellum SOP|Node:sop/musclesolvervellum] node in your muscles network.
+    
+Stiffness:
+    #id: muscleendstiffness
+    
+    :changed:Override:
+
+    Determines how strong the constraint is when _increasing_ the distance between the muscle ends and their bones relative to the rest distance, and how much the muscle ends are allowed to move _away from_ the bones. Also determines how rigidly the muscle ends follow the bones' animation.
+    
+Relative Stiffness:
+    #id: muscleendstiffnessrel
+
+    :improved:Multiplier:
+        
+    See the __Stiffness__ parameter description.
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to __Relative__.
+    
+Damping:
+    #id: muscleenddamping
+
+    :changed:Override:
+
+    Reduces the constraint's energy from iteration to iteration and determines how much energy is lost trying to maintain the attachment. A high damping value creates a sluggish connection. It does not weaken the attachment however, it just makes the attachment not respond as quickly. For example, it makes the attachment appear more syrupy and the muscle appears to swim towards the bones rather than follow them directly. A low damping value may cause oscillations and jitteriness in your muscle.
+    
+Relative Damping:
+    #id: muscleenddampingrelative
+
+    :improved:Multiplier:
+        
+    See the __Relative Damping__ parameter description.
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to __Relative__.
+    
+       
+Distance Threshold:
+    #id: muscleenddistance
+
+    :changed:Override:
+
+    Determines how far to search for what to attach the muscle ends to. Typically the [heat mapped areas|#viztype] of the muscle will attach to nearby bones. The constraint will look within this distance of attachment and will try to find bones within that threshold. If it finds bones, then that is what it will attach the muscle ends to. If it does not find any bones within that threshold, it will keep the muscle ends unconnected.
+
+Relative Distance Threshold:
+    #id: muscleenddistancerel
+
+    :improved:Multiplier:
+        
+    See the __Distance Threshold__ parameter description.
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to __Relative__.
+    
+        
+Rest Length Scale:
+    #id: muscleendrestscale
+
+    :changed:Override:
+
+    The rest length of the distance constraints will be the original distance between the muscle ends and their bones. This scale increases or decreases the resting distance during the simulation. 
+
+Relative Rest Length Scale:
+    #id: muscleendrestscalerel
+
+    :improved:Multiplier:
+    
+    See the __Rest Length Scale__ parameter description.
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to __Relative__.
+    
+    
+~~~~ End Regions ~~~~
+Radius 1:
+    #id: end1radius
+
+    Similar to the radius controls that exist for the muscle's tendons, but this applies to the muscle end constraints and their heat map visualizations in the viewport state. These __Radius__ parameter values are used by the muscle ends constraint to calculate the distances from the muscle ends. It looks at what it guesses is the axis of a muscle, and it then takes a distance along that axis. This affects how much the muscle ends constraint kicks in for a muscle.
+
+Radius 2:
+    #id: end2radius
+    Adjusts the end mask on the other end of the muscle to __Radius 1__.
+    
+    
+=== Muscle Glue ===
+   
+Stiffness:
+    #id: muscletomusclegluestiffness
+    
+    :changed:Override:
+
+    Determines how strong the glue constraints between muscles are, how strong the constraint is when _increasing_ the distance between the muscles relative to their rest distances, and how much the muscles are allowed to move _away from_ each other.
+    
+    
+Relative Stiffness:
+    #id: muscletomusclegluestiffnessrel
+
+    :improved:Multiplier:
+        
+    See the __Stiffness__ parameter description.
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to __Relative__.
+    
+       
+Damping:
+    #id: muscletomusclegluedamping
+
+    :changed:Override:
+
+    Reduces the constraint's energy from iteration to iteration and determines how much energy is lost trying to maintain the connection. A high damping value creates a sluggish connection. It does not weaken the connection however, it just makes the connection not respond as quickly.
+        
+    
+Relative Damping:
+    #id: muscletomusclegluedampingrel
+
+    :improved:Multiplier:
+        
+    See the __Damping__ parameter description.
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to __Relative__.
+    
+      
+Distance Threshold:
+    #id: muscletomusclegluedistance
+
+    :changed:Override:
+
+    Determines how far to search for neighboring muscles to connect to. The constraint will look within this specified distance of attachment and will try to find other muscles within that threshold. If it finds nearby muscles, then that is what it will attach the muscle to. If it does not find any other muscles within that threshold, it will keep the muscle unconnected.
+        
+    
+Relative Distance Threshold:
+    #id: muscletomusclegluedistancerel
+
+    :improved:Multiplier:
+        
+    See the __Distance Threshold__ parameter description.
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to __Relative__.
+    
+      
+Glue Mask:
+    #id: muscletomuscleglue
+
+    Sets the `muscletomuscleglue` mask to this value for all points in the group. If the glue mask remains zero everywhere, no glue constraints can be formed. 
+
+    :tip: 
+        If you cannot get glue constraints in the correct regions using __Glue Center Distance Threshold__ or __Glue End Regions__, then you can just set the value over the whole muscle using the __Glue Mask__. Only points within the __Distance Threshold__ of other muscles and specified __Glue Candidates__ will form constraints. 
+    
+        
+Glue Center Distance Threshold:
+    #id: gluecenterdistance
+
+    Points within this distance from the `yz-plane` will have a `muscletomuscleglue` value of 1. This is useful for attaching muscles to their mirrored counterparts down the central line of the body.
+    
+      
+Glue Candidates:
+    #id: musclegluetargets
+
+    Restricts which muscles a muscle can glue to from a list of specified muscles. This field accepts entire muscles listed given as `@muscle_id`s, ranges of primitive numbers, or individual primitive numbers as a space separated list.
+
+    :warning:Limitation:
+        You cannot mirror muscle glue attachment candidates that are defined as primitive numbers.
+    
+    
+~~~ Glue End Regions ~~~
+
+
+Radius 1:
+    #id: end1radiusglue
+    
+    Similar to the radius controls that exist for the muscle end mask, but this applies to the muscle glue constraints. It looks at what it guesses is the axis of a muscle, and it then takes a distance along that axis to determine the starting points for each radius. This is useful for muscles whose ends aren't near a bone and instead need to attach strongly to neighbouring muscles.
+
+    
+Radius 2:
+    #id: end2radiusglue
+    
+    Adjusts the glue mask on the other end of the muscle to __Radius 1__.
+    
+    
+=== Muscle to Tissue ===
+
+These parameters define how the tissue attaches to nearby muscle geometry via soft constraints. These constraints are created from the tissue's inner surface (which should be a tightly fitting shrink-wrap over muscles and bones) to muscles.
+    
+Mask:
+    #id: muscletotissuemask
+
+    :changed:Override:
+
+    Non-zero values act as a multiplier on the constraint stiffness. Values of zero will prevent constraints from forming.
+    
+    
+Relative Mask:
+    #id: muscletotissuemaskrel
+    
+    :improved:Multiplier:
+        
+    See the [Mask|#muscletotissuemask] parameter description.
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to __Relative__.
+    
+== Bone Geometry ==
+
+These parameters define the bone t-pose (rest transforms) and initialization frame for your character's skeleton. This determines the particular bone orientations that are used when computing the constraints for this node.
+
+:note:
+    If you are _not_ using the Input 2 on this node, then you can just use the `tpose` attribute value from upstream in your Muscles & Tissue network.
+
+T-Pose:
+    #id: tposeswitch
+
+    Specifies from where to get the bone t-pose.
+
+    Use Initialization Frame:
+        Get the bone t-pose from its first frame transforms.
+
+    From Attribute:
+        Get the bone t-pose from the attribute defined by the __T-Pose Attribute__ parameter.
+    
+    
+Initialization Frame:
+    #id: tposeframe
+    
+    Specifies the number of the animation frame from which to get the bone t-pose.
+    
+T-Pose Attribute:
+    #id: tposeattrib
+    
+    Specifies the name of the attribute from which to get the bone t-pose.
+    
+Bone ID Attribute:
+    #id: boneidattrib
+
+    Determines which bone(s) to assign the current __Bone Geometry__ multiparm's settings to. Similar to `muscle_id` to select muscles. 
+
+    
+@inputs
+
+Input 1:
+    Solid muscle (tetrahedral) meshes with properties.
+
+Input 2:
+    Bone geometry or other input geometry.
+
+@outputs
+
+Output 1:
+    Solid muscle (tetrahedral) meshes with properties to form muscle Otis constraints.    
+    
+@related
+- [Node:sop/musclepropertiesotis]
+- [Node:sop/otisconfiguremuscleandtissue]
+- [Node:sop/otissolver]
+- [Node:sop/muscleconstraintpropertiesvellum]
+

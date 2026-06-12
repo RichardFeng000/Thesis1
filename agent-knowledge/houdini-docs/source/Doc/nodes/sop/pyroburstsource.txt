@@ -1,0 +1,908 @@
+﻿#type:     node
+#context:  sop
+#internal: pyroburstsource
+#icon:     SOP/pyroburstsource
+#since: 18.5
+
+= Pyro Burst Source =
+
+"""Creates points suitable for sourcing into pyro simulations to create explosions, muzzle flashes, shockwaves, and detonation rings."""
+
+:video:
+    #src: /videos/firecrackers.mp4
+
+
+== Overview == 
+
+This node takes the incoming static points and replicates clusters of points around them in some arbitrary "blob" shapes that capture an explosion's initial form when __Burst Type__ is set to __Explosion__ or __Muzzle Flash__.
+
+[Image:/images/sop/pyro_point_to_burst.svg]
+
+Points are scattered onto the surface of a "blob" shape when the burst shape is generated. 
+
+[Image:/images/sop/pyro_burst_trailingpoints.svg]
+
+When __Burst Type__ is set to __Shockwave__, the points are generated onto a three dimensional sphere, and can be limited to a specific slice on this sphere, giving you a flat shockwave ring spreading on ground or a three dimensional dome blast shape. 
+
+When __Burst Type__ is set to __Blast Rings__, the points are generated onto multiple flat two dimensional rings that are aligned inside a three dimensional dome. This can be used to create rings spreading above the fireball as the dome blast shape expands. This type of behavior can be observed mostly on very large scale, such as nuclear explosions.
+
+These leading points are then trailed towards the center of the explosion to give a desirably dense point distribution inside the burst shape. Finally, each point is animated outwards from the center of the burst to give a sense of expansion.
+
+NOTE:
+    It is important that the number of incoming points stay constant over time.
+
+WARNING:
+    When working on explosions from a fast moving object, it is possible to animate the position (`P`) of the incoming points, however other attributes controlling burst properties should never be animated over time. 
+
+== Burst components ==(components)
+
+    A burst is made of replicated clusters of points or what we call _burst components_.  Each burst component represents a source attribute for pyro simulations. For each component, one of the following source attributes can be selected, which creates the corresponding point attribute.
+    
+    [Image:/images/sop/pyro_burst_sources.svg]
+    
+    * Density (`density`), represented as grey color.
+    * Temperature (`temperature`), represented as blue color.
+    * Divergence (`divergence`), represented as orange color.
+    * Burn (`burn`), represented as yellow color.
+    * Color (`Cd`), which you determine.
+    * Alpha (`Alpha`), represented by purple color.
+    
+    The output of this node will be a mix of burst components, each responsible for sourcing its own specified attribute. These attributes should be rasterized into volumes using the [Volume Rasterize Attributes SOP|Node:sop/volumerasterizeattributes], at which point they can be sourced into a pyro simulation. The __Source Attribute__ (`source_name` by default) is created on points to ensure that each component only contributes to rasterization of its own attribute. For example, the `temperature` attribute will be set to `0` for points from the _burn_ component, so using these _burn_ points during `temperature` rasterization would lower the values in the final source volume.
+    
+    The velocity (`v`) attribute is a special exception. By default, `v` is appended to the __Source Attribute__ of each point, signaling that all points should be used when rasterizing the velocity field. You can use __Cull Velocity__ in the __Quick Setups__ menu if you prefer to have only one burst component contribute to velocity rasterization.
+    
+    NOTE:
+        __Prefix Attribute Name__ provides a way to prefix the source attribute's name with `burst_`. This is useful for differentiating between sources created by this node and the [Pyro Trail Source SOP|Node:sop/pyrotrailsource].
+    
+    TIP:
+        Run the __Source Volume__ option from the __Quick Setups__ menu to quickly create a [Volume Rasterize Attributes|Node:sop/volumerasterizeattributes] node that is automatically appended and updated based on the parameters on this node.
+
+== Customizing bursts ==(customize)
+
+You can also generate multiple bursts with one node. By default, all bursts will have the same properties, as set by the node's parameters (such as __Initial Size__, __Direction__, etc.). To vary these properties for each burst, select the __Set Varying__ option on the menu next to the corresponding parameter. This will use a different random value in the provided range for each input point. These generated random numbers are seeded with point number by
+default; to use a custom integer attribute instead, set __Randomization By__ to __Seed Attribute__. This will ensure that randomized properties will remain the same for an input point even if points are shuffled or removed from the input, provided the value of the __Seed Attribute__ stays the same.
+
+You can also manually override parameter values with attributes. For example, if the input geometry has a `pscale` point attribute, its values can be used instead of the global __Initial Size__. This allows you to finely control the size of each burst. To this end, the menu next to the corresponding parameter must also be set to __Use Attribute__.
+
+Parameters that can be controlled by point attributes are listed in the table below.
+
+Parameter Name ||
+    Range || 
+       Attribute Name  || 
+             Attribute Type || 
+Initial Size |   
+    0 to ∞  |      
+        `pscale` |
+            float
+
+Direction |  
+    (-1,-1,-1) to (1,1,1) |
+        `N` |
+            vector
+
+Rings per Burst | 
+    0 to ∞ |
+        `copynum` |
+            integer
+
+Spread Start Angle |  
+    0 to 180 |
+        `spread_startangle` |
+            float
+
+Spread Angle |  
+    0 to 180 |
+        `spread_angle` |
+            float
+
+Azimuth Start Angle |  
+    0 to 360 |
+        `azimuth_startangle` |
+            float
+
+Azimuth Angle |  
+    0 to 360 |
+        `azimuth_angle` |
+            float
+
+Distribution Length |  
+    0 to ∞ |
+        `line_length` |
+            float
+Roundness | 
+    0 to 1 |
+        `roundness` |
+            float
+
+Muzzle Length | 
+    0 to ∞ |
+        `muzzle_length` |
+            float
+
+Number of Trailings | 
+    0 to ∞ |
+        `trailingnum` |
+            integer
+
+Trailing Separation | 
+    0.001 to ∞ |
+        `trailingsep` |
+            float
+
+Trailing Depth | 
+    0 to 1 |
+        `trailingdepth` |
+            float
+
+Start Frame | 
+    ∞ to ∞ |
+        `startframe` |
+            float
+
+Frame Duration | 
+    1 to ∞ |
+        `life` |
+            integer
+
+Outward Expansion | 
+    0 to ∞ |
+        `expansion_outscale` |
+            float
+
+Interior Expansion | 
+    0 to ∞ |
+        `expansion_intoutscale` |
+            float
+
+Exterior Expansion | 
+    0 to ∞ |
+        `expansion_extoutscale` |
+            float
+
+Directional Expansion | 
+    0 to ∞ |
+        `expansion_dirscale` |
+            float 
+
+Directional Translation | 
+    0 to ∞ |
+        `expansion_dirtrans` |
+            float 
+
+Points with attributes corresponding to the name of the burst components will act as a multiplier on that source value. This provides fine control over each burst's source values. A source attribute with a value of `0` will not create the corresponding burst component. For example, you can set the `density` attribute to `0` on some selected points, and those bursts will not generate a _density_ component.
+
+
+Burst Component ||
+       Attribute Name  || 
+             Attribute Type ||
+Density |         
+        `density` |
+            float
+Temperature |         
+        `temperature` |
+            float
+Divergence |         
+        `divergence` |
+            float
+Burn |         
+        `burn` |
+            float
+Color |         
+        `Cd` |
+            vector
+Alpha |         
+        `Alpha` |
+            float 
+
+== Explosion types ==(types)
+
+    # Single explosion:
+    
+        * _Single burst_ method uses a single input point to generate a burst. This can be used for a single fireball or a smaller explosion.
+    
+            [Image:/images/sop/pyro_singleburst.svg]
+    
+        * _Multi burst_ method uses multiple input points to generate multiple bursts for a single explosion (3-4 points are recommended). The input points should be scattered in a relatively close distance to each other, and their `startframe` values should also differ by a couple of frames to prevent all of the bursts from triggering simultaneously.
+    
+            Compared to _single burst_, this method can create more interesting explosion shapes.
+        
+            [Image:/images/sop/pyro_multiburst.svg]
+    
+    # Consecutive explosions:
+            
+        * _Consecutive multi burst_ method uses multiple clusters of points to represent each explosion. Each cluster should contain 3-4 points, same as the _multi burst_ method. The `startframe` attribute values for points inside a cluster should be very close to each other with only a couple of frame difference, while the average `startframe` value for each cluster can vary to time the explosions. In this case, you may want to run each explosion as a separate pyro simulation. 
+    
+            [Image:/images/sop/pyro_continuous_multibursts.svg]
+
+@parameters
+
+~~ General ~~
+
+Group:
+    #id: group
+    The subset of the input points to use for burst generation. Leave this blank to use all points.
+    
+Guide Display:
+    #id: guidedisplay
+    Set this menu to __Proxy Shape__ to visualize the hull of the generated burst shape. The proxy shape remains visible even after the its burst has ended.
+    
+Additional Guides:
+    #id: guidepath
+    Turn on this checkbox to see trails as guides while displaying this node. This can help synchronize the animation of different elements. It can accept a white-space separated list of [Pyro Trail Path|Node:sop/pyrotrailpath] nodes.
+
+Randomization By:
+    #id: randomization
+    Controls how the random selection is seeded for parameters that are using __Set Varying__. Topology changes on the input geometry can shift element numbers, causing a different random selection to be used. __Seed Attribute__ lets you provide an integer attribute to make sure the random value is not dependent on element order.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+    
+Seed Attribute:
+    #id: randattrib
+    The integer type attribute to use for random selection for parameters that are using __Set Varying__.
+    
+== Burst Shape ==
+
+~~ Shape ~~
+
+Burst Type:
+    #id: shapetype
+    Sets the specific burst shape this node will generate. 
+
+    Explosion:
+        Generates a generic 'blob' shape suitable for explosions.
+
+    Muzzle Flash:
+        Generates an 'elongated blob' shape along a direction (specified by __Direction__), making it suitable for a flash coming out of a firearm, or a powerful ground explosions bursting towards the sky.
+
+    Shockwave:
+        Generates an arbitrary slice on a three dimensional sphere, making it suitable for a flat ground shockwave or three dimensional blast in a dome shape.
+
+    Blast Rings:
+        Generates a set of flat rings that align with a dome blast as it expands through the air. This type of behavior can be observed mostly on a very large scale, such as a nuclear explosion.    
+
+Shape Offset:
+    #id: shapeoffset
+    Controls random selection for the burst shape. Change this value to obtain different burst shapes.
+
+Initial Size:
+    #id: size
+    The starting size of the burst. A value of 1 means the diameter of the burst is roughly 1 unit.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+    
+Initial Size Scale:
+    #id: sizescale
+    Scales the existing `pscale` attribute by this amount when the menu is set to __Scale Attribute__. This allows you to quickly scale your burst without needing to adjust the attribute value.
+    
+Variation:
+    #id: size_var
+    Sets the maximum allowed variation. Sizes will be between `Initial Size - Variation` and `Initial Size + Variation`.
+    
+Seed:
+    #id: size_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+    
+Direction:
+    #id: dir
+    The direction of the burst. For example, you can change the direction to make the burst come out from the side of a building. This vector also controls how __Directional Expansion__ is applied.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+    
+Variation:
+    #id: dir_var
+    Sets the maximum allowed variation in degrees. The varied direction will spread out in a cone shape from __Direction__. 
+    
+Seed:
+    #id: dir_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+
+Rings per Burst:
+    #id: copynum
+    The number of rings to generate per input point, when __Burst Type__ is set to __Blast Rings__. Increase this parameter to create more rings. The rings are distributed inside the already expanded blast dome. Therefore, some of the rings are only generated as the blast expands over time.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+ 
+Variation:
+    #id: copynum_var
+    Sets the maximum allowed variation in degrees. Start angles will be between `Spread Angle Start - Variation` and `Spread Angle Start + Variation`.
+    
+Seed:
+    #id: copynum_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+
+Distribution Length:
+    #id: ringlinelen
+    When __Shape__ is set to __Blast Rings__, the rings are generated on a line representing the burst direction (as set by __Direction__). This parameter sets the length of the line in world units. It also influences when each ring gets generated inside the expanding blast dome. 
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+    
+Variation:
+    #id: ringlinelen_var
+    Sets the maximum allowed variation for __Line Length__. The generated values will be between `Line Length - Variation` to `Line Length + Variation`.
+    
+Change Distribution Along Height:
+    #id: doringsdistrib
+    Turning on this parameter lets you control the distribution of the rings along the distribution length (as set by __Distribution Length__) using a ramp parameter, when __Shape__ is set to __Blast Rings__.
+
+Distribution Ramp:
+    #id: ringsdistribramp
+    Lets you control the distribution along the distribution length (as set by __Distribution Length__), when __Shape__ is set to __Blast Rings__. The horizontal axis represents the distribution length, while the vertical axis represents the probability of generating a point in that region. Where the ramp is set to 0, no rings will be generated at its corresponding length.
+
+Seed:
+    #id: ringlinelen_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+
+Spread Start Angle:
+    #id: spreadstartangle
+    Sets the minimum angle the scattered points can spread out from the burst's direction vector (as set by __Direction__), when __Burst Type__ is set to __Shockwave__.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+ 
+Variation:
+    #id: spreadstartangle_var
+    Sets the maximum allowed variation in degrees. Start angles will be between `Spread Angle Start - Variation` and `Spread Angle Start + Variation`.
+    
+Seed:
+    #id: spreadstartangle_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+
+Spread Angle:
+    #id: spreadangle
+     Sets the maximum angle the burst shape can spread out from the direction (as set by __Direction__), when __Burst Type__ is set to __Explosion__.  A value of `90`, with __Direction__ set to `(0, 1, 0)`, will create a burst shape suitable for ground explosion. Set this to `180` for a full spherical burst. When __Burst Type__ is set to __Shockwave__, it sets the angle the scattered points can spread from __Spread Start Angle__ towards the opposite of burst direction (as set by __Direction__). Set this to `180` degrees on a node with default settings to make the points scattered all around the input point. 
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+     
+Variation:
+    #id: spreadangle_var
+    Sets the maximum allowed variation in degrees. Spread angles will be between `Spread Angle - Variation` and `Spread Angle + Variation`. 
+    
+Seed:
+    #id: spreadangle_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+
+Azimuth Start Angle :
+    #id: azimuthstartangle
+    Controls how points are scattered around the burst direction (as set by __Direction__), when __Burst Type__ is set to __Shockwave__ or __Blast Rings__. Therefore, you can use it to generate points on only one side of the burst. By default, the value of `0` will create points on the +X axis and they rotate around the burst direction vector counter-clockwise as the value increases.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+ 
+Variation:
+    #id: azimuthstartangle_var
+    Sets the maximum allowed variation in degrees. The generated values will be between `Azimuth Start Angle - Variation` to `Azimuth Start Angle + Variation`.
+        
+Seed:
+    #id: azimuthstartangle_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+    
+Azimuth Angle:
+    #id: azimuthangle
+    Controls how points are scattered around the burst direction (as set by __Direction__), when __Burst Type__ is set to __Shockwave__ or __Blast Rings__. Therefore, you can use it to generate points on only one side of the burst. Increasing this value will spread out the points from the __Azimuth Start Angle__ around the burst direction both clock wise and counter-clockwise. A value of `360` will create points all around the burst direction.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.    
+
+Variation:
+    #id: azimuthangle_var
+    Sets the maximum allowed variation in degrees. The generated values will be between `Azimuth Angle - Variation` and `Azimuth Angle + Variation`.
+    
+Seed:
+    #id: azimuthangle_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+
+Roundness:
+    #id: roundness
+    Controls the symmetry of the generated shape. A value of `1` will use the same length for all seeded spikes, while lower values will add more irregular-sized spikes.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+     
+Variation:
+    #id: roundness_var
+    Sets the maximum allowed variation. The generated values will fall between `Roundness - Variation` and `Roundness + Variation`. 
+    
+Seed:
+    #id: roundness_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+    
+Muzzle Length:
+    #id: muzzlelen
+    Controls the length of the muzzle shape along it's direction (set by __Direction__), when __Burst Type__ is set to __Muzzle Flash__.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+     
+Variation:
+    #id: muzzlelen_var
+    Sets the maximum allowed variation. The generated values will fall between `Roundness - Variation` and `Roundness + Variation`. 
+    
+Seed:
+    #id: muzzlelen_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+       
+Add Shape Noise:
+    #id: noiseshape_enable
+    Adds noise to the shape, creating a more interesting shape for the blast, when __Burst Type__ is set to __Shockwave__ or __Blast Rings__.
+
+Amplitude:
+    #id: noiseshape_amp
+    Controls the strength of the noise. The stronger the value, the more the shape will differ from it's original shape. 
+
+Size:
+    #id: noiseshape_size
+    Controls the base feature size of the generated noise. This value applies to each axis.
+    
+Offset:
+    #id: noiseshape_offset
+    The offset along the Y-axis. Change the value of the __Offset__ if the current noise pattern is undesirable. 
+    
+Roughness:
+    #id: noiseshape_rough
+    The scale increment between iterations of fractal noise. The higher the value the larger the "jaggedness" added to the output.
+
+~~ Point Distribution ~~
+
+Number of Trailings:
+    #id: trailingnum
+    Controls the number of seeded spikes when generating the shape.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+    
+Variation:
+    #id: trailingnum_var
+    Sets the maximum allowed variation in spike counts. The generated values will be between `Number of Trailings - Variation` and `Number of Trailings + Variation`.
+    
+Seed:
+    #id: trailingnum_seed
+    Controls random selection for the burst shape. Change this value to obtain different burst shapes. 
+    
+Trailing Separation:
+    #id: trailingsep
+    Sets the point density for source points. Smaller values will create denser point clouds for the burst, which will also yield more details in the rasterized source volumes. Larger values are suitable for background explosions.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+     
+Variation:
+    #id: trailingsep_var
+    Sets the maximum allowed variation for trailing separation. The generated values will fall between `Trailing Separation - Variation` and `Trailing Separation + Variation`.
+    
+Seed:
+    #id: trailingsep_seed
+    Controls random selection for the burst shape. Change this value to obtain different burst shapes. 
+    
+Trailing Length:
+    #id: trailinglen
+    Sets the length of the trailings, measured in world units. The trailing will end at the center of the burst even if the value is set to a much longer length. Shorten the length if you want the source attribute present only on the outer shell of the burst. Use the __+/-__ button to quickly randomize the value per point.
+    
+Variation:
+    #id: trailinglen_var
+    Sets the maximum allowed variation. Trailing lengths will be between `Trailing Length - Variation` and `Trailing Length + Variation`. 
+    
+Seed:
+    #id: trailinglen_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+    
+Trailing Thickness:
+    #id: trailingthickness
+    Sets the width of the trails at the inner end of the trailing. Larger values will thicken the spikes at the base, but the burst shape will get destroyed if _Trailing Thickness_ is set too large. Use the __+/-__ button to quickly randomize the value per point.
+    
+Variation:
+    #id: trailingthickness_var
+    Sets the maximum allowed variation for trailing thickness. The generated values will be between `Trailing Thickness - Variation` and `Trailing Thickness + Variation`.
+    
+Seed:
+    #id: trailingthickness_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+
+Point Separation:
+    #id: pointsep
+    Sets the point density for source points, when __Burst Type__ is set to __Shockwave__ or __Blast Rings__. Smaller values will create denser point clouds for the burst, which will also yield more details in the rasterized source volumes. Larger values are suitable for background bursts.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+     
+Variation:
+    #id: pointsep_var
+    Sets the maximum allowed variation for trailing separation. The generated values will fall between `Trailing Separation - Variation` and `Trailing Separation + Variation`.
+    
+Seed:
+    #id: pointsep_seed
+    Controls random selection for the burst shape. Change this value to obtain different burst shapes. 
+
+Trailing Depth:
+    #id: trailingdepth
+    Sets the width of the trailing towards the inside of the shape, when __Burst Type__ is set to __Shockwave__ or __Blast Rings__. Smaller values will create denser point clouds for the burst, which will also yield more details in the rasterized source volumes. Larger values are suitable for background bursts.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+     
+Variation:
+    #id: trailingdepth_var
+    Sets the maximum allowed variation for trailing separation. The generated values will fall between `Trailing Separation - Variation` and `Trailing Separation + Variation`.
+    
+Seed:
+    #id: trailingdepth_seed
+    Controls random selection for the burst shape. Change this value to obtain different burst shapes. 
+
+== Burst Animation ==
+
+Provides controls to procedurally animate the initial burst shape to get the sense of expansion. Some of the properties can be overwritten per burst component on the __Burst Component__ tab. 
+
+~~ Expansion ~~
+
+Start Frame:
+    #id: startframe
+    Sets the frame on which the bursts triggers.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+     
+Offset:
+    #id: startframe_offset
+    Offsets the existing `startframe` attribute by this amount when the menu is set to __Shift Forward__ or __Shift Backward__. This allows you to quickly shift the trigger frame without needing to adjust the attribute value.
+    
+Variation:
+    #id: startframe_var
+    Sets the maximum allowed variation in frames. Start frames will be between `Start Frame` and `Start Frame + Variation`. 
+    
+Seed:
+    #id: startframe_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+    
+Frame Duration:
+    #id: expdur
+    Sets the length of the expansion animation in frames.
+
+    NOTE:
+        The corresponding attribute (`life`) must be expressed in seconds, whereas this parameter sets the duration in frames. You can set the `life` attribute in frames using an [Attribute Adjust Float|Node:sop/attribadjustfloat] node by setting __Unit Settings__ to __Duration__.
+
+    TIP:
+        __Scale Over Duration__ under __Burst Components__ allows you to control the magnitude of source values over the duration of expansion. This is useful if you want to continue sourcing velocity after the primary source (such as density or temperature) itself is finished. To do so, you can increase __Frame Duration__ and turn on __Scale Over Duration__. The default __Duration Ramp__ will ensure that the source attribute is ramped down for the last leg of expansion, while the velocity attribute maintains its correct value.
+        
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+    
+Variation:
+    #id: expdur_var
+    Sets the maximum allowed variation in frames. Durations will be between `Frame Duration` and `Frame Duration + Variation`. 
+    
+Seed:
+    #id: expdur_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+    
+Outward Expansion:
+    #id: outexpscale
+    Controls the fully expanded size of the burst in all directions. The value acts as a multiplier on top of __Initial Size__.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+     
+Variation:
+    #id: outexpscale_var
+    Sets the maximum allowed variation. The generated values will be between `Outward Expansion` and `Outward Expansion + Variation`. 
+    
+Seed:
+    #id: outexp_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+
+Expansion Over Duration Ramp:
+    #id: expramp
+    Controls how the burst inflates over the duration of its expansion. The horizontal axis of this ramp represents time, and the vertical axis is the amount of expansion. With the default ramp, the bursts will expand more quickly at the beginning of their lives.
+
+Interior Expansion:
+    #id: outintexpscale
+    Controls the fully expanded size of the interior ring of the shockwave in all directions. The value acts as a multiplier on top of __Initial Size__.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+     
+Variation:
+    #id: outintexpscale_var
+    Sets the maximum allowed variation. The generated values will be between `Outward Expansion` and `Outward Expansion + Variation`. 
+    
+Seed:
+    #id: outintexpscale_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+
+Interior Expansion Over Duration Ramp:
+    #id: expramp
+    Controls how the interior ring of the shockwave inflates over the duration of its expansion. The horizontal axis of this ramp represents time, and the vertical axis is the amount of expansion. With the default ramp, the shockwave will expand more quickly at the beginning of their lives.
+
+Exterior Expansion:
+    #id: outextexpscale
+    Controls the fully expanded size of the exterior ring of the shockwave in all directions. The value acts as a multiplier on top of __Initial Size__.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+     
+Variation:
+    #id: outintexpscale_var
+    Sets the maximum allowed variation. The generated values will be between `Outward Expansion` and `Outward Expansion + Variation`. 
+    
+Seed:
+    #id: outintexpscale_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+
+Exterior Expansion Over Duration Ramp:
+    #id: expramp
+    Controls how the exterior ring of the shockwave inflates over the duration of its expansion. The horizontal axis of this ramp represents time, and the vertical axis is the amount of expansion. With the default ramp, the shockwave will expand more quickly at the beginning of its life.
+
+Directional Expansion:
+    #id: direxpscale
+    Sets the fully expanded size of the burst in its __Direction__. This value acts as a multiplier on top of __Initial Size__ and __Outward Expansion__.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+        
+Variation:
+    #id: direxpscale_var
+    Sets the maximum allowed variation. The generated values will fall between `Directional Expansion` and `Directional Expansion + Variation`. 
+    
+Seed:
+    #id: direxp_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+       
+Directional Translation:
+    #id: dirtrans
+    Sets translation on the burst in its __Direction__. 
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+        
+Variation:
+    #id: dirtrans_var
+    Sets the maximum allowed variation. The generated values will fall between `Directional Expansion` and `Directional Expansion + Variation`. 
+    
+Seed:
+    #id: dirtrans_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+
+== Burst Components ==
+    #id: burstcomp
+
+~~ Source Value ~~
+
+Default Value:
+    #id: sourcevalue
+    A global scale on all source attribute values, except color sources (`Cd`).
+    
+Scale Over Duration:
+    #id: enablesourcedurationscale
+    Provides a ramp to control the source attribute values over the duration of the burst expansion. This will not apply to color sources (`Cd`). Turn this on if you want the burst to reduce emission as it reaches its end of life. 
+
+Duration Ramp:
+    #id: sourcedurationramp
+    Controls how the source values change over the lifetime of the burst. The left side is the start of the burst, while the right side of the ramp represents the end of the burst. This will not apply to color sources (`Cd`).
+    
+Scale Along Trailing:
+    #id: enablesourcetrailingscale
+    Provides a ramp to control the source attribute values over the trailings of the burst. This will not apply to color sources (`Cd`). Turn this on if you want the burst to emit larger source values near the center of the burst.
+    
+Trailing Ramp:
+    #id: sourcetrailingramp
+    Controls how the source values change across the trailings. The left side is the inside of the burst, while the right side of the ramp represents the outer tip of the trailings.
+    
+~~ Pyro Sources ~~
+
+Number of Sources:
+    #id: number_of_sources
+    Sets the number of source components that are created for each burst.
+
+~~~ Source ~~~
+
+Create Source:
+    #id: source_create#
+    The corresponding burst component will only be created when __Create Source__ is turned on. Turn this off to quickly disable a component.
+    
+Attribute:
+    #id: source_attrib#
+    Sets the source attribute for this burst component. Burst points that have a value of `0` for this attribute will not generate a burst component.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+    
+Prefix Attribute Name:
+    #id: source_doprefix#
+    This will prefix the source attribute with the `burst_`. This is useful for differentiating between sources creating with this operator and those generated by the [Pyro Trail Source SOP|Node:sop/pyrotrailsource].
+    
+Source Value Scale:
+    #id: source_scale#
+    Scales the value of the source attribute for this burst component. Use the __+/-__ button to quickly randomize the value per incoming point.
+    
+Variation:
+    #id: source_var#
+    Sets the maximum allowed variation. The generated values will be between `Source Value Scale - Variation` and `Source Value Scale + Variation`. 
+    
+Seed:
+    #id: source_seed#
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+    
+Enable Noise:
+    #id: source_noiseenable#
+    Changes the source value for the generated source points by a noise pattern. 
+    
+Noise Operation:
+    #id: source_noiseop#
+    Sets how the noise pattern is combined with the source value. When this is set to __Add__, the generated noise values will be between negative __Amplitude__ and positive __Amplitude__, and will be added to the source value. The values are between `0` and __Amplitude__ when this is set to __Multiply__, and the final source value is obtained by multiplying it with noise.
+    
+Amplitude:
+    #id: source_noiseamp#
+    Sets the strength of the noise.
+    
+Size:
+    #id: source_noisesize#
+    Controls base feature size of the generated noise. The value applies to each axis.
+    
+Offset:
+    #id: source_noiseoffset#
+    The offset into the noise field. Change the value of the __Offset__ if the current noise pattern is undesirable. 
+    
+Roughness:
+    #id: source_noiserough#
+    The scale increment between iterations of fractal noise. Higher values of __Roughness__ produce finer details in the noise, while lower values yield a smoother noise field.
+    
+Base Color:
+    #id: source_dobasecolor#
+    Sets a constant color value for generated source points. The __Base Color__ can be varied per trailing by enabling __Hue Shift__, __Saturation__, or __Value__.
+    
+Color:
+    #id: source_basecolor#
+    Sets the base color value for the source points. __Hue Shift__ will be with respect to this color.
+    
+Hue Shift:
+    #id: source_dohueshift#
+    When this checkbox is turned on, the hue is varied per trailing. Shifting by `0` produces the chosen __Color__, and other values correspond to moving along the color wheel.
+    
+Hue Shift Min:
+    #id: source_hueshiftcolormin#
+    The minimum amount of hue shift. Each trailing will be given a hue shift between this minimum and __Hue Shift Max__.
+    
+Hue Shift Max:
+    #id: source_hueshiftcolormax#
+    The maximum amount of hue shift. Each trailing will be given a hue shift between __Hue Shift Min__ and this maximum.
+    
+Seed:
+    #id: source_hueshiftcolorseed#
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable. 
+    
+Saturation:
+    #id: source_dosat#
+    When this checkbox is turned on, color saturation is varied per trailing. Higher saturation corresponds to more vibrant colors.
+    
+Saturation Min:
+    #id: source_satcolormin#
+    The minimum color saturation to use. Each trailing will be given a saturation value between this minimum and __Saturation Max__.
+    
+Saturation Max:
+    #id: source_satcolormax#
+    The maximum color saturation to use. Each trailing will be given a saturation value between __Saturation Min__ and this maximum.
+    
+Seed:
+    #id: source_satcolorseed#
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable. 
+    
+Value:
+    #id: source_dovalue#
+    When this checkbox is turned on, the value of the color will be varied per trailing. Value controls color brightness, with lower values producing darker colors.
+    
+Value Min:
+    #id: source_valuecolormin#
+    Minimum value to use for colors. Each trailing will be given a value between this minimum and __Value Max__.
+    
+Value Max:
+    #id: source_valuecolormax#
+    Maximum value to use for colors. Each trailing will be given a value between __Value Min__ and this maximum.
+    The maximum to decrease the intensity from __Color__.
+    
+Seed:
+    #id: source_valuecolorseed#
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable. 
+    
+Noise Color:
+    #id: source_donoisecolor#
+    Sets the color value based on a noise pattern. The generated one-dimensional noise pattern is mapped through the __Color Over Noise__ ramp.
+    
+Mix Strength:
+    #id: source_noisecolormix#
+    Use __Mix Strength__ to blend between the base color and the color generated by the noise pattern. The default value of `1` means that the noise color will overwrite the base color.
+
+Size:
+    #id: source_colornoisesize#
+    Controls base feature size of the generated noise. The value applies to each axis.
+    
+Offset:
+    #id: source_colornoiseoffset#
+    The offset into the noise field. Change the value of the __Offset__ if the current noise pattern is undesirable.
+    
+Roughness:
+    #id: source_colornoiserough#
+    The scale increment between iterations of fractal noise. Higher values of __Roughness__ produce finer details in the noise, while lower values yield a smoother noise field.
+    
+Color Over Noise:
+    #id: source_colornoiseramp#
+    A one-dimensional noise value is generated for each point. __Color Over Noise__ ramp specifies how this single number is converted to a color. Left and right sides of this ramp correspond to noise values of `0` and `1`, respectively.
+
+~~ Burst Overrides # ~~
+
+Start Frame:
+    #id: source_startframe#
+    Offsets the start frame value only for this burst component from the value set by __Start Frame__ on the __Burst Animation__ tab. Use this to shift the timing of certain components for a burst. For example, you can set __Start Frame__ to 5 to start emitting the respective component 5 frames after the initial burst triggers. Use the __+/-__ button to quickly randomize the value per input point.
+    
+Variation:
+    #id: source_startframe_var#
+    Sets the maximum allowed variation in frames. Start frame offsets will be between `Start Frame` and `Start Frame + Variation`. 
+    
+Seed:
+    #id: source_startframe_seed#
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.  
+    
+Expansion Scale:
+    #id: source_expscale#
+    Scales the outward expansion only for this burst component from the value set by __Outward Expansion__ on the __Burst Animation__ tab. This override is useful for making some burst components physically bigger than others. Use the __+/-__ button to quickly randomize the value per input point.
+
+Variation:
+    #id: source_expscale_var#
+    Sets the maximum allowed variation. Expansion scales will fall between `Expansion Scale - Variation` to `Expansion Scale + Variation`. 
+    
+Seed:
+    #id: source_expscale_seed#
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+
+Seed Offset:
+    #id: source_seedoffset#
+    When this checkbox is turned on, it shifts the global __Shape Offset__ by this amount for this component. Use this to create shape variation between burst components.
+    
+== Output Attributes ==
+
+This tab controls additional attributes that can be generated by this node. __Source Attributes__ are the ones needed for rasterization, while __Generic Attributes__ control other attributes you might need for custom adjustments.
+
+~~ Source Attributes ~~
+
+Source Attribute:
+    #id: srcnameattrib
+    When this checkbox is turned on, this string attribute will be created to isolate only the relevant points for each output volume. For example, when rasterizing the `burn` attribute, only points whose __Source Attribute__ value has `burn` in it will be considered.
+
+Particle Scale:
+    #id: pscale
+    When this checkbox is turned on, a `pscale` point attribute will be created to store the representative size of each generated source point. __Particle Scale__ acts as a multiplier for values of this attribute.
+       
+Velocity:
+    #id: vscale
+    When this checkbox is turned on, output points will have a `v` point attribute storing their velocity. __Velocity__ acts as a multiplier for values of the `v` attribute.
+    
+Add Velocity Noise:
+    #id: vaddnoise
+    Adds noise to the generated velocity values. Use this to break up the velocity field and produce more interesting motion during the simulation.
+    
+Amplitude:
+    #id: vnoiseamp
+    Sets how much to change the generated velocity values. When set to `0`, the noise will have no effect.
+    
+Size:
+    #id: vnoisesize
+    Controls base feature size of the generated noise. The value applies to each axis.
+    
+Offset:
+    #id: vnoiseoffset
+    The offset into the noise field. Change the value of the __Offset__ if the current noise pattern is undesirable.
+    
+Roughness:
+    #id: vnoiserough
+    The scale increment between iterations of fractal noise. Higher values of __Roughness__ produce finer details in the noise, while lower values yield a smoother noise field.
+    
+~~ Generic Attributes ~~
+
+Copy Input Attributes:
+    #id: doattribcopy
+    Copies custom created point attributes from the input points to the generated points. This will ignore copying all internally used attributes.
+    
+Attributes:
+    #id: copyattribs
+    Only copy attributes whose names match this pattern. The default `*` copies all attributes. This will ignore copying all internally used attributes.
+   
+Normalized Age:
+    #id: agenattrib
+    The point attribute storing a zero to one value which start to increase from `0` when the burst component is created until `1` when the burst component is killed. 
+    
+Trailing Position:
+    #id: trailingposattrib
+    The point attribute storing the position of each source point along its trailing.
+    
+Rest Position:
+    #id: restattrib
+    When this checkbox is turned on, it creates an attribute to store the position of each point at the start of the burst. Unlike `P`, the rest position will not change as the burst points move.
+    
+Randomization Attribute:
+    #id: createrandattrib
+    When this checkbox is turned on, the `burstid` point attribute will be created to store the value used by the __Randomization By__ parameter.
+
+@related
+- [Pyro Trail Source|Node:sop/pyrotrailsource]
+- [Pyro Trail Path|Node:sop/pyrotrailpath]
+

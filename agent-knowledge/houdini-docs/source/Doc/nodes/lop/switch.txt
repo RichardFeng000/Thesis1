@@ -1,0 +1,112 @@
+= Switch =
+#type: node
+#context: lop
+#internal: switch
+#icon: COMMON/switch
+#group: util
+#since: 17.0
+
+"""Passes through one of several inputs, based on a parameter choice or expression."""
+
+
+== Overview ==
+
+Sometimes you will use this node to interactively switch between several options, but more often you will use an expression to compute which input to pass through, based on some other input(s).
+
+You can choose the input based on its position in the multi-input, or by name.
+
+* When __Choose Input__ is __By Index__, you choose the input by its position (from left to right, starting at 0) in the connections to this node's multi-input.
+
+    * You can rearrange the inputs by clicking the [Icon:BUTTONS/list_reorderup] Move up button next to an item in the list of inputs below the parameters.
+
+    * Any expression you write in the __Select Input__ field should evaluate to a whole number.
+
+* When __Choose Input__ is __By Name__, you choose the input by its name.
+
+    * To rename an input, click in the __Input Name__ column on the input row in the list of inputs below the parameters, type the new name, and press ((Enter)).
+
+    * The __Input Name Default__ parameter contains an expression to generate names for inputs that you haven't named manually. The default (`opinput(".", @input)`) uses the name of the node connected to the input (this is the same name that is shown in __Input__ column in the list of inputs below the parameters).
+
+    * Any expression you write in the __Select Input__ field should evaluate to a string.
+
+* When __Choose Input__ is __By Pattern Matching__, you choose the input by assigning a pattern to each input, and comparing those patterns to the __Select Input__ value.
+
+    * To set the pattern for each input, click in the __Match Pattern__ column of the list of inputs below the parameters.
+
+    * This style of input selection is useful when a context option or other expression needs to drive the input, but not according to a simple one to one relationship.
+
+
+== Tips ==
+
+* If the value in the __Select Input__ field does not correspond to an actual input, this node outputs an *empty stage*. This does not generate any warning or error.
+
+* Like the [Null LOP|Node:lop/null], this node shares the same stage object between the input and output, so using it adds no real performance penalty unless the expression is slow to evaluate.
+
+* The __Select Input__ parameter is actually three different parameters, one for each possible value of the __Choose Input__ parameter. This is important if you're trying to script the parameters.
+
+
+@parameters
+
+Choose Input:
+    Specifies how this node decides which input to pass through.
+
+    By Input Index:
+        Choose the input by setting __Select Input__ to position of the connection in the multi-input (numbered from left to right, starting at `0`).
+
+    By Input Name:
+        Choose which input to pass through by setting __Select Input__ to its name.
+
+    By Pattern Matching:
+        Choose which input to pass through by setting __Select Input__ to a value which is compared to the __Match Pattern__ of each input, starting with the input on the left and moving right. The first input with a pattern that matches the value is passed through.
+
+Select Input (integer):
+    #id: input
+
+    When __Choose Input__ is set to __By Index__, the index of the input to pass through (the position of the connection in the node's multi-input, from left to right starting at 0).
+
+Select Input (string):
+    #id: selectinputname
+
+    When __Choose Input__ is set to __By Name__, the name of the input to pass through. The expression in the __Input Name Default__ field computes a default name for each input (by default, the name of the node connected to the input), and you can rename inputs manually by clicking in the list of inputs below the parameters.
+
+Select Input (string to pattern match):
+    #id: selectinputvalue
+
+    When __Choose Input__ is set to __By Pattern Matching__, the value that is compared against each input's pattern. You can set the pattern associated with each input by clicking in the __Match Pattern__ column of the list of inputs below the parameters.
+
+~~~
+
+Bad Input Response:
+    #id: badinput
+
+    Controls the behavior of this node if an invalid input is specified by the __Select Input__ parameter.
+
+    Output Empty Stage:
+        An empty stage is output, ignoring all connected inputs.
+
+    Warn And Output Empty Stage:
+        An empty stage is output, ignoring all connected inputs. In addition, a warning is added to this node.
+
+    Error:
+        An error is added to this node, so nothing is output.
+
+    Clamp to Input Range:
+        If the input is selected by integer index, and the value is less than zero, the first input is passed through. If the value is greater than the number of inputs, the last input is passed through. If the input is selected by name and the specified input name doesn't exist, the first input is passed through.
+
+    Use Fallback Input:
+        The __Fallback Input__ is used. If the __Fallback Input__ is also invalid, this will always generate an error, and nothing will be output from this node.
+
+Fallback Input (integer):
+    #id: fallback
+
+    When __Choose Input__ is __By Index__ and __Bad Input Response__ is __Use Fallback Input__, the index of the input to pass through if __Select Input (integer)__ specifies an out of range input index.
+
+Fallback Input (string):
+    #id: selectfallbackname
+
+    When __Choose Input__ is __By Name__ or __By Pattern Matching__ and __Bad Input Response__ is __Use Fallback Input__, the name of the input to pass through if __Select Input (string)__ specifies an input name that doesn't exist.
+
+Input Name Default:
+    #id: inputname
+
+    Should contain an expression that computes a default name for inputs you haven't explicitly given names. The expression can use the `@input` local variable (`$IIDX` is deprecated) to represent the index of the input for which to compute a name. The default (`opinput(".", @input)`) uses the name of the node connected to the input.

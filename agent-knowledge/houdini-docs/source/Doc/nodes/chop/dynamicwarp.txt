@@ -1,0 +1,239 @@
+#type: node
+#context: chop
+#internal: dynamicwarp
+#icon: SOP/kinefx-dynamicwarp
+#tags: animation, mocap
+#since: 18.5
+
+= Dynamic Warp =
+
+"""Time-warps the node's first input (source clip) using its second input (reference clip) as a reference."""
+
+== Overview ==
+
+This CHOP node time-warps its first input (the _source_ clip) using its second input (the _reference_ clip) as a reference. The node warps the motions in the source clip so that it more closely resembles the motions in the reference clip. The node does this by sampling the set of points in the source.
+
+=== Interpreting motion data inputs ===
+
+If the __Motion Data__ parameter is enabled, the inputs are treated as
+three-dimensional motion data and this chop will behave very similarily to the
+[Dynamic Warp SOP|Node:sop/kinefx--dynamicwarp].
+
+=== Motion warping methods ===
+
+When __Warp Method__ is set to "Synchronize Entire Clip", the node attempts to synchronize the source's
+clip with the reference's clip for the entire length of the output.
+It does this by sampling the source so that, for the entire length of the output, the clip is as
+similar to the reference's clip as possible.
+This method works best when the two clip are similar to begin with.
+For example, it would be excellent at warping two walk animations so that they walk in stride.
+
+This method is based upon the Dynamic Time Warp algorithm.
+
+When __Warp Method__ is set to "Create Similar Motions", the node attempts to warp each section of the
+source's clip so that it resembles some section of the reference's clip. 
+In addition, it lets the you define the length of the output.
+
+To highlight some of what this method can do well, a few examples are:
+
+- If you have a reference animation that is a single punch animation and a source that has many,
+it will warp the speed of each punch in the source to match the speed of the reference punch.
+
+- If you have a walk animation that you use as both the source and the reference,
+it will make each step take the same amount of time.
+
+- If you shorten the clip length using a single animation as both the source and the reference,
+it will maintain the natural timing of each motion while accelerating periods of inactivity.
+
+This method is intended for use with motion data and is based upon the Guided Time Warp algorithm.
+
+=== Motion data output modes ===
+
+This CHOP has three output modes:
+
+In "Channels" Mode, the output will be the warped channels of the source.
+
+In "Warp Index Curve" Mode, the output will be a single channel which 
+represents the warp. Each point on this curve is the frame index of the source 
+needed to achieve the warp. This curve can be used by the [Warp CHOP|warp] with
+__Method__ set to "Index Control".
+
+In "Warp Rate Curve" Mode, the output will be a single channel which 
+represents the warp. Each point on this curve represents the sampling rate of
+the warp at that point. This curve can be used by the [Warp CHOP|warp] with __Method__
+set to "Rate Control".
+
+@parameters
+
+== Channels ==
+
+    These parameters are used to declare which channels (if any) represent motion 
+    data.
+    
+    Interpret As Motion Data:
+        #id: interpretasmotion
+    
+        Determines whether or not the input clips should be interpreted as three dimensional motion data.
+    
+        If this is on, all joint translation and locomotion translation channels 
+        must be set. Additionally, this chop will behave very similarily to the 
+        [Dynamic Warp SOP|Node:sop/kinefx--dynamicwarp].
+    
+    Joint Translation:
+        #id: txchannels
+        
+        The input channels which should be treated as x, y, and z translation channels.
+        
+        Each of these sets must be the same size.
+    
+    Locomotion Translation:
+        #id: roottxchannel
+    
+        The three input channels which should be treated as the x, y, and z translation channels for the joint which determine the locomotion of the object (the node that has the translation channels that moves it forward in space).
+        
+        Each of these channels must be the selected from the sets defined by
+        __Joint Translations__.
+    
+        When __Warp Method__ is set to "Create Similar Motions", the acceleration of 
+        these channels will be taken into account.
+     
+    Locomotion Rotation:
+        #id: rootrxchannel
+    
+        The three input channels which should be treated as the x, y, and z rotation channels for the joint which determine the locomotion of the object (the node that has the translation channels that moves it forwards in space).
+        
+        These channels must not be members of __Joint Translation__.
+    
+        If any of these parameters are set, all three must be.
+    
+        If these are set, then the motion of each joint will be compared 
+        relative to the position and rotation of the locomotion joint.
+
+== Warp ==
+
+    These parameters are used to alter the settings of the output and warping algorithms.
+
+    Output Method:
+        #id: outputmode
+        
+        Determines what the output of the node will be.
+    
+        Channels:
+            The output will be the warped versions of the source channels.
+    
+        Warp Index Curve:
+            The output will be an Index Control Curve.
+            This curve can be used with a [Warp CHOP|warp] with __Method__
+            set to "Index Control".
+    
+        Warp Rate Curve:
+            The output will be a Rate Control Curve.
+            This curve can be used with a [Warp CHOP|warp] with __Method__
+            set to "Rate Control". 
+    
+    Warp Method:
+        #id: warpmethod
+        
+        Determines which method will be used to warp the source clip to the reference clip.
+    
+        Synchronize Entire Clip:
+            The source will be warped so that it is synchronized with the reference. 
+            For this method, the reference is treated as a looping clip.
+    
+        Create Similar Motions:
+            Each motion of the source will be warped so that it appears similar
+            to some motion in the reference.
+    
+    Max Step:
+        #id: maxstep
+    
+        Bounds the maximum number of consecutive frames of the source that can be skipped at once.
+
+        This parameter can only be disabled if __Warp Method__ is set to "Synchronize Entire Clip"
+        and __Interpret As Motion Data__ is off.
+    
+    Max Stall:
+        #id: maxstall
+    
+        Bounds how many times the same frame can be repeated. If __Motion Data__ is enabled, then instead of repeating frames, they will be interpolated.
+
+        This parameter can only be disabled if __Interpret As Motion Data__ is off.
+    
+        This parameter is only available when __Warp Method__ is set to "Create Similar Motions".
+    
+    Scale Source Length:
+        #id: scalesourcelength
+
+        Multiplies the length of the source before warping begins.
+
+        This also factors the rate of the output.
+    
+        This parameter must be greater than 1 if you wish to slow down sections
+        of the source using the __Create Similar Motions__ method.
+    
+        If this is set to x, it is equivalent to resampling the source using a
+        [Resample CHOP|resample] with __Method__ set to "Same Rate, New Interval"
+        and __Sample Rate__ set to x times the rate of the source.
+    
+        This parameter is only available when __Warp Method__ is set to "Create Similar Motions".
+    
+    Nearest Neighbors:
+        #id: knn
+    
+        The number of motions in the reference each motion in the source will be matched to.
+    
+        This parameter is only available when __Warp Method__ is set to "Create Similar Motions".
+    
+    Output Length:
+        #id: outputlengthtype
+    
+        Determines how the length of the output is specified.
+    
+        By Time:
+            The length of the warp is specified in time.
+    
+        By Length Scale:
+            The length of the warp is specified as a multiple of the length 
+            of the source.
+    
+        Optimize Length:
+            The length of the warp is determined by the warp method. 
+            This will attempt to find the best possible warp from 
+            the source to the reference.
+    
+        This parameter is only available when __Warp Method__ is set to "Create Similar Motions".
+    
+    Time:
+        #id: time
+    
+        The length of the warp in time.
+    
+        This parameter is only available when __Channel Length__ is set to "By Time".
+    
+    Length Scale:
+        #id: lengthscale
+    
+        The length of the warp specified as a multiple of the source length.
+    
+        This parameter is only available when __Channel Length__ is set to
+        "By Length Scale".
+        
+:include common#common:
+
+@inputs
+
+First Input:
+    This input is the source.
+
+Second Input:
+    This input is the reference.
+
+    The names of the reference's channels must match the names of the source's
+    channels.
+
+@related
+    - [Node:sop/kinefx--dynamicwarp]
+    - [Node:chop/geometry]
+    - [Node:chop/resample]
+    - [Node:chop/warp]
+

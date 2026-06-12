@@ -1,0 +1,336 @@
+#type: node
+#context: sop
+#internal: muscletensionlines
+#icon: SOP/muscletensionlines
+#tags: character, rigging, muscles, vellum
+#since: 19.0
+
+= Muscle Tension Lines =
+
+"""Creates and attaches line segments to input bone surface geometry that then drive muscle flexion."""
+
+This node draws tension lines (primitives) onto your input bone geometry which is internally held at its t-pose (rest position). These lines are used as measuring sticks. The _length_ changes of these lines throughout your character's animation are used to drive its _muscle flexion_. Each tension line is [linked|Node:sop/muscleflex#activationlinks] to a specific muscle or series of muscles in the [Icon:/icons/SOP/muscleflex.svg] [Muscle Flex SOP|Node:sop/muscleflex] node.
+
+:fig: [Image:/images/nodes/sop/muscletensionlines_allguides.jpg]
+    #display: right half
+    """Muscle tension lines and all visualization guides in the viewport state"""
+
+    At initialization, the length of each muscle tension line is measured and stored in a `restlength` primitive attribute. As your bone geometry is animated, the endpoints of the tension lines are automatically deformed along with the local transformation of the bone points in the vicinity of the endpoints. The lengths of the tensions lines are measured as their points are transformed and the results are stored in the `length` primitive attribute. 
+
+    When the tension lines are at their rest length, they are at 100% of their length. When the lines shorten, they indicate that their linked muscles should be _flexed_. By default, when a tension line is at 75% of its rest length, its muscle is considered fully flexed. When the lines lengthen, they indicate that their muscles should be _relaxed_. You can adjust this [activation threshold|Node:sop/muscleflex#activationratio] for the muscle tension lines from the __Muscle Flex SOP__ node. For example, if you set the activation ratio for a muscle to 0.50, then when its tension line is at 50% its rest length, the muscle will be fully flexed. You can also control and animate the flex for individual muscles over your character's animation with the [Muscle Flex|Node:sop/muscleflex#muscleflex] parameters on the __Muscle Flex SOP__ node.
+
+
+=== Initial Setup ===
+This node requires bone geometry as its first input. When possible, use rest bones for the most reliable results. If you need to use animated bones instead, make sure to specify the `T-pose` attribute.
+
+=== Placement Strategy ===
+There are several factors to consider for optimal tension line placement:
+
+* For each line, position the endpoints so they are roughly equidistant from the corresponding joint pivot to maximize the change in the length of the line as the joint bends. This provides better flex detection and more predictable results.
+* Keep the lines relatively short to maintain better control over the flexing behavior.
+* After placement, verify that lines are snapping to their intended bones by examining them from multiple viewing angles. 
+
+TIP:
+    When working with leg movements, you can add hip-to-heel lines alongside your joint-specific lines. This approach is effective to achieve natural calf muscle activation.
+
+=== Working with External Lines ===
+You can use pre-existing tension lines, procedurally generated lines, and lines imported from other DCCs. 
+
+When adding external tension lines, connect it to the input2 of the Muscle Tension Lines SOP. The node automatically creates the necessary attributes such as `length`, `restlength`, and `autoflex_id` on these externa
+
+
+<h3> How-to </h3>
+
+TIP:
+    While bones are the most commonly used input geometry for the __Muscle Tension Lines SOP__, using bones as the guide geometry is not mandatory. You can draw the muscle tension lines relative to _any_ input geometry. For example, like the input skin surface geometry. 
+
+:task: Draw a muscle tension line on your character's bone geometry in the node's interactive viewport state:
+    # In the viewport state, press ((A)). You are now in tension line _creation mode_.
+    # ((LMB))-click+hold on the bone surface location for the _first_ tension line end point, ((LMB))-drag the brush to the location on the bone surface for the _last_ tension line end point, and then release the mouse button.
+
+    The new muscle tension line appears on your bone geometry and is named `autoflex#` by default. You can use the tension line's [Line ID|#lineid] parameter to change its name identifier. `autoflex_id`
+
+:task: Place a muscle tension line by placing end points on your character's bone geometry:
+    # In the __Parameter Editor__, select the [Rest Geometry|#restgeometry] multiparm for the line you want to draw. Create a new multiparm if needed.
+    # Select the arrow icon next to the __Point 0__ parameter, and then in the viewport click the bone surface location where you want to place the _first end point_ for your tension line. 
+    # Back in the __Parameter Editor__, select the arrow icon next to the __Point 1__ parameter. Then in the Viewport, click the bone surface location where you want to place the _last end point_ for your tension line.
+
+    The new muscle tension line appears on your bone geometry. You can use the tension line's [Line ID|#lineid] parameter to change its name identifier.
+
+:task: Modify the placement of a muscle tension line's end points:
+    # In the viewport state, press ((S))+hold to enter tension line _select mode_.
+    # Hover your mouse pointer over the line you want to select, ((LMB))-click the line, and then release the ((S)) key.
+    # ((LMB))-drag the muscle tension line's translation handles to modify their placement. The endpoints only need to be near your bone surfaces. They do not need to be attached to them. However, moving the tension line end points will cause them to snap to the nearest surface.  
+
+:task: Select a muscle tension line:
+    Do one of the following:
+    * In the viewport state, ((MMB))-scroll to cycle your selection through all your current tension lines.
+    * In the viewport state, press ((S))+hold to enter tension line _select mode_, hover your mouse pointer over the line you want to select, ((LMB))-click the line, and then release the ((S)) key.
+
+:task: Delete a muscle tension line:
+    Do one of the following:
+    * In the viewport state, select the muscle tension line and then press ((Delete)).
+    * In the __Parameter Editor__, remove the muscle tension line's [Rest Geometry|#restgeometry] multiparm.
+
+@state
+
+<!-- Lines will snap to the bones.
+Mouse wheel steps through multi parms/cycles through the line selection. When a line is highlighted
+Press S and then click a line and press enter, that selects a line too. -->
+
+~~~ Muscle Tension Lines state hotkeys ~~~
+    #id: hotkeys
+
+    Hotkeys or Interaction||
+        #width: 35%
+        Action ||
+    Press ((S))+Hold |
+        Enter muscle tension line selection mode.
+        * ((LMB))-click to select a muscle tension line. 
+        * Once selected:
+            * ((LMB))-drag the end points from a muscle tension line to reposition them.
+            * Press ((Delete)) to remove the line.
+        
+        :video:
+            #src: /videos/muscletensionlines_selectinglines.mp4
+            #loop: true
+            """Example: Click-selecting muscle tension lines in the viewport state"""
+
+        :note:
+            You cannot select [Symmetry|#symmetry]-generated mirror duplicate muscle tension lines in the viewport state.
+
+    ((MMB))-wheel scroll |
+        Cycle through muscle tension line current selections.
+
+        :video:
+            #src: /videos/muscletensionlines_mmbscrolllineselect.mp4
+            #loop: true
+            """Example: MMB-scrolling through the current muscle tension line selections"""
+
+    Press ((A)) |
+        Enter muscle tension line creation mode. 
+        
+        To add a new muscle tension line in the viewport state, click-drag from the location of the first end point for the tension line to the location of the last end point.
+
+        :video:
+            #src: /videos/muscletensionlines_restgeolinedraw.mp4
+            #loop: true
+            """Example: Drawing a muscle tension line in muscle tension line creation mode"""
+
+~~~ Muscle Tension Lines state right-click menu ~~~
+
+    ((RMB)) menu > __New Muscle Tension Line__:
+        Enter muscle tension line creation mode.
+
+    ((RMB)) menu > __Delete Current Line__:
+        Remove the currently selected tension line.
+
+
+@attributes
+
+::`autoflex_id`:
+    #type: integer
+    Sets and stores the descriptive label or _name_ given to each muscle tension line.
+    
+::`length`:
+    #type: integer
+    Stores the active length of the muscle tension line over time.
+    
+::`restlength`:
+    #type: integer
+    Stores the length of the muscle tension line measured while its bone geometry is in its t-pose.
+
+@parameters
+
+
+== Muscle Tension Lines ==
+
+Line Count:
+    #id: autoflexcount
+
+    The number of muscle tension lines. This count does not include the [symmetrical|#symmetry] copies. Adds or removes a __Rest Geometry__ multiparm.
+
+        :fig: [Image:/images/nodes/sop/muscletensionlines_multiparms.png]
+            #display: left full
+        *1* - Deletes the currently selected multiparm tab. <br/>
+        *2* - Inserts a new multiparm tab to the right of the currently selected multiparm tab. <br/>
+        *3* - Currently selected mulitparm tab. <br/>
+        *4* - Adds or removes multiparm tabs from the end of the list. Increasing the number adds tabs and decreasing the number deletes tabs.<br/>
+        *5* - Adds a new multiparm tab to the end of the list. <br/>
+        *6* - Removes the multiparm tab from the end of the list. <br/>
+        *7* - Deletes all the current multiparm tabs. <br/>   
+
+
+~~~ Rest Geometry ~~~
+    #id: restgeometry
+
+    Line ID:
+        #id: autoflex_id
+
+        Specifies a descriptive label for the muscle tension line. This parameter's value is stored as the `autoflex_id` primitive attribute.
+
+        The default __Line ID__ for new muscle tension lines is `autoflex#`. For easier matching when setting up the [link|Node:sop/muscleflex#activationlinks] between the muscle tension line and the muscle(s) it will be driving, give the tension line a __Line ID__ that is similar to the `muscle_ids` of its target muscle(s).
+    
+    Point 0:
+        #id: p0
+
+        Specifies the local space position of the first end point (`end point 0`) for the muscle tension line. You can use the arrow icon next to this parameter to interactively place this end point in the viewport state.
+    
+    Point 1:
+        #id: p1
+
+        Specifies the local space position of the last end point (`end point 1`) for the muscle tension line. You can use the arrow icon next to this parameter to interactively place this end point in the viewport state.
+
+
+== Inputs ==
+
+~~~ Bone Geometry ~~~
+
+    T-Pose:
+        #id: tposeswitch
+
+        Specifies the pose the bone geometry is in when you are setting up its muscle tension lines.    
+
+        Use Initialization Frame:
+            Use the bone geometry's pose at the specified __Frame__.
+
+        From Attribute:
+            Use the bone geometry pose that is stored in the attribute specified by __Attribute Name__.
+
+    Frame:
+        #id: tposeframe
+
+        Specifies the initialization frame number. By default, the initialization frame is set to the first frame of your playback bar's range (`$FSTART`).
+
+        This parameter is only available when __T-Pose__ is set to __Use Initialization Frame__.
+
+    Attribute Name:
+        #id: tposeattrib
+
+        Specifies the name of the attribute that contains the saved t-pose point positions for the bone geometry. By default, __Attribute Name__ is `tpose`.
+
+        This parameter is only available when __T-Pose__ is set to __From Attribute__.
+
+
+~~~ Additional Lines ~~~
+    #id: additionallines
+
+    Default Line ID:
+        #id: extralinename
+
+        Specifies the name prefix for all user-supplied secondary input tension line geometry. For example, if __Default Line ID__ is the  _extraflex_ default value, then all external tension lines are automatically assigned the sequential `autoflex_ids` of extraflex0, extraflex1, extraflex2, and so on. 
+
+        This parameter is only available when there is external poly line geometry attached to Input 2 of the __Muscle Tension Lines SOP__ node.
+
+        NOTE:
+            You cannot give each external tension line a fully unique name.        
+
+== Symmetry == (symmetry)
+
+These parameters automatically generate the muscle tension lines and their __Line IDs__ for the second half of your symmetrical bone geometry once you have created the muscle tension lines for the first half.
+
+Automatic symmetry is only applicable to whole intact symmetrical models. If your input bone geometry is only _one half_ of a symmetrical model, then you can use the [Icon:/icons/SOP/musclemirror.svg] [Mirror Muscles SOP|Node:sop/musclemirror] downstream in your Muscles & Tissue network to make sure that all your muscle tension lines are created and assigned the appropriate __Line ID__ values.
+
+Enable Symmetry:
+    #id: enablesymmetry
+
+    When on, the muscle tension lines on the other side of your model are automatically created and given [Line IDs|#lineid] using the rules defined by the __From Prefix__ and __To Prefix__ parameter settings.
+
+NOTE:
+    Since the mirror duplicates of the muscle tension lines are created procedurally, so you won't be able modify their endpoints in the viewport state.
+
+From Prefix:
+    #id: mirrorfromprefix
+
+    Specifies the name prefix that is used for your __Line ID__ values. For example, this parameter value would be `L_` if your __Line ID__ values are `L_gastro`, or `L_extensor`, and so on.
+    
+To Prefix:
+    #id: mirrortoprefix
+
+    Specifies the name prefix that will replace the __From Prefix__ in all of the automatically generated __Line ID__ values for the mirrored duplicate tension lines. For example, if the parameter value for __From Prefix__ is `L_`, then your __To Prefix__ parameter value should be `R_` for `R_gastro`, or `R_extensor`, and so on.
+
+Symmetry Handle:
+    #id: usesymmetryhandle
+
+    When on, the symmetry plane and its handle/manipulator is shown in the viewport state. You can use this handle to interactively adjust the __Origin__, __Distance__, and __Direction__ of the symmetry plane.
+
+    :fig: [Image:/images/nodes/sop/muscletensionlines_symmetryhandle.jpg]
+        #display: left wide
+    
+Origin:
+    #id: origin
+            
+    XYZ position of the symmetry plane relative to the origin of the bones.
+    
+Distance:
+    #id: dist
+    
+    Distance offset of the symmetry plane from the __Origin__.
+    
+Direction:
+    #id: dir
+
+    Across which plane (X, Y, or Z) to mirror the tension lines. Also determines the normal direction of the symmetry plane.
+    
+
+== Guides == (guides)
+
+Display Bone Geometry:
+    #id: displaybones
+
+    When on, you can view the guide bone geometry in the viewport state. You can use this geometry as a placement guide when drawing your muscle tension lines.
+
+    
+Bone Geometry Color:
+    #id: bonecolor
+
+    Specifies the RGB color and transparency (alpha) for the guide bone geometry.
+
+Line ID:
+    #id: displaylabel
+
+    When on, the line IDs for the current selected muscle tension line appears next to its line geometry in the viewport state.
+
+    :fig: [Image:/images/nodes/sop/muscletensionlines_lineid.jpg]
+        #display: left wide
+
+Line Length:
+    #id: displaylength
+
+    When on, the length for the current selected muscle tension line appears next to its line geometry in the viewport state.
+
+    :fig: [Image:/images/nodes/sop/muscletensionlines_linelength.jpg]
+        #display: left wide
+
+Line Color Random Seed:
+    #id: seed
+
+    Changes the random colors that are assigned to your muscle tension lines in the viewport state.
+
+Symmetry Color Intensity:
+    #id: mirrorval
+
+    Adjusts the intensity of the line colors that are applied to the mirrored copies of the muscle tension lines.
+
+    This parameter is only available when [Enable Symmetry|#enablesymmetry] is turned _on_.
+
+    :fig: [Image:/images/nodes/sop/muscletensionlines_symmetrycolorintensity.jpg]
+        #display: left full
+
+    
+@inputs
+
+Input 1: 
+    Guide geometry for placing the muscle tension lines. Most commonly this is bone geometry.
+
+Input 2: 
+    User-supplied poly lines that replace the auto-generated muscle tension lines. Each external line is automatically assigned an `autoflex_id` attribute.
+
+@outputs
+
+Output 1:
+    Line IDs (`autoflex_id`) for each muscle tension line and their rest (`restlength`) and variable length (`length`) values.
+    
+@related
+- [Node:sop/muscleflex]
+- [Node:sop/musclesolvervellum]

@@ -1,0 +1,1966 @@
+= hou.OpNode =
+#type: homclass
+#cppname: HOM_OpNode
+#superclass: hou.Node
+#group: nodes
+
+"""The base class for all nodes in Houdini (objects, SOPs, COPs, etc.)  An instance of this class corresponds to exactly one instance of a node in Houdini."""
+
+Each node has a unique path that defines its location in the tree of nodes.
+The node path hierarchy is similar to the hierarchy of folders and files in a
+file system.  Some nodes, called networks, may contain other nodes inside them,
+much like a file folder would, while other nodes may not.  For example, an
+object node instance and a SOP subnetwork node instance may contain SOP nodes,
+but a box SOP instance may not.
+
+TIP:
+    Be careful not to confuse nodes with node types.  A node is an instance
+    of a node type.  For example suppose `/obj/geo1/box1` is a box SOP.  It has
+    its own unique name (box1) and its own copies of parameter values.  It is
+    an instance of the box SOP node type.  This node type defines what
+    parameters are common to all box SOP node instances, as well as the
+    algorithm that each BOX SOP performs.  The class that represents a node
+    type is [Hom:hou.NodeType].
+
+You cannot create instances of `hou.Node` using `hou.Node.__init__`.
+Instead, you look up Node objects corresponding to existing Houdini nodes
+with [hou.node()|Hom:hou.node_].  To create a new Houdini node instance inside another
+node, use [Hom:hou.Node#createNode].  To delete a Houdini node, use
+[Hom:hou.Node#destroy].
+
+Note that a Node object internally stores a reference to the corresponding
+Houdini node, and that their lifetimes are different.  If a Python node object
+is deleted because its reference count in Python goes to zero, the Houdini node
+will be unaffected.  On the other hand, if you have a Node object in a Python
+variable and the Houdini node is deleted, the Python variable will still exist,
+and Python will not crash.  Instead, if you later call a method on that
+Python Node object, Houdini will raise a [Hom:hou.ObjectWasDeleted] exception.
+
+Be careful not to confuse this class with the function [hou.node|Hom:hou.node_].
+
+
+@methods
+
+== Adding and removing ==
+
+::`createOrMoveVisualizer(self, output_index)`:
+    #cppname: HOM_OpNode::createOrMoveVisualizer
+    Creates a node for visualizing the data from a particular output of this
+    node. If a visualizer node already exists in the current network, it is
+    moved and connected to the specified `output_index`. This method is only
+    implemented for SOP and VOP nodes. Other node types do nothing when
+    this method is called.
+
+::`copyTo(destination_node)` -> [Hom:hou.Node]:
+    #cppname: HOM_OpNode::copyTo
+    
+    Copy this node to a new place in the node hierarchy. The new node is placed
+    inside the given destination node. This method returns the new node.
+
+    Raises [Hom:hou.OperationFailed] if the destination node cannot contain the new node.
+    Raises [Hom:hou.PermissionError] if the destination node is inside a locked asset.
+
+::`reorderChild(src, dest)`:
+    #cppname: HOM_OpNode::reorderChild
+
+    If this node is a network, re-order the user-defined order of its children
+    by taking the child at index `src` and moving it to index `dest`, shifting
+    over the children in between. After the reorder, the moving child will be
+    directly before the child formerly at index `dest`. To move a child to the
+    very end of the list, set `dest` to be equal to the number of children.
+
+    Raises [Hom:hou.OperationFailed] if this node is not a network.
+    Raises [Hom:hou.PermissionError] if this node is or is inside a locked
+    digital asset.
+
+
+== Parameters ==
+
+::`parm(self, parm_path)` -> [Hom:hou.Parm] or `None`:
+    #cppname: HOM_OpNode::parm
+    #replaces: /expressions/chexist
+    Return the parameter at the given path, or `None` if the parameter
+    doesn't exist.
+
+::`globParms(self, pattern, ignore_case=False, search_label=False, single_pattern=False)` -> tuple of [Hom:hou.Parm]:
+    #cppname: HOM_OpNode::globParms
+    #replaces: /commands/chls
+    Return a tuple of parameters matching the pattern.
+
+    The pattern may contain multiple pieces, separated by spaces.  An asterisk
+    (`*`) in a pattern piece will match any character.  By default, Houdini
+    will add the parameters from each pattern piece to those already matched.
+    However, if the pattern piece begins with a caret (`^`), Houdini will
+    remove the matches for that piece from the result.
+
+    By default the pattern match is case-sensitive.  Set `ignore_case` to
+    True for case-insensitive pattern matching.  Note that case insensitivity
+    only applies when matching node and parameter names.  It does not apply
+    when matching group, network box or bundle names.
+
+    By default, only parameters with names matching the pattern are returned. Set `search_label` 
+    to True to also return parameters with labels matching the pattern.
+
+    If `single_pattern` is True, the pattern will be treated as one pattern even if there are spaces in the pattern.
+
+    This method returns an empty tuple if you pass in an empty pattern.
+
+::`evalParm(self, parm_path)` -> `int`, `float`, or `str`:
+    #cppname: HOM_OpNode::evalParm
+    #replaces: /expressions/ch, /expressions/chs
+    Evaluates the specified parameter and returns the result.
+
+::`parms(self)` -> `tuple` of [Hom:hou.Parm]:
+    #cppname: HOM_OpNode::parms
+    #replaces: /commands/opparm
+    Return a list of the parameters on this node.
+
+::`parmsReferencingThis(self)` -> `tuple` of [Hom:hou.Parm]:
+    #cppname: HOM_OpNode::parmsReferencingThis
+    Return a list of the parameters that reference this node.
+
+::`allParms(self)` -> generator of [Hom:hou.Parm]:
+    #cppname: HOM_OpNode::allParms
+    Recursively return a sequence of all the parameters on all of the nodes
+    contained in this node including this node.
+
+    This method is a generator and does not return a tuple.
+
+    Here is an example of printing out the parameter paths for all nodes under /obj:
+    {{{
+    #!python
+    root_node = hou.node("/obj")
+    for parm in root_node.allParms():
+        print parm.path()
+    }}}
+
+::`setParms(self, parm_dict)`:
+    #cppname: HOM_OpNode::setParms
+    Given a dictionary mapping parm names to values, set each of the
+    corresponding parms on this node to the given value in the dictionary.
+
+    The following example sets the `tx` and `sy` parameters at once:
+    {{{
+    #!python
+    >>> node = hou.node("/obj").createNode("geo")
+    >>> node.setParms({"tx": 1, "sy": 3})
+    }}}
+
+    The names are tried against both parameters and parmameter tuples, so
+    the base name can also be used:
+    {{{
+    #!python
+    >>> node = hou.node("/obj").createNode("geo")
+    >>> node.setParms({"t": (1, 2, 3), "s": (3, 3, 3)})
+    }}}
+
+    Raises [Hom:hou.OperationFailed] if any of the parameter names are not
+    valid.
+
+    See also the [setParmExpressions|Hom:hou.Node#setParmExpressions] method.
+
+::`setParmsPending(self, parm_dict)`:
+    #cppname: HOM_OpNode::setParmsPending
+    Given a dictionary mapping parm names to values, sets the pending value of
+    each of the corresponding parms on this node.  Supports both parameters
+    and parameter tuples.
+
+    Raises [Hom:hou.OperationFailed] if any of the parameter names are not
+    valid.
+
+    See also the [setPending|Hom:hou.Parm#setPending] method.
+
+::`setParmExpressions(self, parm_dict, language=None, replace_expressions=True)`:
+    #cppname: HOM_OpNode::setParmExpressions
+    Given a dictionary mapping parm names to expression strings, set each of
+    the corresponding parms on this node to the given expression string in
+    the dictionary.
+
+    See [Hom:hou.Parm#setExpression] for a description of the `language` and
+    `replace_expressions` parms.
+
+    The following example expressions set the `tx` and `sy` parameters at once:
+    {{{
+    #!python
+    >>> node = hou.node("/obj").createNode("geo")
+    >>> node.setParmExpressions({"tx": 'ch("ty")', "sy": "sin($F)"})
+    }}}
+
+    Raises [Hom:hou.OperationFailed] if any of the parameter names are not
+    valid. 
+    
+    See also the [setParms|Hom:hou.Node#setParms] method.
+
+::`parmTuple(self, parm_path)` -> [Hom:hou.ParmTuple] or `None`:
+    #cppname: HOM_OpNode::parmTuple
+    Return the parm tuple at the given path, or `None` if it doesn't exist.
+
+    This method is similar to `parm()`, except it returns a
+    [Hom:hou.ParmTuple] instead of a [Hom:hou.Parm].
+
+::`evalParmTuple(self, parm_path)` -> `tuple` of `int`, `float`, or `str`:
+    #cppname: HOM_OpNode::evalParmTuple
+    Evaluates the specified parameter tuple and returns the result.
+
+::`parmTuples(self)` -> `tuple` of [Hom:hou.ParmTuple]:
+    #cppname: HOM_OpNode::parmTuples
+    Return a list of all parameter tuples on this node.
+
+    This method is similar to `parms()`, except it returns a list of
+    [Hom:hou.ParmTuple] instead of [Hom:hou.Parm].
+
+::`parmsInFolder(self, folder_names)` -> `tuple` of [Hom:hou.Parm]:
+    #cppname: HOM_OpNode::parmsInFolder
+    Return a list of parameters in a folder on this node.  Returns all
+    parameters in the folder and its subfolders (if any).
+
+    folder_names:
+        A sequence of folder name strings.  For example, to get a list of the
+        parameters in the Shading folder of the Render folder, use
+        `("Render", "Shading")`.  Note that by folder name, we mean the label
+        used in the parameter dialog, not the internal parameter name.
+
+        If this sequence is empty, the method returns all parameters on the
+        node, the same as if you called `parms()`.
+
+    Raises [Hom:hou.OperationFailed] if the folder specified by `folder_names`
+    does not exist.
+
+    For example, suppose a node had a Render folder that contained a Shading
+    subfolder.  Then this line of code would return the parameters in the
+    Render folder:
+    {{{
+    #!python
+    # Note the trailing comma after "Render" to tell Python that "Render" is
+    # contained in a tuple/sequence as opposed to just a single string with
+    # parentheses around it.
+    >>> node.parmsInFolder(("Render", ))
+    }}}
+
+    And this line of code would return the parameters in the Shading subfolder.
+    {{{
+    #!python
+    >>> node.parmsInFolder(("Render", "Shading"))
+    }}}
+
+
+    See also [Hom:hou.Parm#containingFolders]
+    and [Hom:hou.Parm#containingFolderSetParmTuples]
+
+    Note that this method does not work for multi-parameters,
+    which behave similar to folder parameters.  To get a list of parameters
+    in a multi-parameter, call [Hom:hou.Parm#multiParmInstances].
+
+::`parmTuplesInFolder(self, folder_names)` -> tuple of [Hom:hou.ParmTuple]:
+    #cppname: HOM_OpNode::parmTuplesInFolder
+
+    Return a list of the parameter tuples in a folder on this node.
+    This method is similar to `parmsInFolder()`, except it returns a list of
+    [Hom:hou.ParmTuple] instead of [Hom:hou.Parm]. See `parmsInFolder()`
+    above for information about the arguments.
+
+    See also [Hom:hou.Parm#containingFolders]
+    and [Hom:hou.Parm#containingFolderSetParmTuples]
+
+::`expressionLanguage(self)` -> [Hom:hou.exprLanguage] enum value:
+    #cppname: HOM_OpNode::expressionLanguage
+    Return the node's default expression language.
+
+    When you enter an expression in a parameter that does not already contain
+    an expression, the node's expression language is used to determine how
+    that expression should be evaluated.  You can change a node's expression
+    language in the parameter dialog in the GUI.
+
+    Changing the node's expression language will not change the language in
+    parameters already containing expressions (i.e. parameters with keyframes).
+
+    Note that if a parameter already contains an expression and you change that
+    expression in the GUI, the expression language will not change, regardless
+    of the value of the node's expression language. To change the language of an
+    existing expression in a parameter from Python, use
+    [Hom:hou.Parm#setExpression], as in
+    `parm.setExpression(parm.expression(), language)`.
+
+::`setExpressionLanguage(self, language)`:
+    #cppname: HOM_OpNode::setExpressionLanguage
+    Set the node's default expression language.
+    See `expressionLanguage()` for more information.
+
+::`parmAliases(self, recurse=False)` -> dict of [Hom:hou.Parm] to `str`:
+    #cppname: HOM_OpNode::parmAliases
+    #replaces: /commands/chalias
+    Return a dictionary of parameter aliases on the node's parameters.  The
+    keys in the dictionary are the parameters that have aliases and the values
+    are the alias names.
+
+    recurse:
+        Return the parameter aliases for this node _and its children_.
+
+::`clearParmAliases(self)`:
+    #cppname: HOM_OpNode::clearParmAliases
+    #replaces: /commands/chalias
+    Removes all alias names from parameters on the node.
+
+::`spareParms(self)` -> tuple of [Hom:hou.Parm]:
+    #cppname: HOM_OpNode::spareParms
+    #replaces: /commands/opspare
+    Return a list of the spare (user-defined) parameters on this node.
+
+::`removeSpareParms(self)`:
+    #cppname: HOM_OpNode::removeSpareParms
+    #replaces: /commands/opspareds
+    Removes all spare parameters from this node.
+
+::`parmTemplateGroup(self)` -> [Hom:hou.ParmTemplateGroup]:
+    #cppname: HOM_HDADefinition::parmTemplateGroup
+    #replaces: /commands/opspare
+    Return the group of parm templates corresponding to the current parameter
+    layout for this node.
+
+    You can edit the parameter layout for this node (add or remove spare
+    parameters, reorder or hide built-in parameters, etc.) by getting the
+    current parameter group, modifying it, and calling
+    [Hom:hou.Node#setParmTemplateGroup] with it.
+
+    The following example creates a geometry object, adds a `My Parms` folder
+    to it, and adds a `My Parm` float parameter to it in that folder.  The
+    parameters are added only to the geometry object created; other geometry
+    objects are unaffected.
+
+    {{{
+    #!python
+    >>> node = hou.node("/obj").createNode("geo")
+    >>> group = node.parmTemplateGroup()
+    >>> folder = hou.FolderParmTemplate("folder", "My Parms")
+    >>> folder.addParmTemplate(hou.FloatParmTemplate("myparm", "My Parm", 1))
+    >>> group.append(folder)
+    >>> node.setParmTemplateGroup(group)
+    }}}
+
+    See [Hom:hou.ParmTemplateGroup] and the
+    [setParmTemplateGroup|Hom:hou.Node#setParmTemplateGroup] method for more
+    information and examples.
+
+::`setParmTemplateGroup(self, parm_template_group, rename_conflicting_parms=False)`:
+    #cppname: HOM_HDADefinition::setParmTemplateGroup
+    #replaces: /commands/opspare
+    Change the spare parameters for this node.
+
+    `parm_template_group`:
+        A [Hom:hou.ParmTemplateGroup] object containing the new parameter
+        layout.
+
+    `rename_conflicting_parms`:
+        If `True`, parameters in the group with the same parm tuple names will
+        be automatically renamed.  If `False` and there are parms with the same
+        name, this method raises [Hom:hou.OperationFailed].
+
+    Note that each node type has a set of parameters which must exist and
+    must be of certain types.  If your parm template group does not contain
+    the required parameters for the node type the will be added at the
+    bottom and will be made invisible.  Similarly, if your parm template
+    group attempts to modify the type, range, label, or other property of
+    a required parameter, all changes to that parameter other than visibility
+    settings will be ignored.
+
+    This method is preferred over the other parameter-related methods in this
+    class (addSpareParmTuple, removeSpareParmTuple, replaceSpareParmTuple,
+    addSpareParmFolder, removeSpareParmFolder) because it lets you more easily
+    make manipulate parameters.
+
+    See [Hom:hou.HDADefinition#setParmTemplateGroup] to change the parameter
+    interface of a digital asset.
+
+::`addSpareParmTuple(self, parm_template, in_folder=(), create_missing_folders=False)` -> [Hom:hou.ParmTuple]:
+    #cppname: HOM_OpNode::addSpareParmTuple
+    #replaces: /commands/opspare
+    Add a spare parameter tuple to the end of the parameters on the node.  If
+    `in_folder` is not an empty sequence, this method adds the parameters to
+    the end of the parameters in a particular folder.
+
+    parm_template:
+        A [Hom:hou.ParmTemplate] subclass instance that specifies the type
+        of parameter tuple, the default value, range, etc.
+
+    in_folder:
+        A sequence of folder names specifying which folder will hold the
+        parameter.  If this parameter is an empty sequence (e.g. `()`), Houdini
+        will not put the parameter inside a folder.  If it is, for example,
+        `("Misc", "Controls")`, Houdini puts it inside the "Controls" folder
+        that's inside the "Misc" folder.  If it is, for example, `("Misc",)`,
+        Houdini puts it inside the "Misc" folder.
+
+    create_missing_folders:
+        If True, and the folder location specified by `in_folder` does not
+        exist, this method creates the missing containing folders.
+
+    Note that this method can add a single folder by passing a
+    [Hom:hou.FolderParmTemplate] for `parm_template`.
+
+    See also the `removeSpareParmTuple()` and `addSpareParmFolder()` methods.
+
+    This method is deprecated in favor of `setParmTemplateGroup`.
+
+::`removeSpareParmTuple(self, parm_tuple)`:
+    #cppname: HOM_OpNode::removeSpareParmTuple
+    Removes the specified spare parameter tuple.
+
+    See also `addSpareParmTuple()`.
+
+    This method is deprecated in favor of `setParmTemplateGroup`.
+
+::`addControlParmFolder(self, folder_name=None, parm_name=None)`:
+    #cppname: HOM_OpNode::addControlParmFolder
+    Adds a control parameter folder as the front-most folder at the top-level.
+    This is used to increase visibility of customized control parameters. If a 
+    folder of the same name already exists, no new folder will be created.
+    If `folder_name` is None, it will be set as 'Controls'. If `parm_name` is None,
+    it will be set as 'folder'.
+
+    If there are no current folders present, the existing parameters will be
+    grouped together and stored into a new folder named 'Parameters' and placed
+    after the new control parameter folder.
+
+::`addSpareParmFolder(self, folder_name, in_folder=(), parm_name=None, create_missing_folders=False)`:
+    #cppname: HOM_OpNode::addSpareParmFolder
+    Adds a folder to the spare parameters.
+
+    Note that all the folders in a set correspond to one parameter.  If this
+    is the first folder to go in the set, `parm_name` will be used as the
+    parameter name.  Otherwise, `parm_name` will be ignored and the parameter
+    name of the first folder in the set is used.
+
+    If this is the first folder in the set and `parm_name` is None, it will
+    default to 'sparefolder0'.  If `parm_name` is already in use, a unique name
+    will be automatically generated.
+
+    If `create_missing_folders` is True, this method will create the folders in
+    in_folder that don't exist. So, this method can be used to add spare folders
+    and a spare parameter at the same time.
+
+    Note that you can add folders by passing a [Hom:hou.FolderParmTemplate]
+    to the `addSpareParmTuple` method, so this method is deprecated.  Note
+    also that `addSpareParmTuple` is deprecated in favor of
+    `setParmTemplateGroup`.
+
+    See also the `removeSpareParmFolder` and `addSpareParmTuple` methods.
+
+    This method is deprecated in favor of `setParmTemplateGroup`.
+
+::`removeSpareParmFolder(self, folder)`:
+    #cppname: HOM_OpNode::removeSpareParmFolder
+    Removes an empty folder from the spare parameters.
+
+    `folder` is a sequence of folder names.  So, to remove
+    the Output folder, use `("Output",)` instead of `"Output"`.
+
+    See also `addSpareParmFolder()`, [Hom:hou.ParmTemplateGroup#remove], and
+    [Hom:hou.ParmTemplateGroup#findFolder].
+
+::`replaceSpareParmTuple(self, parm_tuple_name, parm_template)`:
+    #cppname: HOM_OpNode::replaceSpareParmTuple
+    Replace an existing spare parameter tuple with a new one.  The old
+    parameter tuple is removed and the new one is added in its place.
+
+    parm_tuple_name:
+        The name of the spare parameter tuple to replace.  Raises
+        [Hom:hou.OperationFailed] if no parameter tuple exists with this name,
+        or if it is the name of a non-spare parameter.
+
+    parm_template:
+        A [Hom:hou.ParmTemplate] describing the new parameter tuple.
+
+    The new parameter tuple may or may not have the same name as the old one.
+    By providing a parameter tuple with the same name, you can modify an
+    existing spare parameter tuple.
+
+    Note that you cannot replace non-spare parameter tuples.  However, you can
+    change the visibility of non-spare parameters using
+    [Hom:hou.ParmTuple#hide].
+
+    To change a parameter for all instances of digital asset, use
+    [Hom:hou.HDADefinition#replaceParmTuple].
+
+    This method is deprecated in favor of `setParmTemplateGroup`.
+
+::`localVariables(self)`:
+    #cppname: HOM_OpNode::localVariables()
+    Return a list of local variables that can be referenced in parameter
+    expressions on this node using the `$` prefix.
+
+::`localAttributes(self)`:
+    #cppname: HOM_OpNode::localAttributes()
+    Return a list of local variables that can be referenced in parameter
+    expressions on this node using the `@` prefix. This includes local
+    variables defined in this node as attributes and any context options
+    that were available to this node the last time it was cooked.
+
+::`saveParmClip(self, file_name, start=None, end=None, sample_rate=0, scoped_only=False)`:
+    #cppname: HOM_OpNode::saveParmClip
+    Saves the animation associated with the parameters of this node to the clip
+    file specified by <<file_name>>.
+    The extension of <<file_name>> determines the format of the saved file.
+
+    You can use one of the following extensions:
+    * `.clip`: save animation as plain text (ASCII) clip file.
+    * `.bclip`: save animation as a bclip (binary clip) file.
+    * `.bclip.sc`: save animation as a bclip file using Blosc compression.
+
+    Set <<sample_rate>> to a non-zero, non-negative value to specify the
+    sample_rate to be used for the clip file.
+    For example, if the current frame rate is 24 ([Hom:hou.fps]), and
+    <<sample_rate>> is set to 12, the animation will be sampled every second
+    frame since <<sample_rate>> is half of the current frame rate.
+
+    If <<start>> is not `None`, start saving the animation from the specified
+    frame (inclusive).
+    Otherwise, the animation will be saved from the global start frame (inclusive).
+
+    Similarly, if <<end>> is not `None`, stop saving the animation at the
+    specified frame (inclusive).
+    Otherwise, the animation will be saved until the global end frame (inclusive).
+
+    The global start and end frame are specified in the
+    [Global Animation Options|/ref/windows/global_anim_opts] window.
+
+    If <<scoped_only>> is `True`, only the animation associated with scoped
+    parameters will be saved. If there are no scoped parameters,
+    the animation associated with auto-scoped parameters will be saved.
+
+    If <<scoped_only>> is `False`, animation associated with any of the
+    parameters of this node will be saved.
+
+    Raises a hou.OperationFailed exception if none of the parameters of this
+    node have animation. If <<scoped_only>> is `True`, this exception can be
+    raised if none of the scoped parameters have animation, or if none of
+    the auto-scoped parameters have animation (if the node has no scoped
+    parameters).
+
+    Raises a hou.OperationFailed exception if there is an error saving the
+    animation to file.
+
+    Raises a hou.InvalidInput exception if `start >= end`. If specifying only
+    <<start>>, ensure that the specified value is less than the global
+    end frame. Likewise, if specifying only <<end>>, ensure it is larger than
+    the global start frame.
+
+::`loadParmClip(self, file_name, sample_rate=0, start=None)`:
+    #cppname: HOM_OpNode::loadParmClip
+    Load animation for the parameters in this node from the clip file
+    specified by <<file_name>>.
+    See [Hom:hou.Node#saveParmClip] for the list of supported clip file formats.
+
+    Any tracks in the clip file that do not match the name of the parameters
+    of this node will be ignored.
+
+    If <<sample_rate>> is set to a non-zero, non-negative value, the
+    specified value will be used when loading the animation.
+    For example, if the current frame rate is 24 ([Hom:hou.fps]) and
+    <<sample_rate>> is set to 12, the animation will be loaded with a keyframe
+    at every second frame since <<sample_rate>> is half of the current
+    frame rate.
+
+    <<start>> specifies the frame the loaded animation should start from.
+    By default the animation starts at the frame specified in the clip file.
+
+    WARNING:
+        Any existing keyframes for the parameters of this node that are
+        within the range of the loaded animation will be overwritten with
+        the loaded data.
+
+    This function will raise a hou.OperationFailed exception if there is an
+    error reading animation data from the file.
+
+::`parmClipData(start=None, end=None, binary=True, use_blosc_compression=True, sample_rate=0, scoped_only=False)` -> `str` for Python 2, `bytes` for Python 3:
+    #cppname: HOM_OpNode::parmClipData
+    Returns the clip data for the parameters of this node.
+    This method is similar to [Hom:hou.Node#saveParmClip], except that it returns
+    the clip data (file contents) instead of saving the animation to a clip file.
+
+    <<start>>, <<end>>, <<sample_rate>>, and <<scoped_only>> behave the same as
+    in [Hom:hou.Node#saveParmClip].
+
+    If <<binary>> is `True`, return binary clip data otherwise return plain
+    text (ASCII) clip data.
+
+    If <<use_blosc_compression>> is `True`, blosc compress the binary clip data.
+    This cannot be used for plain text (ASCII) clip data.
+
+    The returned clip data is a `bytes` object in Python 3 and a `str` object
+    in Python 2.  See [HOM binary data|Hom:binary_data] for more
+    information.
+
+    Raises a hou.OperationFailed exception if none of the parameters of
+    this tuple have animation.
+
+    Raises a hou.InvalidInput exception if `start >= end`. If specifying only
+    <<start>>, ensure that the specified value is less than the global
+    end frame. Likewise, if specifying only <<end>>, ensure it is larger than
+    the global start frame.
+
+    Raises a hou.InvalidInput exception if `binary = False` and
+    `use_blosc_compression = True`.
+
+::`setParmClipData(data, binary=True, blosc_compressed=True, sample_rate=0, start=1)`:
+    #cppname: HOM_OpNode::setParmClipData
+    Load animation for the parameters in this node from the given clip <<data>>.
+    This method is similar to [Hom:hou.Node#loadParmClip], except that it loads
+    animation from the given clip data instead of a clip file.
+
+    The clip data must be a `bytes` object in Python 3 and a `str` object
+    in Python 2.  See [HOM binary data|Hom:binary_data] for more
+    information.
+
+    <<sample_rate>> and <<start>> behave the same as in [Hom:hou.Node#loadParmClip].
+
+    <<binary>> and <<blosc_compressed>> specify the type of input data.
+
+    If <<binary>> is `True`, the given data is binary clip data 
+    otherwise it is plain text (ASCII) clip data.
+
+    If <<blosc_compressed>> is `True`, the given data is blosc compressed
+    binary data. This cannot be used for plain text (ASCII) clip data.
+
+    Raises a hou.OperationFailed exception if the given data is invalid.
+
+    Raises a hou.InvalidInput exception if `binary = False` and
+    `blosc_compressed = True`.
+
+
+== Dependencies ==
+
+::`references(self, include_children = True)` -> `tuple` of [Hom:hou.Node]:
+    #cppname: HOM_OpNode::references
+    Return a tuple of nodes that are referenced by this node, either through
+    parameter expressions, referring to the node by name, or using expressions
+    which rely on the data generated by another node. These reflect all the
+    other ways (besides connecting to an input) in which one node may affect
+    another.
+
+    Note that the result can differ depending last cook of the nodes. It's 
+    recommended that you first call cook() on the node first.
+
+::`dependents(self, include_children = True)` -> `tuple` of [Hom:hou.Node]:
+    #cppname: HOM_OpNode::dependents
+    Return a tuple of nodes that are reference this node, either through
+    parameter expressions, referring to the node by name, or using expressions
+    which rely on the data generated by this node. These reflect all the
+    other ways (besides connecting to an input) in which one node may affect
+    another.
+
+    Note that the result can differ depending last cook of the nodes.
+
+::`fileReferences(self, recurse = True, project_dir_variable = "HIP", include_all_refs = True)` -> `tuple` of [Hom:hou.Parm] and `str` tuples
+    #cppname: HOM_OpNode::fileReferences
+    Returns a sequence of tuples representing references to external files (such as 
+    textures, geometry files, and asset libraries) from this node. Applies to all sub children
+    of this node if recurse is set to true.
+
+    `recurse`:
+        Recursively apply to the entire operator hierarchy.
+
+    `project_dir_variable`:
+        You can specify the name of an environment variable. If an asset path starts with the variable, it will be replaced with a variable reference in the path string returned by this function.
+
+    `include_all_refs`:
+        If this is True, then the function will return all the file references. 
+        If this is False, then the function will return only the selected file references.
+
+    See also [Hom:hou.fileReferences]
+
+
+== Assets ==
+
+::`createDigitalAsset(self, name=None, hda_file_name=None, description=None, min_num_inputs=0, max_num_inputs=0, compress_contents=False, comment=None, version=None, save_as_embedded=False, ignore_external_references=False, change_node_type=True, create_backup=True, install_path=None)` -> `Node`:
+    #cppname: HOM_OpNode::createDigitalAsset
+    Create a digital asset from this node.  You would typically call this
+    method on subnet nodes.
+
+    name:
+        The name of the node type that the new digital asset will define.
+
+    hda_file_name:
+        The name of the hda file where Houdini will save the digital asset.
+        If `None` Houdini will use `$HOME/houdiniX.Y/hda/OPcustom.hda`.
+
+    description:
+        The name that will appear in the tab menu.  If None, Houdini will use
+        the name for the description.
+
+    min_num_inputs:
+        The minimum number of inputs that need to be wired into instances of
+        the digital asset.  See [Hom:hou.HDADefinition#minNumInputs] for more
+        information.
+
+    max_num_inputs:
+        The number of input connectors available on instances of the digital
+        asset for input connections.  See [Hom:hou.HDADefinition#minNumInputs]
+        for more information.
+
+    compress_contents:
+        Whether or not the contents of this digital asset are compressed inside
+        the hda file.  See [Hom:hou.HDAOptions#compressContents] for more
+        information.
+
+    comment:
+        A user-defined comment string.  See [Hom:hou.HDADefinition#comment]
+        for more information.
+
+    version:
+        A user-defined version string.  See [Hom:hou.HDADefinition#version]
+        for more information.
+
+    save_as_embedded:
+        Whether or not the digital asset's definition will be saved with the
+        hip file instead of an hda file.  When this parameter is True, Houdini
+        ignores the `hda_file_name` parameter.  Setting this parameter to True
+        is equivalent to setting this parameter to False and setting the
+        `hda_file_name` parameter to "Embedded".
+
+    ignore_external_references:
+        If True, Houdini will not generate warnings if the contents of this
+        digital asset reference nodes outside the asset.
+
+    change_node_type:
+        Normally, Houdini will change the node creating the digital asset into
+        the new digital asset type.  Setting this flag to false will cause the
+        node to remain unchanged.
+
+    create_backup:
+        Create a backup before modifying an existing hda file.
+
+    install_path:
+        Where to install the new hda.  When not specified, it will install to
+        either "Current HIP File" or "Scanned Asset Library Directories".
+
+::`createCompiledDigitalAsset(self, name=None, hda_file_name=None, description=None)`:
+    #cppname: HOM_OpNode::createCompiledDigitalAsset
+    #replaces: /commands/otcreatecompiledtypefrom
+    Create a compiled digital asset from this node.  You would typically call
+    this method on VOP network nodes, such as Material Shader Builder SHOP,
+    Surface Shader Builder SHOP, or VEX Surface SHOP Type VOPNET. The digital asset
+    does not have contents section, which means it does not have VOP network inside,
+    but instead relies on the saved VEX code sections to provide the shader code.
+
+    After the creation of a compiled HDA, if its VEX code section is ever
+    changed manually, the corresponding vex object code section can be
+    recompiled using [Hom:hou.HDADefinition#compileCodeSection].
+
+    name:
+        The name of the node type that the new digital asset will define.
+
+    hda_file_name:
+        The name of the hda file where Houdini will save the digital asset.
+        If `None` Houdini will use `$HOME/houdiniX.Y/hda/OPcustom.hda`.
+
+    description:
+        The name that will appear in the tab menu.  If None, Houdini will use
+        the name for the description.
+
+
+::`changeNodeType(self, new_node_type, keep_name=True, keep_parms=True, keep_network_contents=True, force_change_on_node_type_match=False)` -> [Hom:hou.Node]:
+    #cppname: HOM_OpNode::changeNodeType
+    #replaces: /commands/opchangetype
+    Changes the node to a new type (within the same context). `new_node_type`
+    is the internal string name of the type you want to change to.
+
+    `Keep_name`, `keep_parms`, and `keep_network_contents` indicate that the
+    node should keep the same name, parameter values, and contents,
+    respectively, after its type has changed.  `force_change_on_node_type_match`
+    indicates whether to perform the change even when is already of the
+    specified type.
+
+
+::`allowEditingOfContents(self, propagate=False)`:
+    #cppname: HOM_OpNode::allowEditingOfContents
+    #replaces: /commands/otsync
+    Unlocks a digital asset so its contents can be edited.
+
+    To use this function, you must have permission to modify the HDA.
+
+::`matchCurrentDefinition(self)`:
+    #cppname: HOM_OpNode::matchCurrentDefinition
+    #replaces: /commands/otsync
+    If this node is an unlocked digital asset, change its contents to match
+    what is stored in the definition and lock it.  The parameter values are
+    unchanged.
+
+    If this node is locked or is not a digital asset, this method has no
+    effect.
+
+    See also [Hom:hou.Node#matchesCurrentDefinition] and
+    [Hom:hou.Node#isLocked].
+
+::`matchesCurrentDefinition(self)` -> `bool`:
+    #cppname: HOM_OpNode::matchesCurrentDefinition
+    #replaces: /commands/otsync
+    Return whether the contents of the node are locked to its type definition.
+
+::`syncDelayedDefinition(self)`:
+    #cppname: HOM_OpNode::syncDelayedDefinition
+    If this node is a digital assets whose contents are currently in a
+    delay-sync condition, the contents will be synced.  If it is already
+    synced or not a syncable asset, no effect occurs.
+
+::`isDelayedDefinition(self)` -> `bool`:
+    #cppname: HOM_OpNode::isDelayedDefinition
+    If this node is a digital assets whose contents are currently in a
+    delay-sync condition, returns true.  Otherwise returns false,
+    which will include nodes that are not syncable.
+
+
+::`isLockedHDA(self)` -> `bool`:
+    #cppname: HOM_OpNode::isLockedHDA
+    If this node is an instance of a digital asset, return whether or not it
+    is locked.  Otherwise, return False.
+
+    To differentiate between unlocked digital assets and nodes that are
+    not instances of digital assets, check if the node's type has a definition:
+    {{{
+    #!python
+    def isUnlockedAsset(node):
+        return not node.isLockedHDA() and node.type().definition() is not None
+    }}}
+
+    See [Hom:hou.HDADefinition#updateFromNode] for an example of how to
+    save and lock all unlocked digital asset instances.
+
+::`isInsideLockedHDA(self)` -> `bool`:
+    #cppname: HOM_OpNode::isInsideLockedHDA
+    Return whether this node is inside a locked digital asset.  If this node is
+    not inside a locked HDA, the node may deviate from the HDA definition.
+
+::`isEditableInsideLockedHDA(self)` -> `bool`:
+    #cppname: HOM_OpNode::isEditableInsideLockedHDA
+    Return False if the node is contained inside a locked HDA node and, is
+    not marked as editable within that locked HDA, and True otherwise.  In
+    particular this function will return True for a node that is not inside a
+    locked HDA (or not inside an HDA at all).
+
+::`isMaterialManager(self)` -> `bool`:
+    #cppname: HOM_OpNode::MaterialManager
+    Returns True if the node contains materials.
+
+::`hdaModule(self)` -> [Hom:hou.HDAModule]:
+    #cppname: HOM_OpNode::hdaModule
+    This method is a shortcut for `self.type().hdaModule()` to reduce the length
+    of expressions in Python parameters and button callbacks.  See
+    [Hom:hou.NodeType#hdaModule] for more information.
+
+    See also the `hm` method and [Hom:hou.phm].
+
+::`hm(self)` -> [Hom:hou.HDAModule]:
+    #cppname: HOM_OpNode::hdaModule
+    This method is a shortcut for `self.hdaModule()`.
+
+    See also [Hom:hou.phm].
+
+::`hdaViewerStateModule(self)` -> [Hom:hou.HDAViewerStateModule]:
+    #cppname: HOM_OpNode::hdaViewerStateModule
+    This method creates an instance of [Hom:hou.HDAViewerStateModule] associated 
+    to the underlying `Node`. 
+
+    See also [Hom:hou.NodeType#hdaViewerStateModule].
+
+::`hdaViewerHandleModule(self)` -> [Hom:hou.HDAViewerHandleModule]:
+    #cppname: HOM_OpNode::hdaViewerHandleModule
+    This method creates an instance of [Hom:hou.HDAViewerHandleModule] associated 
+    to the underlying `Node`. 
+
+    See also [Hom:hou.NodeType#hdaViewerHandleModule].
+
+::`syncNodeVersionIfNeeded(self, from_version)`:
+    #cppname: HOM_OpNode::syncNodeVersionIfNeeded
+    Synchronize the node from the specified version to the current version of
+    its HDA definition. See also [Hom:hou.HDADefinition#version].
+
+
+== Metadata ==
+
+::`outputForViewFlag(self)` -> `int`:
+    #cppname: HOM_OpNode::outputForViewFlag
+    #replaces: /commands/opget, /expressions/opflag
+
+    Return an integer to indicate which output of the node should
+    be used for display purposes.
+
+    WARNING:
+        This method can return a negative number if a surface node asset uses an [Output node|Node:sop/output] with its index set to `-1`. Some nodes use this "trick" to show preview geometry in the viewer, so to be fully robust your code should deal with values less than `0` (unfortunately it's not clear which output to actually use in the case).
+
+::`setOutputForViewFlag(self, output)`:
+    #cppname: HOM_OpNode::setOutputForViewFlag
+    #replaces: /commands/opset
+    Sets which output should be used for display purposes on this node.
+
+::`creationTime(self)` -> `datetime.datetime`:
+    #cppname: HOM_OpNode::creationTime
+    #replaces: /commands/opstat
+    Return the date and time when the node was created.
+
+::`modificationTime(self)` -> `datetime.datetime`:
+    #cppname: HOM_OpNode::modificationTime
+    #replaces: /commands/opstat
+    Return the date and time when the node was last modified.
+
+::`creatorState(self)` -> `str`:
+    #cppname: HOM_OpNode::creatorState
+    This returns the name of the viewport tool that was used to be created.
+    This name is not set by default and is usually the empty string.
+
+::`setCreatorState(self, state)`:
+    #cppname: HOM_OpNode::setCreatorState
+    This sets the name of the tool that created this node. If you call this
+    with a name that differs from the node type name, you should also call
+    `setBuiltExplicitly(False)`.
+
+::`isBuiltExplicitly(self)` -> `bool`:
+    #cppname: HOM_OpNode::creator
+    Return whether this node was built explicitly (defaults to True).  Most
+    nodes are built explicitly, but some are implicitly created by Houdini.
+    For example, if you select geometry from multiple SOPs and then perform
+    an operation, Houdini will put down an implicit merge SOP before performing
+    that operation.  When reselecting geometry in SOPs, Houdini will
+    automatically delete any SOPs that were created implicitly.
+
+::`setBuiltExplicitly(self, built_explicitly)`:
+    #cppname: HOM_OpNode::setBuiltExplicitly()
+    Set whether this node was built explicitly (default value is True). If
+    set to False, this node will not show up in various menus and in the
+    Network View pane's list mode. This flag is typically used for
+    intermediate utility nodes that one is unlikely to want to change its
+    parameters.
+
+::`isTimeDependent(self, for_last_cook=False)` -> `bool`:
+    #cppname: HOM_OpNode::isTimeDependent
+    Return whether the node is time dependent.  A time dependent node is
+    re-evaluated every time the frame changes.
+
+    By default, this will cook out-of-date nodes first to get the latest time
+    dependency status. Pass in `for_last_cook=True` to get the time dependency
+    status of the last node cook to avoid this.
+
+::`lastCookTime(self)` -> `float`:
+    #cppname: HOM_OpNode::lastCookTime
+    Returns the duration of the node's last cook in milliseconds.
+
+== Cooking ==
+
+::`cook(self, force=False, frame_range=())`:
+    #cppname: HOM_OpNode::cook
+    #replaces: /commands/opcook
+    Asks or forces the node to re-cook.
+
+    frame_range:
+        The frames at which to cook the object. This should be a tuple of 2 or 3
+        ints giving the start frame, end frame, and optionally a frame
+        increment, in that order. If you supply a two-tuple `(start, end)`, the
+        increment is `1`.
+
+::`needsToCook(self, time=hou.time())` -> `bool`:
+    #cppname: HOM_OpNode::needsToCook
+    Asks if the node needs to re-cook.
+
+::`invalidateOutput(self)`:
+    #cppname: HOM_OpNode::invalidateOutput
+    Invalidate this node's output data, dirtying the node and its dependents.
+    If this node or any of its dependents are displayed in a UI pane (eg.
+    a viewport), this will cause the panes the refresh and cook these nodes
+    again.
+
+    NOTE:
+        This method currently only invalidates the first output for nodes that have multiple outputs.
+
+::`cookCount(self)` -> `int`:
+    #cppname: HOM_OpNode::cookCount()
+    Returns the number of times this node has cooked in the current session.
+
+::`lastCookContextOptions(self, only_used_options=False)` -> `dict` of `str` to `str` or `float`:
+    #cppname: HOM_OpNode::lastCookContextOptions
+    Returns a dictionary of context options that were set during the most
+    recent cook of this node. Setting `only_used_options` to `True` restricts
+    the returned context option values to those that were actually used while
+    cooking the node (or its inputs).
+
+::`updateParmStates(self)`:
+    #cppname: HOM_OpNode::updateParmStates()
+    Update the UI states, such as hidden and disabled, for each parameter
+    in the node.
+    
+    UI states can be expressed as conditionals (i.e. Disable
+    When) which require evaluation.  Typically in graphical Houdini the
+    Parameter Pane performs the evaluation when the node is selected in order
+    to determine how the node parameters should look in the pane.  However in
+    non-graphical Houdini or if the Parameter Pane has not yet loaded the node,
+    then the evaluation does not occur and the UI states remain at their
+    defaults causing methods such as [Hom:hou.Parm#isDisabled] and
+    [Hom:hou.Parm#isHidden] to return incorrect values.  In these cases, it
+    is recommended that [Hom:hou.Node#updateParmStates] is called.
+
+::`infoTree(self, verbose=False, debug=False, output_index=0, force_cook=False)` -> [Hom:hou.NodeInfoTree]:
+    #cppname: HOM_OpNode::infoTree
+    #replaces: /commands/opinfo
+    Returns a tree structure containing information about the node and its
+    most recently cooked data. The contents of the tree vary widely depending
+    on the node type, and the nature of its cooked data. This tree of data is
+    used to generate the node information window contents.
+
+    verbose:
+        Setting `verbose` to `True` will cause some additional information to
+        be generated. In particular data that is expensive to calculate, or
+        which will generate a large amount of information tends to be generated
+        only if this option is turned on.
+
+    debug:
+        Setting `debug` to `True` will, in a few cases, cause additional
+        information to be displayed which generally will be most useful when
+        debugging the internal operation of Houdini. For example, geometry
+        attributes will display their "data ids", which can be helpful when
+        tracking down errors in SOPs written with the HDK.
+
+    output_index:
+        Specifies which of the node's outputs to return information for.
+
+    force_cook:
+        If `True`, ensures that output has been cooked before building the info tree.
+        Note that if the node already has errors, this will attempt to recook the node.
+
+::`infoData(self)` -> `dict` of `str` to `any python object`:
+    #cppname: HOM_OpNode::infoData
+
+    Returns a dictionary of any node-type-specific information about
+    the node's current status.  This will consist of its last cooked
+    status, so the node may need to be pre-cooked to update the data.
+
+    While `infoTree` provides formatted data suitable for display,
+    `infoData` returns raw data and is not meant to be directly
+    displayed.  It also consists only of data specific to the node
+    that can't be queried through other HOM methods.
+
+::`cookPathNodes(self)` -> `tuple` of [Hom:hou.Node]:
+    #cppname: HOM_OpNode::cookPathNodes
+
+    Return a list of the nodes, including nodes in subnets, that were used in the last cook for the network this node belongs to.
+
+::`canGenerateCookCode(self, check_parent=False, check_auto_shader=True)` -> `bool`:
+    #cppname: HOM_OpNode::canGenerateCookCode
+    Return True if the node can generate compiled cook code and False otherwise.
+
+    If `check_parent` is true, the parents in the ancestor hierarchy are tested
+    if any of them can generate code.
+
+    If the node cannot generate cook code explicitly, it might still be able
+    to provide such code implicitly, if it can be wrapped in auto-shader.
+    E.g., a building-block VOPs such as Anti-Aliased Noise don't generate 
+    a complete cook code; they provide code fragment that contributes to the 
+    full cook function. But sometimes they can be automatically wrapped in such 
+    a function, which which will act as cook code.  If `check_auto_shader`
+    is true, the node will be tested if it provides implicit cook code.
+
+::`cookCodeGeneratorNode(self, check_parent=False)` -> [Hom:hou.Node]:
+    #cppname: HOM_OpNode::cookCodeGeneratorNode
+    Return the node itself or a network node that contains this node and 
+    can generate compiled cook code.  For example, the generator node for 
+    a VOP node could be the SHOP node or SOP node that contains it for example.
+
+    Return None if this node cannot generate code and is not contained 
+    in a code generating node either either.
+
+::`cookCodeLanguage(self)` -> `str`:
+    #cppname: HOM_OpNode::cookCodeLanguage
+    Return the language of the generated cook code (i.e. VEX, RSL).
+
+    Raises [Hom:hou.OperationFailed] if this node cannot generate compiled code.
+
+::`supportsMultiCookCodeContexts(self)` -> `bool`:
+    #cppname: HOM_OpNode::supportsMultiCookCodeContexts
+    Return True if this node can generate compiled cook code for multiple
+    contexts (i.e. surface context, displacement context, etc.) and False otherwise.
+
+    Raises [Hom:hou.OperationFailed] if this node cannot generate compiled code.
+
+::`saveCompiledCookCodeToFile(self, file_name, context_name=None)`:
+    #cppname: HOM_OpNode::saveCompiledCookCodeToFile
+
+    Saves compiled VEX code to a disk file (for nodes that support this).
+    See [Hom:hou.Node#saveCookCodeToFile] for a description of the arguments.
+
+::`saveCookCodeToFile(self, file_name, skip_header=False, context_name=None)`:
+    #cppname: HOM_OpNode::saveCookCodeToFile
+    Saves VEX/RSL source code to a disk file (on nodes that support this).
+
+    `file_name`:
+        The file path in which to save the generated code.
+
+    `skip_header`:
+        If `True`, the method does not write a header comment at the beginning
+        of the file containing the file name and node path from which the code
+        was generated and a time stamp.
+
+    `context_name`:
+        A string containing name of the shader context for the code. This
+        option applies to nodes such as the
+        [Material Shader Builder|Node:shop/vopmaterial] which can generate
+        code for multiple context types.
+
+        For example, a Material network might contain both surface and
+        displacement shaders, so you must specify which type of shader code to
+        generate:
+
+        {{{
+        #!python
+        node("/shop/vopmaterial1").saveCookCodeToFile("myfile.vfl", context_name="surface")
+        }}}
+
+        On single-context nodes this argument is ignored.
+
+        For VEX materials, possible values are `surface`, `displacement`,
+        `light`, `shadow`, `fog`, `image3d`, `photon`, or `cvex`.
+
+        For RSL materials, possible values are `surface`, `displacement`,
+        `light`, `volume`, or `imager`.
+
+
+== Node groups ==
+
+::`addNodeGroup(self, name=None)` -> [Hom:hou.NodeGroup]:
+    #cppname: HOM_OpNode::addNodeGroup
+    #replaces: /commands/opgadd
+    Add a node group to the node and return the new group.
+
+    If a group of the given name already exists then this function simply
+    returns the existing group without adding a new one. If the name of the
+    group is None or an empty string, then a unique default name is
+    automatically chosen.
+
+    This function can only be called on nodes that are networks. If it is called
+    on a node that is not a network, then it raises [Hom:hou.OperationFailed].
+
+    To remove a node group, use [Hom:hou.NodeGroup#destroy].
+
+::`nodeGroup(self, name)` -> [Hom:hou.NodeGroup]:
+    #cppname: HOM_OpNode::nodeGroup
+    #replaces: /commands/opgls
+    Return a node group contained by the node with the given name, or `None` if
+    the group does not exist.
+
+::`nodeGroups(self)` -> tuple of [Hom:hou.NodeGroup]:
+    #cppname: HOM_OpNode::nodeGroups
+    #replaces: /commands/opgls
+    Return the list of node groups in this node.
+
+
+== Scripts ==
+
+::`runInitScripts(self)`:
+    #cppname: HOM_OpNode::runInitScripts
+    Runs the initialization script associated with this node's type.
+
+::`deleteScript(self)` -> `str`:
+    #cppname: HOM_OpNode::deleteScript
+    #replaces: /commands/opdelscript
+    Return the script that will run when this node is deleted.
+
+::`setDeleteScript(self, script_text, language=hou.scriptLanguage.Python)`:
+    #cppname: HOM_OpNode::setDeleteScript
+    Sets the script that will run when this node is deleted.
+
+
+== Motion FX ==
+
+::`motionEffectsNetworkPath(self)` -> `str`:
+    #cppname: HOM_OpNode::motionEffectsNetworkPath
+    Return a node path representing the location for storing clips. This
+    location may or may not exist. To find or create such a network, use
+    [Hom:hou.Node#findOrCreateMotionEffectsNetwork].
+
+::`findOrCreateMotionEffectsNetwork(self, create=True)` -> [Hom:hou.chopNetNodeTypeCategory]:
+    #cppname: HOM_OpNode::findOrCreateMotionEffectsNetwork
+    Return a CHOP network node suitable for storing Motion Effects. By
+    default, if the node doesn't exist, it will be created.
+
+    See also [Hom:hou.Parm#storeAsClip] and
+    [Hom:hou.Node#motionEffectsNetworkPath].
+
+
+== Stamping ==
+
+::`stampValue(self, parm_name, default_value)`:
+    #cppname: HOM_OpNode::stampValue
+    #replaces: /expressions/stamp, /expressions/stamps
+    Return a copy stamping floating point or string value.  This node must be a
+    downstream stamping operator, such as a Copy SOP, Cache SOP, LSystem SOP,
+    or Copy CHOP.
+
+    `parm_name`:
+        The name of the stamping variable.
+    `default_value`:
+        The value that this function returns if Houdini is not currently
+        performing stamping, or if `parm_name` is not a valid variable
+        name.  This value may be a float or a string.
+
+    You might put the following expression in a Python parameter:
+    {{{
+    #!python
+    node("../copy1").stampValue("sides", 5)
+    }}}
+
+
+== Serialization ==
+
+::`saveItemsToFile(self, items, file_name, save_hda_fallbacks = False)`:
+    #cppname: HOM_OpNode::saveItemsToFile
+    #replaces: /commands/opwrite
+    Given a sequence of child items (nodes, network boxes, sticky notes, etc),
+    save a file containing those items.  You can load this file using
+    [Hom:hou.Node#loadItemsFromFile].
+
+    items:
+        A sequence of [Hom:hou.NetworkMovableItem]s that are children of this
+        node.
+
+    file_name:
+        The name of the file to write the contents to.  You can use any
+        extension for this file name.
+
+    save_hda_fallbacks:
+        Set to `True` to save simplified definitions for HDAs into the file
+        along with the child nodes. Doing this allows the generated file to
+        be safely loaded into any houdini session, even if the assets used
+        in the file are not already loaded into the houdini session. Depending
+        on the use of the generated file, this information is often not
+        required and makes the files unnecessarily large.
+
+    Raises [Hom:hou.OperationFailed] if any of the nodes or network boxes
+    are node children of this node, or if the file could not be written to.
+    Raises [Hom:hou.PermissionError] if you do not have permission to read
+    the contents of this node.
+
+::`saveChildrenToFile(self, nodes, network_boxes, file_name)`:
+    #cppname: HOM_OpNode::saveChildrenToFile
+    #replaces: /commands/opwrite
+    Combines separate lists of nods and network boxes into a single sequence,
+    and calls [Hom:hou.Node#saveItemsToFile]. This method is provided for
+    backward compatibility. New code should call `saveItemsToFile` directly.
+
+    nodes:
+        A sequence of [Hom:hou.Node]s that are children of this node.
+
+    network_boxes:
+        A sequence of [Hom:hou.NetworkBox]es that are contained in this node.
+        Note that the contents of the network boxes are not automatically
+        saved, so it is up to you to put them in the list of nodes.
+
+::`loadItemsFromFile(self, file_name, ignore_load_warnings=False)`:
+    #cppname: HOM_OpNode::loadItemsFromFile
+    #replaces: /commands/opread
+    Load the contents of a file (saved with [Hom:hou.Node#saveItemsToFile])
+    into the contents of this node.
+
+    Raises [Hom:hou.OperationFailed] if the file does not exist or it is not
+    the correct type of file.  Raises [Hom:hou.PermissionError] if this
+    node is a locked instance of a digital asset.  Raises [Hom:hou.LoadWarning]
+    if the load succeeds but with warnings and `ignore_load_warnings` is
+    `False`.
+
+::`loadChildrenFromFile(self, file_name, ignore_load_warnings=False)`:
+    #cppname: HOM_OpNode::loadChildrenFromFile
+    #replaces: /commands/opread
+    Calls [Hom:hou.Node#loadItemsFromFile]. Provided for backward
+    compatibility. New code should call `loadItemsFromFile` directly.
+
+::`asCode(self, brief=False, recurse=False, save_channels_only=False, save_creation_commands=True, save_keys_in_frames=False, save_outgoing_wires=False, save_parm_values_only=False, save_spare_parms=True, save_box_membership=True, function_name=None)` -> `str`:
+    #cppname: HOM_OpNode::asCode
+    #replaces: /commands/opscript
+    Prints the Python code necessary to recreate a node.
+
+    `brief`:
+        Do not set values if they are the parameter's default.  Applies to the
+        contents of the node if either recurse or save_box_contents is True.
+
+    `recurse`:
+        Recursively apply to the entire operator hierarchy.
+
+    `save_box_contents`:
+        Script the contents of the node.
+
+    `save_channels_only`:
+        Only output channels.  Applies to the contents of the node if either
+        recurse or save_box_contents is True.
+
+    `save_creation_commands`:
+        Generate a creation script for the node.  If set to False, the
+        generated script assumes that the network box already exists.  When set
+        to True, the script will begin by creating the network box.
+
+    `save_keys_in_frames`:
+        Output channel and key times in samples (frames) instead of seconds.
+        Applies to the contents of the node if either recurse or
+        save_box_contents is True.
+
+    `save_parm_values_only`:
+        Evaluate parameters, saving their values instead of the expressions.
+        Applies to the contents of the node if either recurse or
+        save_box_contents is True.
+
+    `save_spare_parms`:
+        Save spare parameters as well.  When save_creation_commands is True,
+        commands for creating spare parameters will also be output.  Applies to
+        the contents of the node if either recurse or save_box_contents is
+        True.
+
+    `save_box_membership`:
+        Output code to add the root item to its parent network box, if any.
+
+    `function_name`:
+        If a function_name is specified, the output will be wrapped in a Python
+        function.
+
+
+== Callbacks ==
+
+::`addEventCallback(self, event_types, callback)`:
+    #cppname: HOM_OpNode::addEventCallback
+    
+    Registers a Python callback that Houdini will call whenever a particular action, or event, occurs on _this particular node instance_.
+    
+    Callbacks only persist for the current session. For example, they are not saved to the `.hip` file. If you want persistent callbacks in every session, you can add them in code in `456.py` (runs when the user opens a `.hip` file). See [where to add Python scripting|/hom/locations] for more information.
+
+    `event_types`:
+        A sequence of [Hom:hou.nodeEventType] enumeration values describing the event types that will cause Houdini to call the `callback` function.
+
+    `callback`:
+        A callable Python object, such as a function or bound method. Houdini will call this function whenever one of the event types in `event_types` occurs.
+        
+        Houdini calls the function with an `event_type` keyword argument containing the [Hom:hou.nodeEventType] value corresponding to the event that triggered the callback.
+        
+        Houdini will pass additional keyword arguments depending on the event type. For example, in a callback for the `ParmTupleChanged` event, Houdini will pass a `parm_tuple` keyword argument containing a [Hom:hou.ParmTuple] reference to the parameter that changed. See [Hom:hou.nodeEventType] for the extra arguments (if any) passed for each event type.
+        
+        You can add `**kwargs` to the argument list to accept all keyword arguments, to allow the same callback to be used for different events, or to be safe from future changes:
+        
+        {{{
+        #!python
+        def event_callback(event_type, **kwargs):
+            ...
+        }}}
+
+    NOTE:
+        If you try to add the exact same callback function more than once, Houdini will still only call the function only once in response to an event. However, it may be useful to "add" the same function if you want to register it with different `event_types`.
+
+    Raises [Hom:hou.OperationFailed] if the `event_types` list argument is
+    empty.
+
+    The following example shows to set up a function that's called whenever a certain node's name changes:
+
+    {{{
+    #!python
+    
+    def name_changed(node, event_type, **kwargs):
+        print("The geometry object is now named", node.name())
+    
+    hou.node("/obj/geo1").addEventCallback((hou.nodeEventType.NameChanged, ), name_changed)
+    }}}
+
+    See also [Hom:hou.Node#removeEventCallback] and [Hom:hou.Node#removeAllEventCallbacks].
+
+::`removeEventCallback(self, event_types, callback)`:
+    #cppname: HOM_OpNode::removeEventCallback
+    Given a callback that was previously added on this node and a sequence
+    of [Hom:hou.nodeEventType] enumerated values, remove those event types from
+    the set of event types for the callback.  If the remaining set of event
+    types is empty, the callback will be removed entirely from this node.
+
+    Raises [Hom:hou.OperationFailed] if the callback had not been previously
+    added.
+
+    See [Hom:hou.Node#addEventCallback] for more information.
+
+::`addParmCallback(self, callback, parm_names)`:
+    #cppname: HOM_OpNode::addParmCallback
+
+    Registers a Python callback that Houdini will call whenever a parameter in 
+    `parm_names` changes on _this particular node instance_. This is can be faster
+    than filtering the parameter names in a callback installed with 
+    [Hom:hou.Node#addEventCallback] if you only care about some parameters or if
+    the node has many parameters.
+
+    `callback`:
+        A callable Python object, such as a function or bound method. Houdini will call this function whenever one of the event types in `event_types` occurs.
+
+    `parm_names`:
+        All list of parameter names.
+
+    See [Hom:hou.Node#addEventCallback] for more information.
+
+::`removeAllEventCallbacks(self)`:
+    #cppname: HOM_OpNode::removeAllEventCallbacks
+    Remove all event callbacks for all event types from this node.
+
+    See [Hom:hou.Node#addEventCallback] for more information.
+
+    WARNING:
+        `removeAllEventCallbacks` should be used carefully, especially 
+        with viewer states as it may cause functionality to silently 
+        stop working when entering a state.
+
+::`eventCallbacks()` -> `tuple` of (`tuple` of [Hom:hou.nodeEventType], callback):
+    #cppname: HOM_ui::eventCallbacks
+    Return a tuple of all the Python callbacks that have been registered with
+    this node with calls to [Hom:hou.Node#addEventCallback].
+
+
+== User data ==
+
+::`setCachedUserData(self, name, value)`:
+    #cppname: HOM_OpNode::setCachedUserData
+    Add/set a named value on this node instance.  Unlike `setUserData`,
+    values set using this method are not saved with the hip file.
+
+    `name`:
+    A unique name (key) for the user-defined data.  By using different
+    names, you can attach multiple pieces of user-defined data to a node.
+    `value`:
+    The value to store.  Unlike `setUserData`, this value may be any Python
+    object.
+
+    This name/value pair is not stored with the hip file.  It is useful for
+    nodes implemented in Python that want to save temporary values between
+    cooks, to avoid recomputing them on subsequent cooks.
+
+    The following example illustrates how to set, access, and delete
+    cached user-defined data:
+
+    {{{
+    #!pycon
+    >>> n = hou.node("/obj").createNode("geo")
+    >>> n.setCachedUserData("my data", [1, 2, {"a": "b", "c": "d"}])
+    >>> n.cachedUserData("my data")
+    [1, 2, {'a': 'b', 'c': 'd'}]
+    >>> n.cachedUserDataDict()
+    {'my data': [1, 2, {'a': 'b', 'c': 'd'}]}
+    >>> n.destroyCachedUserData("my data")
+    >>> n.cachedUserDataDict()
+    {}
+    >>> print n.cachedUserData("my data")
+    None
+    }}}
+
+    See [per-node user-defined data|Hom:nodeuserdata] for more information
+    and examples.
+
+::`cachedUserDataDict(self)` -> `dict` of `str` to any python object`:
+    #cppname: HOM_OpNode::cachedUserDataDict
+    Return a dictionary containing all the user-defined name/string pairs
+    for this node.
+
+    See [Hom:hou.Node#setCachedUserData] for more information.
+
+::`cachedUserData(self, name)` -> any python obect or `None`:
+    #cppname: HOM_OpNode::cachedUserData
+    Return the user-defined cached data with this name, or `None` if no data
+    with this name exists.
+
+    See [Hom:hou.Node#setCachedUserData] for more information.
+
+    This method can be implemented as follows:
+    {{{
+    #!python
+    def cachedUserData(self, name):
+        return self.cachedUserDataDict().get(name)
+    }}}
+
+    Note that `None` is a valid value for a key, so the most reliable way to
+    check if a key is valid is to check if it is in the result of
+    `cachedUserDataDict`:
+    {{{
+    #!pycon
+    >>> n = hou.node("/obj").createNode("geo")
+    >>> n.cachedUserDataDict()
+    {}
+    >>> print n.cachedUserData("foo")
+    None
+    >>> "foo" in n.cachedUserDataDict()
+    False
+    >>> n.setCachedUserData("foo", None)
+    >>> n.cachedUserDataDict()
+    {'foo': None}
+    >>> print n.cachedUserData("foo")
+    None
+    >>> "foo" in n.cachedUserDataDict()
+    True
+    }}}
+
+::`destroyCachedUserData(self, name, must_exist=True)`:
+    #cppname: HOM_OpNode::destroyCachedUserData
+    Remove the user-defined cached data with this name.
+
+    See [Hom:hou.Node#setCachedUserData] for more information.
+
+    Raises [Hom:hou.OperationFailed] if no user data with this name exists
+    and must_exist is True.
+
+::`clearCachedUserDataDict(self)`:
+    #cppname: HOM_OpNode::clearCachedUserDataDict
+    Remove all user-defined cached data.
+
+    See [Hom:hou.Node#setCachedUserData] for more information.
+
+== Data blocks ==
+
+::`dataBlockKeys(self, blocktype)` -> `tuple` of `str`:
+    #cppname: HOM_OpNode::dataBlockKeys
+    Return the names of all data blocks stored on this node that are of the
+    data type specified by the `blocktype` parameter.
+
+    Data blocks are similar to user data in that they can contain any extra
+    data that may be useful to attach to a specific node. They differ from user
+    data in that data blocks are designed to more efficiently handle large
+    blocks of data. Data blocks can also contain binary data, and have a data
+    type associated with each block.
+
+::`dataBlockType(self, key)` -> `str`:
+    #cppname: HOM_OpNode::dataBlockType
+    Return the data type of the block specified by the `key` parameter.
+
+    Raises [Hom:hou.ValueError] if the provided key is not associated with any
+    data block on this node.
+
+::`dataBlock(self, key)` -> `str` for Python 2, `bytes` for Python 3:
+    #cppname: HOM_OpNode::dataBlock
+    Returns the data block as a binary string stored under
+    the given key. This method will only work if the specified data block is
+    has a type that can be represented by a python object. Otherwise None is
+    returned.
+
+    The returned binary string is a `bytes` object in Python 3 and a `str`
+    object in Python 2.  See [HOM binary data|Hom:binary_data] for more
+    information.
+
+    Raises [Hom:hou.ValueError] if the provided key is not associated with any
+    data block on this node.
+
+    NOTE:
+        A binary data block can also be accessed within Houdini using the
+        filesystem protocol `opdatablock:`. This works similarly to the
+        `opdef:` and `oplib:` protocols used by HDAs. For example, a network
+        editor background image could be set to load from the data block key
+        `image.pic` by setting its filepath to
+        `opdatablock:/obj/geo1/image.pic`.
+
+::`setDataBlock(self, key, block, block_type=None)`:
+    #cppname: HOM_OpNode::setDataBlock
+    Stores the provided data block on the node under the provided key name,
+    marking it with the provided data type.
+
+    Passing an empty string as the block value will remove any data block with
+    the specified key. Data blocks can also be removed with the
+    `removeDataBlock()` method.
+
+    The blocktype string argument requires a C++/HDK plugin to interpret data blocks and turn them into C++ objects. If you're using Python to get and set data blocks, leave the blocktype empty.
+
+    NOTE:
+        It is also possible to store the data block from within Houdini by
+        writing to a file using the `opdatablock:` file system protocol.
+        For example, setting the "Output File" parameter of a
+        [Node:cop/rop_image] to `opdatablock:/obj/geo1/image.pic` would store
+        the image file to the `geo1` node with the key `image.pic`.
+
+::`removeDataBlock(self, key)`:
+    #cppname: HOM_OpNode::removeDataBlock
+    Removes any existing data block on the node with the specified key. If
+    there is no data block with this key, this method does nothing.
+
+
+== Dynamics ==
+
+::`simulation(self)` -> [Hom:hou.DopSimulation]:
+    #cppname: HOM_DopNetNode::simulation
+    Return the simulation defined by this DOP network node.  This raises
+    an exception if this is not a dop network.
+
+::`findNodesThatProcessedObject(self, dop_object)` -> `tuple` of [Hom:hou.DopNode]:
+    #cppname: HOM_DopNetNode::findNodesThatProcessedObject
+    #replaces: /expressions/dopnodeobjs
+    Given a [Hom:hou.DopObject], return a tuple of DOP nodes that processed
+    that object.  This raises an exception if this is not a dopnetwork.
+
+
+== PDG Work Items ==
+
+::`selectNextVisibleWorkItem(self)`:
+    #cppname: HOM_OpNode::selectNextVisibleWorkItem
+    If a work item is selected, selects the next visible work item
+
+::`selectPreviousVisibleWorkItem(self)`:
+    #cppname: HOM_OpNode::selectPreviousVisibleWorkItem
+    If a work item is selected, selects the previous work item
+
+::`deselectWorkItem(self)`:
+    #cppname: HOM_OpNode::deselectWorkItem
+    Deselects the active work item if this node is inside or contains the TOP
+    network with the currently selected work item.
+
+::`setCurrentTOPPage(page_index)`:
+    #cppname: HOM_OpNode::setCurrentTOPPage
+    If a TOP node can't display all work items, sets which
+    work item subset (page) will be displayed
+
+== Badges ==
+
+::`addMessage(self, message)`:
+    #cppname: HOM_OpNode::addMessage
+    Add an info message badge to the node
+
+    `message`:
+        A string containing the info message to show on the node.
+
+    NOTE:
+        This should only be called on the currently cooking node within a cook.
+
+::`addWarning(self, message)`:
+    #cppname: HOM_OpNode::addWarning
+    Add a warning badge to the node
+
+    `message`:
+        A string containing the warning message to show on the node.
+
+    NOTE:
+        This should only be called on the currently cooking node within a cook.
+
+::`addError(self, message, severity=Hom:hou.severityType.Error)`:
+    #cppname: HOM_OpNode::addError
+    Add an error badge to the node
+
+    `message`:
+        A string containing the error message to show on the node.
+
+    `severity`:
+        A [Hom:hou.severityType] object that specifies the severity level
+
+    NOTE:
+        This should only be called on the currently cooking node within a cook.
+
+
+== Inputs and outputs ==
+
+::`inputsWithIndices(ignore_network_dots=False, ignore_subnet_indirect_inputs=False, use_names=False) -> Sequence[hou.OpNode, int | str, int | str]]`:
+    #cppname: HOM_OpNode::inputsWithIndices
+    Returns a sequence of tuples representing each _connected_ input of this node, where each tuple has three items:
+
+    * A `hou.OpNode` instance representing the node connected to this input.
+    * An int representing the index (or a string representing the internal name, depending on the `use_names` argument) of *the upstream node's output* that is connected to this input.
+    * An int representing the index (or a string representing the internal name, depending on the `use_names` argument) of this input.
+
+    `ignore_network_dots`:
+        Ignore any network dots connected to each input and return the nearest upstream node instead.
+    
+    `ignore_subnet_indirect_inputs`:
+        If an input is connected to a subnet input, return the node connected to the subnet in the parent network instead of the subnet input pseudo-node.
+    
+    `use_names`:
+        Return the internal names of the connections instead of their indices.
+
+::`outputsWithIndices(ignore_network_dots=False, use_names=False) -> Sequence[hou.OpNode, int | str, int | str]]`:
+    #cppname: HOM_OpNode::outputsWithIndices
+    Returns a sequence of tuples representing each _connected_ output of this node, where each tuple has three items:
+
+    * A `hou.OpNode` instance representing the node connected to this output.
+    * An int representing the index (or a string representing the internal name, depending on the `use_names` argument) of the output.
+    * An int representing the index (or a string representing the internal name, depending on the `use_names` argument) of *the downstream node's input* that is connected to this input.
+
+    `ignore_network_dots`:
+        Ignore any network dots connected to each input and return the nearest upstream node instead.
+    
+    `use_names`:
+        Return the internal names of the connections instead of their indices.
+
+::`outputLabel(output_index) -> str`:
+    #cppname: HOM_OpNode::outputLabel
+    Returns label of the specified output on this node. This function may return
+    a generic label if the index refers to a non-existent output.
+
+== As data == (data_methods)
+
+See [recipes|/network/recipes] for more information.
+
+::`asData(nodes_only=False, children=False, editables=False, inputs=False, position=False, flags=False, parms: Union[bool, Sequence[hou.ParmTuple], Sequence[str]]=True, default_parmvalues=False, evaluate_parmvalues=False, parms_as_brief=True, parmtemplates="spare_only", metadata=False, verbose=False) -> dict[str, Any]`:
+    #cppname: HOM_OpNode::asData
+    Returns a JSON-like data structure representing this node.
+
+    :include /hom/hou/data#nodes_only:
+    :include /hom/hou/data#children:
+    :include /hom/hou/data#editables:
+    :include /hom/hou/data#inputs:
+    :include /hom/hou/data#position:
+    :include /hom/hou/data#flags:
+    :include /hom/hou/data#parms:
+    :include /hom/hou/data#default_parmvalues:
+    :include /hom/hou/data#evaluate_parmvalues:
+    :include /hom/hou/data#parms_as_brief:
+    :include /hom/hou/data#parmtemplates:
+    :include /hom/hou/data#metadata:
+    :include /hom/hou/data#verbose:
+
+::`setFromData(data: dict[str, Any], clear_content=False, force_item_creation=True, parms=True, parmtemplates=True, children=True, editables=True, skip_notes=False) -> None`:
+    #cppname: HOM_OpNode::setFromData
+    Updates the parameters, options, and contents of this node from `data`, as returned by `OpNode.asData()`.
+
+    `data`:
+        #id: apply_networkitemdata
+
+        The [network item data|/network/recipe_format#networkitemdata] that describes a network item as data.
+
+    :include /hom/hou/data#apply_data_clear_content:
+    :include /hom/hou/data#apply_force_item_creation:
+    :include /hom/hou/data#apply_parms:
+    :include /hom/hou/data#apply_parmtemplates:
+    :include /hom/hou/data#apply_children:
+    :include /hom/hou/data#apply_editables:
+    :include /hom/hou/data#apply_skip_notes:
+
+::`parmsAsData(values=True, parms=True, default_values=False, evaluate_values=False, locked=True, brief=True, multiparm_instances=True, metadata=False, verbose: bool=False) -> dict[str, Any]`:
+    #cppname: HOM_OpNode::parmsAsData
+    Returns a JSON-like data structure representing this node's parameters.
+
+    :include /hom/hou/data#values:
+    :include /hom/hou/data#parms:
+    :include /hom/hou/data#default_parmvalues:
+    :include /hom/hou/data#evaluate_values:
+    :include /hom/hou/data#locked:
+    :include /hom/hou/data#brief:
+    :include /hom/hou/data#multiparm_instances:
+    :include /hom/hou/data#metadata:
+    :include /hom/hou/data#verbose:
+
+::`setParmsFromData(data: dict[str, Any]) -> None`:
+    #cppname: HOM_OpNode::setParmsFromData
+    Updates the parameters on this node from `data`, as returned by `OpNode.parmsAsData()`.
+
+    `data`:
+        #id: apply_networkitemdata
+
+        The [parm data dictionary|/network/recipe_format#parmdatadict] that describes a set of parameters as data.
+
+::`childrenAsData(nodes_only=False, children=True, editables=True, inputs=True, position=True, flags=True, parms=True, default_parmvalues=False, evaluate_parmvalues=False, parms_as_brief=True, parmtemplates="spare_only", metadata=False, verbose=False) -> dict[str, Any]`:
+    #cppname: HOM_OpNode::childrenAsData
+    Returns a JSON-like data structure representing the contents of this node.
+
+    :include /hom/hou/data#nodes_only:
+    :include /hom/hou/data#children:
+    :include /hom/hou/data#editables:
+    :include /hom/hou/data#inputs:
+    :include /hom/hou/data#position:
+    :include /hom/hou/data#flags:
+    :include /hom/hou/data#parms:
+    :include /hom/hou/data#default_parmvalues:
+    :include /hom/hou/data#evaluate_parmvalues:
+    :include /hom/hou/data#parms_as_brief:
+    :include /hom/hou/data#parmtemplates:
+    :include /hom/hou/data#metadata:
+    :include /hom/hou/data#verbose:
+
+::`setChildrenFromData(clear_content=True, force_item_creation=True, offset_position: hou.Vector2=hou.Vector2(0, 0), external_connections=True, parms=True, parmtemplates=True, children=True editables=True, skip_notes=False) -> None`:
+    #cppname: HOM_OpNode::setChildrenFromData
+    Replaces or updates the content of this node using `data`, as returned by `OpNode.childrenAsData()`.
+
+    :include /hom/hou/data#apply_clear_content:
+    :include /hom/hou/data#apply_force_item_creation:
+    :include /hom/hou/data#apply_offset_position:
+    :include /hom/hou/data#apply_external_connections:
+    :include /hom/hou/data#apply_parms:
+    :include /hom/hou/data#apply_parmtemplates:
+    :include /hom/hou/data#apply_children:
+    :include /hom/hou/data#apply_editables:
+    :include /hom/hou/data#apply_skip_notes:
+
+::`editablesAsData(nodes_only=False, children=True, editables=True, inputs=True, position=True, flags=True, parms=True, default_parmvalues=False, evaluate_parmvalues=False, parms_as_brief=True, parmtemplates="spare_only", metadata=False, verbose=False) -> dict[str, Any]`:
+    #cppname: HOM_OpNode::editablesAsData
+    Returns a JSON-like data structure representing the contents of any editable dive targets inside this node.
+
+    :include /hom/hou/data#nodes_only:
+    :include /hom/hou/data#children:
+    :include /hom/hou/data#editables:
+    :include /hom/hou/data#inputs:
+    :include /hom/hou/data#position:
+    :include /hom/hou/data#flags:
+    :include /hom/hou/data#parms:
+    :include /hom/hou/data#default_parmvalues:
+    :include /hom/hou/data#evaluate_parmvalues:
+    :include /hom/hou/data#parms_as_brief:
+    :include /hom/hou/data#parmtemplates:
+    :include /hom/hou/data#metadata:
+    :include /hom/hou/data#verbose:
+
+::`setEditablesFromData(clear_content=True, force_item_creation=True, offset_position: hou.Vector2=hou.Vector2(0, 0), external_connections=True, parms=True, parmtemplates=True, children=True editables=True, skip_notes=False) -> None`:
+    #cppname: HOM_OpNode::setEditablesFromData
+    Replaces or updates the content of any editable dive targets inside this node using `data`, as returned by `OpNode.childrenAsData()`.
+
+    :include /hom/hou/data#apply_clear_content:
+    :include /hom/hou/data#apply_force_item_creation:
+    :include /hom/hou/data#apply_offset_position:
+    :include /hom/hou/data#apply_external_connections:
+    :include /hom/hou/data#apply_parms:
+    :include /hom/hou/data#apply_parmtemplates:
+    :include /hom/hou/data#apply_children:
+    :include /hom/hou/data#apply_editables:
+    :include /hom/hou/data#apply_skip_notes:
+
+::`createDecorationItemsFromData(items: Sequence[hou.NetworkMovableItems], frame_nodes: Sequence[hou.NetworkMovableItem]=None, selected_nodes: Sequence[hou.NetworkMovableItem]=None, current_node: hou.NetworkMovableItem=None, flags: bool=True, nodes_only: bool=False, target_children: bool=False, children: bool=True, target_editables: bool=False, editables: bool=True, target_parms: Union[bool, Sequence[hou.ParmTuple], Sequence[str]]=True, parms: bool=True, default_parmvalues: bool=False, evaluate_parmvalues: bool=False, parms_as_brief: bool=True, parmtemplates: str="spare_only", metadata: bool=False, verbose: bool=False) -> dict[str, Any]`
+    #cppname: HOM_OpNode::createDecorationItemsFromData
+    Create the network items represented by `data` as "decorations" with this node as the target. See [decoration recipes|/network/recipes#decoration] for more information.
+
+    :include /hom/hou/data#items:
+    :include #frame_nodes:
+    :include #selected_nodes:
+    :include #current_node:
+    :include /hom/hou/data#flags:
+    :include /hom/hou/data#nodes_only:
+    :include /hom/hou/data#target_children:
+    :include /hom/hou/data#children:
+    :include /hom/hou/data#target_editables:
+    :include /hom/hou/data#editables:
+    :include /hom/hou/data#target_parms:
+    :include /hom/hou/data#parms:
+    :include /hom/hou/data#default_parmvalues:
+    :include /hom/hou/data#evaluate_parmvalues:
+    :include /hom/hou/data#parms_as_brief:
+    :include /hom/hou/data#parmtemplates:
+    :include /hom/hou/data#metadata:
+    :include /hom/hou/data#verbose:
+
+::`parmTemplatesAsData(name: str = "", children=True, parmtemplate_order=False) -> dict[str, Any]`:
+    #cppname: HOM_OpNode::parmTemplatesAsData
+    Returns a JSON-like data structure representing the parameter template of the named parameter of this node.
+
+    `name`:
+        #id: parmtemplatename
+
+        The name of the parameter on this node to save.
+
+    `children`:
+        #id: parmtemplatechildren
+
+        Whether to recursively save the contents of nested parm templates.
+
+    `parmtemplate_order`:
+        #id: parmtemplate_order
+
+        If this is `True`, an additional `ordering_index` key is saved for each `parmtemplate data`.
+
+::`parmTemplateChildrenAsData(name: str = "", parmtemplate_order=False) -> dict[str, Any]`:
+    #cppname: HOM_OpNode::parmTemplateChildrenAsData
+    Returns a JSON-like data structure representing the child parameter templates of the named parameter on this node.
+
+    `name`:
+        #id: parmtemplatename
+
+        The name of the parameter with child parameters on this node to save.
+
+    :include #parmtemplate_order:
+
+::`appendParmTemplatesFromData(data: dict[str, Any], rename_conflicts=True) -> None`:
+    #cppname: HOM_OpNode::appendParmTemplatesFromData
+    Creates spare parameters from the `data` (as returned by `OpNode.parmTemplatesAsData()`), and adds them to this node after existing parameters.
+
+    `data`:
+        #id: parmtempaltedatadict
+
+        The [parm templates data dictionary|/network/recipe_format#parmtemplatedatadict] that describes a sequence of
+        parameter templates as data.
+
+    `rename_conflicts`:
+        #id: rename_conflicts
+
+        Whether to rename the newly created parm templates when they conflict with existing templates.
+
+::`replaceParmTemplatesFromData(data: dict[str, Any]) -> None`:
+    #cppname: HOM_OpNode::replaceParmTemplatesFromData
+    Creates spare parameters from the `data` (as returned by `OpNode.parmTemplatesAsData()`), and replaces any existing parameters with the same names on this node.
+
+    :include #parmtempaltedatadict:
+
+::`insertParmTemplatesBeforeFromData(data: dict[str, Any], parm_name: str, rename_conflicts=True) -> None`:
+    #cppname: HOM_OpNode::insertParmTemplatesBeforeFromData
+    Creates spare parameters from the `data` (as returned by `OpNode.parmTemplatesAsData()`), and inserts them before the parameter named <<parm_name>>.
+
+    :include #parmtempaltedatadict:
+
+    `parm_name`:
+        The name of the parameter before which to insert the parm templates from `data`.
+
+    :include #rename_conflicts:
+
+::`insertParmTemplatesAfterFromData(data: dict[str, Any], parm_name: str, rename_conflicts=True)`:
+    #cppname: HOM_OpNode::insertParmTemplatesAfterFromData
+    Creates spare parameters from the `data` (as returned by `OpNode.parmTemplatesAsData()`), and inserts them after the parameter named <<parm_name>>.
+
+    :include #parmtempaltedatadict:
+
+    `parm_name`:
+        The name of the parameter after which to insert the parm templates from `data`.
+
+    :include #rename_conflicts:
+
+::`appendParmTemplatesToFolderFromData(data: dict[str, Any], parm_name: str, rename_conflicts=True) -> None`:
+    #cppname: HOM_OpNode::appendParmTemplatesToFolderFromData
+    Creates spare parameters from the `data` (as returned by `OpNode.parmTemplatesAsData()`), and inserts them at the end of the folder named <<parm_name>>.
+
+    :include #parmtempaltedatadict:
+
+    `parm_name`:
+        #id: folderparmname
+        The name of the folder parameter in which to insert the parm templates from `data`.
+
+    :include #rename_conflicts:
+
+::`prependParmTemplatesToFolderFromData(data: dict[str, Any], parm_name: str, rename_conflicts=True) -> None`:
+    #cppname: HOM_OpNode::prependParmTemplatesToFolderFromData
+    Creates spare parameters from the `data` (as returned by `OpNode.parmTemplatesAsData()`), and inserts at the start of the folder named <<parm_name>>.
+
+    :include #parmtempaltedatadict:
+    :include #folderparmname:
+    :include #rename_conflicts:
+
+::`inputsAsData(ignore_network_dots=False, ignore_subnet_indirect_inputs=False, use_names=False) -> Sequence[dict[str, Any]]`:
+    #cppname: HOM_OpNode::inputsAsData
+    Returns a JSON-like data structure representing this node's input connections.
+
+    `ignore_network_dots`:
+        #id: ignore_network_dots
+
+        If this is `True`, [Hom:hou.NetworkDot] items will be ignored.
+
+    `ignore_subnet_indirect_inputs`:
+        #id: ignore_subnet_indirect_inputs
+
+        If this is `True`, [Hom:hou.SubnetIndirectInput] items will be ignored.
+
+    `use_names`:
+        #id: use_names
+
+        Whether to return the index or the name for the connections.
+
+::`setInputsFromData(data: dict[str, Any]) -> None`:
+    #cppname: HOM_OpNode::setInputsFromData
+    Creates input wires on this node from `data`, as returned by `OpNode.inputsAsData()`.
+
+    `data`:
+        #id: inputdata
+
+        The input connection data that describes a sequence of connections.
+
+::`outputsAsData(ignore_network_dots=False, ignore_subnet_indirect_inputs=False, use_names=False) -> Sequence[dict[str, Any]]`:
+    #cppname: HOM_OpNode::outputsAsData
+    Returns a JSON-like data structure representing this node's output connections.
+
+    :include #ignore_network_dots:
+    :include #ignore_subnet_indirect_inputs:
+    :include #use_names:
+
+::`setOutputsFromData(data: dict[str, Any]) -> None`:
+    #cppname: HOM_OpNode::setOutputsFromData
+    Creates output wires on this node from `data`, as returned by `OpNode.inputsAsData()`.
+
+    `data`:
+        #id: outputdata
+
+        The output connection data that describes a sequence of connections.

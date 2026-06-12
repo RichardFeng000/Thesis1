@@ -1,0 +1,326 @@
+#!/usr/bin/env bash
+set -u
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+BRIDGE_DIR="$ROOT_DIR/agent-bridge"
+CONFIG_FILE="${BRIDGE_CONFIG:-$BRIDGE_DIR/config/bridge.env}"
+
+if [ -f "$CONFIG_FILE" ]; then
+  # shellcheck disable=SC1090
+  . "$CONFIG_FILE"
+fi
+
+TEST_DIR="$ROOT_DIR/agent-execution/fxhoudinimcp"
+MCP_DIR="${FXHOUDINI_MCP_DIR:-$ROOT_DIR/agent-mcp/default/fxhoudinimcp}"
+if [ ! -d "$MCP_DIR" ]; then
+  MCP_DIR="$ROOT_DIR/agent-mcp/default/fxhoudinimcp"
+fi
+UV_CACHE_DIR="${UV_CACHE_DIR:-$ROOT_DIR/.uv-cache}"
+UV_BIN="${UV_BIN:-/Users/fengruiding/.local/bin/uv}"
+PY310="${PY310:-/Library/Frameworks/Python.framework/Versions/3.10/bin/python3.10}"
+ONCE=0
+KEEPALIVE_INTERVAL="${KEEPALIVE_INTERVAL:-5}"
+BRIDGE_HEALTH_URL="${BRIDGE_HEALTH_URL:-http://127.0.0.1:8765/health}"
+FXHOUDINI_MCP_API_URL="${FXHOUDINI_MCP_API_URL:-http://localhost:8100/api}"
+FXHOUDINI_MCP_HOST="${FXHOUDINI_MCP_HOST:-localhost}"
+FXHOUDINI_MCP_PORT="${FXHOUDINI_MCP_PORT:-8100}"
+PING_URL="${PING_URL:-${BRIDGE_PING_URL:-}}"
+export FXHOUDINI_MCP_HOST
+export FXHOUDINI_MCP_PORT
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --once)
+      ONCE=1
+      shift
+      ;;
+    --ping-url)
+      if [ "$#" -lt 2 ]; then
+        printf 'missing value for --ping-url\n' >&2
+        exit 2
+      fi
+      PING_URL="$2"
+      shift 2
+      ;;
+    -h|--help)
+      cat <<'EOF'
+Usage: ./start [--once] [--ping-url URL]
+
+Runs bridge + fxhoudinimcp validation. By default, if everything passes, the
+script stays open with a lightweight keepalive animation.
+
+Options:
+  --once          Exit immediately after the validation summary.
+  --ping-url URL  Also ping a custom URL during keepalive.
+
+Configuration:
+  agent-bridge/config/bridge.env
+EOF
+      exit 0
+      ;;
+    *)
+      printf 'unknown argument: %s\n' "$1" >&2
+      exit 2
+      ;;
+  esac
+done
+
+PASS_COUNT=0
+FAIL_COUNT=0
+FAILED_STEPS=()
+
+pass() {
+  PASS_COUNT=$((PASS_COUNT + 1))
+  printf '[PASS] %s\n' "$1"
+}
+
+fail() {
+  FAIL_COUNT=$((FAIL_COUNT + 1))
+  FAILED_STEPS+=("$1")
+  printf '[FAIL] %s\n' "$1"
+}
+
+run_step() {
+  local name="$1"
+  shift
+  printf '\n== %s ==\n' "$name"
+  if "$@"; then
+    pass "$name"
+  else
+    fail "$name"
+  fi
+}
+
+check_bridge() {
+  "$PY310" - "$BRIDGE_HEALTH_URL" <<'PY'
+import json
+import sys
+import time
+import urllib.request
+
+url = sys.argv[1]
+started = time.perf_counter()
+with urllib.request.urlopen(url, timeout=2) as response:
+    payload = json.loads(response.read().decode("utf-8"))
+elapsed_ms = (time.perf_counter() - started) * 1000
+status = payload.get("status") or payload.get("data") or {}
+hip = status.get("hip_file") or "<unsaved>"
+selected = status.get("selected_nodes") or []
+selected_text = ",".join(selected[:3]) if selected else "-"
+frame = status.get("frame")
+hou_available = status.get("hou_available")
+print(f"connected ping={elapsed_ms:.0f}ms hou={hou_available} frame={frame} hip={hip} selected={selected_text}")
+PY
+}
+
+check_fx_health() {
+  "$PY310" - "$FXHOUDINI_MCP_API_URL" <<'PY'
+import json
+import sys
+import urllib.parse
+import urllib.request
+
+api_url = sys.argv[1]
+payload = json.dumps(["mcp.health", [], {}]).encode()
+body = urllib.parse.urlencode({"json": payload.decode()}).encode()
+req = urllib.request.Request(
+    api_url,
+    data=body,
+    headers={"Content-Type": "application/x-www-form-urlencoded"},
+    method="POST",
+)
+print(urllib.request.urlopen(req, timeout=10).read().decode())
+PY
+}
+
+bridge_ok_quiet() {
+  "$PY310" - "$BRIDGE_HEALTH_URL" <<'PY' >/dev/null 2>&1
+import sys
+import urllib.request
+
+urllib.request.urlopen(sys.argv[1], timeout=2).read()
+PY
+}
+
+fx_health_ok_quiet() {
+  "$PY310" - "$FXHOUDINI_MCP_API_URL" <<'PY' >/dev/null 2>&1
+import json
+import sys
+import urllib.parse
+import urllib.request
+
+api_url = sys.argv[1]
+payload = json.dumps(["mcp.health", [], {}]).encode()
+body = urllib.parse.urlencode({"json": payload.decode()}).encode()
+req = urllib.request.Request(
+    api_url,
+    data=body,
+    headers={"Content-Type": "application/x-www-form-urlencoded"},
+    method="POST",
+)
+urllib.request.urlopen(req, timeout=5).read()
+PY
+}
+
+custom_ping_ok_quiet() {
+  if [ -z "$PING_URL" ]; then
+    return 0
+  fi
+  "$PY310" - "$PING_URL" <<'PY' >/dev/null 2>&1
+import sys
+import urllib.request
+
+urllib.request.urlopen(sys.argv[1], timeout=5).read()
+PY
+}
+
+keepalive() {
+  local frames=('.  ' '.. ' '...')
+  local index=0
+  local last_state=""
+  printf '\nPress Ctrl+C to stop keepalive.\n'
+  while true; do
+    local bridge_state="OFFLINE"
+    local mcp_state="DOWN"
+    local ping_state=""
+    if bridge_ok_quiet; then
+      bridge_state="ONLINE"
+    fi
+    if fx_health_ok_quiet; then
+      mcp_state="ALL PASSED"
+    fi
+    if [ -n "$PING_URL" ]; then
+      if custom_ping_ok_quiet; then
+        ping_state=" | Ping OK"
+      else
+        ping_state=" | Ping FAIL"
+      fi
+    fi
+
+    local state="MCP ${mcp_state} | Bridge ${bridge_state}${ping_state}"
+    if [ "$state" != "$last_state" ]; then
+      printf '\n[%s] %s\n' "$(date '+%H:%M:%S')" "$state"
+      last_state="$state"
+    fi
+
+    printf '\r%s %s' "$state" "${frames[$index]}"
+    index=$(((index + 1) % ${#frames[@]}))
+    sleep "$KEEPALIVE_INTERVAL"
+  done
+}
+
+run_unit_tests() {
+  cd "$MCP_DIR" || return 1
+  UV_CACHE_DIR="$UV_CACHE_DIR" "$UV_BIN" run \
+    --with pytest \
+    --with pytest-asyncio \
+    --with mcp \
+    --with httpx \
+    --with pydantic \
+    --python "$PY310" \
+    pytest -q
+}
+
+run_live_smoke() {
+  cd "$ROOT_DIR" || return 1
+  if [ ! -f "$TEST_DIR/run_capability_smoke_test.py" ]; then
+    printf 'skipped: %s not found\n' "$TEST_DIR/run_capability_smoke_test.py"
+    return 0
+  fi
+  "$PY310" "$TEST_DIR/run_capability_smoke_test.py"
+}
+
+run_camera_test() {
+  cd "$ROOT_DIR" || return 1
+  if [ ! -f "$TEST_DIR/run_camera_view_test.py" ]; then
+    printf 'skipped: %s not found\n' "$TEST_DIR/run_camera_view_test.py"
+    return 0
+  fi
+  "$PY310" "$TEST_DIR/run_camera_view_test.py"
+}
+
+run_stdio_test() {
+  cd "$MCP_DIR" || return 1
+  UV_CACHE_DIR="$UV_CACHE_DIR" "$UV_BIN" run \
+    --with pytest \
+    --with pytest-asyncio \
+    --with mcp \
+    --with httpx \
+    --with pydantic \
+    --python "$PY310" \
+    python - <<'PY'
+import asyncio
+import os
+import sys
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+async def main():
+    env = os.environ.copy()
+    env["PYTHONPATH"] = "python"
+    env["HOUDINI_HOST"] = os.environ.get("FXHOUDINI_MCP_HOST", "localhost")
+    env["HOUDINI_PORT"] = os.environ.get("FXHOUDINI_MCP_PORT", "8100")
+    env["LOG_LEVEL"] = "ERROR"
+    params = StdioServerParameters(
+        command=sys.executable,
+        args=["-m", "fxhoudinimcp"],
+        env=env,
+        cwd=os.getcwd(),
+    )
+    async with stdio_client(params) as (read, write):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+            tools = await session.list_tools()
+            prompts = await session.list_prompts()
+            resources = await session.list_resources()
+            scene = await session.call_tool("get_scene_info", {})
+            panes = await session.call_tool("list_panes", {})
+            print("tools", len(tools.tools), "resources", len(resources.resources), "prompts", len(prompts.prompts))
+            print("get_scene_info_error", scene.isError, "items", len(scene.content))
+            print("list_panes_error", panes.isError, "items", len(panes.content))
+            if scene.isError or panes.isError:
+                raise SystemExit(1)
+            if len(tools.tools) < 100:
+                raise SystemExit(1)
+
+asyncio.run(main())
+PY
+}
+
+printf 'Houdini Agent bridge + fxhoudinimcp connectivity check\n'
+printf 'root=%s\n' "$ROOT_DIR"
+printf 'config=%s\n' "$CONFIG_FILE"
+printf 'python=%s\n' "$PY310"
+printf 'bridge_url=%s\n' "$BRIDGE_HEALTH_URL"
+printf 'mcp_api_url=%s\n' "$FXHOUDINI_MCP_API_URL"
+printf 'mcp_dir=%s\n' "$MCP_DIR"
+printf 'mcp_provider=%s\n' "${BRIDGE_MCP_PROVIDER:-fxhoudinimcp}"
+if [ -n "$PING_URL" ]; then
+  printf 'custom_ping_url=%s\n' "$PING_URL"
+fi
+
+run_step "bridge status" check_bridge
+run_step "fxhoudinimcp health" check_fx_health
+run_step "fxhoudinimcp unit tests" run_unit_tests
+run_step "fxhoudinimcp live smoke" run_live_smoke
+run_step "fxhoudinimcp camera viewport" run_camera_test
+run_step "fxhoudinimcp MCP stdio" run_stdio_test
+
+printf '\n== Summary ==\n'
+printf 'passed=%s failed=%s\n' "$PASS_COUNT" "$FAIL_COUNT"
+
+if [ "$FAIL_COUNT" -eq 0 ]; then
+  printf 'MCP status: ALL PASSED\n'
+  printf 'Bridge status: ONLINE\n'
+  if [ "$ONCE" -eq 1 ]; then
+    exit 0
+  fi
+  keepalive
+fi
+
+printf 'MCP status: FAILED\n'
+printf 'Failed steps:\n'
+for step in "${FAILED_STEPS[@]}"; do
+  printf -- '- %s\n' "$step"
+done
+exit 1

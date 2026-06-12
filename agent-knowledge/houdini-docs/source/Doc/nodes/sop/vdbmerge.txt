@@ -1,0 +1,89 @@
+#type: node
+#context: sop
+#internal: vdbmerge
+#icon: COMMON/openvdb
+#since: 19.0
+#verb_since: 19.0
+
+#tags: vdb, volumemix, vdbresample, vdbcombine
+
+= VDB Merge =
+
+"""Combines many VDB volumes in various ways."""
+
+[Include:volume_types]
+
+Unlike the VDB Combine SOP, this provides a multi-input so can merge more than
+two grids without needing an additional merge SOP.
+
+Float and double SDF VDBs and fog volume VDBs can be merged, all other VDB
+grids are left unchanged.
+
+Grids with different transforms will be resampled to match the first VDB in the
+collation group. 
+
+@parameters
+
+Group:
+    #id: group
+
+    A subset of the input VDBs to be modified (see [specifying
+    volumes|/model/volumes#group])
+
+Collation:
+    #id: collation
+
+    The criteria under which groups of grids are merged. In addition to these
+    collation options, only grids with the same class (fog volume, level set,
+    etc) and value type (float, int, etc) are merged.
+
+    Name:
+        Collate VDBs with the same grid name.
+    Primitive Number:
+        Collate first primitives from each input, then second primitives from
+        each input, etc.
+    None:
+        Collate all VDBs (provided they have the same class and value
+        type).
+
+Interpolation:
+    #id: resampleinterp
+
+    The type of interpolation to be used when resampling one VDB
+    to match the other's transform
+
+    Nearest neighbor interpolation is fast but can introduce noticeable
+    sampling artifacts.  Quadratic interpolation is slow but high-quality.
+    Linear interpolation is intermediate in speed and quality.
+
+Fog VDBs:
+    #id: op_fog
+
+    Merge operation for Fog VDBs.
+
+    None:
+        Leaves input fog VDBs unchanged.
+    Add:
+        Generate the sum of all fog VDBs within the same collation.
+
+SDF VDBs:
+    #id: op_sdf
+
+    Merge operation for SDF VDBs.
+
+    None:
+        Leaves input SDF VDBs unchanged.
+    SDF Union:
+        Generate the union of all signed distance fields within the same
+        collation.
+    SDF Intersection:
+        Generate the intersection of all signed distance fields within the same
+        collation.
+
+@related
+
+- [Node:sop/volumevop]
+- [Node:sop/volumemix]
+- [Node:sop/vdbcombine]
+
+

@@ -1,0 +1,754 @@
+#type:     node
+#context:  top
+#internal: ml_trainstyletransfer
+#icon:     TOP/ml_trainstyletransfer
+#since:	   21.0
+
+= ML Train Style Transfer =
+
+"""Trains a neural network for doing style transfer between image pairs"""
+
+== Overview ==
+
+This is a generic ML training node for creating models that generate output
+image from input images. For example, you can train a model to convert terrain topology sketches into height fields, or create a model that colorizes images, given existing samples of black/white images and their colored counterparts.
+
+The node can train two different kinds of models -- a __paired__ model
+where there's a pre-defined relationship between the input and output images,
+and an __unpaired__ model where the inputs and outputs are unrelated. In both
+cases the node trains a __Generative Adversarial Network__ (GAN) that
+attempts to learn the relationship between the images.
+
+A GAN consists of two neural networks: the __generator and __disriminator__. The __generator__
+learns how to produce output images from input images. The __discriminator__, learns to distinguish a real output from a fake one created by the generator. As the model trains, the generator is optimized to do a better job of tricking the discriminator into accepting a generated
+output image as real. Conversely, the discriminator is optimized for accurately
+determining that a generated output is fake. Over many training, iterations both
+the generator and discriminator improve at their respective tasks. After the
+training process is finished, the final version of the generator function is
+the trained model.
+
+The generator network created by this node is a convolutional neural network
+called a __U-Net__. The parameters of the U-Net, such as the number of layers and
+the convolution kernel size, can be configured using parameters on the node. The
+discriminator network is a single chain of convolution layers, which can
+also be configured using node parameters.
+
+The node can be configured to write out an ONNX model file during the training
+process, which can be used with either the [ONXX Interface SOP |Node:sop/onnx]
+or the [ONNX Inference COP |Node:cop/onnx] to apply to the model to data in
+Houdini.
+
+During the training process, it can be useful to periodically test the model
+to assess if the training process is working properly. This can be
+done by providing a second, smaller, test data set that consists of images that
+aren't included in the original training data set. When testing the model, the
+node records the error between the correct test output and the generated output
+produced by running the model on the test inputs.
+
+== Paired Training ==
+
+Paired training involves providing a set of sample input images and their
+corresponding outputs. The image samples provide the training process with
+known, correct images as the basis for the training process. The
+training samples can be specified as two separate directories of images or as
+a directory of composite images with the input and output side-by-side in the
+same image. When specifying the input/output training images as two separate
+directories, the node expects the names and order of the files in both
+directories is the same.
+
+An example of a pair of training samples images, used to train a model that
+converts terrain outlines into height fields:
+
+[Image:/images/nodes/top/style_transfer_pair_sample.png]
+"""An example of a pair of training samples to train a model that
+converts terrain outlines into height fields"""
+
+
+[Image:/images/nodes/top/style_transfer_composite_sample.png]
+"""An alternative example of a composite image training sample for training the
+terrain generation model, where the entire training sample is saved a single
+image. The left half of the image is the input, the right half is the output."""
+
+== Unpaired Training ==
+
+Unpaired training follows the same general principles as paired training. However, it doesn't have the requirement of an existing known relationship between input and
+output images. Instead of training a single generator, the node trains a
+network that maps _input -> output_ and a second inverse network that maps
+_output -> input_. Unpaired training has less constraints and relies on the
+model's ability to find transferable structure between the two data sets, which
+means the quality and consistency of the trained output is typically lower than
+paired training.
+
+Unpaired training can only be used with input images that are specified in two
+separate directories.
+
+== Path Variables ==
+
+The node supports writing various files to disk during the training process,
+such as model checkpoints or ONNX files for inference in SOPs/COPs. The file
+paths are specified using parameters, which can include variables
+that are filled in just-in-time when the file path is used:
+
+`network`:
+    The name of the network component such as`generator` or `discriminator`.
+
+`index`:
+    The network component number. For paired training the model has only
+    one generator and discriminator component, so the index will always be
+    `0`. For unpaired training there are two distinct generator and
+    discriminator components, so the index will be either `0` or `1`.
+
+`iteration`:
+    The training iteration number as an integer.
+
+For example, you can set the __ONNX Path__ parameter to `$HIP/ml/models/model.{iteration}.onnx`
+to create an ONNX file with the iteration number in its file path name.
+
+@parameters
+
+== Data Set ==
+
+~~ Input Data Source  ~~
+
+These parameters define the data set to the train the model. The data set
+should consist of one or more pairs of images that define sample inputs and
+outputs from the model. For the __Unpaired Images__ input type,
+the images are effectively inputs without any sample outputs.
+
+Input Type:
+    #id: inputtype
+
+    Determines how input training images should be specified.
+
+    Single Paired Image:
+    
+
+    Multiple Paired Images:
+    	Trains the model from multiple input/reference training samples,
+    	specified in two directories.
+
+    Multiple Unpaired Images:
+    	Trains the model using uncorrelated images without a clearly defined
+    	relationship. This is usually slower to train and produces less stable
+    	results. It also uses a different neural network architecture that
+    	paired training. The input images are specified in two directories.
+
+    Composite Paired Images:
+    	Trains the model from multiple input/reference training samples 
+    	expressed as composite image pairs in a single directory.
+
+Input Image:
+    #id: singleinput
+
+    When __Input Type__ is set to `Single Paired Image`, this file path
+    determines the path to the sample input image used for training.
+
+Reference Image:
+    #id: singlereference
+
+    When __Input Type__ is set to `Single Paired Image`, this file path
+    determines the path to the sample reference or output image used for
+    training.
+
+Input Image Dir:
+    #id: inputdir
+
+    When __Input Type__ is set to `Multiple Paired Images` or `Multiple Unpaired Images`,
+    this parameter determines the path to the directory of sample input images
+    used for training.
+
+Reference Image Dir:
+    #id: referencedir
+
+    When __Input Type__ is set to `Multiple Paired Images` or `Multiple Unpaired Images`,
+    this parameter determines the path to the directory of sample reference or
+    output images used for training.
+
+Composite Image Dir:
+    #id: compositedir
+
+    When __Input Type__ is set to `Composite Paired Images`, this parameter
+    determines the path to the directory of composite images that define an
+    input/reference training pair.
+
+Channel Count:
+    #id: imagechannels
+
+    The number of color channels in the input and reference images. This also
+    defines the number of channels in results produced by the model. If any
+    input or reference images have too few channels, their last channel is
+    copied to fill the missing channels. Likewise, any channels beyond the
+    channel count are discarded.
+
+Image Size:
+    #id: imagesize
+
+    The width and height of the input and reference images. Also the
+    size of the images produced by the model. Currently the model can only be
+    trained on square images.
+
+Input Data Set Storage:
+    #id: inputstorage
+
+    Specifies how the input data set should be stored in memory. 
+
+    Automatic:
+        PyTorch will manage the storage and transfer of the data set
+        between the CPU and the device used for training. 
+
+    Keep on Training Device:
+        Makes sure that the training data set is kept on the device
+        selected for training.
+
+Worker Threads:
+    #id: inputthreads
+
+    Specifies the number of background worker threads to use when loading input
+    images. Using more threads can improve performance for large data sets. A
+    value of `0` indicates the images should be loaded on the main training
+    thread instead of in the background.
+
+Input Batch Size:
+    #id: inputbatchsize
+
+    The number of training samples to load for each training batch. The model
+    weights are updated after every batch, so training with a larger batch
+    size can speed up training, but also requires more memory.
+
+~~ Input Randomization ~~
+
+These parameters can further randomize the input images, adding more
+variations that may help produce a higher quality model. For paired images,
+the same transformations are applied to both the input and reference images in
+a training sample.
+
+Limit Input Count:
+    #id: maximages
+
+    When on, artificially limits the number of training
+    samples the model uses. For example, if the input image directory has 1,000
+    images and this parameter is set to `500`, the training process will
+    only use the first 500 images.
+
+Crop Inputs:
+    #id: randomcropping
+
+    When on, training samples are randomly cropped and
+    resized back to the __Image Size__ before being used in the training
+    process. The value determines how much cropping should
+    occur. For example, a value of `0.5` means that samples will be cropped to a
+    random size between their original dimensions and half their original
+    dimensions.
+
+Horizontal Flip:
+    #id: horizontalflip
+
+    When on, training samples are randomly flipped on
+    their horizontal axis. The value is the probability that a
+    given training sample is flipped.
+
+Vertical Flip:
+    #id: verticalflip
+
+    When on, training samples are randomly flipped on
+    their vertical axis. The value is the probability that a
+    given training sample is flipped.
+
+Rotation:
+    #id: rotation
+
+    When on, training samples are randomly rotated in
+    both the clockwise and counterclockwise directions. Images are re-scaled so
+    they fill the target __Image Size__ after being rotated. This parameter
+    specifies the probability of a random rotation occurring.
+
+Shuffle Input Order:
+    #id: imageshuffle
+
+    When on, training samples are randomly shuffled
+    each training iteration.
+
+== Training ==
+
+~~ Learning  ~~
+
+These parameters control the basic behavior of model training, such as the
+rate the model learns and the total number of iterations spent training.
+
+Maximum Iterations:
+    #id: maxiterations
+
+    The maximum number of training iterations or epochs.
+
+Learning Rate:
+    #id: learningrate
+
+    The rate the model updates itself during the training process.
+    A higher value can cause the model to train faster, but may also result in
+    instability that causes the model a failure to converge.
+
+Rate Scheduler:
+    #id: schedulertype
+
+    Determines the scheduler type, which varies the learning rate
+    over the training process.
+
+    Cosine Annealing:
+	   Uses a cosine annealing schedule, as described in the [pytorch documentation|https://pytorch.org/docs/stable/generated/torch.optim.lr_scheduler.CosineAnnealingLR.html]
+
+    Linear:
+    	Maintains a constant learning rate as defined in the `Learning Rate`
+    	parameter, and then linearly decays it towards a value of `0` near the end
+    	of the training process. The `Linear Decay` parameter determines the
+    	number of training iterations to reduce the learning
+    	rate value to `0`.
+
+    Step:
+	   Maintains a constant learning rate which is multiple by a factor of
+	   `Gamma` after every __Step__ training iterations. 
+
+Linear Decay:
+    #id: lineardecay
+
+    When __Rate Scheduler__ is set to `Linear`, determines how
+    many iterations should be spent decaying the learning rate toward `0`. For
+    example, if set to `50` then learning rate will decay
+    towards zero for the last 50 training iterations.
+
+Step Size:
+    #id: stepsize
+
+    When __Rate Scheduler__ is set to `Step`, determines the
+    number of training iterations between updates to the learning rate.
+
+Gamma:
+    #id: stepgamma
+
+    When __Rate Scheduler__ is set to `Step`, determines the
+    scale factor applied to learning rate each time a scheduler step is reached.
+
+Initializer Type:
+    #id: initializertype
+
+    Determines which type of weight initializer when setting initial
+    model weights.
+
+    Normal:
+	   Initializes the model weights with normally distributed random values.
+
+    Orthogonal:
+	   Initializes the model weights to an orthogonal matrix.
+
+Gain:
+    #id: intializergain
+
+    The scale factor applied to randomly initialized model weights.
+
+~~ Optimizer  ~~
+
+These parameters determine which optimizes the model should use to update
+itself each training iteration.
+
+Algorithm:
+    #id: optimizertype
+
+    Determines which optimization algorithm to use during the training process.
+
+    Adam:
+	   Uses the Adam algorithm, see [pytorch documentation|https://pytorch.org/docs/stable/generated/torch.optim.Adam.html] for more details.
+
+    Adadelta:
+	   Uses the ADADELTA algorithm, see [pytorch documentation|https://pytorch.org/docs/stable/generated/torch.optim.Adadelta.html]
+	   for more details.
+
+    SGD:
+    	Uses the Stochastic Gradient Descent algorithm, see [pytorch documentation|https://pytorch.org/docs/stable/generated/torch.optim.SGD.html]
+    	for more details.
+
+    ASGD:
+    	Uses the Averaged Stochastic Gradient Descent algorithm, see [pytorch documentation|https://pytorch.org/docs/stable/generated/torch.optim.ASGD.html]
+    	for more details.
+
+Beta:
+    #id: adambeta
+
+    When __Algorithm__ is set to `Adam`, determines the beta
+    values used by the optimization algorithm. Higher beta values can result in
+    faster model convergence, but may also decrease stability.
+
+Rho:
+    #id: adarho
+
+    When __Algorithm__ is set to `Adadelta`, determines the `rho`
+    value used by the optimization algorithm. A higher value results in a faster
+    rate of training but maybe also decrease stability.
+
+Momentum:
+    #id: sgdmomentum
+
+    When __Algorithm__ is set to `SGD`, determines the
+    momentum value. This value is optional, but helps the training process
+    converge faster by allowing past gradient calculations to influence the
+    optimization process. The momentum value determines how heavily past
+    results influence the optimization process.
+
+~~ Generator  ~~
+
+These parameters define the topology of the Generator network in the underlying
+GAN model used by this node. The Generator network is a U-Net, which
+down-samples and then up-samples input images, with skip connections at each
+layer.
+
+Layers:
+    #id: generatorlayers
+
+    The number of down-sample and up-sample layers in the generator.
+
+    This parameter is directly influenced by the __Image Size__ parameter. For
+    example, if the image size is set to `256` and this parameter is set to `8`,
+    the generator will have 8 layers with the sizes: `64, 128, 256, 256, 256, 256, 256, 256`.
+
+Initial Layer Size:
+    #id: generatorinitial
+
+    The size of the first generator layer. The size of subsequent layers is
+    determined based on this value, as described in the __Layer__ parameter.
+
+Kernel Size:
+    #id: generatorkernel
+
+    The size of the convolution kernels used in the generator.
+
+L1 Lambda:
+    #id: generatorlambda
+
+    The scale factor applied to the error calculation when training the generator
+    network.
+
+    For paired images, the error value is a measure of the difference between a
+    reference image and an image generated by the model using the same training
+    input.
+
+    For unpaired images, the error value is a measure of the difference between
+    a reference image and an image generated by applying the output of one
+    generator back into the second generator.
+
+Down Activation:
+    #id: generatordownactivation
+
+    The activation function to use for down-sampling layers.
+
+Up Activation:
+    #id: generatorupactivation
+
+    The activation function to use for up-sampling layers.
+
+~~ Discriminator  ~~
+
+These parameters define the topology of the Discriminator network in the
+underlying GAN model.
+
+Layers:
+    #id: discriminatorlayers
+
+    The number of layers in the discriminator.
+
+Initial Layer Size:
+    #id: discriminatorinitial
+
+    The size of the first discriminator layer. The size of subsequent layers is
+    determined based on this value, as described in the __Layer__ parameter.
+
+Kernel Size:
+    #id: discriminatorkernel
+
+    The size of the convolution kernels used in the discriminator.
+
+Activation:
+    #id: discriminatoractivation
+
+    The activation function to use for discriminator layers.
+
+~~~ Testing ~~~
+
+Test Model:
+    #id: testmodel
+
+    When on, the trained model is tested periodically 
+    against a separate data set.
+
+Test Target SSIM:
+    #id: testssim
+
+    When __Testing__ is on, this parameter can stop training early
+    when a target SSIM score is reached. An average SSIM score for the test
+    results is computed by comparing them to the expected outputs. Once it
+    crosses the value specified in this parameter the training stops.
+
+~~ Test Data Source  ~~
+
+These parameters determine the data set used to test the model.
+This data set should consist of images that do __NOT__ already appear in the
+training data set.
+
+Test Output Directory:
+    #id: testoutput
+
+    Determines the directory test results are written. Test
+    outputs will include both the original input images and the images
+    generated by the model.
+
+Test Input Type:
+    #id: testtype
+
+    Determines how test data set images should be specified.
+
+    Single Paired Image:
+	   Tests the model from a single input/reference sample.
+
+    Multiple Paired Images:
+    	Tests the model from multiple input/reference samples, specified in two
+    	directories.
+
+    Multiple Unpaired Images:
+    	Tests the model using uncorrelated images without a clearly defined
+    	relationship. The tests images are specified in two directories.
+
+    Composite Paired Images:
+    	Tests the model from multiple input/reference samples expressed as
+    	composite image pairs in a single directory.
+
+Input Image:
+    #id: singletestinput
+
+    When __Test Input Type__ is set to `Single Paired Image`,
+    determines the path to the sample input image used for testing.
+
+Reference Image:
+    #id: singletestreference
+
+    When __Test Input Type__ is set to `Single Paired Image`,
+    determines the path to the sample reference or output image used for
+    testing.
+
+Input Image Dir:
+    #id: testinputdir
+
+    When __Test Input Type__ is set to `Multiple Paired Images` or `Multiple Unpaired Images`,
+    determines the path to the directory of sample images used for testing.
+
+Reference Image Dir:
+    #id: testreferencedir
+
+    When __Test Input Type__ is set to `Multiple Paired Images` or `Multiple Unpaired Images`,
+    determines the path to the directory of sample reference or
+    output images used for testing.
+
+Composite Image Dir:
+    #id: testcompositedir
+
+    When __Test Input Type__ is set to `Composite Paired Images`, determines the path to the directory of composite images that define an
+    input/reference testing pair.
+
+Test Data Set Storage:
+    #id: teststorage
+
+    Specifies how the input data set should be stored in memory. 
+
+    __Automatic__
+        PyTorch will manage the storage and transfer of the data set
+        between the CPU and the device used for training. 
+
+    __Keep on Training Device__
+        Explicitly makes sure the training data set is kept on the device
+        selected for training.
+
+Worker Threads:
+    #id: testthreads
+
+    Specifies the number of background worker threads to use when loading input
+    images. Using more threads can improve performance for large data sets. A
+    value of `0` indicates the images should be loaded on the main training
+    thread instead of in the background.
+
+Test Batch Size:
+    #id: testbatchsize
+
+    The number of test samples to load for each test iteration.
+
+~~~ Test Configuration ~~~
+
+These parameters determine the frequency and size of the model testing step.
+
+Test Frequency:
+    #id: testrate
+
+    The rate the model is tested, expressed as the number of iterations
+    between test runs.
+
+    For example, a value of `1` means the model is tested after
+    each training iteration. A value of `3` will run model testing
+    every 3 iterations.
+
+Test Size:
+    #id: testcount
+
+    The number of test data set images to use when testing the model. These
+    images are randomly chosen from the test data set specified above.
+
+Add Test Results as Outputs:
+    #id: addtestoutputs
+
+    When on, images written out during the testing
+    process are added as work item outputs.
+
+== Checkpointing ==
+
+~~ Model Checkpointing ~~
+
+Model Path:
+    #id: modelformat
+
+    When on, the raw PyTorch models for each network
+    component are written to disk using the specified path format string. The
+    format string can use the variables described in the overview section.
+
+Model Save Rate:
+    #id: modelrate
+
+    When __Model Path__ is on, determines the rate the PyTorch model files are written to disk. The rate is expressed as the
+    number of training iterations between writing model checkpoints. Checkpoints
+    are always written on the final training iteration, even when not a
+    multiple of the parameter value.
+
+Add Model Checkpoints as Outputs:
+    #id: addmodeloutput
+
+    When on, model checkpoints written out during the
+    training process are added as work item outputs.
+
+~~ ONNX Checkpointing ~~
+
+ONNX Path:
+    #id: onnxformat
+
+    When on, the generator component(s) of the model
+    are converted to ONNX and written to disk using the specified format string.
+    The format string can use the variables described in the overview section.
+
+ONNX Save Rate:
+    #id: onnxrate
+
+    When __ONNX Path__ is on, determines the rate
+    the ONNX model files are written to disk. The rate is expressed as the
+    number of training iterations between writing model checkpoints. Checkpoints
+    are always written on the final training iteration even when not a
+    multiple of the parameter value.
+
+ONNX Version:
+    #id: onnxversion
+
+    Specifies the opset version when writing ONNX files.
+
+Export Dynamic Axes:
+    #id: onnxdynamic
+
+    When on, the input image dimensions are exported as
+    dynamic axes instead of fixed to the size of the training images. This
+    makes it possible to use the exported ONNX model with inputs that aren't the
+    same size as the training set. However, the quality of the model outputs may
+    be lower.
+
+Add ONNX Checkpoints as Outputs:
+    #id: addonnxoutputs
+
+    When on, ONNX model checkpoints written during the
+    training process are added as work item outputs.
+
+~~~ Plotting ~~~
+
+Plot Type:
+    #id: plottype
+
+    The plot file format to create, if any. 
+
+    Disabled:
+	Plotting is disabled.
+
+    CSV:
+	Plots are written out as raw CSV files.
+
+    Image:
+	Plots are written out as images using the `matplotlib` library.
+
+Plot Rate:
+    #id: plotrate
+
+    The rate the training plots are written, expressed as a number of
+    iterations.
+
+SSIM Plot:
+    #id: ssimplot
+
+    A plot of the SSIM metric recorded during training and testing. This is a
+    rough estimate of the quality of the generated outputs produced by the model
+    in both the training and testing process based on the reference images in
+    the corresponding data sets. If model testing is off, the plot will only
+    including SSIM scores for the training data set.
+
+Loss Plot:
+    #id: lossplot
+
+    A plot of the loss/error values produced when training the model. Generally
+    speaking, if the model is improving over the training process the loss
+    values in the plot should trend towards 0.
+
+Score Plot:
+    #id: scoreplot
+
+    A plot of if the discriminator score(s) produced while training the model.
+    These values represent how well the discriminator component of the network
+    is able to distinguish between generated and real images.
+
+~~~ Environment ~~~
+
+Override Device:
+    #id: devicename
+
+    When on, override the device that PyTorch uses to train the model.
+
+Set CPU Threads:
+    #id: cputhreads
+
+    When the device type is set to "cpu", this parameter can be used to set
+    the maximum number of CPU threads used during training. It has no effect
+    on the training process when using a GPU device.
+
+:include _python_venv_common#venvpath:
+
+:include _python_venv_common#pythonbin:
+
+:include _python_venv_common#python:
+
+:include _python_venv_common#venvsymlink:
+
+:include _python_venv_common#usepipcache:
+
+~~~ Schedulers ~~~
+
+:include processor_common#topscheduler:
+
+:include processor_common#pdg_schedulewhen:
+
+:include processor_common#pdg_workitemlabel:
+
+:include processor_common#pdg_workitemlabelexpr:
+
+:include processor_common#pdg_workitempriority:
+
+:include processor_common#pdg_workitempriorityexpr:
+
+@related
+
+- [Node:top/ml_trainregression]
+- [Node:top/pythonvenv]

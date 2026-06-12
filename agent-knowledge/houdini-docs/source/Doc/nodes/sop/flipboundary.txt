@@ -1,0 +1,101 @@
+#type: node
+#context: sop
+#internal: flipboundary
+#icon: SOP/flipboundary
+#since: 19.5
+
+= FLIP Boundary =
+
+""" Creates a surface or density VDB for sourcing or deleting SOP FLIP fluid particles. """
+
+The FLIP Boundary SOP converts its input geometry into a volume that can be used to control simulations. It's also possible to directly connect a volume. You can also combine multiple objects through a [Merge SOP|Node:sop/merge] to get more complex shapes.
+
+NOTE:
+    The FLIP Boundary SOP node is only needed if you want to add or remove particles from a source or sink geometry to/from the simulation.
+
+The FLIP Boundary node provides two modes: __Source__ and __Sink__:
+
+When used as a source, the connected object acts like an emitter and creates particles. The fluid particles can be sourced through velocity and/or pressure. With an __Additional Velocity__ it's possible to give the particles a certain direction. Pressure-based sourcing can be used to fill glasses or pools by defining a __Hydrostatic Pressure__. Sourcing will stop automatically once the associated __Waterlevel__ is reached. With velocity-based sourcing, such a container overflows and particles are created during the entire simulation.
+
+A sink is a volume where particles are deleted. In simulations with a sink and a waterline, new particles are sourced at the domain's boundaries to maintain the overall number of particles. Like sources, sinks can have any closed shape and you can use both geometry and volumes. Sinks can also have negative velocity or pressure values to create a suction effect where the particles are drawn towards the sink.
+
+Sources and sinks can be animated or deforming. With __Compute Velocity From Deformation__ and __Scale Velocity__ you're able to take the velocity from animated and deforming objects into account and scale it.
+
+In scenes, where you fill objects, the source object should be located at the object's bottom. If you use pressure-based sourcing, the object should be below the adjusted __Water Line__.
+
+NOTE:
+    For detailed information on how to use the available nodes, please visit the [Fluid sourcing|Link:../../fluid/sopsourcing] page.
+
+NOTE:
+    Houdini provides several preconfigured source and sink nodes for your convenience, e.g. FLIP Source: Velocity or FLIP Sink: Pressure. You can find them in the ((Tab)) menu.
+
+@parameters
+
+Activate:
+    #id: activate
+    Enter the frame when the source/sink should be active and contribute to the simulation. You can animate this parameter to turn a source/sink on or off on demand.
+
+Type:
+    #id: type
+    You can choose whether the connected object should be a source to create particles or a sink to remove particles.
+
+    Source:
+        New particles are created and added to the simulation based on the chosen __Boundary__ method.
+    Sink:
+        Particle are removed from the simulation at the boundaries of the connected object based on the chosen __Boundary__ method.
+
+Boundary:
+    #id: boundarytype
+    You can choose from three methods. Each method has its own set of parameters to control the sourcing or sinking process.
+
+    None:
+        New particles are sourced using velocity. This mode works similar to DOP-based FLIP fluids.
+    Velocity:
+        New particles are sourced using velocity.
+    Pressure:
+        New particles are sourced using pressure and an optional velocity.
+
+~~~ Pressure ~~~
+
+Uniform Pressure:
+    #id: pressure
+    Particles are emitted in direction of the source object's normals with the given pressure. If you fill an object with __Uniform Pressure__, sourcing stops once the given pressure value is reached. Pressure-based sourcing often creates very fast particles. Animate the parameter to tame the particles. When in sink mode, __Uniform Pressure__ is set to `-1` to create a suction effect towards the connected geometry. The higher the value, the stronger the suction effect. With positve values, you can observe a repulsion effect before the particles are finally deleted.
+
+Hydrostatic Pressure:
+    #id: hydro_pressure
+    Particles are emitted in direction of the source object's normals with the given pressure. If you fill an object with __Hydrostatic Pressure__, sourcing stops once the adjusted __Water Level__ is reached. Pressure-based sourcing often creates very fast particles. Animate the parameter to tame the particles. Although the parameter accepts any positive value, we recommend using values between `0` and `1`. __Hydrostatic Pressure__ is currently limited. Imagine a water hose with a nozzle. In the real world you can control the pressure inside the hose by closing or opening the nozzle. As a result, the velocity of water, leaving the hose, changes accordingly. This dynamic interplay between pressure and velocity is not possible with SOP particle fluids. __Hydrostatic Pressure__ can also be used in sink mode and negative values create a suction effect. In sink mode there is hardly any difference between __Hydrostatic Pressure__ and __Uniform Pressure__.
+
+Water Level:
+    #id: hydro_offset
+    This parameter is only avaiable in conjunction with __Hydrostatic Pressure__ and defines a threshold. Once the water level has reached the given value, sourcing stops. This method can be used to fill a glass or a pool, for example.
+
+Water Origin:
+    #id: hydro_waterpos
+    By default, the water's baseline is at `0,0,0`. __Water Origin__ shifts this baseline by adding an offset. In most cases you only change the Y direction. Imagine you fill a pool to a __Water Level__ of `1`, but the pool's bottom is at `0.2`. In this case, the effective fill level is `1.0 - 0.2 = 0.8`. To compensate for this difference, set the Y value of __Water Origin__ to `0.2`.
+
+Pressure Voxel Band:
+    #id: pressureband
+    The default value is good for most simulations. Higher values shrink the source volume and decrease the amount of sourced water.
+
+~~~ Velocity ~~~
+
+Additional Velocity:
+    #id: velocity
+    You can give the fluid particles an initial velocity and direction by defining a vector. If other velocities are invloved, e.g. __Normal Velocity__, then __Additional Velocity__ is added. In sink mode, __Aditional Velocity__ can be used to define a direction in which the particles are attracted, e.g. only along the Y or the negative Z axis. With negative values it's possible to flip directions.
+
+Scale Velocity:
+    #id: scalevel
+    When __Compute Velocity From Deformation__ is turned on, the velocity of animated and deforming objects can be scaled with this factor.
+
+Normal Velocity:
+    #id: normalvel
+    When turned on, particles are emitted in direction of the source object's normals with the given speed. In sink mode, negative values create a suction effect towards the connected sink geometry. Higher values create a stronger suction. With positive settings you can observe a repulsion effect before the particles are finally deleted.
+
+Compute Velocity From Deformation:
+    #id: computevel
+    You can turn on this option to take the velocity of animated and deformed objects into account. Increase or decrease this velocity with the __Scale Velocity__ factor.
+
+@related
+- [Node:sop/flipsolver]
+- [Node:sop/flipcontainer]
+- [Node:sop/flipcollide]

@@ -1,0 +1,151 @@
+#type: node
+#context: dop
+#icon: DOP/gas
+#internal: gasadvectfield::2.0
+#version: 2.0
+#since: 18.0
+
+= Gas Advect Field =
+
+"""A microsolver that advects fields by a velocity field."""
+
+The Gas Advect Field DOP is a microsolver used in building larger fluid simulations. The [FLIP Solver|Node:dop/flipsolver] and [Smoke Solver (Sparse)|Node:dop/smokesolver_sparse] DOPs allow microsolvers to be added before or after the main solver step to extend or tweak the simulation.
+Alternatively, advanced users could try to build an entire new solver out of microsolvers.
+
+The Gas Advect Field DOP evolves fields according to a specified velocity field. The fields will be moved by the velocity field for a distance proportional to the current solver timestep.
+
+To minimize the cost of tracing paths through the velocity field, this DOP performs advection in batches whenever possible. Although this strategy can greatly reduce computation time, it can also  increase memory consumption. To reduce peak memory usage of this node, you can enable __Limit Batch Size__ and specify the __Max Batch Size__.
+
+@parameters
+
+Field:
+    #id: field
+    The list of fields to move according to the __Velocity Field__. This can be
+    a space-separated or globbed list. Scalar, vector, and matrix fields can all
+    be advected, and this list may include the stencil and velocity fields.
+
+:include standard_gas_stencil:
+
+Velocity Field:
+    #id: velocity
+    The velocity field that contains the motion vectors. Contents of __Field__
+    will be moved along trajectories described by this vector field.
+
+Advection Scheme:
+    #id: advectscheme
+    The algorithm used to perform advection. __Semi-Lagrangian__ is the most
+    basic: it simply traces trajectories through the __Velocity Field__ once to
+    update the __Field__ values. __Modified MacCormack__ carries out an extra
+    tracing step to approximate and compensate for the introduced error; as a
+    result, sharp features of the original field can be better preserved.
+    __BFECC__ performs yet another trace to predict the motion of the estimated
+    error, producing the best results at the highest computational cost.
+
+Clamp Values:
+    #id: clampvalues
+    The error correction steps of __Modified MacCormack__ and __BFECC__
+    advection may introduce final voxel values that lie outside the range of the
+    original field: this can create negative densities or large velocities, for
+    example. When such values are detected, the final field value depends on the
+    setting of this parameter.
+
+    __None__:
+        No clamping is performed.
+    __Clamp__:
+        Clamps the value to ensure it lies in the range that would have been
+        seen by __Semi-Lagrangian__ advection.
+    __Revert__:
+        Falls back to the value predicted by __Semi-Lagrangian__ advection.
+
+Blend:
+    #id: blendwidth
+    Apply a smooth blend between non-clamped and clamped values as the advected
+    field approaches the clamping limit. Particularly with the __Revert__
+    option, applying a small amount of __Blend__ (0.05-0.1) can reduce grid
+    artifacts in the advected field.
+
+Trace Method:
+    #id: tracemethod
+    Controls how trajectories are traced through the velocity field. Options in
+    this menu are listed in the order of increasing accuracy and computational
+    cost.
+
+    NOTE:
+        With an appropriate value for the __CFL Condition__, __Forward Euler__
+        should be sufficient. Consider using a higher-order __Trace Method__ if
+        you need to use a larger __CFL Condition__ or if you choose to disable
+        that option altogether.
+
+Use CFL:
+    #id: usecfl
+    When enabled, trajectory tracing will be done in steps to ensure that the
+    calculated path reflects variations in the velocity field.
+
+CFL Condition:
+    #id: cflcond
+    When __Use CFL__ is turned on, the step size used in trajectory tracing is
+    governed by the this value. Particularly, the number of field voxels
+    traveled in each step is equal to the __CFL Condition__.
+
+Limit Steps:
+    #id: limitsteps
+    When __Use CFL__ is enabled, multiple steps are taken during trajectory
+    tracing. The number of steps depends on the __CFL Condition__, as well as
+    the voxel size and values in the __Velocity Field__. When __Limit Steps__ is
+    enabled, the DOP ensures that the number of steps is capped. This can act as
+    a safeguard against extremely slow cooks when velocity values get large.
+    
+    WARNING:
+        If this parameter is disabled, advection will get stuck if there are
+        `NaN` values in the __Velocity Field__.
+
+Max Steps:
+    #id: maxsteps
+    The maximum number of steps that can be taken for trajectory tracing when
+    __Limit Steps__ is enabled. Step limiting can safeguard against extremely
+    slow cooks when velocity values get large.
+
+    WARNING:
+        Advection will get stuck if there are `NaN` values in the
+        __Velocity Field__ and __Limit Steps__ is disabled.
+
+Limit Batch Size:
+    #id: limitbatchsize
+    To minimize the cost of tracing paths through the __Velocity Field__, the
+    target fields are organized into batches (based on their voxel sampling
+    settings), and each batch is advected simultaneously. Enabling this option
+    allows you to specify the __Max Batch Size__ to limit the number of fields
+    that can be processed in each batch. This is useful for reducing peak memory
+    usage of this DOP.
+
+Max Batch Size:
+    #id: maxbatchsize
+    The maximum number of fields that can be advected in each batch. Larger
+    numbers may reduce compute time at a higher memory consumption cost.
+
+Use OpenCL:
+    #id: opencl
+    Use the OpenCL device to accelerate computations.
+
+    NOTE:
+        OpenCL advection is not performed in batches, nor will it respect the
+        __Stencil Field__.
+
+:include standard_gas_timestep:
+
+:include standard_solver_parms:
+
+@inputs
+
+:include standard_microsolver_inputs:
+
+@outputs
+
+:include standard_data_outputs:
+
+@locals
+
+:include standard_data_locals:
+
+:include standard_locals:
+

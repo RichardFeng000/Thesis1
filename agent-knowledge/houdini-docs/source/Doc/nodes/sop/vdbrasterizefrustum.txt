@@ -1,0 +1,256 @@
+#type:     node
+#context:  sop
+#internal: vdbrasterizefrustum
+#icon:     COMMON/openvdb
+
+= VDB Rasterize Frustum =
+
+"""Rasterize points into density and attribute volumes."""
+
+
+This node rasterizes point attributes into density, mask, float,
+vector, and integer grids.  It supports using particle radius and can
+efficiently choose between point, ray, or sphere rasterization
+algorithms for each point in a data set based on the input values. 
+
+Clipping can be performed by frustum, bounding box, or mask and is done
+on the volume samples, not the positions of the points.
+
+This node accepts Houdini points and VDB points. When using Houdini
+points, there will be a small performance cost as the points and
+required attributes are implicitly converted into VDB Points for
+processing.
+
+Geometry and camera motion blur can be baked into the resulting grids.
+Geometry motion blur is computed using a velocity point attribute, and
+camera motion blur is computed using an animated transform provided
+using the reference VDB supplied in the second node input. 
+
+Rasterizing can be performed into cartesian and frustum grids
+(otherwise referred to as tapered grids). For frustum grids,
+approximations are used by default to accelerate the rasterization.
+This can be disabled to achieve a more accurate result.
+
+This node supports streaming of VDB points and attributes if one or more delayed-load VDB is provided as an input.
+
+@parameters
+
+Group:
+    #id: group
+
+    Specify input primitive groups to rasterize.
+    
+VDB Points Groups:
+    #id: vdbpointsgroups
+    
+    Specify VDB Points groups to rasterize.
+    
+Merge VDB Points:
+    #id: mergevdbpoints
+
+    Merge VDB Points grids during rasterization to output a single VDB volume.
+    
+Transform VDB:
+    #id: transformvdb
+
+    VDB grid that defines the output transform.
+    
+Mask VDB:
+    #id: maskvdb
+
+    VDB grid whose active topology defines what region to rasterize into. 
+    Clipping is performed based on volume samples, not point positions.
+
+Invert Mask:
+    #id: invertmask
+
+    Turn this on to rasterize in the region outside the mask.
+    
+Voxel Size:
+    #id: voxelsize
+
+    Uniform voxel edge length in world units.  
+    Decrease the voxel size to increase the volume resolution.
+
+Clip to Frustum:
+    #id: cliptofrustum
+
+    When using a frustum transform, only rasterize data inside the frustum region.
+    
+Optimize for Memory:
+    #id: optimizeformemory
+
+    Keep the memory footprint as small as possible at the cost of slower performance.
+    
+== Volume ==
+
+Create Density Volume:
+    #id: createdensity
+
+    Turn this on for density volume generation. 
+    Attribute volumes are still constructed as usual. 
+
+Density Scale:
+    #id: densityscale
+
+    Scale the `density` attribute by this amount.
+    If the `density` attribute is missing, use a value of one as the reference.
+    
+Contribution Threshold:
+    #id: contributionthreshold
+
+    Only rasterize attribute contribution when within this threshold.
+    
+Create Mask:
+    #id: createmask
+
+    If this is turned on, output a rasterization mask.
+    
+Attributes:
+    #id: attributes
+
+    Specify a list of point attributes to be rasterized.
+    
+Density Mode:
+    #id: densitymode
+
+    How to blend point densities in the density volume.
+
+    Accumulated:
+        Density contributions from each particle are summed up.   
+
+    Maximum:
+        Choose the maximum density at each voxel. 
+
+    Weighted Average:
+        Compute the weighted-average of the densities at each voxel. 
+    
+Scalar Mode:
+    #id: scalarmode
+
+    How to blend scalar point attribute values (except density).
+
+    Accumulated:
+        Contributions from each particle are summed up.    
+    Maximum:
+        Choose the maximum value at each voxel. 
+    Weighted Average:
+        Compute the weighted-average of the value at each voxel. 
+    
+Vector Mode:
+    #id: vectormode
+
+    How to blend vector point attribute values
+
+    Accumulated:
+        Contributions from each particle are summed up.    
+    Weighted Average:
+        Compute the weighted-average of the value at each voxel. 
+    
+Scale Contribution by Voxel Volume:
+    #id: scalebyvoxelvolume
+
+    Scale each voxel rasterization contribution by the volume of the voxel. 
+    
+== Radius ==
+
+Enable:
+    #id: enableradius
+    
+    Turn this on to use particle radius.
+
+Radius Attribute:
+    #id: radiusattribute
+
+    Radius attribute (defaults to `pscale`).
+    
+Radius Scale:
+    #id: radiusscale
+
+    Scale the radius by this amount.
+
+    If radius attribute is missing, use a value of one as the reference.
+    
+Accurate Frustum Radius:
+    #id: accuratefrustumradius
+
+    If this is turned on, use a highly accurate algorithm to rasterize points
+    with radius into a frustum grid at the cost of much slower performance. 
+
+Accurate Sphere Motion Blur:
+    #id: accuratespheremotionblur
+
+    If this is turned on, pack spheres more tightly along the motion-blurred
+    rasterization path to hide visible sphere artifacts at the cost of slower performance. 
+
+== Motion Blur ==
+
+Bake Motion Blur:
+    #id: bakemotionblur
+
+    Bake the motion blur of the point when applying geometry and/or camera deformation. 
+
+Shutter:
+    #id: shutter
+
+    The portion of the frame interval that the camera shutter is open when baking motion blur.
+
+Shutter Offset:
+    #id: shutteroffset
+
+    Controls where the motion blur occurs relative to the current frame. 
+    A value of `-1` will blur from the previous frame to the current
+    frame. A value of `0` will blur from halfway to the previous frame
+    to halfway to the next frame. A value of `1` will blur from the
+    current frame to the next frame. 
+    
+Frames / Second:
+    #id: framespersecond
+
+    Frames-per-second to use when computing motion blur.
+    
+Motion Samples:
+    #id: motionsamples
+
+    How many motion samples to use when computing motion blur. 
+    
+    The default is two, which means a sample at the beginning and end
+    of the shutter interval. Increase this value to compute more
+    accurate camera motion blur through sampling the reference
+    transform at a higher frequency. It can also be useful in
+    eliminating any warping effect when applying geometry motion blur
+    in a frustum grid. Note that motion sampling will automatically be
+    disabled if the camera is static and frustum rasterization is not
+    in use.
+
+Geometry Motion Blur:
+    #id: geometrymotionblur
+
+    Bake geometry motion blur as computed using point velocity.
+    
+Velocity Attribute:
+    #id: velocityattribute
+
+    Velocity attribute to apply geometry motion blur (defaults to `v`).
+    
+Camera Motion Blur:
+    #id: cameramotionblur
+
+    Bake camera motion blur as computed using the motion derived from the reference transform.
+    
+Allow Interpolation of Camera Motion:
+    #id: allowcameratransforminterpolation
+
+    If this is turned on, camera transform interpolation is performed when camera motion 
+    is detected not to be continuous. In certain cases, it may be desirable to disable interpolation when using complex camera motion that is known to be continuous.
+
+@locals
+    
+    
+@related
+    - [Node:sop/volumestamp]
+    - [Node:sop/volumerasterizeattributes]
+    - [Node:sop/volumerasterizeparticles]
+    - [Node:sop/volumerasterizepoints]
+    - [Node:sop/volumerasterizepoints]
+    - [Node:sop/volumerasterize]

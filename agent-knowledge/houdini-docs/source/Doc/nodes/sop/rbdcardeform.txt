@@ -1,0 +1,201 @@
+#type: node
+#context: sop
+#icon: SOP/rbdcardeform
+#internal: rbdcardeform
+#since: 20.5
+
+= RBD Car Deform =
+
+"""Add Post-Sim Deformations to RBD Cars."""
+
+This SOP deforms the deformable parts of a vehicle, such as tires and suspensions, defined using the [RBD Car Rig SOP|Node:sop/rbdcarrig]. 
+The simulated wheels and body (chassis) packed primitives define the base skeleton which drive the suspension deformations, while the tires are deformed on contact with a __Ground Plane__.
+
+In order to get bulging tires from an RBD simulation, make sure to reduce the wheel size on the RBD Car Rig SOP to allow some interpenetration with the ground during the simulation.
+
+NOTE:
+    You can use attributes on the reference input to drive the deformations procedurally. The nodes' second output adds per wheel point attributes and detail attributes which can be used to drive the deformer procedurally. Those attributes can be copied to other vehicles.
+
+See the [RBD Car Deform|/destruction/cardeform] page in the Destruction chapter for more information.
+
+ 
+@inputs
+
+Geometry:
+    The simulated car geometry to deform.
+    
+Reference:
+    The car geometry at rest. 
+
+Heightfield Collisions:
+    A heightfield to use as a collider when deforming tires.
+
+@parameters
+
+=== Local Edits ===
+
+You can edit individual deformers interactively in the viewport using the provided handles or by setting a selection and manipulating the local edit parameters
+
+Selection:
+    Select the deformers to edit. By default these will have the same name as the car wheels since they are driven off them.
+
+Mode:
+    Tires:
+        Edit tire deformation settings. This allows you to edit the tire rim sizes (inner radius) which prevents the tire deformations inside of it.
+
+    Suspensions:
+        Edit the suspension deformer settings. When in __Suspensions__ mode, each deformer is treated as a joint. By default there are as many as there are wheels.
+
+Clear Edits:
+    Resets all __Tires__ or __Suspensions__ settings to default. 
+
+Reset Tire:
+    Reset the selected tire(s) to default.
+
+Reset Joint:
+    Reset the selected joint(s) to default.
+
+Add Offset:
+    Create a new joint attached to the currently selected wheel. This allows you to have additional deformers "attached" to a wheel with a positional offset. The wheel's vertical alignment and direction will affect the joint, allowing you to deform tie rods more accurately.
+
+Delete Offset:
+    Delete the selected offset joint.
+
+Enable:
+    Turn this off to disable the current selections' effect on the deformations.
+
+Tire Rim Size:
+    The rim size defined as a ratio of the wheels' radius. Tire deformations are limited to the geometry outside that radius.
+
+Mirror:
+    When editing multiple joints, these options allow you to mirror the transforms along a central axis.
+
+    None:
+        No mirorring, all transforms and edits are applied equally to all selected joints.
+
+    X Axis:
+        The transforms and edits will be mirrored across the vehicle's local X axis (Left/Right).
+
+    Z Axis:
+        The transforms and edits will be mirrored across the vehicle's local Z axis (Front/Back).
+
+Handle:
+    Joint Region:
+        Use the joint region handle to edit the selected joints area of influence.
+
+    Joint Offset:
+        Use the joint offset handle to edit the selected joints positional offset. This is the joints anchor position on the wheel it is attached to.
+
+Capture Group:
+    Specify a subset of the suspension geometry affected by the selected joints.
+
+Falloff:
+    Adjust the selected joints' soft falloff radius.
+
+
+=== Deform Tires ===
+    When tire deformations are turned on, the wheel geometry outside of the __Tire Rim Size__ is deformed when it collides with the __Ground Plane__. 
+
+Group:
+    Specify a subset of the geometry to be deformed.
+
+Ground Plane:
+    Ground Plane:
+        Specify a ground plane to collide with.
+
+    Heightfield:
+        Use the heightfield plugged into the third input to collide with.
+
+Position:
+    The center of the ground plane.
+
+Rotation:
+    The orientation of the ground plane.
+
+==== Tire Deformer ====
+Constraint Iterations:
+    :include /nodes/sop/wrinkledeformer#constraintiter/:
+
+Neighbor Distance:
+    :include /nodes/sop/wrinkledeformer#neighbordist/:
+
+Bend Stiffness:
+    :include /nodes/sop/wrinkledeformer#bendstiffness/:
+
+Stretch Stiffness:
+    :include /nodes/sop/wrinkledeformer#stretchstiffness/:
+
+Collision SDF Offset:
+    :include /nodes/sop/wrinkledeformer#sdfoffset/:
+
+=== Deform Suspensions ===
+
+Group:
+    Specify a subset of the geometry to be deformed.
+
+=== Constrain Brake Calipers ===
+
+You can specify a subset of the wheel geometry which shouldn't spin but otherwise align with the wheel.
+
+Group:
+    Specify a subset of the geometry to be deformed.
+
+=== Visualization ===
+
+Display Tire Guides:
+    Show the Tire Rim Size guides around the wheels.
+
+Display Suspension Guides:
+    Show the guides in the viewport. Turning this off will only show the output geometry and handles.
+
+Display Output Geometry:
+    When in __Suspensions__ mode, turning this off will hide the geometry that is not currently being deformed. This can help declutter the viewport and focus on the areas of interest.
+
+Display Deformed Guides:
+    When turned on, the suspension geometry is shown deformed, turning this off will show the undeformed geometry as guide. When editing the joints, it is best to show the undeformed geometry as the joint weights are calculated on the undeformed geometry.
+
+Display Unselected Wheel Joints:
+    When turned on, the unselected joint capture regions are shown faintly.
+   
+Joint Color Seed:
+    The seed that drives the various joint random colors.
+
+Color Mode:
+    All Joints:
+        Colors the suspension guide geometry by all the joints capture weights.
+
+    Selected Joint:
+        Show only the selected joint(s) weights.
+
+Color:
+    When __Color Mode__ is set to Selected Joint, choose a color scheme to help better visualize the joint's weights.
+
+    Joint Color:
+        Inherit the color from the selected joint(s). This scheme can display multiple joint colors at once.
+
+    Infra-Red:
+        Displays the last selected joint's weights as infrared colors.
+
+    Grayscale:
+        Displays the last selected joint's weights as grayscale.
+
+    Custom:
+        Use a custom color ramp to show the last selected joint's weights.
+
+Color Ramp:
+    The custom color ramp to show the last selected joint's weights.
+
+
+
+@related
+    - [Node:sop/rbdbulletsolver]
+    - [Node:sop/rbdcarrig]
+    - [Node:sop/rbdcarfracture]
+    - [Node:dop/rbdcarfollowpath]
+    - [Node:dop/rbdcartransform]
+    - [Node:sop/rbdconstraintproperties]
+    - [Node:sop/rbdconetwistconstraintproperties]
+    - [Node:sop/rbdconfigure]
+    - [Node:sop/rbddeformpieces]
+    - [Node:sop/rbdtransform]
+    - [Node:dop/rbdcarfollowpath]

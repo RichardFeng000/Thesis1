@@ -1,0 +1,153 @@
+#type:     node
+#context:  out
+#internal: ml_exampleraw
+#icon:     ROP/ml_exampleraw
+
+= ML Example Raw =
+
+"""Generates raw binary files for ML training from a SOP or DOP network."""
+
+ML Example Raw writes a set of labeled examples to a file to directly use with [ML Regression Train|Node:top/mlregressiontrain]. ML Example Raw expects an input geometry consisting exclusively of packed primitives, each of which represents a single labeled example. See [ML Example|Node:sop/mlexample] for more details about representing examples using geometry.
+
+This node can be referenced from TOPs using a [ROP Fetch|Node:top/ropfetch] to make writing out the data set part of a recipe for doing ML.
+
+See [Machine Learning documentation|/ml/index] for more general information.
+
+@parameters
+
+Save to Disk:
+    #id: execute
+    
+    Saves the geometry to disk with the last control settings.
+    
+Save to Disk in Background:
+    #id: executebackground
+    
+    Starts another copy of Houdini in the background and instructs that
+    copy to cook and save the geometry.  This allows you to continue working
+    and load the .raw files as they complete.
+
+    
+Controls...:
+    #id: renderdialog
+    
+    Opens the control dialog to allow adjustments of the render parameters before rendering.
+    
+:include standard#valid_frame_range:
+    
+Start/End/Inc:
+    #id: f
+    
+    Specifies the range of frames to render (start frame, end frame, and increment). All values may be floating point values. The range is inclusive. 
+
+    These parameters determine the values of the local variables for the output driver.
+
+    `$NRENDER`:
+        The number of frames to be rendered by the output driver.
+    `$N`:
+        The current frame being rendered (starting at 1 and going to `$NRENDER`).
+
+Render with Take:
+    #id: take
+
+    Uses the settings in a particular take while rendering. Choose __Current__  for the current take when rendering.
+
+SOP Path:
+    The SOP node, object, or SOP subnet to render from.
+    
+Output File:
+    #id: sopoutput
+    
+    The file to save the binary data.  The extension doesn't matter so it depends on what system reads it.  A `.raw` is often used to make it clear it isn't a defined format.
+    
+Transform:
+    #id: xformtype
+    
+    Specifies if the geometry should be transformed into world space before being written.
+    
+
+== Labeled Examples ==
+
+=== Number of Inputs ===
+
+Type:
+    #id: inputtype#
+    Type of input contribution: either a point attribute or a volume.
+
+Point Attribute:
+    #id: inputpointattribute#
+    Name of a point float attribute.
+
+Volume Name:
+    #id: inputvolumename#
+    The name of a volume.
+
+=== Number of Targets ===
+
+Type:
+    #id: targettype#
+    Type of target contribution: either a point attribute or a volume.
+
+Point Attribute:
+    #id: targetpointattribute#
+    Name of a point float attribute.
+
+Volume Name:
+    #id: targetvolumename#
+    The name of the volume.
+    
+== Render Settings ==
+
+:include standard#mkpath:
+    
+Initialize Simulation OPs:
+    #id: initsim
+    Forces all simulation OPs to be reset. This includes DOP
+    Networks, POP SOPs, and other OPs that cache their results.
+
+    This is the safest way to render out a simulation, because it
+    starts the simulation from scratch and discards any partial
+    simulations you might have done with different parameters.
+
+Alfred Style Progress:
+    #id: alfprogress
+    A percentage complete value is printed out as files are written. This is expected by Pixar's Alfred render queue.
+
+Report Network Use:
+    The number of bytes sent or received by the distributed simulation
+    primitives during the cooks triggered by this geometry output is printed.
+    
+    This does not track use by. For example, saving a file to an NFS mount.
+    It only tracks the network communication of nodes such as the [Gas Exchange Border DOP|Node:dop/gasnetfieldborderexchange].
+
+
+Save Retries:
+    #id: saveretry
+    Sets the number of times Houdini re-attempts to save. Houdini usually errors the output node immediately when saving the geometry to disk fails due to a disk writing error. For most cases, this works because it's an illegal path which is not recoverable. However, it sometimes failes due to network issues. The console outputs the failure to save and waits five seconds for the network to clear up.
+
+Save in Background:
+    #id: savebackground
+    When saving more than one frame, save in a background thread. Faster for large file sizes but may use more memory since it retains the output geometry until the save completes.
+
+:include standard#scripts_tab:
+
+Post-Write Script:
+    #id: postwrite
+    Run this `HScript` after each frame's data has finished
+    writing to disk.  This is always after the corresponding `Post-Frame Script` and always before the `Post-Render` script, but the order
+    otherwise is undefined.  When Save in Background is on,
+    allows delaying script actions until the file has finished
+    saving.
+
+@locals
+    
+
+N:
+    Frame being rendered.
+
+NRENDER:
+    Total number of frames being rendered.
+
+    
+@related
+- [Node:out/geometry]

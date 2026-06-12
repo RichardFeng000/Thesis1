@@ -1,0 +1,100 @@
+= Attribute from File =
+
+#type:     node
+#context:  top
+#internal: attributefromfile
+#icon:     TOP/attributefromfile
+#since: 20.0
+
+"""Parses attribute values from a file into work items."""
+
+The node lets you choose a (regex) delimiter between sets of attributes listed in a file; for files with work item data separated line-by-line, this delimiter would be `\n`. The text for each attribute set is futher parsed into a new work item by using a [simple pattern replacement language|#simple], or full-on [regular expressions|#regex]. The simple patterns are easier to write and make sense to use for structured strings with separators.
+
+
+== Simple pattern language == (simple)
+
+This node supports a fairly simple pattern language (similar to the Attribute from String node), alternating named "capture" groups and literal characters. The strings captured by the groups are assigned to attributes. This can be useful for parsing information formatted in a regular structure with separator characters.
+
+For example, given a line in a file describing a set of attributes in the form:
+
+`"cat","cat0.png",1`
+
+You can parse the different parts into attributes using a pattern such as:
+
+`"{name}","{filename}.{}",{size:int}`
+
+(Empty braces capture a string but aren't assigned to an attribute.)
+
+* In the pattern, curly braces (`{<<name>>}`) match up to the next literal character in the pattern.
+
+    * If the braces are empty, the matching string is thrown away.
+
+    * The braces contain a name, the matching string is assigned to an attribute with that name. For exmaple, the part of the source string "captured" by `{name}` is assigned to the `shot` attribute.
+
+    * If __Infer attribute type__ is on, the node guesses the attribute type based on the matched string (if it looks like a whole number, it's an integer; if it looks like a number with a decimal point, it's a float; otherwise it's a string). You can explicitly specify the type using `{<<name>>:<<type>>}`. For example, `{shot:string}`, `{frame:int}`, `{time:float}`.
+
+    * Braces with no type or a string type only match text containing alphanumeric characters and underscores. Formally, they match text using the regex `\w+`.
+
+* If you have capture braces at the end of the pattern, they match to the end of the source string.
+
+* Outside braces, characters in the pattern must match characters in the source string exactly.
+
+* Braces are not "greedy"... they only match up to the next literal character, even if going further would give a better match.
+
+    For example, in `day.01.csv`, with the pattern `{name}.csv` you might expect `{name}` to capture `day.01`, but in fact it will only capture `day` (since it captures up to the next literal character, a period). The pattern will then fail because it expects the characters after the period to be `csv`, not `01`.
+
+* The *whole* pattern must match the source string (not just a prefix).
+
+* If the whole pattern doesn't match, none of the attributes in the pattern will be set.
+
+
+== Regular expression == (regex)
+
+For maximum power/flexibility, you can use a regular expression instead. This node uses [Python's regular expression syntax|https://docs.python.org/3/library/re.html].
+
+* Using a regular expression implies __Infer attribute type__.
+
+
+@parameters
+
+:include processor_common#pdg_workitemgeneration:
+
+File Path:
+    #id: filepath
+
+    Path of the file to parse.
+
+Work Item Delimiter (regex):
+    #id: workitemdelim
+
+    Separator regular expression between text containing attribute values for a work item.
+
+Pattern Type:
+    #id: useregex
+
+    Determines if the __Pattern__ field is using the [simple brace syntax|#simple] or a [regular expression|#regex]. When using a regular expression, captured groups are assigned to attributes by number, for example, `group0`, `group1`, and so on. If the capture groups are named, e.g. using the syntax `(?P<name>)`, then the attribute name is set to the capture group name.
+
+Pattern:
+    #id: attribmatchstring
+
+    The pattern to use to extract attributes from each string in a delimiter-separated file. The language is controlled by the __Use custom regex__ checkbox. When the checkbox is off, this parameter uses a [simple pattern substitution language|#simple] (see above). When the checkbox is on, this parameter is a [regular expression|#regex].
+
+Infer Attribute Type:
+    #id: infertype
+
+    When this is on, if you don't explicitly state the type of a capture pattern (for example, `{shotnum:int}`), the node will try to guess the type based on the matched string content (if it looks like a whole number, it's an integer; if it looks like a number with a decimal point, it's a float; otherwise it's a string). 
+
+Create Items With No Matches:
+    #id: createnomatch
+
+    By default, the node only creates new work items from a string where the pattern matched. When this is on, work items are created even if they didn't match.
+
+Parsing Issues:
+    #id: parseissues
+
+    How to report parsing issues such as a failed match.
+
+@related
+
+- [Node:top/attributecreate]
+- [Node:top/attributefromstring]

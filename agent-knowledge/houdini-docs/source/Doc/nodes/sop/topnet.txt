@@ -1,0 +1,129 @@
+= TOP Geometry =
+
+#type: node
+#context: sop
+#internal: topnet
+#icon: NETWORKS/top
+#since: 17.5
+
+"""Sends input geometry to a TOP subnet and retrieves the output geometry."""
+
+This network processes input geometry using TOP nodes and passes any output
+geometry on the next SOP node. If the TOP network produces multiple output
+work items, the geometry is merged into a single detail with groups named after
+the original work items.
+
+Output geometry can be loaded either from files or from a geometry attribute
+on the work items in the network's output node. Geometry attributes are
+created either by the [Invoke|Node:top/invoke] or the [Geometry Import|Node:top/geometryimport]
+TOP node.
+
+Unlike a regular TOP network, this node will block the UI when cooking as part of a chain of SOP nodes.
+
+@parameters
+
+~~~ Cook Controls ~~~
+
+    Force Recook:
+	#id: forcerecook
+
+	Forces the TOP network to recook. If __Dirty on Cook__ is enabled, the TOP network is dirted before being cooked.
+
+    Fetch External TOP:
+	#id: externaltop
+
+	By default, this node cooks and imports data from the TOP network inside of itself. When this parameter is enabled it's possible to fetch work items from an external TOP network instead. When this SOP cooks it will trigger a cook of the external TOP network's output node, and import any geometry data produced by that TOP network.
+
+    Import Attributes:
+        #id: attribute
+
+        When __Fetch External TOP__ is off, this parameter specifies the point attribute names that will be loaded into work item attributes from the input geometry.
+
+    Default TOP Scheduler:
+        #id: topscheduler
+
+        When __Fetch External TOP__ is off, this parameter specifies the default scheduler used by all nodes that don't have a per-node override. When fetching an external network that network defines the scheduler configuration.
+
+    Dirty on Cook:
+        #id: dirtyoncook
+
+        When this toggle is enabled, the TOP network always be dirtied before it gets evaluated.
+
+~~~ Output ~~~
+
+    Output Type:
+        #id: outputtype
+
+        The type of output to extract from work items in the TOP network's output node. Output geometry can be loaded either from files on the work item or from a geometry attribute.
+
+        File:
+            Outputs are loaded from the output geometry files on work items in the output node of the TOP network. The files are filtered using the __Output File Tag__ parameter.
+
+        Geometry:
+            Output geometry is loaded from a geometry attribute on the work items in the TOP Network output node. The name of the attribute is configured using the __Output Attribute__ parameter.
+
+        None:
+            This TOP Network will produce empty geometry. This is mostly useful when the TOP network occurs at the end of a SOP chain and geometry is loaded elsewhere (for example, in a File SOP or another TOP network).
+
+    Merge All Files:
+        #id: outputmerge
+
+        When this option is enabled, if an output work item has multiple files the geometry from all files is merged. Otherwise, when the option is disabled, only the first output file is used.
+
+    Output File Tag:
+        #id: outputtag
+
+        The tag used to filter output files on work items.
+
+    Output Attribute:
+        #id: outputattrib
+
+        The name of the attribute that contains output geometry, if __Output Type__ is set to __Geometry__.
+
+    Group Work Items Using:
+        #id: creategroups
+
+        Determines what type of groups to create when geometry from work items in the TOP network are merged and then grouped in the node's output. 
+
+        Point Groups:
+            Group output geometry using defined point groups.
+
+        Primitive Groups:
+            Group output geometry using defined primitive groups.
+
+        Point Attribute:
+            Group output geometry using the point attribute specified by the __Piece Attribute Name__ parameter.
+
+        Primitive Attribute:
+            Group output geometry using the primitive attribute specified by the __Piece Attribute Name__ parameter.
+ 
+        None:
+            Do not group the output geometry.
+
+    Group/Piece Name:
+	#id: groupname
+
+	This parameter is evaluated for each output work item to determine the group name or piece attribute value for that work item, depending on whether __Group Work Items Using__ is set to create groups or a piece attribute.
+
+    Piece Attribute Name:
+        #id: pieceattribute
+
+        Determines the name of the attribute (point or primitive) created on the output geometry. This parameter is only available when __Group Work Item Using__ is set to __Point Attribute__ or __Primitive Attribute__. The value for each piece is set based on the __Group/Piece Name__ parameter, which is evaluated for each output work item.
+
+~~~ Caching ~~~
+
+    Task Graph File:
+        #id: taskgraphfile
+
+        The path to the task graph checkpoint file.
+
+    Load From Disk:
+        #id: loadfromdisk
+
+        When this toggle is enabled, the task graph checkpoint file will be loaded from disk instead of recooking the TOP network. If there is no task graph file for the current frame, then the network will be recooked and a checkpoint file will be written to disk.
+
+    Force Recook:
+        #id: forcerecook
+
+        Forces a recook of the TOP network.
+

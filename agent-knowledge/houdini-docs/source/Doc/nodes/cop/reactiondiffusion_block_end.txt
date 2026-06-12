@@ -1,0 +1,367 @@
+#type:     node
+#context:  cop
+#internal: reactiondiffusion_block_end
+#icon:     COP/reactiondiffusion_block_end
+#since: 21.0
+
+= Reaction-Diffusion Block End =
+
+"""Creates unique patterns by solving the reaction and diffusion of multiple chemicals as described by its inputs and parameters."""
+
+This node marks the end of a Reaction-Diffusion simulation block. Pair the node with a [Reaction-Diffusion Block Begin COP|Node:cop/reactiondiffusion_block_begin].
+
+
+This is a complex 2D based simulation which generates dynamic and unique patterns based on the interactions of two chemicals as they react with each other, diffuse through the medium, and are replenished at specific rates as desribed by its inputs and parameters.
+
+This node features two methods of describing and simulating how the chemicals interact with each other. The first model, *Gray-Scott*, describes two chemicals reacting with two input parameters for how the chemicals interact.
+Whereas, the second model, *Kenjiro Maginu*, also describes two chemicals reacting however has three input parameters for how the chemical interact.
+
+This solver can be interacted with in a few ways: hard iteration counts, cached Simulation, or sandbox-style Live Simulation.
+
+NOTE:
+    :include /copernicus/_common_notes#comp_sim/:
+
+== Using the Reaction-Diffusion Solver Block ==
+# Create the `Reaction-Diffusion Block` recipe under `Dynamics/Reaction-Diffusion`.
+
+# Optionally, you can place down both [Reaction-Diffusion Block Begin|Node:cop/reactiondiffusion_block_begin] and [Reaction-Diffusion Block End |Node:cop/reactiondiffusion_block_end] nodes, and on the begin block, set the block path to be a reference to the end block, as well as wiring across the __Chemical__ layer.
+
+# Create an activation mask for the solver; shapes or harsh noise will create an active reaction, there are also a few decorator recipes on the Block Begin node which setup some nice initial conditions. Some presets/conditions may die out immediately as they require a large contrast between neighbouring pixels in order to activate, so if a pattern isn't working, try making it smaller or adding noise.
+
+# There's a selection of nodes which can be put onto the 'chemical' wire which runs between the block begin and the block end. Be aware that the reaction can be unstable as described below in the reaction parameters section, however there are a few things which can lead to nice results.
+
+# A 'Distort by Slope' can be used to advect the chemical reaction into different directions.
+
+@parameters
+
+Signature:
+    #id: signature
+    Signature which controls the output of the node.
+
+    Pattern (Mono):
+        Mono output of the chemical pattern with various optional remappings and output correction applied.
+
+    Chemical (UV):
+        UV output of the raw chemical values.
+
+    NOTE:
+        Chemical output mode is outputting the raw values, and does not allow for any control for color customisation. Therefore results may be visually unfriendly.
+
+
+
+== Model & Presets ==
+    #id: model
+    
+    Selects which model to use to describe how the chemicals interact, as well as some provided presets.
+    The presets are not entirely based on scientific names.
+        
+~~ Gray-Scott ~~
+
+Preset:
+    #id: presetsgs
+    Sets parameters to create preset patterns
+
+    Small Waves:
+        Smaller oscillating waves.
+
+    Large Waves:
+        Larger oscillating waves.
+
+    Spots:
+        Self-replicating cells.
+
+    Blinking Blobs:
+        Tiny oscillating waves that bounce against each other, creating a 'blinking' effect.
+
+    Worms:
+        Long stretchy blobs that resemble worms or snakes.
+
+    Labyrinth:
+        Maze-like labyrinth pattern with many corners and loops.
+
+    Negatons:
+        Creates a subcritical cellular look.
+
+    Chaos with Negatons:
+        Reaction that fluctuates between a stable state and a chaotic state mixed with subcritical cells.
+
+    Spatiotemporal Chaos:
+        Reaction that fluctuates between a stable state and a chaotic state.
+
+~~ Kenjiro Maginu ~~
+
+Preset:
+    #id: presetskm
+    
+    Blobs & Spots:
+        Tiny cellular blobs amongst larger blobs.
+
+    Wormy:
+        Long wormy structures with singular cells broken up throughout.
+
+    Abstract:
+        Creates a blobby abstract look with large blobs containing smaller blobs.
+        
+    Noisy:
+        Chaotic noisy pattern.
+
+    Brusselator:
+        Creates a fast oscillating spiral look.
+
+    Foamy:
+        Chaotic pattern with similarities to foam.
+
+    Oily:
+        Pattern which slowly diffuses from large blobs (given the input was already chaotic) into 
+
+    Nearly Chaos:
+        Chaotic pattern with stable areas and unstable areas.
+
+    Moving Brusselator:
+        A Brusselator pattern with a more chaotic structure and moving spirals.
+    
+== Time ==
+
+Simulate:
+    #id: simulate
+    :include /nodes/cop/block_end#simulate/:
+    
+Reset Simulation:
+    #id: resimulate
+    :include /nodes/cop/block_end#resimulate/:
+
+~~ Live Simulation ~~
+Live Simulation:
+    #id: continuouscook
+    :include /nodes/cop/block_end#continuouscook/:
+    
+Toggle Live Simulation:
+    #id: continuouscook_toggle
+    :include /nodes/cop/block_end#continuouscook_toggle/:
+    
+Live Tick:
+    #id: continuouscook_tick
+    :include /nodes/cop/block_end#continuouscook_tick/:
+
+
+~~ Caching ~~
+Caching of frames during Simulation mode.
+
+NOTE:
+    When __Live Simulation__ is on, the __Start Frame__, __Cached Frames__, and __Checkpoint Rate__ parameters no longer apply.
+
+
+Cache Simulation:
+    #id: cacheenabled
+    Enable caching of frames.
+
+Start Frame:
+    #id: startframe
+    :include /nodes/cop/block_end#startframe/:
+    
+Cached Frames:
+    #id: cachedframes
+    :include /nodes/cop/block_end#cachedframes/:
+    
+Checkpoint Rate:
+    #id: checkpointframes
+    :include /nodes/cop/block_end#checkpointframes/:
+
+~~ Iterations ~~
+Iterations:
+    #id: iterations
+    Amount of iterations to run in non-simulation mode.
+
+Iterations per Step:
+    #id: iterationsperstep
+    Amount of iterations to take per step within non-simulation, simulation or Live Simulation.
+    
+~~ Time Scale ~~
+Reaction Diffusion in this implementation is resolution sensitive. When changing resolution you may encounter instability, which is caused primarily by taking time steps that are too large. 
+Consequently, the best way to combat it is to reduce size of the time steps. You can do this by increasing the number of Substeps or decreasing the TimeScale–though note that this has an associated runtime cost. Our explicit integration of the equations has timestep restrictions, the reasoning behind this was to make sure that the results (as in the scale of the reaction) stay resolution independent, but this can sometimes cause instability.
+
+TIP:
+    Roughly speaking, if you double the resolution, you might need around four times the Substeps (or quarter the Timescale) to remain stable. 
+
+Time Scale:
+    #id: timescale
+    :include /nodes/cop/block_end#timescale/:
+
+    This value is used within the chemical reaction equations.
+    
+Substeps:
+    #id: substeps
+    Sets the amount of substeps for each simulated frame.
+    
+== Reaction Parameters ==
+~~ Reaction Sensitivity ~~
+
+These parameters are sensitive. Reaction-Diffusion exhibits nonlinear behaviour, meaning that fast changes can flip the entire reaction, kill it, or make it enter a blow-up state.
+
+There are a couple of main reasons for this:
+
+- Some combinations of input parameters sit near bifurcation points, thus the stability of the reaction may change abruptly with even tiny variations of the control parameters. The node tries to take care of some of this for you in the 'Normalized' interpretation mode which is on by default, however it still can occur.
+
+- Changing the input parameters too fast can mean that the chemicals don't have enough time to fully grow and stabilize into their new diffusion parameters before the input parameters are changed again.
+
+
+~~ Parameters ~~
+Switch to Raw Values:
+    #id: enableraw
+    Enables the parameters and input layers to be interpreted as `raw`.
+    
+    It is advised that this is kept disabled as the normalized parameters and layers are warped to limit the possibility of instability, to create the most artistically interesting results, and to stop the reaction from dying out or overreacting.
+    
+    
+Scale Multiplier:
+    #id: reactionscale
+    Changes the size of the patterns by altering the reaction rate relative to the diffusion rate. This leads to the reaction happening slower at extreme scales, and tiny scales will freeze the reaction alltogether. Therefore, having a larger scale may require letting the reaction run for more iterations/ticks to fully grow into the requested scale.
+
+NOTE:
+    Input layers for *Alpha*, *Beta*, *Gamma* on the [Reaction-Diffusion Block Begin COP|Node:cop/reactiondiffusion_block_begin] node act as _overrides_ for these parameters, not multipliers.
+    
+    However, *Reaction Scale* and *Diffusion Coefficients* input layers do act as _multiplers_ to the parameters.
+
+=== Gray-Scott Model ===
+Described as:
+:box:
+    #display: raised
+
+    `A' = DiffusionA * LaplacianA - (AB*AB) + α(1.0 - A)`
+
+:box:
+    #display: raised
+
+    `B' = DiffusionB * LaplacianB + (AB*AB) - (β + α) * B`
+
+Alpha α (Feed):
+    #id: feed
+    Chemical A is added into the simulation at a given "feed" rate.
+    
+    This is scaled with `(1.0f - A)` so that A does not exceed 1.0.
+
+Beta β (Kill):
+    #id: kill
+    Chemical B is removed from the simulation at a given "kill" rate.
+
+    This is scaled with `(kill + feed) * B` so that it does not go below 0.0.
+
+
+
+=== Kenjiro Maginu Model ===
+Described as:
+:box:
+    #display: raised
+
+    `A' = DiffusionA * LaplacianA + α * (A - A*A*A) - B`
+
+:box:
+    #display: raised
+
+    `B' = DiffusionB * LaplacianB + β * (A - γ * B)`
+
+Alpha α:
+    #id: alpha
+    Controls the nonlinear self-activation of A. Essentially the reaction strength of A.
+
+Beta β:
+    #id: beta
+    Determines how strongly Chemical B reacts to the presence of Chemical A.
+
+
+Gamma γ:
+    #id: gamma
+    Controls how strongly B is pulled back towards A. Essenially a damping or decay coefficient that prevents B from growing indefinitely.
+    
+    
+    
+== Diffusion Coefficients ==
+Both models in this node require both diffusion coefficients to have a different ratio to each other.
+Altering these can create very complex and interesting patterns, though can quickly lead to instability.
+
+NOTE:
+    The input 'coefficient' layer on the [Reaction-Diffusion Block Begin COP|Node:cop/reactiondiffusion_block_begin] act as multipliers to these parameters.
+
+Diffusion A:
+    #id: gsdiffa
+    Controls how fast chemical A diffuses.
+
+    
+    *Gray-Scott:*
+    Generally sits at `1.0`.
+
+    *Kenjiro Maginu:*_
+    Generally sits at `1.0`.
+
+Diffusion B:
+    #id: gsdiffb
+    Controls how fast chemical B diffuses.
+
+    *Gray-Scott:*
+    Generally sits at `0.5`.
+
+    *Kenjiro Maginu:*
+    Generally sits at `1.0`.
+
+
+== Boundary ==
+An SDF input can be fed into the node to force the reaction to grow naturally into the given shape.
+
+Invert Boundary:
+    #id: invertboundary
+    Invert the input boundary shape.
+    
+Boundary Threshold:
+    #id: boundarythreshold
+    Controls the offset of the boundary shape. A larger input will grow the shape, whereas a smaller input will shrink the shape.
+    
+Boundary Smoothing:
+    #id: boundarysmoothing
+    Blurs the boundary shape, causes the reaction to contract away from the border of the boundary. At lower Reaction Scales, high values of smoothing can sometimes cause instability.
+
+
+~~ Using a boundary input ~~
+# Create an [SDF Shape|Node:cop/sdfshape] such as a Star shape and feed it into the *Boundary* input on the Block Begin.
+
+# It is important to note that the *Activation* mask needs to have an activation area within a valid area of the *Boundary*, otherwise the reaction will not be allowed to grow.
+
+# Once the reaction has successfully started, the boundary edge can be grown or shrunk using the *Boundary Threshold*.
+    
+== Output Correction ==
+Alters the look of the output pattern. These controls are only active when the Signature is set to `Pattern (Mono)`.
+
+Invert:
+    #id: invertpattern
+    Inverts the values of the output pattern. 
+    
+Normalize Model:
+    #id: normalize
+    Some models and modes have 'weaker' values, this remaps the range of the output to keep the values consistent across models.
+    
+
+Clamp Minimum:
+    #id: post_minimum
+    Sets the minimum pixel value of the image.
+    
+Clamp Maximum:
+    #id: post_maximum
+    Sets the maximum pixel value of the image.
+    
+@inputs
+    chemical:
+        Input Chemical from the Begin Block.
+    feedback:
+        A Cable of the current feedback data.  This is fedback to the
+        input.  The structure of this cable must match the initial
+        structure provided on the block begin.
+
+@outputs
+    product:
+        Output pattern
+    feedback:
+        A Cable of the current feedback data.
+
+@related
+- [Node:cop/reactiondiffusion_block_begin]
+- [Node:cop/block_begin]
+

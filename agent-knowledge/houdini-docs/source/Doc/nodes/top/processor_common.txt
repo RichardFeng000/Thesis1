@@ -1,0 +1,261 @@
+#type: include
+
+Generate When:
+    #id: pdg_workitemgeneration
+
+    Determines when this node will generate work items. You should generally leave this set to "Automatic" unless you know the node requires a specific generation mode, or that the work items need to be generated dynamically.
+
+    All Upstream Items are Generated:
+	   This node will generate work items once all of the input nodes have generated their work items.
+
+    All Upstream Items are Cooked:
+	   This node will generate work items once all of the input nodes have cooked their work items.
+
+    Each Upstream Item is Cooked:
+	   This node will generate work items each time a work item in an input node is cooked.
+
+    Automatic:
+	   The generation mode is selected based on the generation mode of the input nodes. If any of the input nodes are generating work items when their inputs cook, this node will be set to __Each Upstream Item is Cooked__. Otherwise, it will be set to __All Upstream Items are Generated__.
+
+Command:
+    #id: pdg_command
+
+    The command line (executable and arguments) to run when the work item runs.
+    If this field is empty the work item will not be scheduled, and will be
+    instantly marked done once all of its dependencies finish. 
+
+Cache Mode:
+    #id: pdg_cachemode
+
+    Determines how the processor node handles work items that report expected file results.
+
+    Automatic:
+        If the expected result file exists on disk, the work item is marked as
+        cooked without being scheduled. If the file _does not_ exist on disk, the work item is scheduled as normal. If upstream work item dependencies write out new
+        files during a cook, the cache files on work items in this node will
+        also be marked as out-of-date.
+
+    Automatic (Ignore Upstream):
+        The same as __Automatic__, except upstream file writes _do not_ invalidate
+        cache files on work items in this node and this node will only check output files for its own work items.
+
+    Read Files:
+        If the expected result file exists on disk, the work item is marked as cooked without being scheduled. Otherwise the work item is marked as failed.
+
+    Write Files:
+        Work items are always scheduled and the expected result file is ignored even if it exists on disk.
+
+Cook Type:
+    #id: pdg_cooktype
+
+    Determines how work items in the node should cook, e.g. if they should run in process, out of process, or using services.
+
+Run on Service Block:
+    #id: pdg_useserviceblock
+
+    Determines whether or not work items in this node should run on the parent service block, if one exists.
+
+    Always:
+	Always run work items on the block's service, regardless of any other service settings on this node.
+
+    Match:
+	Only run work items on the block's service if __Service Name__ matches the service name that's used by the block.
+
+    Never:
+	Never run work items on the block's service.
+
+Service Name:
+    #id: pdg_servicename
+
+    When __Cook Type__ is set to the __Service__, this parameter is used to specify the name of the service. For more information on using services, see the [PDG Service Manager|/tops/services] documentation.
+
+Reset Service:
+    #id: pdg_servicereset
+
+    Determines whether or not service clients should be reset before executing work items. If this node is a service block, the reset operation is only performed once per block loop. Otherwise, the reset operation occurs for each work item in this node.
+
+    None:
+	The service client is used as-is. This means that any imported modules, global variables, or scene state are preserved between work item cooks.
+
+    Reset Client:
+	The service client is sent the "reset" command, which clears state but does not restart the service process.
+
+    Restart Client:
+	The service client process is completely restarted before running a work item.
+
+File Dependencies:
+    #id: pdgnodedeps
+
+    A list of files that should be copied to the PDG working directory before the first work item in this node is executed.  This can be used to ensure that supporting files like digital assets and custom scripts are available for the work item job.
+
+    The specified paths can be absolute or relative to HOUDINI_PATH.
+
+Evaluate Using:
+    #id: framegeneration
+
+    Determines how the TOP node creates and executes work items.
+
+    When using the __Single Frame__ option, the node creates one work item for each upstream
+    frame. When using the __Frame Range__ option, the node creates one work item per frame
+    in the range for each upstream work item. When using the __ROP Node Configuration__ option, PDG cooks the ROP without passing any frame range options and uses whatever configuration is set on the target ROP. When using the __Automatic__ option, the node automatically configures the node based on whether or not it has any inputs.
+
+    Single Frame:
+	   The node creates a single work item per upstream item and sets the new work item's frame to match the upstream item's frame. If there are no input nodes, then the node creates a single work item set to frame 1. You can override the single frame value with the __Override Frame__ parameter.
+
+    Frame Range:
+	   For each upstream work item, the node creates the full frame range of work items. If there are no upstream items, the node creates one set of items for the specified frame range.
+
+    Automatic:
+        If the node has inputs, it generates one frame of work for each input. If the node does not have any inputs, it generates work items for the node's full frame range.
+
+    ROP Node Configuration:
+	   For each upstream work item, the node creates a single work item that cooks the __ROP Path__ and PDG does _not_ pass any frame range settings to the ROP node. The number of frames to cook is determined by the parameters on the ROP itself.
+
+Override Frame:
+    #id: frameoverride
+
+    When this parameter is enabled, it overrides the frame used with the __Single Frame__ Evaluation mode.
+
+Frame Range:
+    #id: range
+
+    The frame start, end and step size to use when __Frame Generation__ is set to __Frame Range__.
+
+All Frames in One Batch:
+    #id: batchall
+
+    When on, work items from the same frame range are grouped into a batch that is scheduled as a single job. This is used for simulations where each frame depends on the previous frame, and it is advantageous to keep everything in memory.
+
+Frames per Batch:
+    #id: framesperbatch
+
+    By default, when this parameter is at 1 each work item is cooked as a 
+    separate job. When this parameter is set to a value greater than 1, work
+    items are grouped into batches.
+
+TOP Scheduler Override:
+    #id: topscheduler
+
+    This parameter overrides the TOP scheduler for this node.
+
+Add Job Parms:
+    #id: addjobparms
+
+    Opens the [Edit Parameter Interface|/ref/windows/edit_parameter_interface]  window for the purpose of adding scheduler parameters to the node's interface.
+
+    In-Process Scheduler:
+        The __Edit Parameter Interface__ window opens with the [Icon:/icons/TOP/scheduler.svg] [In-Process Scheduler's|Node:top/inprocessscheduler] parameter folder selected in the __Create Parameters__ column.
+
+    Local Scheduler:
+        The __Edit Parameter Interface__ window opens with the [Icon:/icons/TOP/scheduler.svg] [Local Scheduler's|Node:top/localscheduler] parameter folder selected in the __Create Parameters__ column.
+
+    HQueue Scheduler:
+        The __Edit Parameter Interface__ window opens with the [Icon:/icons/MISC/hqueue_logo.svg] [HQueue Scheduler's|Node:top/hqueuescheduler] parameter folder selected in the __Create Parameters__ column.
+
+Work Item Priority:
+    #id: pdg_workitempriority
+
+    This parameter determines how the current scheduler prioritizes the work items in this node.
+
+    Inherit From Upstream Item:
+
+	   The work items inherit their priority from their parent items. If a work item has no parent, its priority is set to 0.
+
+    Custom Expression:
+
+	   The work item priority is set to the value of __Priority Expression__.
+
+    Node Defines Priority:
+
+       The work item priority is set based on the node's own internal priority calculations.
+	   
+       This option is only available on the [Icon:MISC/python.svg] [Python Processor TOP|Node:top/pythonprocessor], [Icon:TOP/ropfetch.svg] [ROP Fetch TOP|Node:top/ropfetch], and ROP Output TOP nodes. These nodes define their own prioritization schemes that are implemented in their node logic.
+
+Priority Expression:
+    #id: pdg_workitempriorityexpr
+
+    This parameter specifies an expression for work item priority. The expression is evaluated for each work item in the node.
+
+    This parameter is only available when __Work Item Priority__ is set to __Custom Expression__.
+
+Feedback Attributes:
+    #id: pdg_feedbackpattern
+
+    When on, the specified attributes are copied from the end of each iteration onto the corresponding work item at the beginning of the next iteration. This occurs immediately before the starting work item for the next iteration cooks.
+
+    TIP:
+	   The attribute(s) to feedback can be specified as a space-separated list or by using the attribute pattern syntax. For more information on how to write attribute patterns, see [Attribute Pattern Syntax|/tops/attributes#pattern].
+
+Work Item Command:
+    #id: pdg_commandtype
+
+    By default, work items use a command line string determined by the node. It's possible to override the command line by setting this parameter, either by providing a custom script that's invoked instead of the default one, or by specifying a completely custom command line string.
+
+    Use Default:
+	Use the default command line string for the work item, as determined by the node
+
+    Custom Script:
+	Override the job script used to cook tasks in this node. The script is invoked with the same argumentas as the default script. The script will be added a file dependency, and is copied in the working directory of the graph automatically.
+
+    Custom Command:
+	specifies a completely custom command line string that fully replaces the default string.
+
+Work Item Label:
+    #id: pdg_workitemlabel
+
+    Determines how the node should label its work items. This parameter allows you to assign non-unique label strings to your work items which are then used to identify the work items in the attribute panel, task bar, and scheduler job names.
+
+    Use Default Label:
+
+        The work items in this node will use the default label from the TOP network, or have no label if the default is unset.
+
+    Inherit From Upstream Item:
+
+        The work items inherit their labels from their parent work items.	
+
+    Custom Expression:
+
+        The work item label is set to the __Label Expression__ custom expression which is evaluated for each item.
+
+    Node Defines Label:
+
+        The work item label is defined in the node's internal logic.
+
+Label Expression:
+    #id: pdg_workitemlabelexpr
+
+    When on, this parameter specifies a custom label for work items created by this node. The parameter can be an expression that includes references to work item attributes or built-in properties. For example, `$OS: @pdg_frame` will set the label of each work item based on its frame value.
+
+Custom Command:
+    #id pdg_command
+
+    When __Work Item Command__ is either __Custom Script__ or __Custom Command__, this parameter specifes the path to the script file or custom command line string respectively.
+
+Feedback Output Files:
+    #id: pdg_feedbackfiles
+
+    When on, the output files from each iteration are copied onto the corresponding work item at the beginning of the next loop iteration. The files are added as outputs of that work item, which makes them available as inputs to work items inside the loop.
+
+Schedule When:
+    #id: pdg_schedulewhen
+
+    When enabled, this parameter can be used to specify an expression that determines which work items from the node should be scheduled. If the expression returns zero for a given work item, that work item will immediately be marked as cooked instead of being queued with a scheduler. If the expression returns a non-zero value, the work item is scheduled normally.
+
+Copy Inputs For:
+    #id: copyinputsfor
+
+    Determines how input files are copied onto loop items. By default, upstream files are copied onto all input files. However, it is also possible to _only_ copy input files onto the first iteration or none of the loop iterations.
+
+    No Iterations:
+       Upstream input files are _not_ copied to the outputs of any loop iteration items.
+
+    First Iteration:
+       Upstream input files are copied to the output file list for _only_ the first loop iteration
+
+    All Iterations:
+       Upstream input files are copied to the output file list of all iterations.
+
+Cook Loops Sequentially:
+    #id: loopsequential
+
+    When this toggle is enabled, loops created by this node cook to completion one at a time. Otherwise, when this toggle is off, independent loops are able to cook in parallel.

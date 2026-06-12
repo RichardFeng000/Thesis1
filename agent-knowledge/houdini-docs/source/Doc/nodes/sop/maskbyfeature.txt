@@ -1,0 +1,321 @@
+= Mask by Feature =
+
+#type: node
+#context: sop
+#internal: maskbyfeature
+#icon: SOP/maskbyfeature
+#since: 18.5
+#tags: copy, random, points
+
+"""Creates a point attribute "mask" based on visibility/lighting, letting you limit the effect of other nodes to areas that are visible, or facing a certain direction, or in shadow."""
+
+
+== Overview ==
+
+This node simulates rays cast on geometry from a direction (or from multiple point sources from the second input), creating a point attribute on the output geometry based on which parts of the geometry are hit by the rays.
+
+:video:
+    #src: /videos/mask_by_feature_intro.mp4
+
+Many nodes allow you to scale/limit their effect by an attribute on the geometry. You can use this node to create a "mask" on the effect of these other nodes. For example, the [Scatter and Align|Node:sop/scatteralign] lets you use an attribute to control where on a surface to scatter points. You can use this node to mask the scatter, for example if you want plants to grow on the tops of things, but not in the dark areas below them. Or if you want to use ambient occlusion to scatter rocks into the cracks of other objects.
+
+:video:
+    #src: /videos/mask_by_feature_scatter.mp4
+
+
+== How to == (howto)
+
+* With this node selected in the network editor, press ((Enter)) in the viewer or click the [Icon:TOOLS/handles] Handles tool to see the handles for this node.
+
+* Use the viewport handles to set the light direction visually.
+
+
+== Tips and notes ==
+
+* [Ambient occlusion|Wp:Ambient_occlusion] measures how much "ambient" light (that is, light coming from "outside" in all directions, not from a specific light source) falls on each surface in a scene. This can be useful for finding the "underside" of surfaces, shadows, as well as dark corners and cracks. Use the controls in the __Ambient Occlusion__ group to compute occlusion on the surface geometry.
+
+* You can add additional geometry that casts shadows (that is, occludes the mask) by connecting geometry to the node's third input.
+
+* If you are using points as "light sources", you can use a `pscale` attribute on the points to give each source its own radius of influence. See the __Max Radius__ parameter under __Direction > Sampling__.
+
+* The parameters in the __Remap__ group let you use a ramp to remap the output of any of the masks. You can use this, for example, to boost (or crush) the highs or lows, increase contrast, and other effects.
+
+
+@inputs
+
+Geometry:
+    The geometry to create the mask on.
+
+Point Cloud:
+    An optional set of points representing light sources.
+
+Additional Shadow Casters:
+    Geometry that can prevent rays from reaching the geometry in the first input, creating "shadows" in the mask.
+
+
+@parameters
+
+Group:
+    #id: group
+
+    Which primitives (polygon faces), points, or vertices (see __Group Type__ below) to create the attribute on from the first input. This can be a named group or primitive numbers in [group syntax|/model/groups]. If this is blank, the attribute is created on all geometry in the first input.
+
+Group Type:
+    #id: grouptype
+
+    Whether the names/numbers in __Group__ refer to primitives (polygon faces), points, or vertices. The default is __Guess from Group__, which automatically picks the level where any given group names/numbers make sense.
+
+
+~~~ Output ~~~
+
+    Checkboxes:
+        #id: usecombinedmask
+        #also: usedirectionmask useshadowmask useaomask
+
+        Turn on the checkbox next to mask type to create that attribute on the output geometry.
+
+    Combined Mask:
+        #id: combinedmaskattrib
+
+        Create an attribute showing the combined results of directional rays and and ambient occlusion, with shadowed areas cut out of the mask.
+
+    Directional Mask:
+        #id: directionmaskattrib
+
+        Create an attribute showing only the hits from direction rays. This mask does not include the results of shadowing.
+
+    Shadow Mask:
+        #id: shadowmaskattrib
+
+        Create an attribute showing only shadowed areas.
+
+    Ambient Occlusion Mask:
+        #id: aomaskattrib
+
+        Create an attribute showing only the hits from ambient occlusion rays. This mask does not include the results of shadowing.
+
+
+~~~ Direction ~~~
+
+    Direction from:
+        #id: lightdirmethod
+
+        Controls how the node casts rays onto the geometry.
+        
+        Vector:
+            Cast parallel rays along a single direction, controlled by a vector.
+        
+        Point Cloud:
+            Cast rays from the points in the second input (you can select which points to use with the __Source Points__ parameter below).
+
+    Source Points:
+        #id: sourcegroup
+
+        When __Direction from__ is __Point Cloud__, which points in the second input to use as light sources. This can be a named group or primitive numbers in [group syntax|/model/groups]. Leave this blank to use all points in the second input.
+
+    Max Points:
+        #id: maxsourcepoints
+
+        When __Direction from__ is __Point Cloud__, limit the number of light sources checked for each point on the surface to this many.
+
+    Direction:
+        #id: direction
+
+        When __Direction from__ is __Vector__, the direction along which the rays travel. For example, `0, 1, 0` (the default) casts rays down from above. You can [use this node's handles|#howto] to set the direction interactively.
+
+        (The rays are parallel, with the source effectively placed at infinity.)
+
+    Calculate Directional Mask:
+        #id: enabledirection
+
+        Whether to compute a mask based on rays from the direction/point sources hitting the surface.
+
+    Max Angle:
+        #id: maxangle
+
+        The maximum angle between the ray and the surface normal that will affect in the mask. The more you decrease this angle (below `90`, the default), the less shallow "glancing" angles affect the mask, and the more the mask is concentrated on "direct" hits.
+
+
+    ~~~ Sampling ~~~
+
+    These parameters are visible when __Direction from__ is __Point Cloud__.
+
+    Clamp Mask at 1.0:
+        #id: clampdirectionmask
+
+        Clamp any attribute values greater than `1.0` to `1.0`.
+
+    Falloff by Distance:
+        #id: falloffbydist
+
+        Turn this checkbox on to make the "light" (really, influence on the mask) from point sources decrease with distance from the source.
+
+    Max Radius:
+        #id: maxrad
+
+        Turn on the checkbox and set the maximum distance "light" (really, influence on the mask) from point sources can travel. If a point source has a `pscale` attribute, the node multiplies this value by it, so you can use `pscale` to give each point source a different radius.
+
+    Falloff Ramp:
+        #id: distfallofframp
+
+        When __Max Radius__ is on, this ramp controls how the "light" from point sources falls of with distance. The horizontal axis represents distance, from the point source on the left to the __Max Radius__ on the right. The vertical axis represents how much the source affects the mask at a given distance.
+
+
+~~~ Shadows ~~~
+
+    Cast Shadows:
+        #id: castshadows
+
+        Whether to subtract occluded (shadowed) areas from the mask. This can include both self-shadowing and shadows cast by geometry in the third input.
+
+    Self Shadows:
+        #id: selfshadows
+
+        Whether to include shadows cast by the geometry itself.
+
+    Number of Samples:
+        #id: samples
+
+        How many shadow rays to cast for each point in the surface geometry. The more rays you cast, the more accurate the shadows, but the slower the node runs. You can smooth jagged shadows caused by few samples using the __Cone Angle__ or __Blurring Iterations__ to fuzz the shadow edges.
+
+    Blurring Iterations:
+        #id: bluriterations
+
+        How much blur to apply to shadows.
+
+    Pin Border Points:
+        #id: pinborder
+
+        Fixes all points on unshared edges on a polygonal surface.  These points will not be blurred.
+
+    Blur Influence Type:
+        #id: influencetype
+        #also: aoinfluencetype
+
+        Burring requires reading the attributes on a point's neighbors. This parameter controls how to decide which points are a given point's neighbors.
+
+        Connectivity:
+            Neighbors are points connected to the current point by an edge.
+
+        Proximity:
+            Neighbors are points close to the current point in space.
+
+            You can set the maximum number of neighbors to find with __Blur Max Neighbors__, and the maximum search radius with __Blur Proximity Radius__.
+
+    Blur Proximity Radius:
+        #id: proxrad
+        #also: aoproxrad
+
+        When __Blur Influence Type__ is __Proximity__, the maximum search distance for point neighbors.
+
+    Blur Max Neighbors:
+        #id: maxneigh
+        #also: aomaxneigh
+
+        When __Blur Influence Type__ is __Proximity__, the maximum number of neighbors to find.
+
+
+    ~~~ Sampling ~~~
+
+    Maximum Ray Distance:
+        #id: maxraydist
+        #also: aomaxraydist
+
+        The maximum distance that rays can travel without hitting a surface before giving up.
+
+    Cone Angle:
+        #id: coneangle
+        #also: aoconeangle
+
+        The maximum angle jitter added to rays.
+
+    Ray Offset:
+        #id: rayoffset
+        #also: aorayoffset
+
+        The position offset of rays from the surface of the geometry in the __Light Direction__, or the direction toward __Light Source Points__.
+
+    Seed:
+        #id: seed
+        #also: aoseed
+
+        The seed used for the random jitter added to the rays.
+
+
+~~~ Ambient Occlusion ~~~
+
+    Calculate Ambient Occlusion:
+        #id: enableao
+
+        Whether to calculate ambient occlusion on the geometry.
+
+    Self Shadows:
+        #id: aoselfshadows
+
+        Whether to include shadows cast by the geometry itself.
+
+    Number of Samples:
+        #id: aosamples
+
+        How many AO rays to cast for each point in the surface geometry. The more rays you cast, the more accurate the occlusion measurement, but the slower the node runs. You can smooth jagged shadows caused by few samples using the __Cone Angle__ or __Blurring Iterations__ to fuzz the occlusion edges.
+
+    Bias:
+        #id: aobias
+
+        Shifts the resulting occlusion values. Values closer to `0` give stronger ambient occlusion.
+
+    Blurring Iterations:
+        #id: aobluriterations
+
+        How much blur to apply to ambient occlusion values.
+
+    Pin Border Points:
+        #id: aopinborder
+
+        Fixes all points on unshared edges on a polygonal surface.  These points will not be blurred.
+
+    Blur Influence Type:
+        See [above|#influencetype].
+
+    Blur Proximity Radius:
+        See [above|#proxrad].
+
+    Blur Max Neighbors:
+        See [above|#maxneigh].
+
+    ~~~ Sampling ~~~
+
+    Maximum Ray Distance:
+        See [above|#maxraydist].
+
+    Cone Angle:
+        See [above|#coneangle].
+
+    Ray Offset:
+        See [above|#rayoffset].
+
+    Seed:
+        See [above|#seed].
+
+
+~~~ Remap ~~~
+
+    Remap checkboxes:
+        #id: remapcombinedmask
+        #also: remapdirectionmask remapshadowmask remapaomask
+
+        Turn on the checkbox to show a ramp to remap the output of this mask.
+
+    Ramps:
+        #id: combinedramp
+        #also: directionramp shadowramp aoramp
+
+        Use this ramp to change the values output to the attribute. The horizontal axis represents the _curent value_ (from the lowest values on the left to the highest values on the right). The vertical axis represents the _new remapped value_. You can use this, for example, to boost (or crush) the highs or lows, increase contrast, and other effects. The default ramp (a horizontal line from lower left to upper right) makes no change to the output (low values stay low, high values stay high).
+
+
+@related
+
+:: [Node:sop/scatterandalign]
+:: [Node:sop/instancepoints]
+
+

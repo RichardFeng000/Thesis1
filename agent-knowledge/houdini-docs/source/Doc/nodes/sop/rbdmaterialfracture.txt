@@ -1,0 +1,948 @@
+#type: node
+#context: sop
+#icon: SOP/rbdmaterialfracture
+#internal: rbdmaterialfracture::3.0
+#version: 3.0
+#since: 18.0
+
+#tags: break
+
+= RBD Material Fracture =
+
+"""Fractures the input geometry based on a material type."""
+
+
+== Overview ==
+
+This node allows you to accurately fracture geometry based on a specific type of material. Currently concrete, glass panels, and wood are supported.
+
+It accepts four inputs: geometry, constraint geometry, proxy geometry, and an optional input for extra points to control the fracturing process. It will fracture the incoming geometry using different fracturing method depending on the material specified in the __Material Type__ parameter. If an input constraint geometry is specified, it will update the constraints for the fractured pieces.
+
+* [Concrete|#concrete]
+* [Glass|#glass]
+* [Wood|#wood]
+* [Custom|#custom]
+
+See [fracturing objects for simulation|/destruction/overview] for a guide to fracturing workflows and tools in Houdini.
+
+
+== Using different displays ==
+
+The __Guide Geometry__ parameter on the [RBD Material Fracture|Node:sop/rbdmaterialfracture] node will allow you to switch between different displays. All materials have __Fractured Geometry__, which will display the group being fractured.
+
+
+[Image:/images/dynamics/rbdmaterialfracture_concrete1.jpg]
+[Image:/images/dynamics/rbdmaterialfracture_glass_none.jpg]
+[Image:/images/dynamics/rbdmaterialfracture_wood_none.jpg]
+[Image:/images/dynamics/rbdmaterialfracture_custom.png]
+
+They also all have __Constraint Network__, which will display the internal constraint network of all fractured pieces.
+
+[Image:/images/dynamics/rbdmaterialfracture_concrete_constraintnetwork.jpg]
+[Image:/images/dynamics/rbdmaterialfracture_glass_constraintnetwork.jpg]
+[Image:/images/dynamics/rbdmaterialfracture_wood_constraintnetwork.jpg]
+[Image:/images/dynamics/rbdmaterialfracture_custom_constraintnetwork.png]
+
+There are two concrete-specific displays: __Primary Volume__ and __Edge Detail__. These views allow you to display the volume distribution for each primary fracture level used for scattering and display the boolean cutting planes used to generate the edge detail.
+ 
+[Image:/images/dynamics/rbdmaterialfracture_concrete_primaryvolume.jpg]
+[Image:/images/dynamics/rbdmaterialfracture_concrete_edgedetail.jpg]
+ 
+There are also two glass-specific displays: __Concentric Noise__ and __Edge Detail__. These views allow you to display the noise used for determining the discontinuity for concentric cracks and display the magnitude distribution of the edge noise.
+
+[Image:/images/dynamics/rbdmaterialfracture_glass_CN.jpg]
+[Image:/images/dynamics/rbdmaterialfracture_glass_EN.jpg]
+   
+The three wood-specific displays allow you to display the cutting planes for grains, cuts, and splinters.
+
+[Image:/images/dynamics/rbdmaterialfracture_wood_grains.jpg]
+[Image:/images/dynamics/rbdmaterialfracture_wood_cuts.jpg] 
+[Image:/images/dynamics/rbdmaterialfracture_wood_splinters.jpg]
+   
+There are three custom-specific displays: __Primary Volume__, __Cutter Geometry__ and __Boolean Guide__. These views allow you to display the volume distribution for the built-in scattered cutter geometry, display the cutter geometry, and the cutter geometry with the edge detail noise.
+
+[Image:/images/dynamics/rbdmaterialfracture_custom_volume.png]
+[Image:/images/dynamics/rbdmaterialfracture_custom_cuttergeo.png]
+[Image:/images/dynamics/rbdmaterialfracture_custom_edgedetail.png]
+
+
+@parameters
+
+Group:
+    #id: group
+    The geometry to be fractured. If no group is specified, the full input geometry will be fractured.
+
+Material Type:
+    #id: materialtype
+    The type of material of the incoming geometry.
+    
+    Concrete:
+        Concrete material type.
+    Glass:
+        Glass material type. Choose between __Flat Panes__ or __Curved Glass__.
+    Wood:
+        Wood material type.
+    Custom:
+        Custom cutters.
+
+Fracture Namespace:
+    Adds a namespace prefix to the name of each piece. This is useful for avoiding duplicate piece names or isolating a group of constraints.
+
+Fracture per Piece:
+    Loops through each piece in the input geometry and fractures them individually.
+    If the __Piece Attribute__ is not found, it will fracture based on connectivity.
+
+Piece Attribute:
+    The primitive attribute that defines each piece for partitioning.
+
+Single Pass:
+    Fractures a specific piece at the given index.
+    This can be useful for debugging and testing using a single piece.
+
+Random Seed:
+    The seed used when adding random variation of the parameters for each piece.
+
+Piece Prefix:
+    The prefix applied to the name of each piece created by the fracture. 
+    
+    ((-)) will create pieces such as `piece0-0-0`, `piece0-0-1`, etc
+    
+    ((_)) will result in `piece0_0_0`, `piece0_0_1` etc
+
+Reset Cached Pass:
+    Resets the currently cached display in the for loop.
+    Use this to update the guide geometry if it is not displaying the current geometry.
+
+
+== Concrete == (concrete)
+
+Guide Geometry:
+    #id: concrete_guidegeo
+    None:
+        No guide geometry.
+    Fractured Geometry:
+        The group that is currently being fractured will be highlighted.
+    Primary Volume:
+        Displays the volume distribution for each primary fracture level used for scattering.
+    Edge Detail:
+        Displays the cutting planes used to generate the edge detail.
+    Constraint Network:
+        Displays the constraint network of all pieces.
+
+
+=== Primary Fracture ===
+
+Enable Fracture:
+    Turning off this checkbox will bypass this fracture level.
+
+Fracture Level:
+    The number of levels of recursive fracturing to perform.
+
+Fracture ID:
+    The fracture ID for this fracture level. The output attributes and groups associated with this fracture level will have this tag.
+
+Fracture Ratio:
+    The ratio of all the pieces from the previous level to fracture at this level.
+
+Fracture Seed:
+    The random seed to determine which pieces will or won't be fractured when fracture ratio is lower than 1.
+
+Connectivity Partition:
+    #id: partition
+    None:
+        Do not further partition pieces into groups by connectivity.
+    
+    Overwrite Piece Numbering:
+        Turning on this option will further divide the pieces into separate, connected groups of geometry. Normally each input cell point will create one output piece. However, with concave objects this can mean that disconnected pieces of geometry are placed in the same piece. This option allows the piece numbers to be overwritten by this operation, which is fast and acceptable if you don’t need the piece numbers to match the input point numbers.
+
+~~~ Cell Points ~~~
+
+Scatter From:
+    Volume:
+        Scatters points based on the fog volume generated.
+
+    Attribute:
+        Scatters points based on the specified point attribute in the incoming geometry.
+        For example, the [RBD Paint SOP|Node:sop/rbdpaint] can be used to paint a `density` attribute on the geometry.
+
+Attribute Name:
+    The name of the point attribute to use as a density attribute when scattering points.
+
+:include _fracture_common#scatterpts:
+
+:include _fracture_common#scatterptsscaling:
+
+:include _fracture_common#remaprange:
+
+:include _fracture_common#inputminmax:
+
+:include _fracture_common#outputminmax:
+
+:include _fracture_common#scatterptsattrib:
+
+:include _fracture_common#scatterseed:
+
+:include _fracture_common#useinputpts:
+
+:include _fracture_common#inputpts:
+
+~~~ Fog Volume ~~~
+
+Noise Type:
+    The type of noise. Select from __None__, __Perlin Noise__, __Original Perlin Noise__, __Sparse Convolution Noise__, __Alligator Noise__, __Simplex Noise__ and __Zero Centered Perlin__.
+
+Volume Resolution:
+    The resolution of the fog volume.
+    The higher the resolution, the slower the fracturing time will be.
+    Smaller geometry will require higher volume resolution.
+
+Noise Frequency:
+    #id: concrete_volumenoisefreq#
+    :include /nodes/vop/unifiednoise_static#freq/:
+
+Noise Offset:
+    #id: concrete_volumenoiseoffset#
+    :include /nodes/vop/unifiednoise_static#offset/:
+
+Cutoff Density:
+    The low density level to cutoff at. Density below this value will be discarded.
+
+
+=== Chipping ===
+
+:include _fracture_common#enablechipping:
+
+:include _fracture_common#chipping_ratio:
+
+:include _fracture_common#chipping_seed:
+
+:include _fracture_common#chipping_randomness:
+
+:include _fracture_common#chipping_cornerratio:
+
+:include _fracture_common#chipping_cornerdepth:
+
+:include _fracture_common#chipping_directionalnoise:
+
+:include _fracture_common#detriangulate:
+
+=== Detail ===
+
+Detail Size:
+    #id: concrete_detailsize
+    The size of the polygons added for the edge and interior detail.
+
+Edge Detail:
+    #id: concrete_edgedetail
+    Use Boolean to obtain edge detail.
+
+Noise Height:
+    Scales the amount of displacement.
+
+Noise Element Size:
+    The size of the noise pattern. Higher values give larger scaled details in the noise.
+
+Lacunarity:
+    An increment for the noise element size between fracture iterations.
+
+    NOTE:
+        This parameter has no effect on the first fracture iteration.
+
+Level Multiplier:
+    An increment for the noise height between fracture iterations.
+
+    NOTE:
+        This parameter has no effect on the first fracture iteration.
+
+:include _fracture_common#detriangulate:
+
+Interior Detail:
+    #id: concrete_interiordetail
+    Adds noise to the interior points, scaled based on their distance to the surface.
+
+:include /nodes/sop/rbdinteriordetail#noiseamp:
+
+:include /nodes/sop/rbdinteriordetail#noisetype:
+
+:include /nodes/vop/unifiednoise_static#freq:
+
+:include /nodes/vop/unifiednoise_static#offset:
+
+:include _fracture_common#detail_creaseweights:
+
+:include _fracture_common#detail_weight:
+
+Proxy Geometry:
+    #id: concrete_proxygeometry
+    Default:
+        Uses the default voronoi fractured geometry.
+    Convex Decomposition:
+        Performs a convex decomposition from the fractured input geometry.
+    Packed Spheres:
+        Uses packed sphere primitives from the fractured input geometry.
+
+:include /nodes/sop/convexdecomposition#maxconcavity:
+
+:include /nodes/sop/vdbfrompolygons#voxelsize:
+
+:include /nodes/sop/vdbtospheres#radiusmin:
+
+:include /nodes/sop/vdbtospheres#radiusmax:
+    
+:include /nodes/sop/vdbtospheres#spheresmax:
+
+
+=== Constraints ===
+
+:include _fracture_common#constraints_searchradius:
+
+:include _fracture_common#constraints_usetags:
+
+:include _fracture_common#constraints_applyproperties:
+
+:include _fracture_common#constraints_gluename:
+
+:include _fracture_common#constraints_enablecolor:
+
+:include _fracture_common#constraints_color:
+
+Primary Strength:
+    The starting strength of the glue bonds of primary fracture.
+
+Level Multiplier:
+    The number to multiply the primary strength with for each increment of fracture level.
+
+:include _fracture_common#constraints_chippingstrength:
+
+:include /nodes/sop/rbdconstraintproperties#glue_strengthvariance:
+
+Switch to Soft Constraint when Broken:
+    :include /nodes/sop/rbdconstraintproperties#usenextconstraint/:
+
+Soft Constraint Name:
+    :include /nodes/sop/rbdconstraintproperties#nextconstraintname/:
+
+Degrees of Freedom:
+    :include /nodes/sop/rbdconstraintproperties#constraintdof/:
+
+:include /nodes/dop/bulletsoftconrel#stiffness:
+
+:include /nodes/dop/bulletsoftconrel#dampingratio:
+
+== Glass == (glass)
+
+Mode:
+    Flat Panes:
+        When fracturing flat panes of glass, this option is faster than the __Curved Glass__ option as it only performs sequential voronoi fractures for the radial cracks and the concentric cracks. When edge noise is enabled, it adds detail to the internal faces before applying the edge noise. While this is very efficient, it can introduce visible cracks between the pieces.
+
+    Curved Glass:
+        Select this option when fracturing curved glass. When edge noise is enabled, boolean fracturing is performed on the high res geometry sequentially for the radial cracks followed by the concentric cracks. This is slower than the __Flat Panes__ mode which applies noise after the fracturing is performed, however it doesn't create visible cracks between the pieces.
+
+Guide Geometry:
+    #id: glass_guidegeo
+    None:
+        No guide geometry.
+    Fractured Geometry:
+        The group that is currently being fractured will be highlighted.
+    Concentric Noise:
+        Displays the noise used for determining the discontinuity for concentric cracks.
+    Edge Noise:
+        Displays the magnitude distribution of the edge noise.
+    Constraint Network:
+        Displays the constraint network.
+
+
+=== Impact Points ===
+
+Use Scatter:
+    Uses randomly scattered points on the surface as impact points.
+
+:include _fracture_common#scatterpts:
+
+:include _fracture_common#scatterptsscaling:
+
+:include _fracture_common#scatterptsattrib:
+
+:include _fracture_common#scatterseed:
+
+:include _fracture_common#useinputpts:
+
+:include _fracture_common#inputpts:
+
+
+=== Cracks ===
+
+~~~ Radial Crack ~~~
+
+Radial Crack Number:
+    The number of radial cracks to generate for each impact point.
+
+Radial Crack Scaling:
+    None:
+        Do not affect the number of radial cracks.
+
+    Scale by Attribute:
+        Multiplies the number of radial cracks by the average value across the piece of the given attribute.
+
+Radial Crack Attribute:
+    The name of the primitive or point float attribute to use as multiplier. The average value across the piece being fractured will be used.
+
+Number Variance:
+    The variance in the number of radial cracks for each piece.
+
+Number Seed:
+    The seed for the variance of the number of radial cracks.
+
+Radial Fracture ID:
+    The fracture ID for this fracture. The output attributes and groups associated with this fracture will have this tag.
+    
+~~~ Concentric Crack ~~~
+
+Minimum Width:
+    The minimum width between each concentric crack going outward radially.
+
+Minimum Width Scaling:
+    None:
+        Do not affect the minimum width.
+
+    Scale by Attribute:
+        Multiplies the minimum with by the average value across the piece of the given attribute.
+
+Minimum Width Attribute:
+    The name of the primitive or point float attribute to use as multiplier. The average value across the piece being fractured will be used.
+
+Impact Spread:
+    How far from the origin(s) the concentric cracks spread.
+
+Discontinuity Freq:
+    The frequency of the discontinuity noise for concentric cracks.
+
+Discontinuity Size:
+    The amplitude of the discontinuity noise for concentric cracks.
+
+Concentric Fracture ID:
+    The fracture ID for this fracture. The output attributes and groups associated with this fracture will have this tag.
+
+
+=== Chipping ===
+
+:include _fracture_common#enablechipping:
+
+:include _fracture_common#chipping_ratio:
+
+:include _fracture_common#chipping_seed:
+
+:include _fracture_common#chipping_randomness:
+
+:include _fracture_common#chipping_cornerratio:
+
+:include _fracture_common#chipping_cornerdepth:
+
+:include _fracture_common#chipping_directionalnoise:
+
+:include _fracture_common#detriangulate:
+
+=== Detail ===
+
+Detail Size:
+    #id: glass_detailsize
+    The size of the polygons to add for the edge noise.
+    
+~~~ Edge Noise ~~~
+
+Enable Edge Noise:
+    Adds noise to the cracks.
+
+Fade From Origin:
+    How far to fade off the edge noising from the fracture origins.
+
+Fade From Border:
+    How far to fade off the edge noising from the borders of the glass.
+
+:include /nodes/sop/rbdinteriordetail#noiseamp:
+
+Noise Frequency:
+    :include /nodes/vop/unifiednoise_static#freq/:
+    
+    NOTE:
+        __Noise Amplitude__ and __Noise Frequency__ can be driven via attributes on the mesh: `amp` (float) and `freq` (vector or float3) respectively.
+
+Detriangulate:
+    When __Mode__ is set to __Curved Glass__,
+    :include _fracture_common#detriangulate:
+
+~~~ Proxy Geometry ~~~
+
+Use Convex Decomposition:
+    #id: glass_enableconvexdecomposition
+    Creates proxy geometry from the high-resolution pieces using a [convex decomposition|Node:sop/convexdecomposition].
+
+:include /nodes/sop/convexdecomposition#maxconcavity:
+
+:include _fracture_common#detail_creaseweights:
+
+:include _fracture_common#detail_weight:
+
+
+=== Constraints ===
+
+:include _fracture_common#constraints_searchradius:
+
+:include _fracture_common#constraints_usetags:
+
+:include _fracture_common#constraints_applyproperties:
+
+:include _fracture_common#constraints_gluename:
+
+:include _fracture_common#constraints_enablecolor:
+
+Radial Color:
+    Specifies the color for the radial constraints.
+    
+Concentric Color:
+    Specifies the color for the concentric constraints.
+
+Radial Strength: 
+    The strength of the glue bonds between radial cracks.
+
+Concentric Strength:
+    The strength of the glue bonds between concentric cracks.
+
+:include _fracture_common#constraints_chippingstrength:
+
+:include /nodes/sop/rbdconstraintproperties#glue_strengthvariance:
+    
+Switch to Soft Constraint when Broken:
+    :include /nodes/sop/rbdconstraintproperties#usenextconstraint/:
+    
+Soft Constraint Name:
+    :include /nodes/sop/rbdconstraintproperties#nextconstraintname/:
+
+Degrees of Freedom:
+    :include /nodes/sop/rbdconstraintproperties#constraintdof/:
+    
+:include /nodes/dop/bulletsoftconrel#stiffness:
+
+:include /nodes/dop/bulletsoftconrel#dampingratio:
+
+
+== Wood == (wood)
+
+Guide Geometry:
+    #id: wood_guidegeo
+    None:
+        No guide geometry.
+    Fractured Geometry:
+        The group that is currently being fractured will be highlighted.
+    Grains:
+        Displays the cutting planes for the grains.
+    Cuts:
+        Displays the cutting planes for the cuts.
+    Splinters:
+        Displays the cutting planes for the splinters.
+    Constraint Network:
+        Displays the constraint network.
+
+
+=== Grain ===
+
+Enable Grain:
+    Creates grain lines along the __Fracture Direction__, which typically is the geometry's longest axis.
+
+:include _fracture_common#fracturedirection:
+
+Grain Spacing:
+    The spacing between grain lines.
+
+Grain Spacing Scaling:
+    None:
+        Do not affect the spacing.
+
+    Scale by Attribute:
+        Divides the spacing by the average value across the piece of the given attribute. A smaller value will result in larger spacing.
+
+Grain Spacing Attribute:
+    The name of the primitive or point float attribute to use as multiplier. The average value across the piece being fractured will be used.
+
+Grain Offset:
+    The size of offset randomly applied to each grain line.
+
+Grain Offset Seed:
+    The seed of the random offset.
+
+~~~ Grain Noise ~~~
+
+Height:
+    :include /nodes/sop/mountain#height/:
+
+Element Size:
+    :include /nodes/sop/mountain#elementsize/:
+
+Grain Detail Size:
+    The size of polygons used to cut the grain lines. 
+
+Grain Fracture ID:
+    The fracture ID for this fracture. The output attributes and groups associated with this fracture will have this tag.
+
+
+=== Cut ===
+
+Enable Cut:
+    Creates cuts in the opposite direction of the grain lines.
+
+:include _fracture_common#fracturedirection:
+
+Skew Angle:
+    Rotates the cutting plane along the axis perpendicular to the grain cut direction, when __Fracture Direction__ is set to __Auto__.
+
+Cut Spacing:
+    The spacing between cuts.
+
+Cut Spacing Scaling:
+    None:
+        Do not affect the spacing.
+
+    Scale by Attribute:
+        Divides the spacing by the average value across the piece of the given attribute. A smaller value will result in larger spacing.
+
+Cut Spacing Attribute:
+    The name of the primitive or point float attribute to use as multiplier. The average value across the piece being fractured will be used.
+
+Cut Offset:
+    The size of offset randomly applied to each cut.
+
+Cut Offset Seed:
+    The seed of the random offset.
+    
+~~~ Curve Noise ~~~
+
+Height:
+    :include /nodes/sop/mountain#height/:
+
+Element Size:
+    :include /nodes/sop/mountain#elementsize/:
+
+~~~ Splinters ~~~
+
+Splinter Density:
+    The amount of splinters for each cut.
+
+Splinter Length:
+    The length of the splinters.
+
+Cut Fracture ID:
+    The fracture ID for this fracture. The output attributes and groups associated with this fracture will have this tag.
+
+
+=== Detail ===
+
+:include _fracture_common#detriangulate:
+
+~~~ Proxy Geometry ~~~
+
+Use Convex Decomposition:
+    Creates proxy geometry from the high-resolution pieces using a [convex decomposition|Node:sop/convexdecomposition].
+
+:include /nodes/sop/convexdecomposition#maxconcavity:
+
+:include _fracture_common#detail_creaseweights:
+
+:include _fracture_common#detail_weight:
+
+
+=== Cluster ===
+
+Enable Cluster:
+    Clusters fractured pieces together into larger chunks. This can produce more realistic pieces of broken wood.
+
+:include /nodes/sop/rbdcluster#clustertype:
+
+:include /nodes/sop/rbdcluster#offset:
+
+:include /nodes/sop/rbdcluster#jitter:
+
+:include /nodes/sop/rbdcluster#size:
+
+:include /nodes/sop/rbdcluster#randomdetach:
+
+:include /nodes/sop/rbdcluster#detachratio:
+
+:include /nodes/sop/rbdcluster#detachseed:
+
+
+=== Constraints ===
+
+:include _fracture_common#constraints_searchradius:
+
+:include _fracture_common#constraints_usetags:
+
+:include _fracture_common#constraints_applyproperties:
+
+:include _fracture_common#constraints_gluename:
+
+:include _fracture_common#constraints_enablecolor:
+
+Grain Color:
+    Specifies the color for the grain constraints.
+
+Cut Color:
+    Specifies the color for the cut constraints.
+
+Grain Strength:
+    The strength of glue bonds between grains.
+
+Cut Strength:
+    The strength of glue bonds between cuts and splinters.
+
+:include /nodes/sop/rbdconstraintproperties#glue_strengthvariance:
+    
+Switch to Soft Constraint when Broken:
+    :include /nodes/sop/rbdconstraintproperties#usenextconstraint/:
+
+Soft Constraint Name:
+    :include /nodes/sop/rbdconstraintproperties#nextconstraintname/:
+
+Degrees of Freedom:
+    :include /nodes/sop/rbdconstraintproperties#constraintdof/:
+    
+:include /nodes/dop/bulletsoftconrel#stiffness:
+
+:include /nodes/dop/bulletsoftconrel#dampingratio:
+
+
+== Custom == (custom)
+
+Guide Geometry:
+    #id: custom_guidegeo
+    None:
+        No guide geometry.
+    Fractured Geometry:
+        The group that is currently being fractured will be highlighted.
+    Volume:
+        Displays the volume distribution used for scattering.
+    Cutter Geometry:
+        Displays the cutting geometry.
+    Edge Detail:
+        Displays the cutting geometry used to generate the edge detail.
+    Constraint Network:
+        Displays the constraint network.
+
+=== Primary Fracture ===
+
+Treat As:
+    :include /nodes/sop/boolean#asurface/:
+
+Treat Cutting Geometry As:
+    Similar to __Treat As__. This is only applicable to the cutting geometry when scattering spheres or using custom cutting geometry.
+
+:include _fracture_common#detriangulate:
+
+~~~ Cutting Geometry ~~~
+
+Scatter Cutting Geo:
+    Use scattered cutting geometry for fracturing.
+
+Scatter From:
+    Volume:
+        Scatters points based on the fog volume generated.
+
+    Attribute:
+        Scatters points based on the specified point attribute in the incoming geometry.
+        For example, the [RBD Paint SOP|Node:sop/rbdpaint] can be used to paint a `density` attribute on the geometry.
+
+Cutter Geo:
+    Select the type of scattered cutting geometry.
+
+    Grid:
+        Uses a grid to perform cuts.
+
+    Sphere:
+        Uses a polygon sphere to perform cuts.
+
+    Input Geo:
+        Uses cutter geometry from the fourth input.
+
+        NOTE:
+            If a name prim attribute exists on the geometry, only prims with a matching name will be used for the piece being fractured.
+            Wildcards are supported.
+
+Attribute Name:
+    The name of the point attribute to use as a density attribute when scattering points.
+
+:include _fracture_common#scatterpts:
+
+:include _fracture_common#scatterptsscaling:
+
+:include _fracture_common#scatterptsattrib:
+
+:include _fracture_common#scatterseed:
+
+Scatter Normal:
+    The normal for the volume scattered points to orient the cutting geo.
+
+Randomize Normal:
+    Randomizes the normal used to orient the cutting geo. 
+
+Use Input Geo:
+    Use additional cutter geometry from the fourth input.
+    
+    NOTE:
+        If a name prim attribute exists on the geometry, only prims with a matching name will be used for the piece being fractured.
+        Wildcards are supported.
+
+Input Cutting Geo:
+    Specifies a group from the fourth input geometry to use for fracturing.
+
+Trim Cutting Geometry:
+    #id: trim
+    Trims the cutting geometry for better performance.
+
+Detriangulate Cutting Geometry:
+    :include _fracture_common#detriangulate/:
+
+~~~ Fog Volume ~~~
+
+Noise Type:
+    The type of noise. Select from __None__, __Perlin Noise__, __Original Perlin Noise__, __Sparse Convolution Noise__, __Alligator Noise__, __Simplex Noise__ and __Zero Centered Perlin__
+
+Volume Resolution:
+    The resolution of the fog volume.
+    The higher the resolution, the slower the fracturing time will be.
+    Smaller geometry will require higher volume resolution.
+
+Noise Frequency:
+    :include /nodes/vop/unifiednoise_static#freq/:
+
+Noise Offset:
+    :include /nodes/vop/unifiednoise_static#offset/:
+
+Cutoff Density:
+    The low density level to cutoff at. Density below this value will be discarded.
+
+Fracture ID:
+    The fracture ID for this fracture. The output attributes and groups associated with this fracture will have this tag.
+
+~~~ Output Groups ~~~
+
+Pieces Inside Cutting Geometry:
+    Creates a primitive group containing the pieces that are enclosed by the cutting geometry.
+    This is supported when the input geometry and cutting geometry are both treated as a solid.
+
+Surface Inside Cutting Geometry:
+    Creates a group containing the polygons from the original input geometry that are enclosed by the cutting geometry.
+    This is supported when the cutting geometry is treated as a solid.
+
+Interior Seams:
+    Creates a group containing edges representing the seams where the cutting geometry intersects itself.
+
+Exterior Seams:
+    Creates a group containing edges representing the seams where the cutting geometry intersects the original input geometry.
+
+=== Chipping ===
+
+:include _fracture_common#enablechipping:
+
+:include _fracture_common#chipping_ratio:
+
+:include _fracture_common#chipping_seed:
+
+:include _fracture_common#chipping_randomness:
+
+:include _fracture_common#chipping_cornerratio:
+
+:include _fracture_common#chipping_cornerdepth:
+
+:include _fracture_common#chipping_directionalnoise:
+
+:include _fracture_common#detriangulate:
+
+=== Detail ===
+
+Detail Size:
+    The size of the polygons added for the edge and interior detail.
+
+Edge Detail:
+    Use Boolean to obtain edge detail.
+
+Noise Height:
+    Scales the amount of displacement.
+
+Noise Element Size:
+    The size of the noise pattern. Higher values give larger scaled details in the noise.
+
+Interior Detail:
+    Adds noise to the interior points, scaled based on their distance to the surface.
+
+:include /nodes/sop/rbdinteriordetail#noiseamp:
+
+:include /nodes/sop/rbdinteriordetail#noisetype:
+
+:include /nodes/vop/unifiednoise_static#freq:
+
+:include /nodes/vop/unifiednoise_static#offset:
+
+:include _fracture_common#detail_creaseweights:
+
+:include _fracture_common#detail_weight:
+
+Proxy Geometry:
+    Default:
+        Uses the default voronoi fractured geometry.
+    Convex Decomposition:
+        Performs a convex decomposition from the fractured input geometry.
+    Packed Spheres:
+        Uses packed sphere primitives from the fractured input geometry.
+
+:include /nodes/sop/convexdecomposition#maxconcavity:
+
+:include /nodes/sop/vdbfrompolygons#voxelsize:
+
+:include /nodes/sop/vdbtospheres#radiusmin:
+
+:include /nodes/sop/vdbtospheres#radiusmax:
+    
+:include /nodes/sop/vdbtospheres#spheresmax:
+
+
+=== Constraints ===
+
+:include _fracture_common#constraints_searchradius:
+
+:include _fracture_common#constraints_usetags:
+
+:include _fracture_common#constraints_applyproperties:
+
+:include _fracture_common#constraints_gluename:
+
+:include _fracture_common#constraints_enablecolor:
+
+:include _fracture_common#constraints_color:
+
+Primary Strength:
+    The strength of the glue bonds of primary fracture.
+
+:include _fracture_common#constraints_chippingstrength:
+
+:include /nodes/sop/rbdconstraintproperties#glue_strengthvariance:
+
+Switch to Soft Constraint when Broken:
+    :include /nodes/sop/rbdconstraintproperties#usenextconstraint/:
+
+Soft Constraint Name:
+    :include /nodes/sop/rbdconstraintproperties#nextconstraintname/:
+
+Degrees of Freedom:
+    :include /nodes/sop/rbdconstraintproperties#constraintdof/:
+    
+:include /nodes/dop/bulletsoftconrel#stiffness:
+
+:include /nodes/dop/bulletsoftconrel#dampingratio:
+
+@related
+    - [Node:sop/booleanfracture]
+    - [Node:sop/rbdinteriordetail]
+    - [Node:sop/voronoifracture]
+    - [Node:sop/rbdconstraintsfromlines]
+    - [Node:sop/rbdconstraintsfromcurves]
+    - [Node:sop/rbdconstraintsfromrules]
+    - [Node:sop/rbdconstraintproperties]

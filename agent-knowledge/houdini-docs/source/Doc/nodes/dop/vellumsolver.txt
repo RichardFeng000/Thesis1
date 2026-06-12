@@ -1,0 +1,273 @@
+#type:     node
+#context:  dop
+#internal: vellumsolver
+#icon:     DOP/vellumsolver
+#tags: vellum
+#since: 17.0
+
+= Vellum Solver =
+
+"""Sets and configures a Vellum solver."""
+
+Vellum Solvers are a type of POP Solver that include support for internal triangle and edge collisions and explicit constraint geometry.
+
+The Geometry data stores the dynamic attributes of the simulation as point attributes.  It also stores the collision geometry, so the triangle or poly-line mesh is used to detect and resolve collisions. However, the way the points are held together is determined by the separate Constraint Geometry data.  The Constraint Geometry data should have a one-to-one point correspondence with the Geometry.  Polygons in the Constraint Geometry are interpreted as rules to maintain certain properties of the source points, such as distance or bend angle.
+
+POP Forces can be wired into the solver-inputs to adjust the behavior of the object.
+
+Usually an empty Vellum object is created using a [Vellum Object DOP|Node:dop/vellumobject] and patches of geometry are added to this object with [Vellum Source DOPs|Node:dop/vellumsource].
+
+
+@parameters
+
+== Common ==
+
+:include /nodes/sop/vellumsolver#enablecollisions:
+
+:include /nodes/sop/vellumsolver#doselfcollisions:
+
+:include /nodes/sop/vellumsolver#timescale:
+
+:include /nodes/sop/vellumsolver#veldamping:
+
+=== Iterations ===
+
+:include /nodes/sop/vellumsolver#substeps:
+
+:include /nodes/sop/vellumsolver#niter:
+
+:include /nodes/sop/vellumsolver#smoothiter:
+
+=== Collisions ===
+
+:include /nodes/sop/vellumsolver#collisionsiter:
+
+:include /nodes/sop/vellumsolver#postcollisioniter:
+
+:include /nodes/sop/vellumsolver#resolveallmax:
+
+:include /nodes/sop/vellumsolver#layershock:
+
+=== Friction ===
+
+:include /nodes/sop/vellumsolver#static_threshold:
+
+:include /nodes/sop/vellumsolver#dynamic_scale:
+
+:include /nodes/sop/vellumsolver#friction:
+
+:include /nodes/sop/vellumsolver#selffriction:
+
+Static SDF Enable:
+    #id: static_sdfscale
+
+    A scale factor for the volume collider's static friction.  Useful to
+    create frictionless grounds.
+
+Dynamic SDF Enable:
+    #id: dynamic_sdfscale
+
+    A scale factor for the volume collider's dynamic friction.  Useful to
+    create frictionless grounds.
+
+== Advanced ==
+
+:include /nodes/sop/vellumsolver#integration:
+
+External Forces:
+    #id: externalforce
+
+    The Vellum points will receive forces from DOP forces.  Turning this off
+    will remove this effect, and the points will only be affected by POP forces.
+
+Default Mass:
+    #id: mass
+
+    If no `mass` attribute is on the incoming geometry, this will be used as the
+    default value for the points.
+
+    Usually mass should already be set by the [Vellum Constraints|Node:sop/vellumconstraints] SOP.
+
+:include /nodes/sop/vellumsolver#thickness:
+
+=== Secondary Constraint Pass ===
+
+:include /nodes/sop/vellumsolver#dosecondary:
+
+:include /nodes/sop/vellumsolver#secondarygroup:
+
+:include /nodes/sop/vellumsolver#secondaryfrequency:
+
+=== Multi-Pass Solve ===
+
+:include /nodes/sop/vellumsolver#domultipass:
+
+:include /nodes/sop/vellumsolver#maxmultipass:
+
+:include /nodes/sop/vellumsolver#disablestretchratio:
+
+=== Collisions ===
+
+Disable Failed Collisions:
+    #id: disablefailedcollisions
+
+    If points fail to resolve their collisions after the post-collision passes,
+    they will be flagged as disabled, allowing them and any primitives attached
+    to them to move collision free.
+
+
+Reset Collided Points:
+    #id: resetcollided
+
+    If a disabled point detects it is no longer in a tangled situation,
+    and is connected to non-disabled point, it will re-activate itself.  The
+    hope is that it has moved back to the correct side of the geometry.
+
+
+Initialize Overlap Distances:
+    #id: initoverlap
+
+    The `overlap_self` and `overlap_external` attributes will be created
+    and initialized to respect the initial setup of the solver.
+
+    Note if the attributes are already present, they will not be
+    initialized.  If the configuration has changed due to modeling
+    operations you may need to delete those attributes.
+
+
+Update Overlap Distances:
+    #id: updateoverlap
+
+    The `overlap_self` and `overlap_external` will be updated to reflect
+    the current configuration.   The only decrease with this operation,
+    so to initialize set to a large initial value.
+
+Tetrahedral Open Faces:
+    #id: dotet
+
+    The unshared faces of a tetrahedral mesh will generate collision geometry if this is set.  Sometimes one wishes to use both a triangle shell and a tetrahedral mesh, making this operation redundant.
+
+
+=== Motion ===
+
+:include /nodes/sop/vellumsolver#maxaccel:
+
+:include /nodes/sop/vellumsolver#accelfallback:
+
+:include /nodes/sop/vellumsolver#limitaccel:
+
+:include /nodes/sop/vellumsolver#limitdisplace:
+
+:include /nodes/sop/vellumsolver#disablebrokenwelds:
+
+:include /nodes/sop/vellumsolver#normalizestress:
+
+Breaking Frequency:
+    #id: breakfrequency
+
+    How frequently welds and constraints are tested to see if they
+    have reached their breaking point.  Higher rates will give more
+    accuracy to the solve, but changes to the topology from a broken
+    constraint can slow down the solve considerably.
+
+    Never:
+	Do not test for any breaking.
+
+    Per Frame:
+	Check only once every frame, regardless of number of substeps.
+
+    Per Substep:
+	Check every substep.
+
+:include /nodes/sop/vellumsolver#slidingmethod:
+
+
+== Sleeping ==
+
+:include /nodes/sop/vellumsolver#doautosleep:
+
+:include /nodes/sop/vellumsolver#sleep_velocitythreshold:
+
+:include /nodes/sop/vellumsolver#sleep_delay:
+
+
+=== Grain Collisions ===
+
+Vellum grains use a separate collision pass to deal with collisions
+between the grains.  These parameters control that behavior.  They
+are similar to those on [POP Grains|Node:dop/popgrains]
+
+:include standard_fluid_grains_parms#grain_searchscale:
+:include standard_fluid_grains_parms#grain_maxneighbor:
+:include standard_fluid_grains_parms#grain_uniformradius:
+:include standard_fluid_grains_parms#ignorepiece:
+:include standard_fluid_grains_parms#doconstraintaveraging:
+:include standard_fluid_grains_parms#repulsionweight:
+:include standard_fluid_grains_parms#repulsionstiffness:
+:include standard_fluid_grains_parms#attractionweight:
+:include standard_fluid_grains_parms#attractionstiffness:
+:include standard_fluid_grains_parms#domassshock:
+:include standard_fluid_grains_parms#massshockpower:
+:include standard_fluid_grains_parms#massshockaxis:
+
+=== Fluids ===
+
+Vellum fluids use a density constraint to keep fluids incompressible, as well
+as provide viscosity and surface tension.  Any particle with a non-zero `phase`
+attribute is treated as fluid.
+
+:include standard_fluid_grains_parms#fluid_searchscale:
+:include standard_fluid_grains_parms#viscosity:
+:include standard_fluid_grains_parms#collisionviscosity:
+:include standard_fluid_grains_parms#viscositysolver:
+:include standard_fluid_grains_parms#tol:
+:include standard_fluid_grains_parms#maxviscosityiterations:
+:include standard_fluid_grains_parms#surfacetension:
+:include standard_fluid_grains_parms#adhesion:
+:include standard_fluid_grains_parms#sortinterval:
+
+=== Minimal Solver ===
+
+:include /nodes/sop/vellumsolver#solvermode:
+
+=== OpenCL ===
+
+Kernel Options:
+    #id: kerneloptions
+
+    Specify any desired compile flags for the kernel.
+
+    NOTE:
+        The Apple OSX OpenCL compiler requires only a single space between kernel options!
+
+
+Finish Kernels:
+    #id: finish
+
+    When Finish Kernels is disabled, no attempt is to wait for the
+    OpenCL kernels to complete before continuing the next solver.
+    This lets them run in the background until their results
+    are actually needed.  To simplify debugging or timing, it is useful
+    to ensure kernels are finished to make sure errors are detected
+    in the right spot.
+
+
+Recompile Kernels:
+    #id: recompile
+
+    When loading kernels from disk the kernel is cached to avoid
+    regenerating it every solve.  Turning this on forces the re-loading
+    and recompiling of the kernel.  This is useful if #include files
+    refer to code that has changed, or the kernel file is changed
+    in an external text editor.
+
+    It should always be disabled when prototyping is complete.
+
+:include /nodes/sop/vellumsolver#oclgraphcolor:
+:include /nodes/sop/vellumsolver#oclneighborsearch:
+
+@related
+    - [Node:dop/vellumobject]
+    - [Node:dop/vellumsource]
+    - [Node:dop/vellumconstraints]
+

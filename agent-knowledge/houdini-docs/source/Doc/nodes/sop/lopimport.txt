@@ -1,0 +1,110 @@
+= LOP Import =
+
+#type: node
+#context: sop
+#internal: lopimport
+#icon: OBJ/lopimport
+#tags: usd import
+#since: 19.0
+#version: 2.0
+
+= LOP Import =
+
+This node imports the USD primitives specified by the __LOP Path__ and __Primitives__ parameters. The imported primitives are represented as [USD packed primitives|/model/primitives#usd].
+
+The primitives to be imported are specified by selecting the paths of one or more USD primitives using a [primitive pattern|/solaris/pattern].
+Optionally, the USD hierarchy can be further traversed to import the descendants of these primitives that match a specific criteria.
+
+@parameters
+    LOP Path:
+        LOP node to import from.
+
+    Primitives:
+        #id: primpattern
+        The USD primitives to import. This parameter accepts any USD [primitive pattern|/solaris/pattern].
+        Primitives that do not match the __Purpose__ filter are excluded.
+
+    Exclude Inactive Primitives:
+        #id: excludeinactiveprims
+        When turned on, any inactive USD primitives matched by the __Primitives__ pattern will not be imported.
+        Ignoring deactivated primitives is typically the expected behavior, but importing them can be useful for [reactivating the primitives in SOPs|/solaris/sop_import#special_attrs] via the `usdactive` attribute.
+
+    Purpose:
+        #id: purpose
+        Sections of a USD hierarchy can be marked to be used for a specific purpose.
+        Only sections marked as the default purpose or one of the specified purposes are traversed when unpacking the USD packed primitives.
+
+    Traversal:
+        #id: importtraversal
+        Optionally, the USD hierarchy can be further traversed to import descendants of the selected __Primitives__ that match a criteria.
+
+        NOTE:
+            Equivalent behavior could also be achieved through a [primitive pattern|/solaris/pattern] (for example, using the `descendants` auto collection).
+
+        No Traversal:
+            Creates a USD packed primitive for each USD prim matched by the __Primitives__ pattern.
+
+        Components:
+            Creates a USD packed primitive for each prim with kind `component`.
+
+        Gprims:
+            Creates a USD packed primitive for each `gprim`.
+
+        Groups:
+            Creates a USD packed primitive for each prim of type `group`.
+
+    Strip Layers Above Layer Breaks:
+        When turned on, removes all layers created above Layer Break nodes on every input to the source LOP node. This restricts the imported primitives to those created after Layer Breaks.
+
+    Time Sample:
+        #id: timesample
+        Specifies whether to import static or animated geometry from the LOP node.
+
+    Import Frame:
+        #id: importframe
+        When __Time Sample__ is set to __Animated__, this is the frame at which to cook the LOP node and sample the stage. When importing animated geometry, this could be set to `$FF`.
+
+    Static Import Frame:
+        #id: staticimportframe
+        When __Time Sample__ is set to __Static__, this is the frame at which to cook the LOP node and sample the stage. This should be set to a constant value such as `$RFSTART`.
+
+    Path Attribute:
+        #id: pathattrib
+        When turned on, creates a SOP primitive attribute containing the scene graph path of the original USD primitive.
+
+    Name Attribute:
+        #id: nameattrib
+        When turned on, creates a SOP primitive attribute containing the name of the original USD primitive.
+
+    Display As:
+        #id: viewportlod
+        Specifies how to display the USD packed primitives in the viewport.
+
+        Full Geometry:
+            The full geometry is displayed in the viewport.
+
+        Point Cloud:
+            Only the points of the geometry are displayed. This takes less memory and is faster to render.
+
+        Bounding Box:
+            Only display the bounding box of the geometry in the viewport.
+
+        Centroid:
+            Display a single point at the center of the bounding box.
+
+        Hidden:
+            Don't display the geometry in the viewport.
+
+    Pivot Location:
+        #id: pivot
+        Specifies the packed primitive's point position.
+
+        Centroid:
+            Use the center of the world position of the USD prim's bounding box.
+
+        Origin:
+            Use the world position of the origin of the USD prim.
+
+@related
+    - [Node:sop/unpackusd]
+    - [Node:sop/usdimport]

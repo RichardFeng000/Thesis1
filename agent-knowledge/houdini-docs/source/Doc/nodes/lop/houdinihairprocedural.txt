@@ -1,0 +1,257 @@
+#type: node
+#context: lop
+#internal: houdinihairprocedural
+#icon: LOP/houdinihairprocedural
+#since: 19.5
+
+"""Houdini Procedural: Haie for Solaris."""
+
+= Houdini Procedural: Hair =
+
+This node configures Houdini Procedural: Hair primitives, which provide a render-time hair solution that saves disk-space. Hair procedurals have primvars and relationships to describe the parameters and inputs to the hair generator. The rendering process uses those properties on the procedural primitive to generate hair, or deform existing hair curves.
+
+* This node will set the __Guide Curves__ [purpose|/solaris/glossary#purpose] to __Guide__.
+
+* The __Guide Curves__ and __Skin Prims__ must have `primvars:rest` to work correctly.
+
+* The generated render prim will have _render_ purpose. By default it shouldn't show up unless Karma or some other render delegate is running.
+
+* __Generate__ mode lends itself more to shorter fur/hair.
+
+* The length of generated curves can be further controlled by adding `primvars:hairlengthscale` to the skin primitives.
+
+* With __Mode__ set to __Deform__ you can deform a much larger variety of hair and fur. As long as the guides provide sufficient coverage, even longer grooms can be handled well.
+
+* Deformation mode requires that guides have `primvars:skinprim` and `primvars:skinprimuv`.
+
+* Houdini Procedurals play well with point instancers, but currently require some planning-ahead for use with instanceable references. The render primitive must be directly accessible on the stage in order for the procedural to run successfully.
+
+@parameters
+
+Mode:
+    #id: mode
+
+    Which mode of hair procedural to setup. __Generate__ will produce new curves, interpolated from existing guides. __Deform__ deforms existing render curves, using the guides.
+
+Procedural Prim:
+    #id: procprim
+
+    Path of the render primitive. This prim must be directly editable on the stage.
+
+Deformed Curves:
+    #id: deformedprims
+
+    BasisCurves primitives which are deformed by the __Guide Curves__.
+
+Guide Curves:
+    #id: guideprims
+
+    `BasisCurves` primitives used by the procedural to generate or deform hair.
+
+Skin Prims:
+    #id: skinprims
+
+    Mesh primitives used by the procedural to generate or deform hair.
+
+Animated Procedural:
+        #id: animated
+
+        Identify this procedural to be evaluated before each frame in the render, or only at the beginning of a render.
+
+        If a procedural doesn't need to be re-generated on every frame of the render, you can turn this off as an optimization step.
+
+== Generation == (generation)
+
+~~~ Hair ~~~
+
+Number of Hairs:
+    #id: hairCount
+
+    Total number of hairs to generate on the skin surface.
+
+Scale by Density Attrib on Skin:
+    #id: hairUseDensityAttrib
+
+    If the character's skin has a `density` attribute, you can use it to drive the scale of the hair.
+
+Relax Iterations:
+    #id: hairRelaxIterations
+
+    Number of iterations to relax the hair roots onto the skin.
+
+Length Min Scale:
+    #id: hairLengthMinScale
+
+    Minimum scale to randomize the length interpolated from the guide curves.
+
+Length Max Scale:
+    #id: hairLengthMaxScale
+
+    Maximum scale to randomize the length interpolated from the guide curves.
+
+Width Scale:
+    #id: hairWidthScale
+
+    Multiplier on the `pscale` copied from the __Guide Curves__.
+
+Resample Segments:
+    #id: hairResampleSegments
+
+    Set the number of segments on the render curves.
+
+~~~ Guides ~~~
+
+#id: guides
+
+Attributes to Copy:
+    #id: guideAttribsToCopy
+
+    Which attributes to copy from the guide curves onto the render curves.
+
+Influence Radius:
+    #id: guideRadius
+
+    The radius within which guides have influence over generated hair.
+
+    See [Hair Generate SOP|Node:sop/hairgen#influenceradius] for more details.
+
+Influence Decay:
+    #id: guideDecay
+
+    Controls how steeply the weight of a guide drops with distance.
+
+    See [Hair Generate SOP|Node:sop/hairgen#influencedecay] for more details.
+
+Max Guide Count:
+    #id: guideMaxCount
+
+    The maximum number of guides to take into account. Any exceeding guides found within the __Influence Radius__ are ignored.
+
+    See [Hair Generate SOP|Node:sop/hairgen#maxguidecount] for more details.
+
+Max Guide Angle:
+    #id: guideMaxAngle
+
+    Ignore guides that face away from the skin normal at the hair root by more than this angle in degrees.
+
+    See [Hair Generate SOP|Node:sop/hairgen#maxguideangle] for more details.
+
+Clump Crossover:
+    #id: guideClumpCrossover
+
+    Blends the shapes of clumps of guide hair.
+
+    See [Hair Generate SOP|Node:sop/hairgen#clumpcrossover] for more details.
+
+Seed:
+    #id: seed
+
+    Seed to randomize the distribution of hair curves.
+
+== Deform == (deform)
+
+NOTE:
+    This tab and its associated parameter set is only visible when you set __Mode__ to __Deform__.
+
+Deform Mode:
+    #id: defmode
+
+    Method used to deform the hair.
+
+    * __Skin__ will deform the hair using the skin only.
+    * __Capture and Deform__ will use the specified skin and guide curves to capture and deform the hair. 
+    * __Deform - Use Existing Weights__ deforms the hair using capture attributes authored on the render curves using the guides.
+
+~~~ Capture and Deform ~~~
+
+Split Clumps:
+    #id: splitclumps
+
+    For curves that are influences by the guides of multiple clumps, discards any weights that are not part of the most influential clump.
+
+Pick Single Best Guide:
+    #id: singleguide
+
+    Discards all but the single most influential guide. This can significantly speed up deformation and can be useful for outputting quick tests. Results can potentially be good enough for the final output when the guide density is very high relative to the final hair density.
+
+Maximum Split Passes:
+    #id: maxsplitpasses
+
+    Polygons of the skin surface are split at guide locations, adding the root point into the surface topology. For polygons containing multiple guides, this is done a guide at a time, until all guides have a point on the surface or until this maximum number of passes is reached.
+
+Edge Flip Passes:
+    #id: edgeflippasses
+
+    Edges are flipped to create a more uniformly distributed triangle surface, which results in smoother weights. This is a maximum number of passes to perform.
+
+~~~ Velocity from Guides or Skin ~~~
+
+Max Sample Count:
+    #id: maxsamplecount
+
+    Maximum number of points to interpolate from.
+
+Distance Threshold:
+    #id: thresholddist
+
+    The maximum distance that the source guides/skin can be at to be considered.
+
+Blend Width:
+    #id: blendwidth
+
+    Distance on top of the __Distance Threshold__, blending the velocity from guides/skin.
+
+== Primitive Prototypes == (prims)
+
+Type:
+    #id: hairType
+
+    When __Mode__ is set to  __Generate__, you can control the type of `BasisCurve`. __Linear__ is polygonal, and __Cubic__ is smoothed, depending on the selected __Basis__ method.
+
+    See [BasisCurves LOP|Node:lop/basiscurves#type] for more details.
+
+Basis:
+    #id: hairBasis
+
+    When __Mode__ is set to __Generate__, you can determine how the curve is drawn between points.
+
+    See [BasisCurves LOP|Node:lop/basiscurves#basis] for more details.
+
+Wrap:
+    #id: hairWrap
+
+    When __Mode__ is set to __Generate__, you can tell USD how to treat the ends of the curves.
+
+    See [BasisCurves LOP|Node:lop/basiscurves#wrap] for more details.
+
+Calculate Rest Positions for Guide Curves:
+    #id: guidesrest
+
+    Creates `primvars:rest` for the __Guide Curves__, using the current `@points` positions.
+
+Calculate Rest Positions for Skin Prims:
+    #id: skinrest
+
+    Creates `primvars:rest` for the __Skin Prims__, from the current `@points` positions.
+
+Hair Velocity Blur:
+    #id: karmahairvel
+
+    Enables Karma velocity blur property on the hair curves.
+
+Skin Velocity Blur:
+    #id: karmaskinvel
+
+    Enables Karma velocity blur property on the skin meshes.
+
+Velocity Blur Mode:
+    #id: karmavblurmode
+
+    Lets you choose whether to use velocity-based motion blur, or acceleration-based motion blur.
+
+    Velocity blur uses the `velocities` and is always linear, but is fast. Acceleration blur uses `accelerations` and lets you get curved motion blur, but requires three or more samples for Karma to generate smooth motion.
+
+Acceleration Samples:
+    #id: karmaaccelsamples
+
+    The number of interpolation copies that Karma produces internally, using the `accelerations` values, to produce the smooth motion.

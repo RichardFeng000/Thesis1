@@ -1,0 +1,269 @@
+#type: node
+#context: sop
+#internal: volumeadjustfog
+#icon: SOP/volumeadjustfog
+#since: 19
+
+= Volume Adjust Fog =
+
+"""Modifies values on the incoming Volume and VDB primitives."""
+
+== Overview ==
+
+The Volume Adjust Fog SOP provides an interface to voxel attribute values, reducing the need to create VOP networks or write VEX code. It allows modification by a uniform value or a varying value for each voxel. The varying values can be generated fully randomly or sampled from a spatially-coherent noise pattern.
+
+This node can also pre-process and post-process values, giving the user additional controls to final the primitive values as desired.
+
+@parameters
+
+~~ General ~~
+    #id: linkgeneral
+
+Blend:
+    #id: blendweight
+    Blends between the incoming volume and the adjusted volume values. A blend of `0` means that no adjustment takes place: the incoming volume values is the output value. Likewise, a value of `1` will output the adjusted value, ignoring the initial value. Blending can be done either by uniform value __Constant__ or by value of the __Blend Volume__ (when the menu on the right of this parameter is set to __Use Volume__).
+
+Use Volume:
+    #id: blendvol
+    Specifies the volume primitive to use as a mask to blend values between the incoming volume and the adjusted value.
+  
+Volume Name:
+    #id: vol
+    The name of the volume primitive to modify.
+
+~~~ Pre-Process ~~~
+
+Enable Pre-Process:
+    #id: enable_preprocess
+    Enables a set of controls to fine tune the incoming values. All pre-process modifications will take place before adjustment is applied to the attribute.
+    
+Overwrite Initial Value:
+    #id: doinitvalue
+    Sets the value for the primitive. Use to override values with a single float value or from another volume primitive.
+
+Initial Value From:
+    #id: initvaluefrom
+    Set where the value is acquired from
+    Constant Value
+        Initial Value:
+            #id: initvalue
+            Sets a constant Value on the volume.
+    Volume
+        Volume Name:
+            #id: initvol
+            Name of the volume/VDB primitive to copy values from.
+
+Complement Volume:
+    #id: initcomplementary
+    Computes the complement of values in the volume and assigns them to the primitive.
+
+
+~~ Adjustment Value ~~
+    #id: linkadjustmentvalue
+
+Adjust Value: 
+    #id: adjustvalue
+    Generates a value that will be combined with the incoming volume.
+
+Operation:
+    #id: operation
+    Specifies how to combine the generated adjustment value with the incoming volume. If the target primitive does not exist on the input geometry, all operations will have the same effect.
+        
+    Set Always:
+        Use this operation if you want to overwrite any existing value with the generated adjustment value.
+
+    Add:
+        The generated adjustment value will be added to the existing volume primitive.
+
+    Subtract:
+        The generated adjustment value will be subtracted from the existing volume primitive.
+
+    Multiply:
+        The existing volume primitive value will be multiplied by the generated adjustment value.
+
+    Minimum:
+        Output will be minimum of the existing volume primitive value and the adjustment value.
+        
+    Maximum:
+        Output will be maximum of the existing volume primitive value and the adjustment value.
+
+Pattern Type:
+    #id: valuetype
+    Specifies how the adjustment value is generated. __Constant Value__ will use the same __Value__ for every voxel. __Random__ and __Noise__ will generate varying values across each voxel of the volume primitive, in which case varying values will be inside a well defined range or selected from a list of specific values. Additionally, you can provide another volume primitive to use as the adjustment value for every voxel.
+
+    Constant:
+        The adjustment value will be the same for all voxels in the volume primitive. Use this to do simple math operations for all voxels. For example, to offset all voxel values.
+
+    Random:
+        The adjustment values will be sampled fully randomly. Adjustment values can be inside a well defined range or selected from a list of specific values.
+
+    Noise:
+        The adjustment values will be sampled based on a coherent noise field using the [Volume Noise Fog SOP|Node:sop/volumenoisefog]. Adjustment values can be inside a well defined range or selected from a list of specific values.
+
+    Fog Volume:
+        Values of the volume primitive specified in __Adjustment Volume__ will be used as the adjustment value.
+
+    Remap Volume:
+        The adjustment values will be sampled based on the volume specified by __Source Volume__.
+
+    Line:
+        Lets you click and drag across your viewport to add a gradient of values along the bound of the volume primitive. 
+        
+    Radial:
+        Lets you click and drag across your geometry to add a gradient of values radially based on the drawn circle. You can also do this with __Specific Values__ if you want clearly defined values with no blending.
+        
+    Bounding Box:
+        The adjustment values will be based on the relative location of each element within the input's bounding box. This is useful if you don't know the size of your volumes, as it places a bounding box around your whole object and modifies values within the box. For example, you can create a gradient from the lowest point to the highest point of an irregular shaped object, and even if the object rotates or transforms, it will still keep the same gradient within the bounding box.
+        
+Range Values:
+    #id: rangemethod
+    The adjustment value will be generated in the selected range. This parameter governs how this range is specified. You can also provide a list of specific values or multiple ranges by selecting __Specific Values__, which can be useful to create values representing specific trigger frames.
+
+    Positive:
+        From 0 to the __Amplitude__ value.
+
+    Negative:
+        From negative __Amplitude__ to 0 value.
+
+    Zero Centered:
+        From negative __Amplitude__ to positive __Amplitude__.
+
+    Min/Max:        
+        The range contains all values between __Min Value__ and __Max Value__.
+
+        Min Value ||
+            Max Value || 
+                Custom Range || 
+        0 |            
+            1 |
+                0 to 1
+        5 |            
+            10 |
+                5 to 10
+        -5 |            
+            7 |
+                -5 to 7
+
+    Min + Range Length:
+        The range contains all values between __Min Value__ and __Min Value + Range Length__. For instance, if __Min Value__ is `2` and __Range Length__ is `5`, the minimum and maximum limits of the range will be `2` and `7`, respectively.
+
+        Min Value ||
+            Range Length || 
+                Custom Range || 
+        0 |            
+            1 |
+                0 to 1
+        5 |            
+            10 |
+                5 to 15
+        -5 |            
+            7 |
+                -5 to 2
+
+    Middle ± Range Length:
+        The range contains all values between __Middle Value - Range Length / 2__ and __Middle Value + Range Length / 2__. For instance, if __Middle Value__ is `8` and __Range Length__ is `4`, the minimum and maximum limits of the range will be `6` and `10`, respectively.
+        
+        Middle Value ||
+            Range Length || 
+                Custom Range || 
+        0 |            
+            1 |
+                -0.5 to 0.5
+        5 |            
+            10 |
+                0 to 10
+        -5 |            
+            7 |
+                -8.5 to 1.5
+
+    Specific Values:
+        The adjustment value will be one of the discrete listed values. The probability of selecting each value is proportional to its __Weight__. __Pattern Type__ controls how the adjustment value is sampled for each voxel.
+
+    Step Size:
+        Controls the spacing between the generated adjustment values.
+    
+    Enable Remap Ramp:
+        #id: enableremapramp
+        Turn this on to shape the adjustment values with a ramp.
+    
+    Remap Ramp:
+        #id: remapramp
+        When Enable Remap Ramp is on, this ramp lets you control the output adjustment values. The horizontal axis represents the range (minimum on the left, maximum on the right). The vertical axis represents the number to output when the noise function generates that point within the range.
+
+        The default ramp (diagonal from bottom-left to top-right) outputs each number “as itself”.
+
+Adjustment Volume
+    #id: adjustmentvol
+    Specifies the volume primitive which contains the adjustment value to use. The reference values can be pre-scaled (__Scale Value__), pre-offset (__Offset Value__) or both (__Apply Both__) before it is combined with the incoming volume primitive.
+
+Scale: 
+    #id: adjustmentattribscale
+    Scales the adjustment value before it is combined with the incoming voxel values.
+
+Offset: 
+    #id: adjustmentattriboffset
+    Offsets the adjustment value before it is combined with the incoming voxel value.
+
+~~ Random ~~
+    #id: linkrandom
+
+    Randomization By:
+        #id: randmethod
+        Specifies how the pseudo-random number generator is seeded for each voxel to produce the adjustment value. 
+
+    Seed:
+        #id: randomseed    
+    
+        All generated values depend randomly on this value. Choose a different value if the current seed produces undesirable samples. 
+
+~~ Noise Pattern ~~
+    #id: linknoise
+
+    :include /nodes/vop/unifiednoise#basis:
+     
+    :include attribnoise#elementsize:
+
+    :include attribnoise#elementscale:
+
+    :include attribnoise#offset:
+
+    :include attribnoise#offsetv:
+
+    :include attribnoise#usenoiseexpression:
+
+    :include attribnoise#linkanimation:
+
+    :include attribnoise#linkfractal:
+
+    :include attribnoise#linkwarping:
+
+~~ Post-Process ~~
+
+Enable Post-Process:
+    #id: enable_postprocess
+    Displays a set of controls to further fine tune the output value. All post-process modifications will take place after adjustment is applied to the volume primitive, unless set otherwise.
+Scale:
+    #id: scalevalue
+    Scales the adjusted values in the primitive.
+
+Add:
+    #id: addvalue
+    Adds a constant value to the adjusted values in the primitive.
+
+Minimum:
+    #id: clampminvalue
+    If this checkbox is turned on, output values are clamped to the specified __Minimum__.
+
+Maximum:
+    #id: clampmaxvalue
+    If this checkbox is turned on, output values are clamped to the specified __Maximum__.
+
+Complement Volume:
+    #id: docomplementary
+    Computes and assigns the complement of final values in the volume.
+
+@related
+
+- [Volume Noise Fog|Node:sop/volumenoisefog]
+- [Volume Noise SDF|Node:sop/volumenoisesdf]
+- [Volume Noise Vector|Node:sop/volumenoisevector]

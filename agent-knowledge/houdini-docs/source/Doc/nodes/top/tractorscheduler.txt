@@ -1,0 +1,456 @@
+#type: node
+#context: top
+#internal: tractorscheduler
+#icon: TOP/tractorscheduler
+#since: 17.5
+#tags: tractor, scheduler, tops, pdg
+
+= Tractor Scheduler =
+
+"""Schedules work items using Pixar's Tractor."""
+
+== Overview ==
+
+This scheduler executes work items on a farm managed by [Tractor|https://renderman.pixar.com/tractor].
+    #glyph: fa-external-link
+
+NOTE:
+    The Tractor Scheduler TOP supports Tractor 2.4 and greater.
+
+    Tractor 2.4 introduced a Python 3-compliant API, which is required
+    by PDG and TOPs.
+
+The Tractor Scheduler TOP requires the Tractor client Python API.  You can install the client API with the Pixar RenderMan installer using the installer's default options.  To make the API available to TOPs and PDG, add the API's location to the `PYTHONPATH` [environment variable|/basics/config_env#setting-environment-variables] before launching Houdini.
+
+The Tractor client Python API (i.e. `tractor` package) is installed in the following location:
+
+:platform:Windows:
+    `C:\Program Files\Pixar\RenderManProServer-X.X\bin`
+
+:platform:Mac:
+    `/Applications/Pixar/RenderManProServer-X.X/bin`
+
+:platform:Linux:
+    `/opt/pixar/RenderManProServer-X.X/bin`
+
+
+== Cook Modes ==
+This scheduler can operate in two different cook modes.  The normal cook mode is used when selecting __cook__ from any of the menus or buttons in the TOP UI. It connects to your Tractor engine and creates jobs for work items as they become ready to execute. The jobs then communicate back to the submitting machine with status changes. This means the submitting Houdini session must remain open for the duration of the cook.
+
+Alternatively, you can use the button in __Submit Graph As Job__ to cook the entire TOP Network as a standalone job. In this mode, the submitting Houdini session is detached from the cooking of the TOP Network. The HIP file is copied if necessary, and a `hython` task  executes the TOP network as normal using whatever the default scheduler is for that topnet. In this mode, you will _not_ see any updates in your current Houdini session. You should instead check the progress of your job using the Tractor web portal.
+
+:include _scheduler_common#network:
+
+== Authentication ==
+The artist submitting work to Tractor may need to supply PDG with login information.  The environment variables $TRACTOR_USER and $TRACTOR_PASSWORD will be used to authenticate with the Tractor API if they are present.  The __Job Owner__ parm sets the owner of the job.  However this will be overridden by the environment variable $PDG_TRACTOR_USER if present.  This can be useful when using the __Submit Graph As Job__ workflow, because in that case PDG needs to login to the Tractor API from the blade that is actually executing the TOP Cook job.  $PDG_TRACTOR_USER should be set in the Tractor client environment in that case.  The __Tractor Password__ parm should only be used for debugging and never saved in the HIP file because there is no encryption of the parm value. 
+
+@top_attributes
+::`tractor_id`:
+    #type: integer
+
+    When the schedule submits a work item to Tractor, it will add this attribute to the work item in order to track the Tractor Job and Task IDs. The first element is the Job `jid` and the second element is the Task `tid`.
+
+@parameters
+
+== Schedulers ==
+
+These are global parameters for all work items using this scheduler.
+
+~~~ Tractor ~~~
+
+    Tractor Server:
+        #id: tractor_hostname
+
+        Specifies the Tractor server address.
+
+    Port:
+        #id: tractor_port
+
+        Specifies the Tractor server port.
+
+    Tractor User:
+        #id: tractor_user
+
+        Specifies the username for the Tractor server login. This user must have permission to submit and query job status. You can override this with `$PDG_TRACTOR_USER`.
+
+    Tractor Password:
+        #id: tractor_pass
+
+        Specifies the password for the Tractor server login. 
+
+        This is for convenience only. When saved, the password is saved in the HIP file with no encryption. 
+
+        Alternatively, you should set `$TRACTOR_PASSWORD` in the Houdini environment. For more information, see [how to set environment variables|/basics/config_env].
+
+    :include _scheduler_common#pdg_maxtasks:
+
+    :include _scheduler_common#pdg_waitforfailures:
+
+~~~ Paths ~~~
+
+    :include _scheduler_common#pdg_workingdir:
+
+    :include _scheduler_common#pdg_workitemdatasource:
+
+    :include _scheduler_common#pdg_compressworkitemdata:
+
+    Python Executable:
+        #id: pythonexe
+
+        Specifies the full path to the Python executable on the farm machines. This is used to execute the job wrapper script for PDG work items.
+
+    :include _scheduler_common#pdg_hythonbin:
+
+    :include _scheduler_common#pdg_hythonbincustomuniversal:
+
+    :include _scheduler_common#pdg_mapmode:
+
+    :include _scheduler_common#pdg_mapzone:
+
+    :include _scheduler_common#pdg_validateoutputs:
+
+    :include _scheduler_common#pdg_checkexpectedoutputs:
+
+    ~~~~ Shared File Root ~~~~
+        NFS:
+            #id: nfsremotesharedroot
+
+            Specifies the path to the shared file root for farm machines in the NFS zone.
+
+        UNC (Windows):
+            #id: uncremotesharedroot
+
+            Specifies the path to the shared file root for farm machines in the UNC zone.
+
+    ~~~~ $HFS ~~~~
+        NFS:
+            #id: tractor_nfshfs
+
+            Specifies the path to the Houdini installation for farm machines in the NFS zone.
+
+        UNC (Windows):
+            #id: tractor_unchfs
+
+            Specifies the path to the Houdini installation for farm machines in the UNC zone.
+
+    ~~~ Temp Directory ~~~
+
+        Location:
+            #id: tempdirmenu
+
+            Determines where temporary files are written to. Files that are written to this location are needed for the PDG cook, but are _not_ typically the end product and can be removed when the cook completes. 
+
+            For example, log files and python scripts are some of the files that are usually written during the cook.
+
+            Working Directory:
+                Use `pdgtemp` subdirectory specified in the __Working Directory__ field.
+
+            Custom:
+                Use the custom directory specified by in the __Custom__ field.
+
+        Append PID:
+            #id: tempdirappendpid
+
+            When on, a subdirectory is added to the location specified by the __Location__ parameter and is named after the value of your Houdini session's PID (Process Identifier). The PID is typically a 3-5 digit number.
+
+            This is necessary when multiple sessions of Houdini are cooking TOP graphs at the same time.
+
+        Custom:
+            #id: tempdircustom
+
+            The full path to the custom temporary directory, which needs to be accessible by all blades involved in executing the Job.
+
+	:include _scheduler_common#pdg_deletetempdir:
+
+== Job Spec ==
+
+    ~~~~ Job Description ~~~~
+        Job Owner:
+            #id: jobowner
+
+            Specifies the username of the owner of the job.
+
+        Job Title:
+            #id: jobname
+
+            Specifies the title of the top-level job for the submitted cooks.
+
+        Job Priority:
+            #id: tractor_priority
+
+            Specifies the priority of the cook jobs.
+
+    ~~~~ Job Options ~~~~
+
+        Tier:
+            #id: tractor_tier
+
+            Specifies a list of valid site-wide tiers, where each tier represents a particular global job priority and scheduling discipline.
+
+        Projects:
+            #id: tractor_projects
+
+            Specifies the names of project affiliations for this job.
+
+        Max Active Tasks:
+            #id: maxactive
+
+            When on, sets the maximum number of tasks that the PDG cook job is allowed to run concurrently.
+
+        After Jobs:
+            #id: afterjids
+
+            Specifies which jobs need to be complete before job processing can begin. You can specify a single job ID or a space-separated list of multiple job IDs. Once spooled, this parameter's settings will delay the start of job processing until the specified jobs have completed.
+
+        Verbose Logging:
+            #id: verbose
+
+            When on, detailed messages from scheduler binding are printed to console.
+
+        Use Session File:
+            #id: usesessionfile
+
+            When on, the Tractor API will create a temporary file to avoid the need to authenticate the local user multiple times in one session of Houdini.  The file will be created as `$TEMP/.pdgtractor.{user}.{host}.session`.
+
+== Submit As Job ==
+
+    Submit:
+        #id: submitjob
+
+        Cooks the entire TOP Network as a standalone job and displays the status URI for the submitted job. 
+
+        By default, the submitted job uses the Tractor login and sets it to the job environment with `$PDG_TRACTOR_USER` and `$TRACTOR_PASSWORD`. If these are not present, then the __Tractor User__ and __Tractor Password__ parameter values are used.
+
+    Job Title:
+        #id: submitjobname
+
+        Specifies the title of the job that is submitted.
+
+    Job Verbosity:
+	#id: submitjobverbosity
+
+	Specifies the verbosity level of the standalone job.
+
+    Output Node:
+       #id: submitjobnode
+
+       When on, specifies the path to the node to cook. If a node is not specified, the display node of the network that contains the scheduler is cooked instead.
+
+    Save Task Graph File:
+        #id: submitjobfile
+
+        When on, the submitted job will save a task graph `.py` file once the cook completes.
+
+    ~~~~ Job Parms ~~~~ 
+
+	Job Service Keys:
+	    #id: submitasjobservicekey
+
+	    Specifies the Tractor Service Key expression for the job that will execute the TOP graph on the farm.
+
+	    You may want to use a cheaper slot for this because although executing the TOP graph requires a separate task, it does _not_ consume much memory or CPU.
+
+    ~~~~ Data Layer Server ~~~~
+
+        :include _scheduler_common#enabledatalayerserver:
+
+        :include _scheduler_common#usedatalayerport:
+
+        :include _scheduler_common#createremotegraph:
+
+        :include _scheduler_common#submitjobwhenfinished:
+
+== Message Queue ==
+
+    Service Keys:
+        #id: mqservicekey
+
+        Specifies the Tractor Service Key expression for the task that will execute the Message Queue Server. 
+
+        You may want to use a cheaper slot for this because although the Message Queue Process requires a separate task, it does _not_ consume much memory or CPU. 
+
+        Please note that a Message Queue Task is _not_ created when a graph is cooked via __Submit Graph As Job__.
+
+    Task Callback Port:
+        #id: taskcallbackport
+
+        When on, sets the TCP Port used by the Message Queue Server for the job callback API. The port must be accessible between farm blades.
+
+    Relay Port:
+        #id: mqrelayport
+
+        When on, sets the TCP Port used by the Message Queue Server connection between PDG and the blade that is running the Message Queue Command. The port must be reachable on farm blades by the PDG/user machine.
+
+== RPC Server ==
+
+Parameters for configuring the behavior of RPC connections from out of process jobs back to a scheduler instance.
+
+:include _scheduler_common#pdg_rpcignoreerrors:
+
+:include _scheduler_common#pdg_rpcmaxerrors:
+
+:include _scheduler_common#pdg_rpctimeout:
+
+:include _scheduler_common#pdg_rpcretries:
+
+:include _scheduler_common#pdg_rpcbackoff:
+
+:include _scheduler_common#pdg_rpcbatch:
+
+:include _scheduler_common#pdg_rpcrelease:
+
+== Job Parms ==
+
+These job-specific parameters affect all submitted jobs, but can be overridden on a node-by-node basis.  See [Scheduler Job Parms / Properties|/tops/schedulers#jobparms].
+
+Service Key Expression:
+    #id: tractor_servicekeys
+
+    Specifies the job service key expression. This determines the type of blade that can run this job.
+
+Limit Tags:
+    #id: tractor_limittags
+
+    Specifies the job limit tags. This is a space-separated list of strings representing the tags to be associated with every command of the job.
+
+At Least Slots:
+    #id: tractor_atleast
+
+    Sets the minimum number of free slots that must be available on a Tractor blade in order to execute this command.
+
+At Most Slots:
+    #id: tractor_atmost
+
+    When on, the maximum number of free slots that this command can use when launched. This is used as the default value __Houdini Max Threads__ value unless explicitly set.
+
+Houdini Max Threads:
+    #id: tractor_houdinimaxthreads
+
+    When on, sets the `HOUDINI_MAXTHREADS` environment to the given value. By default, `HOUDINI_MAXTHREADS` is set to the value of __At Most Slots__ when enabled.
+
+    The default value of 0 means to use all available processors.
+
+    If the value is positive, the value limits the number of threads that can be used. A value of 1 disables multithreading entirely by limiting it to only one thread. Positive values are clamped to the number of available CPU cores.
+
+    If the value is negative, the value is added to the maximum number of processors to determine the threading limit. For example, a value of -1 uses all CPU cores except 1.
+
+Env Keys:
+    #id: tractor_envkeys
+
+    Specifies a space separated list of environment keys which are defined in the blade profiles.
+
+Task Title:
+    #id: tractor_tasktitle
+
+    Specifies a custom task name prefix. By default, the corresponding work item name will be used. The name suffix is a value used internally by PDG for book keeping.
+
+Maximum Run Time:
+    #id: tractor_maxrunsecs
+
+    Specifies a maximum runtime limit for tasks (in seconds). When tasks run past the time limit, they are then killed. By default, there is no maximum runtime limit as the default value is 0.
+
+Post Success Wait:
+    #id: tractor_postsuccesswait
+
+    Specifies how many seconds to wait before exiting a successful job. This stops Tractor from immediately re-assigning a blade before a dependent, higher priority job can be spooled by PDG.
+
+Metadata:
+    #id: tractor_metadata
+
+    Specifies an arbitrary string that is attached to the task definition.
+
+Preview Launch:
+    #id: tractor_preview
+
+    Specifies a launch expression to run an external application from the Tractor UI. This allows you to view in-progress cook results using an external application.
+
+    TIP:
+        TOPs has its own [internal viewer registry|Py:pdg.TypeRegistry#addTagViewer].
+
+~~~ Non-Zero Exit Code Handling ~~~
+
+    Handle By:
+        #id: tractor_echandleby
+
+        Customize what to do when the command fails (Returns a non-zero exit code).
+
+        Reporting Error:
+            The work item fails.
+
+        Reporting Warning:
+            The work item succeeds and a warning is added to the node.
+
+        Retrying Task:
+            The work item is retried by Tractor for the number of __Retries__ remaining.
+
+        Ignoring Exit Code:
+            The work item succeeds.
+
+    Handle All Non Zero:
+        #id: tractor_echandleall
+
+        When off, you can specify a particular exit code.
+
+    Exit Code:
+        #id: tractor_eccustomcode
+
+        Specifies the exit code that you want to handle using __Handle By__. All other non-zero exit codes will be treated as a failure as normal.
+
+        This parameter is only available when __Handle All Non Zero__ is off.
+
+    Retries:
+        #id: tractor_triesleft
+
+        Number of times to retry the job when the command fails.
+
+        This parameter is only available when __Handle By__ is set to __Retrying Task__.
+
+~~~~ Task Environment ~~~~
+
+    Inherit Local Environment:
+        #id: tractor_inheritlocalenv
+
+        When on, environment variables in the current session of PDG are copied into the job's environment.
+
+    Unset Variables:
+        #id: tractor_envunset
+
+        Space-separated list of environment variables that should be unset in the task environment.
+
+    Environment File:
+        #id: tractor_env_file
+
+        :include /nodes/top/_scheduler_task_env_common:pdg_env_file_txt:
+
+    Environment Variables:
+        #id: tractor_envmulti
+
+        Multiparm that lets you add custom key-value environment variables for each task.
+
+~~~~ Job Scripts ~~~~
+
+    Pre Shell:
+        #id: tractor_preshell
+
+        Specifies a shell script to be executed/sourced before the command is executed.
+
+    Post Shell:
+        #id: tractor_postshell
+
+        Specifies a shell script to be executed/sourced after the command is executed.
+
+    Pre Python:
+        #id: tractor_prepy
+
+        Specifies the Python script to be executed in the wrapper script before the command process is spawned.
+
+    Post Python:
+        #id: tractor_postpy
+
+        Specifies the Python script to be executed in the wrapper script after the command process exits.
+
+@related
+- [Node:top/localscheduler]
+- [Node:top/hqueuescheduler]
+- [Node:top/deadlinescheduler]
+- [Node:top/pythonscheduler]

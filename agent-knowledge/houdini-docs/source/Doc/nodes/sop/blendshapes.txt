@@ -1,0 +1,251 @@
+= Blend Shapes =
+
+#type: node
+#context: sop
+#internal: blendshapes
+#icon: SOP/blendshapes
+#tags: reshape, blend, morph
+#version: 2.0
+#since: 17.0
+#verb_since: 17.0
+
+"""Computes a 3D metamorphosis between shapes with the same topology."""
+
+== Overview ==
+
+This node blends between its inputs using the average weights of each input's respective channel. It also interpolates point colors and/or texture co-ordinates between shapes.
+
+== How to ==
+
+:task:Example 1: Set up a basic blend shape
+    This procedure shows how to set up a blend shape to create the effect where a source shape morphs into the shape of a target shape.
+    # Make sure to bring into your scene the geometry you want to add the blend shapes to (source geometry) and the geometry (can be multiple) you want to use as the blend shapes (target geometry) into your scene.
+
+        There are many ways to bring in or import geometry with SOPs. For example, you can use an [Icon:/icons/SOP/object_merge.svg] [Object Merge SOP|Node:sop/object_merge] node, a [Icon:/icons/COMMON/file.svg] [File SOP|Node:sop/file], a [Icon:/icons/SOP/stash.svg] [Stash SOP|Node:sop/stash], an [Icon:/icons/SOP/alembic.svg] [Alembic SOP|Node:sop/alembic], and so on.
+    # Create a __Blend Shapes SOP__ node.
+    # Do the following:
+        * Connect the geometry node you want to use as the source geometry to the _first input_ (input 1) on the __Blend Shapes SOP__ node.
+        * Connect the geometry node(s) you want to use as the target geometry to the _second input_ (input 2) on the __Blend Shapes SOP__ node.
+
+        :fig: [Image:/images/nodes/sop/blendshapes_simplenetwork.jpg]
+            #display: left full
+            """Example: Simple blend shapes network"""
+
+    # Adjust the __Blends Shape SOP__ node's parameters as desired.
+    You can now use the __Blends Shape SOP__'s __Blends__ sliders to adjust and animate the node's blend shape weights.
+
+        :video:
+            #src: /videos/blendshapes_simplemorph.mp4
+            #loop: true
+            """Example: Shape morphing from the source shape (100% red torus, blend=0) to the target shape (100% blue torus, blend=1)"""
+
+
+:task:Example 2: Use painted masks and mask blending with blend shapes
+    This procedure shows how to set up 2 blend shapes and 2 painted masks, and then use the __Scale From Attribute__ masking and blend sliders to create the effect where the painted regions of a source shape grow/shrink into the shapes of the target shapes.
+    # Make sure to bring into your scene the geometry you want to add the blend shapes to (source geometry) and the geometry (can be multiple) you want to use as the blend shapes (target geometry) into your scene.
+
+        There are many ways to bring in or import geometry with SOPs. For example, you can use an [Icon:/icons/SOP/object_merge.svg] [Object Merge SOP|Node:sop/object_merge] node, a [Icon:/icons/COMMON/file.svg] [File SOP|Node:sop/file], a [Icon:/icons/SOP/stash.svg] [Stash SOP|Node:sop/stash], an [Icon:/icons/SOP/alembic.svg] [Alembic SOP|Node:sop/alembic], and so on.
+
+        :fig: [Image:/images/nodes/sop/blendshapes_maskblendsourcetargets.jpg]
+            #display: left full
+            """Example: Blend shape source and target shapes"""
+
+    # Create an [Icon:/icons/SOP/attribpaint.svg] [Attrib Paint SOP|Node:sop/attribpaint] node for each target shape, and then connect the _outputs_ of the target shape nodes to the _inputs_ of the __Attrib Paint SOP__ nodes.
+
+    # Select each __Attrib Paint SOP__ node and then do the following:
+        * In the __Parameter Editor__, select the __Attributes__ tab, use the __Attributes__ multiparm to create a new entry, and then type the name of the attribute you want to use for your blend shape mask into the __Attribute Name__ multiparm field.
+
+            :fig: [Image:/images/nodes/sop/blendshapes_blendmaskattribpaint01.png]
+                #display: left full
+                """Example: Attrib Paint SOP > Attributes multiparm"""
+
+        * Switch to the __Brush__ tab, set the parameter settings you desire, click in the viewport and press ((Enter)) to enter the __Attrib Paint SOP__'s viewport state, and then paint the mask values you desire on the target geometry.
+
+            :fig: [Image:/images/nodes/sop/blendshapes_blendshapepaintedmasks.jpg]
+                #display: left full
+                """Example: Painted masks for the target shapes"""
+
+    # Create a __Blend Shapes SOP__ node.
+    # Do the following:
+        * Connect the geometry node you want to use as the source geometry to the _first input_ (input 1) on the __Blend Shapes SOP__ node.
+        * Connect the geometry node(s) you want to use as the target geometry to the _second input_ (input 2) on the __Blend Shapes SOP__ node.
+
+        :fig: [Image:/images/nodes/sop/blendshapes_maskblendnetwork.jpg]
+            #display: left full
+            """Example: Blend shape mask blending network"""
+
+    # In the __Parameter Editor__, do the following:
+        * Set the __Blend Masking__ parameter to __Scale From Attribute__. This will cause the areas of the source shape to increase/decrease in size based on the regions of your painted masks.
+            :fig: [Image:/images/nodes/sop/blendshapes_blendmaskingparm.png]
+                #display: left full
+                """Example: Blend Masking parameter"""
+        * Type the name of the attribute you entered in the __Attribute Name__ multiparm field on the __Attrib Paint SOP__ node into the __Blend Mask Attribute__ field, and then select __From Each Input__ from the drop-down list next to the field.
+            :fig: [Image:/images/nodes/sop/blendshapes_blendmaskattrib.png]
+                #display: left full
+                """Example: Blend Mask Attribute parameter"""
+        * Create a __Blends__ multiparm for each target shape input and then use their blend mask sliders to adjust and animate the blend shape weights for each target.
+
+            :fig: [Image:/images/nodes/sop/blendshapes_blendsmultiparm01.png]
+                #display: left full
+                """Example: Mask blend weighting sliders"""
+
+            :video:
+                #src: /videos/blendshapes_maskblending.mp4
+                #loop: false
+                """Example: Adjusting and animating blend shape mask blends"""
+
+        * (Optional) If you want to control the blend mask weighting per channel with a different attribute, then do the following:
+            *  Select either __Custom Mask From This Input__ or __Custom Mask From First Input__ from the _Per-Blend Mask Options_ next to the blend mask's slider.
+                :fig: [Image:/images/nodes/sop/blendshapes_customemask01.png]
+                    #display: left full
+                    """Example: Per-Blend Mask Options button """
+            * Type the name of the custom attribute you want to use in the blend mask slider's new __Mask__ field.
+                :fig: [Image:/images/nodes/sop/blendshapes_customemask02.png]
+                    #display: left full
+                    """Example: Custom mask attribute"""
+@parameters
+Group:
+    #id: group
+
+    Specifies a subset of the input geometry to be blended.
+
+Group Type:
+    #id: grouptype
+
+    Sets the type of geometry that is in the specified __Group__. If this is not set to __Guess from group__, the all the geometry in the group must be the indicated type.
+
+Selection Index:
+    #channels: /selectionidx
+
+    Specifies which input to use when generating the cooked selection.
+
+Differencing:
+    #id: diff
+
+    When on, exaggerate blends between objects where values above 1 or less than 0 will result in over-scaled shapes.
+
+Cache Input Deltas:
+    #id: cachedeltas
+
+    When on, compute and cache differences between attributes to speed up subsequent cooks if input geometry does not change (like when only blend weights are changing). 
+
+    This parameter is only available when __Differencing__ is turned _on_.
+
+Treat Packed Primitives As Shapes:
+    #id: pack
+
+    When on, packed primitives from the inputs are treated as if they are the input shapes. The weights used for each packed primitive are taken from a float attribute named `weight` in the input and multiplied with its corresponding __Blend__ parameter value. The `weight` attribute is typically a primitive attribute but it can also be a vertex or point attribute for the corresponding packed primitive. If it is a global
+    attribute on the input, then that single value is used for all of its packed primitives.
+
+Treat Packed Primitives From First Input As Shapes:
+    #id: packfirst
+
+    When on, the packed primitives from the first input are treated as shapes. This setting only has an effect when all the primitives from the first input are _packed_. Otherwise, this setting is ignored. When off, all the geometry from the first input is considered to be the first shape. 
+
+    This parameter is only available when __Treat Packed Primitives As Shapes__ is turned _on_.
+
+One Blend Weight Parameter per Packed Primitive:
+    #id: weightperpack
+
+    When on, if packed primitives are being treated as inputs, then each blend weight parameter corresponds to an input packed primitive. When off, each blend weight parameter corresponds to a real input, and all of the packed primitives in that real input. In either case, if a `weight` attribute is present, the each value is multiplied with the corresponding blend parameter value to determine the
+    true weight for each packed primitive.
+
+    This parameter is only available when __Treat Packed Primitives As Shapes__ is turned _on_.
+
+Attributes:
+    #id: attribs
+
+    Specifies the space-separated list of names/patterns for attributes to interpolate. Attributes that don't match the listed names/patterns are switched instantly when the whole part of the input number changes rather than smoothly interpolated. The default  `*` value instructs the nodes tos interpolate all attributes.
+
+Point ID Attribute:
+    #id: ptidattr
+
+    Specifies the name of the point attribute (string or integer) the node will use to match up points between the different inputs. For example, using  the `id` attribute will match particle points even if some particles are deleted. If you leave this field empty or the specified attribute does not exist, then the node will use point numbers to match up points.
+
+Primitive ID Attribute:
+    #id: primidattr
+
+    Specifies the name of the primitive attribute (string or integer) the node will use to match up primitives (for example, volumes) between the different inputs. For example, using the `name` attribute will match volumes in a fluid system even if the volumes are reordered. If you leave this field empty or the attribute doesn't exist, then the node will use primitive numbers to match up points.
+
+Voxel Blend:
+    #id: voxelblend
+
+    Determines how your voxel data will be blended between volumes or VDBs.
+
+    None:
+        Do not blend volume data.
+
+    By Grid Index:
+        The voxels are matched by absolute voxel number (not spatial position) so matching volumes should have the exact same dimensions.
+
+    By Voxel Position:
+        The voxels are matched by their spatial position. The grid of one volume will be extended to include the other volume, which might change the resolution of the grid.
+
+Interpolate Rotation of Normals, Quaternions, and Transforms:
+    #id: doslerp
+
+    When on, use spherical linear interpolation for smoother transitions of attributes marked as normals, quaternions, and transforms, as well as for primitive transforms. When off, all blends are component-wise, meaning the transition can be abrupt when the input changes.
+
+Blend Masking:
+    #id: maskmode
+
+    Determines which masking behavior to use for blending.
+
+    None:
+        No masking. Sets a single blend weight for the entire object from the __Blends__ slider.
+
+    Set From Attribute:
+        Selects blend weights for individual points from a provided attribute.
+
+    Scale From Attribute:
+        Selects blend weights for individual points from a provided attribute and scales them by the __Blends__ slider value.
+
+Blend Mask Attribute:
+    #id: maskattrib
+
+    Specifies the name of the attribute that is used to dictate the local weighting of the blend. The mask will affect any attributes of the same class as the named attribute. If the mask attribute is not found on a given input or class, attributes will be blended by the input's __Blends__ slider value instead.
+
+    From Each Input:
+        Reads the mask attribute from, and applies it per, each input.
+
+    From First Input:
+        Reads the mask attribute from the first input and applies it to every input.
+
+Update Channel Names From Inputs:
+    #id: updatechannels
+
+    Updates the __Blends__ multiparms based on the current input nodes and their names.
+
+Blends:
+    #channels: /shape0 /shape1 /shape2 /...
+    #id: nblends
+    
+    Multiparms that control the percentage of the contributions of the geometry inputs (blend shape targets).
+
+Per-Blend Mask Options:
+
+    Determines the [masking behavior|#maskmode] per geometry input. Use the custom input __Mask __ fields and attribute options to specify custom mask attributes per slider.
+
+    <table>
+    <tr>
+    <td>[Image:/images/nodes/sop/blendshapes_nomaskicon.png]</td>
+    <td><strong>No Mask</strong><br/>    Use the slider value and ignore the default mask.</td>
+    </tr>
+    <tr>
+    <td>[Image:/images/nodes/sop/blendshapes_defaultmaskicon.png]</td>
+    <td><strong>Default Mask</strong><br/>    Use the default mask set above.</td>
+    </tr>
+    <tr>
+    <td>[Image:/images/nodes/sop/blendshapes_custmaskthisinputicon.png]</td>
+    <td><strong>Custom Mask From This Input</strong><br/>    Set a custom masking behavior and attribute for this input.</td>
+    </tr>
+    <tr>
+    <td>[Image:/images/nodes/sop/blendshapes_custmaskthatinputicon.png]</td>
+    <td><strong>Custom Mask From First Input</strong><br/>
+        Set a custom masking behavior and attribute for this input.</td>
+    </tr>
+    </table>
+
+@related
+    - [Node:sop/sblend]
+    - [Node:sop/timeblend]

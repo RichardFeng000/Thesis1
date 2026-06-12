@@ -1,0 +1,260 @@
+#type: node
+#context: dop
+#internal: agentlookat
+#icon: DOP/agentlookat
+#tags: crowds
+#version: 3.0
+#since: 19.5
+
+= Agent Look At =
+
+"""Defines a target that an agent can turn its head to look at."""
+
+This node is used together with [Agent Look At Apply|Node:dop/agentlookatapply], which selects a target and adjusts the agent's skeleton to look toward the target's position. 
+You should turn on the __Apply Look Ats__ parameter when you use the [Crowd Solver|Node:dop/crowdsolver].
+
+You can chain several Agent Look At nodes together to define multiple targets.
+For more procedural setups, set __Target Type__ to __Points__ to allow each point in the specified geometry to be considered  a target.
+
+@parameters
+
+Activation:
+    #id: activate
+    `1` activates the node. `0` deactivates the node.
+
+Target Name:
+    #id: targetname
+    A unique name for this target.
+
+    You can use this with [Crowd Trigger DOP|Node:dop/crowdtrigger] to activate a trigger based on the agent's current target.
+
+Group:
+    #id: partgroup
+    The group of agents to modify.
+
+Guide:
+    #id: guidecolor
+    When turned on, displays the guide geometry for the look at targets.
+
+~~~ Target Type ~~~
+
+    Target Type:
+        #id: targettype
+        Specifies how to determine the target's position.
+
+        Position:
+            Uses the target position specified by the __Position__ parameter.
+
+        Object:
+            Computes the target position using the object's transform specified by the __Object__ path.
+            If the object contains geometry, it also includes the centroid of the geometry.
+
+        Points:
+            You can use each point in the specified geometry as a target.
+            The [standard instancing point attributes|/copy/instanceattrs] define the target's position, orientation, and velocity.
+            You can also use the `agentlookat_targetscore` float point attribute to scale the __Score Multiplier__ per point.
+
+        Agents:
+            You can use each agent in the crowd as a target.
+            You can also use the `agentlookat_targetscore` float point attribute to scale the __Score Multiplier__ per agent.
+
+    Object:
+        #id: objectpath
+        The path to an object or SOP geometry.
+
+        This parameter is only available when __Target Type__ is set to __Object__.
+
+    Position:
+        #id: position
+        A world space position for the look at target.
+
+        This parameter is only available when __Target Type__ is set to __Position__.
+
+    Geometry Source:
+        #id: geometrysource
+        Specifies the geometry to use. 
+
+        SOP:
+            Use the SOP specified in the __SOP Path__ parameter.
+
+        DOP Data:
+            Use the DOP specified in the __DOP Object__ parameter.
+
+        First Context Geometry:
+            Use the SOP connected to the DOP network's first input.
+
+        Second Context Geometry:
+            Use the SOP connected to the DOP network's second input.
+
+        Third Context Geometry:
+            Use the SOP connected to the DOP network's third input.
+
+        Fourth Context Geometry:
+            Use the SOP connected to the DOP network's fourth input.
+
+    SOP Path:
+        #id: soppath
+        The path to the SOP (when __Geometry Source__ is set to __SOP__).
+
+    DOP Object:
+        #id: dopobject
+        The name of the DOP object (when __Geometry Source__ is set to __DOP Data__).
+
+    DOP Data:
+        #id: dopdataname
+        The data attached to the __DOP Object__ (when __Geometry Source__ is set to __DOP Data__).
+
+    Group:
+        #id: searchgroup
+        The group of points to look at (when __Target Type__ is set to __Points__).
+
+    Max Search Points:
+        #id: maxsearchpts
+        The maximum number of nearby points to consider when selecting a point to look at.
+
+        This parameter is only available when __Target Type__ is set to __Points__.
+
+    Group:
+        #id: neighborgroup
+        The group of agents to look at (when __Target Type__ is set to __Agents__).
+
+    Max Neighbors:
+        #id: maxneighbors
+        The maximum number of nearest neighbors to consider when selecting an agent to look at.
+
+        This parameter is only available when __Target Type__ is set to __Agents__.
+
+    Match by Attribute:
+        #id: matchbyattrib
+        When the __Target Type__ is __Points__ or __Agents__, only consider points for which the __Target Attribute__ matches the agent's value for the __Agent Attribute__.
+        This can be useful to precisely control which target(s) an agent looks at.
+
+        The attributes can be an integer or string type.
+        For string attributes, the __Agent Attribute__ can be a string pattern that is [matched|Vex:match] against the __Target Attribute__ value.
+        For integer attributes, if the __Target Attribute__ is not specified, the point number will be used instead.
+
+    Agent Attribute:
+        #id: agentattrib
+        The name of a string or integer point attribute on the crowd geometry.
+
+    Target Attribute:
+        #id: targetattrib
+        The name of a string or integer point attribute on the target geometry. 
+        When the __Target Type__ is __Agents__, the target geometry is also the crowd geometry.
+
+~~~ Target Visibility ~~~
+    #id: targetvisibility
+
+    Horizontal FOV:
+        The maximum horizontal angle (in degrees) at which the target is visible.
+
+        Choose one of the options on this parameter to specify how the horizontal FOV is determined for each agent:
+
+        Set Value:
+            Use the __Horizontal FOV__ value.
+
+        Set from Attribute:
+            Overrides the __Horizontal FOV__ with the value of the point attribute, __Horizontal FOV Attribute__.
+
+        Scale by Attribute:
+            Multiplies the __Horizontal FOV__ with the value of the point attribute, __Horizontal FOV Attribute__.
+
+    Horizontal FOV Attribute:
+        #id: hozfovattrib
+        The point attribute on the agent. If the __Horizontal FOV__ mode is __Set from Attribute__, __Horizontal FOV Attribute__ is in radians.
+
+        This parameter is only available when the __Horizontal FOV__ mode is set to __Set from Attribute__ or __Scale by Attribute__.
+
+    Vertical FOV:
+        The maximum vertical angle (in degrees) at which the target is visible.
+
+        Choose one of the options on this parameter to specify how the vertical FOV is determined for each agent:
+
+        Set Value:
+            Use the __Vertical FOV__ value.
+
+        Set from Attribute:
+            Overrides the __Vertical FOV__ with the value of the point attribute, __Vertical FOV Attribute__.
+
+        Scale by Attribute:
+            Multiplies the __Vertical FOV__ with the value of the point attribute, __Vertical FOV Attribute__.
+
+    Vertical FOV Attribute:
+        #id: vertfovattrib
+        The point attribute on the agent. If the __Vertical FOV__ mode is __Set from Attribute__, __Vertical FOV Attribute__ is in radians.
+
+        This parameter is only available when the __Vertical FOV__ mode is set to __Set from Attribute__ or __Scale by Attribute__.
+
+    Distance Range:
+        Specifies the minimum and maximum distance that the target is visible.
+        When __Target Type__ is __Points__ or __Agents__, the maximum distance limits the number of nearby points considered.
+
+~~~ Target Score ~~~
+    #id: targetscore
+
+    Controls how interesting the target is to an agent based on factors such as distance, speed, or orientation.
+    The scoring factors are normalized values (from 0 to 1), and the final score is computed as a weighted average.
+    The [Agent Look At Apply|Node:dop/agentlookatapply] DOP selects the target with the highest score when an agent chooses a target to look at.
+
+    Distance Weight:
+        The weight for the target's distance score.
+        Adjusts the importance of targets that are close to the agent.
+        The distance score has a value of 1 at the minimum of the __Distance Range__, and a value of 0 at the maximum distance.
+
+    Periphery Weight:
+        The weight for the target's periphery score.
+        Adjusts the importance of targets that are entering the edge of the field of view.
+
+    Relative Orientation Weight:
+        The weight for the target's orientation score.
+        Adjusts the importance of targets that are facing towards the agent and are in the center of the field of view.
+
+    Relative Speed Weight:
+        The weight for the target's speed score, which is higher for targets that have a larger speed relative to the agent.
+        Adjusts the importance of fast-moving targets.
+        The speed score has a value of 0 at the minimum of the __Relative Speed Range__, and a value of 1 at the maximum speed.
+
+    Relative Speed Range:
+        Specifies the minimum and maximum relative speeds, which determine the target's relative speed score when the __Relative Speed Weight__ is non-zero.
+
+    Score Multiplier:
+        Scales the target's overall score. You can manually adjust the importance of specific targets.
+        When the __Target Type__ is __Points__ or __Agents__, this can be multiplied per point with the `agentlookat_targetscore` attribute.
+
+~~~ Gaze Duration ~~~
+    #id: gazeduration
+
+    Gaze Duration Time:
+        Specifies the minimum and maximum time (in seconds) that the agent can look at this target.
+        This allows the agent to lose interest in a target over time.
+        After the minimum duration, the target's score will gradually decrease, allowing the agent to switch to a target that has a higher score.
+        After the maximum duration has elapsed, the agent will stop looking at the target.
+
+        Choose one of the options on this parameter to specify how the gaze duration is determined for each agent:
+
+        Set Value:
+            Use the __Gaze Duration Time__ value.
+
+        Set from Attribute:
+            Overrides the __Gaze Duration Time__ with the value of the point attribute, __Gaze Duration Attribute__.
+
+        Scale by Attribute:
+            Multiplies the __Gaze Duration Time__ with the value of the point attribute, __Gaze Duration Attribute__.
+
+    Gaze Duration Attribute:
+        #id: durationtimeattrib
+        The point attribute on the agent. If the __Gaze Duration Time__ mode is __Set from Attribute__, __Gaze Duration Attribute__ has a tuple size of 2.
+
+        This parameter is only available when the __Gaze Duration Time__ mode is set to __Set from Attribute__ or __Scale by Attribute__.
+
+    Random Time Offset:
+        Randomly increases the minimum gaze duration.
+        This allows agents to start losing interest in the target at different times.
+
+    Random Seed:
+        Seed used when randomly varying the gaze duration time.
+
+@related
+- [Node:sop/agentprep]
+- [Node:dop/crowdsolver]
+- [Node:dop/agentlookatapply]

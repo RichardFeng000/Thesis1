@@ -1,0 +1,68 @@
+#type:     node
+#context:  sop
+#internal: vellumrestblend
+#icon:     SOP/vellumrestblend
+#since: 17.0
+
+= Vellum Rest Blend =
+
+"""Blends the current rest values of constraints with a rest state calculated from external geometry."""
+
+The Vellum Rest Blend SOP allows mixing the current rest values of constraints, including rest length and rest angles, with a rest state calculated from external geometry.  In this way you can deform the original input geometry in its rest configuration to modify constraints during the simulation, allowing effects like purposefully stretching or putting bends into cloth or hair, or inflating an object over time.
+
+The geometry used for rest configuration update is the fourth input if provided; otherwise the first input is used.
+
+
+@parameters
+
+Group:
+    #id: group
+
+    Specifies the point group in the geometry whose constraints should be blended with the external rest state.  NOTE: Any group specified here should also exist on the rest geometry.
+
+Constraint Group:
+    #id: congroup
+
+    Specifies the primitive group of constraints whose rest values should be blended with the external rest state.
+
+Mode:
+    #id: blendmode
+
+    Controls how the rest states are blended.  With a value of __Blend__, the states are blended together using a 0-1 values.  With a value of __Distance__, the current state can move a maximum of the specified Distance units towards the new rest state, e.g. a maximum of 5 degrees for a bend constraint.
+
+Blend:
+    #id: blend
+
+    In __Blend__ mode, specifies how much of the current rest state and external rest state should be blended together.  With a value of 0, the constraints' rest values will not be modified; with a value of 1, the constraints' rest values will be updated to exactly match the external geometry state.
+
+Distance:
+    #id: distance
+
+    In __Distance__ mode, specifies how far the constraints' current rest state can be modified towards the external rest state.  This is specified in the units of the constraint, so generally should be specified for only one constraint type at a time using the __Constraint Group__.  For Stretch constraints this value is specified in length units (typically meters); for Bend constraints it is in degrees.
+
+Blend Masking:
+    #id: maskmode
+
+    Determines which masking behavior to use for blending.
+
+    None:
+        No masking. Sets a single blend value for the entire set of affected constraints.
+
+    Set From Attribute:
+        Computes blend values for each constraint from the provided __Blend Mask Attribute__ using all the points of the constraint on the new rest state geometry, as accumulated by __Promotion Method__.
+
+    Scale From Attribute:
+        Computes values for each constraint from the provided __Blend Mask Attribute__ on all the points of the constraint on the new rest state geometry, as accumulated by __Promotion Method__, then scales the __Blend__ or __Distance__ parameter by that amount.
+
+Blend Mask Attribute:
+    #id: maskattrib
+
+    Specifies the name of the point attribute that is used to dictate the local value of the blend for each constraint.   This point attribute should be on the source rest geometry that holds the new rest state.  If the mask attribute is not found on that geometry, the constraints will be blended by the __Blend__ or __Distance__ slider value instead.
+
+:include /nodes/sop/vellumconstraints#attribpromote:
+
+@related
+- [Node:sop/vellumconstraints]
+- [Node:sop/vellumdrape]
+- [Node:dop/vellumrestblend]
+

@@ -1,0 +1,162 @@
+= Agent Unpack =
+
+#type: node
+#context: sop
+#internal: agentunpack
+#icon: SOP/agentunpack
+#since: 17.0
+#verb_since: 17.0
+
+#tags: crowds, agents, unpack
+
+"""Extracts geometry from agent primitives."""
+
+This SOP converts [agent primitives|/crowds/agents] into geometry with several possible formats.
+Using the [Unpack SOP|Node:sop/unpack] to unpack an agent is equivalent to setting the __Output__ parameter to __Deformed Geometry__.
+
+@parameters
+
+Group:
+    Subset of input geometry to unpack.
+
+Group Type:
+    Specifies whether the group is a point or primitive group.
+    If it is a point group, any agent primitives that reference the group's points are unpacked.
+
+Output:
+    Specifies how to generate the output geometry.
+
+    Deformed Geometry:
+        Generates geometry from the shapes in the agent's [current layers|/crowds/agents#currentlayers].
+        For a deforming shape binding, the shape's geometry is deformed using the agent's current pose.
+        For a static shape binding, the shape is transformed by the referenced joint's transform.
+        This is equivalent to unpacking the agent with the [Unpack SOP|Node:sop/unpack].
+
+    Rest Geometry:
+        Outputs the shapes from the agent's [current layers|/crowds/agents#currentlayers].
+        No deformation is performed for deforming shape bindings.
+
+    Joints:
+        Creates a point for each of the agent's joints, with point attributes containing the joint's name and transform.
+        __Filters__ can be used to only create points for specific joints.
+
+    Skeleton:
+        Creates a point for each of the agent's joints, and a two-point polygon between each child joint and its parent.
+
+    MotionClips:
+        For each of the specified agent clips, creates a packed geometry primitive containing a [MotionClip|Node:sop/kinefx--motionclip].
+
+Limit to Unique Agent Definitions:
+    When __Output__ is set to __Rest Geometry__, turning this on filters the __Group__ to only include one instance of each agent definition. This can be used to avoid producing duplicate shapes when there are multiple agents of the same type in the input.
+
+Apply Agent Transform:
+    When turned on, applies the agent's overall transform to the unpacked geometry.
+
+Apply Joint Transforms:
+    When turned on, applies the agent's joint transforms when unpacking.
+    Turning this off along with __Apply Agent Transform__ produces an output that is not time-dependent.
+    When turned off, and __Output__ is set to __Joints__ or __Skeleton__, the agent's rest pose is used instead of the agent's current pose.
+
+    This parameter is available when:
+    * __Output__ is set to __Joints__ or __Skeleton__.
+
+    * __Output__ is set to __Rest Geometry__, and __Unpack Shapes From__ is not set to __Shape Library__.
+
+Unpack Shapes From:
+    When __Output__ is set to __Rest Geometry__, rest geometry shapes can be unpacked from the agent's [current layers|/crowds/agents#currentlayers], [collision layers|/crowds/agents#collisionlayers], or any layers in the agent definition.
+    The list of layers is filtered by the __Layers__ pattern, and any shape bindings that match the __Shapes__ pattern are unpacked.
+
+    Alternatively, shapes can be directly unpacked from the agent's [shape library|/crowds/agents#shapelib] according to the __Shapes__ pattern.
+    This mode can be useful for accessing specific shapes without having to specify layers that reference those shapes.
+
+Layers:
+    #id: layerfilter
+    A list or pattern of layer names to include when unpacking the agent.
+    The default behavior is to match this pattern against the agent's [current layers|/crowds/agents#currentlayers].
+    When __Output__ is set to __Rest Geometry__, the list of layers to match against is specified by the __Unpack Shapes From__ parameter.
+
+    This parameter is available when:
+    * __Output__ is set to __Deformed Geometry__.
+
+    * __Output__ is set to __Rest Geometry__, and __Unpack Shapes From__ is not set to __Shape Library__.
+
+Shapes:
+    #id: shapefilter
+    When __Output__ is set to __Deformed Geometry__ or __Rest Geometry__, this is a list or pattern of shape names to include from the specified __Layers__ when unpacking the agent.
+    When __Output__ is set to __Rest Geometry__, and __Unpack Shapes From__ is set to __Shape Library__, this specifies a list or pattern of shape names to unpack from the shape library.
+
+Iterations:
+    When __Output__ is set to __Deformed Geometry__ or __Rest Geometry__, turning this on specifies the number of levels of packed primitives to unpack.
+
+Shape Deformer Attribute:
+    When turned on, outputs an attribute containing the name of the shape binding's deformer (or the empty string for a static shape binding).
+
+    This parameter is available when:
+    * __Output__ is set to __Deformed Geometry__.
+
+    * __Output__ is set to __Rest Geometry__, and __Unpack Shapes From__ is not set to __Shape Library__.
+
+Transform Name Attribute:
+    When turned on, outputs an attribute containing the name of the agent's transform that the shape geometry was attached to.
+
+    This parameter is available when:
+    * __Output__ is set to __Deformed Geometry__.
+
+    * __Output__ is set to __Rest Geometry__, and __Unpack Shapes From__ is not set to __Shape Library__.
+
+Layer Name Attribute:
+    When turned on, outputs an attribute containing the name of the layer that the shape binding belonged to.
+    This can be useful to identify the source layer of a shape when an agent has multiple layers assigned to it.
+
+    This parameter is available when:
+    * __Output__ is set to __Deformed Geometry__.
+
+    * __Output__ is set to __Rest Geometry__, and __Unpack Shapes From__ is not set to __Shape Library__.
+
+Clip Names:
+    When __Output__ is __MotionClips__, this specifies a list or pattern of clip names to convert to [MotionClips|Node:sop/kinefx--motionclip].
+    If a pattern is not specified, the agent's current clip(s) are used.
+
+Transfer Attributes:
+    #id: transferattributes
+    A list of attributes to transfer to the unpacked geometry.
+    Computed point velocities are transferred if both `v` and `w` point
+    attributes exist and are specified.
+
+Transfer Groups:
+    #id: transfergroups
+    A list of groups to transfer to the unpacked geometry.
+
+Filters:
+    When __Output__ is set to __Joints__, this specifies the joints for which points are created.
+    If there are no filters, a point is created for each joint.
+
+Joints:
+    A list or pattern of joint names to create points for.
+
+Percent of Agents:
+    Only outputs points for a percentage of agents in the crowd.
+    This can be useful for controlling the placement of props.
+
+Seed:
+    Random seed used when pruning agents for the __Percent of Agents__ parameter.
+
+Skeleton Color:
+    #id: skeletoncolor
+    When __Output__ is set to __Skeleton__ or __MotionClips__, this is the point color to use for the skeleton joints.
+
+@inputs
+
+Agents:
+    Agent primitives.
+
+@outputs
+
+Output:
+    Unpacked geometry, in the format specified by the __Output__ parameter.
+
+@related
+    - [Node:sop/agent]
+    - [Node:sop/kinefx--agentanimationunpack]
+    - [Node:sop/kinefx--agentcharacterunpack]
+    - [Node:sop/unpack]

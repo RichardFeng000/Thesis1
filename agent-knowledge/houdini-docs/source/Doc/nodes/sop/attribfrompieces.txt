@@ -1,0 +1,496 @@
+= Attribute From Pieces =
+
+#type: node
+#context: sop
+#internal: attribfrompieces
+#icon: SOP/attribfrompieces
+#since: 18.5
+#tags: copy, random, points
+
+"""Assigns an attribute to points specifying which of a set of models should be copied/instanced to that point, randomly or based on various rules."""
+
+
+== Overview ==
+
+Houdini's workflow for automatically creating large numbers of objects in a scene (such as trees in a forest, rocks and pebbles in a desert, or buildings in a city) is as follows:
+
+# Build the surface you want to scatter the objects across.
+
+# Use the [Scatter and Align node|Node:sop/scatteralign] to scatter points across the surface.
+
+    Scatter and Align has many high-level controls for how to distribute the points, avoid certain areas, add variety in size and orientation, and so on.
+
+# Build the set of models you want to copy onto the points. For example, a set of different types and shapes of trees to make a forest.
+
+# Use the [Copy to Points node|Node:sop/copytopoints] to copy the objects onto the points.
+
+    Copy to Points has a __Piece Attribute__ parameter that chooses which of the set of models to copy onto each point based on the value of an attribute on the point.
+
+This node is a powerful and flexible way to create the "piece" attribute used by Copy to Points to decide which model to copy onto each point. It lets you assign the pieces randomly, or according to various rules. For example, you could make deciduous trees more likely at lower elevations and conifer trees more likely at higher elevations on a mountain.
+
+
+== Visualizing the results ==
+
+The best way to use this node is to set up the network to create the pieces, scatter the points, assign an attribute specifying which piece to copy onto each point, and using a [Copy to Points node|Node:sop/copytopoints] to copy the pieces onto the points (making sure you set the piece attribute on the Copy to Points node). Then you can select the Attribute From Pieces node and tweak the parameters based on how they affect the copies/instances.
+
+Even if you don't have the finished models for the pieces, it is helpful to create simple proxies (for example, different simple shapes or shapes with different colors) for the pieces so you can visualize how the distribution changes as you edit the parameters.
+
+[Image:/images/nodes/sop/attrib_from_pieces_network.jpg]
+
+
+== Understanding pieces ==
+
+Houdini SOP geometry is conceptually just a bunch of unstructured primitives (polygon faces). It does not have an inherent concept of separate "objects" or hierarchy of primitives. Instead, the way nodes can tell that a set of faces are part of the same thing is that they all have the same value in a certain attribute. For example, assuming the node is using a piece attribute named `piece`, all polygons where the point attribute `piece` equals `2` are part of the same conceptual object.
+
+The piece attribute may be an integer or string attribute. This attribute is often called `piece`, `class`, `name`, or `path`.
+
+You can create a piece attribute on geometry using the [Connectivity node|Node:sop/connectivity] to automatically create a piece attribute. This is usually all you need. If you need more fine-grained control (if individual objects have disconnected parts), you can use a series of upstream [Attribute Create nodes|Node:sop/attribcreate] to "manually" assign value to the piece attribute for each separate set of faces.
+
+Attribute From Pieces works by creating an attribute on the _points_ that the pieces will be copied onto in the scattering workflow. For each point, the value of this attribute specifies that the [Copy to Points node|Node:sop/copytopoints] should copy the piece with the same attribute value from the source geometry onto this point.
+
+Attribute From Pieces does not copy the pieces onto the points; it just creates the attribute that Copy to Points uses to do the copy. However, you need to connect the geometry containing the pieces to Attribute From Pieces' second input (and specify the name of the piece attribute) so that it can see the pieces that are available. This means that before using this node, you must have geometry with a piece attribute set up.
+
+
+== Modeling the pieces ==
+
+Houdini's copying/instancing workflows are based on using the `pscale` (point scale) attribute to control the size of each instance. Since this is a scale, it works best if you *model the objects to copy/instance at 1 unit scale*, at least along the axis you don't want to overlap when scattering.
+
+For example, if you are scattering trees, it is best to model each tree so the "radius" of the tree (the maximum distance from the center of the trunk to the end of the longest branch) is one world unit. Then the copy node can scale the tree smaller or larger using `pscale`.
+
+If you have a model created at a different scale, you can make it 1 unit scale with the [Match Size node|Node:sop/matchsize].
+
+
+== Tips and notes ==
+
+* The "Pieces" parameters (__Shuffle Pieces__ and __Offset__) are not available when __Mode__ is __VEXpression__.
+
+
+@inputs
+
+Points:
+    The points to create the name attribute on.
+
+Geometry Library:
+    The different pieces that can be assigned to the points.
+
+
+@parameters
+
+Piece Attribute:
+    #id: pieceattrib
+
+    The name of the point attribute that specifies which primitives in the second input are parts of the same thing.
+
+Piece Filter:
+    #id: piecefilter
+
+    If you only want the node to use a few of the available pieces from the second input, type a space-separated list of the attribute values here. If this is blank, the node uses all available pieces in the second input.
+
+Mode:
+    #id: mode
+
+    The method to assign pieces to points.
+
+    Cycle:
+        Go through the points in order, cycling through the available pieces (essentially, assign the piece using "point number modulo number of pieces").
+
+        Note that if the points were created by [Scatter|Node:sop/scatter] or [Scatter and Align|Node:sop/scatteralign], the point numbers have no relationship to their position, so the distribution of pieces will look random.
+
+        [Image:/images/nodes/sop/attrib_from_pieces_mode_cycle.jpg]
+    
+    Patches:
+        Assigns the pieces in random "splotches" (using Worley noise). That is, instead of randomizing each individual point, it randomizes irregularly shaped groups of points.
+
+        [Image:/images/nodes/sop/attrib_from_pieces_mode_patches.jpg]
+    
+    Noise:
+        Assigns the pieces using noise. This is not the same as randomizing each piece. Instead it assigns a piece based on the quantization of the output of a chosen noise function. This lets you create organic-looking patterns and other effects.
+
+        [Image:/images/nodes/sop/attrib_from_pieces_mode_noise.jpg]
+    
+    Random:
+        Assigns pieces to points randomly. You can assign weights to each piece to make some pieces more likely than others.
+
+        [Image:/images/nodes/sop/attrib_from_pieces_mode_random.jpg]
+    
+    Map Attribute:
+        Assigns pieces to points based on the value of an attribute on the points.
+
+        This is very powerful since you can use the wide variety of SOP nodes that create attributes to set up the point attribute. For example, you can paint on values using [Attribute Paint|Node:sop/attribpaint], or set the attribute based on distance from another object with [Distance From Geometry|Node:sop/distancefromgeometry], or from a certain coordinate with [Distance From Target|Node:sop/distancefromtarget].
+
+        TIP:
+            If multiple mappings apply to a point, the node picks one randomly.
+
+        [Image:/images/nodes/sop/attrib_from_pieces_mode_mapattr.jpg]
+    
+    VEXpression:
+        Evaluates a series of VEX expressions, and assigns the piece based on which VEX expression returns true.
+
+        If you can write [VEX|/vex/snippets], this allows full control over how to select a piece based on an attribute value or a logical combination of values.
+
+        TIP:
+            If multiple expressions return true for a point, the node picks one randomly.
+
+Copy Attributes:
+    #id: copyattrib
+
+    List of attributes to copy from source pieces. Attributes that match this
+    pattern are aggregated over each piece using __Promotion Method__ before
+    they are transferred to the output points.
+
+    NOTE:
+        Attributes are copied from the same class as __Piece Attribute__. That
+        is, if the __Piece Attribute__ lives on points, then point attributes
+        will be copied; otherwise, the attributes will come from primitives.
+
+Allow P Attribute:
+    #id: copyp
+
+    The position attribute (`P`) will be matched against the __Copy Attributes__
+    pattern only when this parameter is enabled. Turn this on if you want to
+    transfer piece positions to the output instances.
+
+Promotion Method:
+    #id: copymethod
+
+    Specifies how the attribute values are aggregated over each piece before
+    copying to the output points.
+
+    #contentfrom: /nodes/sop/attribpromote#method
+    
+~~~ Pieces ~~~
+
+    Shuffle:
+        #id: shuffle
+
+        Turn this on to randomly scramble the order of the pieces.
+
+    Seed:
+        #id: seed
+
+        The seed for the random number generator used to scrable the piece order. The same seed will always produce the same ordering. For example, if you want different orderings in each frame, set the seed to `$F` (the current frame number).
+
+    Offset:
+        #id: offset
+
+        Shifts the order of pieces forward a certain number of places, with pieces at the end moving to the front of the order.
+
+
+~~~ Source Points ~~~
+
+    Override Ptnum:
+        #id: overrideptnum
+
+        Turn on the checkbox next to __ID Attribute__ to use the value of a custom attribute on each point to cycle through the pieces instead of the inherent point number.
+
+    ID Attribute:
+        #id: ptnumattrib
+
+        Turn the checkbox on and specify the name of an integer attribute on the points to use the attribute's value to cycle through the pieces instead of the inherent point number.
+
+    Location Attribute:
+        #id: locattrib
+
+        When __Mode__ is __Patches__ or __Noise__, the attribute to use as the point's position in the noise field. The default is the point position `P`. However, you might want to use a different attribute, for example you could use `rest` if the point positions are animated but you want the noise to follow the points.
+
+
+~~~ Patches ~~~
+    #id: patches_section
+
+    These parameters are visible when __Mode__ is __Patches__.
+
+    Patch Size:
+        #id: patchsize
+
+        Controls the average size of the patches.
+
+    Scale:
+        #id: patchscale
+
+        Allows you to control the average height, width, and depth of the patches separately.
+
+    Patch Offset:
+        #id: patchoffset
+
+        Moves the noise field relative to the points.
+
+
+    ~~~ Distortion ~~~
+
+    These parameters can optionally add distortion on top of the base noise pattern.
+
+    Strength:
+        #id: distortstrength
+
+        The strength of distortion to add.
+
+    Size:
+        #id: distortsize
+
+        The size of the distortion.
+
+    Roughness:
+        #id: worleyrough
+
+        The roughness of the distortion.
+
+    Offset:
+        #id: distortoffset
+
+        An offset added to the center of the distortion map.
+
+
+~~~ Noise ~~~
+    #id: noise_section
+
+    These parameters are visible when __Mode__ is __Noise__.
+
+    Noise Type:
+        #id: noisebasis
+
+        The function to use to generate the noise field. The node uses the point positions as the seed for the random number generator.
+
+    Element Size:
+        #id: noiseelementsize
+
+        Controls the size of the noise features.
+
+    Element Scale:
+        #id: noiseelementscale
+
+        Allows you to control the height, width, and depth of the noise features separately.
+
+    Offset:
+        #id: offset2
+
+        Moves the noise field relative to the points.
+
+    Max Octaves:
+        #id: noiseoct
+
+        The number of combined noise layers.
+
+    Roughness:
+        #id: noiserough
+
+        The influence falloff for each successive noise layer.
+
+
+    ~~~ Distortion ~~~
+
+    These parameters can optionally add distortion on top of the base noise pattern.
+
+    Lattice Warp:
+        #id: disp
+
+        Adds "stringiness" or "wiriness" to standard noise.
+
+    Freq:
+        #id: dispfreq
+
+        The frequency of the __Lattice Warp__.
+
+    Gradient Warp:
+        #id: gflow
+
+        Widens the peaks or valleys of the noise output.
+
+    Remap Noise:
+        #id: noiseremap
+
+        A ramp used to remap noise values.
+
+
+~~~ Random ~~~
+    #id: random_section
+
+    These parameters are visible when __Mode__ is __Random__.
+
+    Weight Method:
+        #id: weightmethod
+
+        The way of specifying the weight that each piece is given.
+
+        Uniform Distribution:
+            Each piece is equally likely.
+        
+        Piece Weights:
+            Give each piece a weighting using a multiparm, allowing you to make some pieces more likely than others.
+
+            If you choose this option, click the __Autofill Pieces__ button to automatically set up the multiparm based on the pieces in the second input.
+        
+        Weight Attribute:
+            Use a primitive float attribute on the piece geometry that sets the piece's random weighting. The weighting for a piece is the _average_ of this attribute's values across the primitives of the piece.
+
+    Seed:
+        #id: seed
+
+        When __Weight Method__ is not __Uniform__, this is the seed value for the random number generator that chooses between weighted alternatives.
+
+    Autofill Pieces:
+        #id: autofillnamernd
+
+        When __Weight Method__ is __Piece Weights__, click this button to automatically set up the multiparm based on the pieces in the second input.
+
+
+        A button that will automatically fill out the __Number of Assets__ and __Piece__ parameters
+        such that each unique piece in the geometry is included in the list.
+
+    Number of Pieces:
+        #id: numval
+
+        The number of pieces to specify weights for in the multiparm.
+
+    Piece:
+        #id: name
+
+        The attribute value for this piece.
+
+    Weight:
+        #id: weight_
+
+        A value representing how likely this piece is to appear in the chain, relative to other pieces. The weights of all pieces are normalized to add up to `1.0` and then used as probabilities. For example, if three pieces have weights of `1`, `1`, and `2`, the last piece is likely to appear 50% of the time, while the other two are each likely to appear 25% of the time.
+
+    Weight Attribute:
+        #id: weightattrib
+
+        When __Mode__ is __Weight Attribute__, the name of a primitive float attribute on the piece geometry that sets the piece's random weighting. The weighting for a piece is the _average_ of this attribute's values across the primitives of the piece.
+
+
+~~~ Map Attribute ~~~
+
+    These parameters are visible when __Mode__ is __Map Attribute__.
+
+    TIP:
+        If multiple mappings apply to a point, the node picks one randomly.
+
+    Attribute:
+        #id: attrib
+
+        The name of an attribute on the points to use to choose the piece for each point.
+
+    Attribute Type:
+        #id: attribtype
+
+        The type of attribute.
+
+        Numeric:
+            The attribute is either a float or an integer. This lets you matching pieces to ranges of numbers.
+        
+        String:
+            The attribute is a string. This lets you match against exact values or string patterns.
+
+    Map Pieces From:
+        #id: mappiecesfrom
+
+        When __Attribute Type__ is __Numeric__, choose whether to map values to pieces automatically or manually.
+
+        Automatic Ranges:
+            Automatically creates a mapping between equal-sized ranges of values in the attribute and the available pieces in the second input.
+
+        Explicit Ranges:
+            Lets you manually map between ranges and pieces using a multiparm.
+
+    Autofill Pieces:
+        #id: autofillnamenumeric
+        #also: autofillnamestring
+
+        When __Attribute Type__ is __String__ or __Map Pieces From__ is __Explicit Ranges__, click this button to automatically set up the multiparm with an initial set of mappings based on the pieces in the second input.
+
+    Number of Maps/ranges:
+        #id: numranges
+        #also: nummaps
+
+        When __Attribute Type__ is __String__ or __Map Pieces From__ is __Explicit Ranges__, this is the number of mappings in the multiparm.
+
+    Enable Piece:
+        #id: enablerangepiece
+        #also: enablemappiece
+
+        Use the checkbox next to each range to control whether it is used or not.
+
+    Piece:
+        #id: rangepiece
+        #also: mappiece
+
+        The name of the piece to assign to points where the value matches this pattern. If you enter a space-separated list of piece names, the node will choose one randomly.
+
+    Map From:
+        #id: mapfrom
+
+        The string value or pattern to match against.
+
+    Min:
+        #id: min
+
+        The minimum value for this range.
+
+    Max:
+        #id: max
+
+        The maximum value for this range.
+
+
+~~~ VEXpression ~~~
+    #id: vexpression_section
+
+    These parameters are visible when __Mode__ is __VEXpression__.
+
+    TIP:
+        If multiple expressions return true for a point, the node picks one randomly.
+
+    Autofill Pieces:
+        #id: autofillnamevex
+
+        Click this button to set up the multiparm with expressions for each piece in the second input.
+
+    Number of VEXpressions:
+        #id: numvex
+
+        The number of VEX expressions to test.
+
+    Enable piece:
+        #id: enablevexpiece
+
+        Use the checkbox next to each expression to control whether it is used or not.
+
+    Piece:
+        #id: vexpiece
+
+        The name of the piece to assign to points where the expression returns true. If you enter a space-separated list of piece names, the node will choose one randomly.
+
+    VEXpression:
+        #id: vexcode
+
+        The VEX expression to run for each point. If the expression evaluates to a non-zero value, it "matches" the point and the corresponding piece will be assigned to the point.
+
+
+Unmatched Piece:
+    #id: attribunmatchedpiece
+    #also: vexunmatchedpiece
+
+    When none of the rules in the multiparm match, use this piece. If you enter a space-separated list of piece names, the node will choose one randomly.
+
+Use Unmatched Group:
+    #id: useattribunmatchedgroup
+    #also: usevexunmatchedgroup
+
+    Turn on the checkbox next to __Unmatched group__ to create a group in the output containing any unmatched points.
+
+Unmatched Group:
+    #id: attribunmatchedgroup
+    #also: vexunmatchedgroup
+
+    Turn on the checkbox and enter a group name to create a group in the output containing any unmatched points.
+
+Seed:
+    #id: seedmapattrib
+    #also: seedvex
+
+    The seed value for the random number generator for when the node chooses between alternatives.
+
+
+@related
+
+- [Node:sop/scatter]
+- [Node:sop/instancepoints]

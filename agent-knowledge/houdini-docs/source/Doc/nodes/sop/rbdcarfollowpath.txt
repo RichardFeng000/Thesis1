@@ -1,0 +1,155 @@
+#type: node
+#context: sop
+#icon: SOP/rbdcarfollowpath
+#internal: rbdcarfollowpath
+#since: 20.5
+
+= RBD Car Follow Path =
+
+"""Animate a RBD Car Rig along a path."""
+
+This SOP constrains and aligns an [RBD Car Rig|Node:sop/rbdcarrig] along a path while adjusting the constraint geometry's attributes to match its intended steering and speed. It can optionally stick the vehicle to a collision ground, turn and spin the wheels, adjust the wheels and chassis to compensate for the suspensions, add drift and overshoot, while allowing for manual adjustments to be made.
+
+This node supports the SOP and DOP contexts. In __SOPs__ it behaves as an animation tool, and __DOPs__ it can be used in a [SOP Solver DOP|Node:dop/sopsolver] to drive the constraint attributes and target velocity on the RBD pieces.
+
+See the [RBD Car Follow Path|/destruction/carfollowpath] page in the Destruction chapter for more information.
+
+@parameters
+
+Path Type:
+    Curve:
+        The path is defined by the third inputs' curve geometry and the __Curve Position__ value between the __Start__ and __End__ frames.
+
+    Animation:
+        The path is defined by the position of the car's body between the __Start__ and __End__ frames. The 3 inputs (geometry, constraint geometry, and proxy geometry) should always be in sync and aligned. It is recommended to use a [RBD Transform SOP|Node:sop/rbdxform].
+
+Start/End/Inc:
+    #id: startendinc
+    When building the path, each point along the path is sampled at every interval defined by __Inc__ between the __Start__ and __End__ frames.
+
+Curve Position:
+    #id: curvepos
+    When __Path Type__ is set to __Curve__, the position along the curve's U. When the input curve is closed, values of 1 and over will loop. When there are more than 1 input curves, the integer value corresponds to the curve primitive index.
+
+Drift:
+    #id: drift
+    The amount of drift (back sliding) in corners. This is dependent on the vehicle's speed and the maximum turning speed along the path.
+
+Overshoot:
+    #id: overshoot
+    When drifting, add some overshoot to allow the vehicle to move away from the path.
+
+Banking:
+    #id: banking
+    Add banking in corners, emulating the outer wheels' suspensions compressing under load.
+
+Animate Wheels and Suspensions:
+    This parameter is available in the __SOPs__ __Context__. It allows for the animation of wheels turning and spinning as the vehicle travels along the path, and adjust the wheel and body positions to compensate for wheel suspensions when in contact with the ground.
+
+Compute Spin per Wheel:
+    #id: computespin
+    When __Animate Wheels and Suspensions__ is turned on, the distance each wheel has traveled on the terrain is computed to control how the wheel's spin rate is animated after collisions and suspension adjustments have been performed. This allows the wheels to rotate at the correct speed to match how it's moving along the ground, and prevents the wheels from appearing as though they are slipping or spinning at the wrong speed. When this is turned off, wheel spin is determined from the overall vehicle's distance traveled.
+
+Respect Vehicle and Turning Maximum Speed:
+    #id: respectlimits
+    This parameter is available in the __DOPs__ __Context__. Turn on this option to enforce speed limits on the vehicle, which should result in a more physically plausible simulation while allowing the vehicle to deviate from the animation. 
+
+Response Time (ms):
+    #id: responsetime
+    Increasing this value will result in longer braking and acceleration zones, lower maximum turn speeds, while looking further ahead along the path for steering and a lower steering change of rate.
+
+Air Resist:
+    #id: airresist
+    The base air resistance applied to the RBDs to specify how important it is to match the animated position and orientation along the path. Higher values will result in the vehicle matching its target velocity faster. When __Respect Vehicle and Turning Maximum Speed__ is turned on, this will vary depending on whether the vehicle is in an acceleration or braking zone and how far the vehicle is to its target position along the path. 
+    Setting this value too high can cause the resulting dynamics to feel unnatural and forced.
+
+Drag:
+    #id: drag
+    The base drag coefficient applied to the RBDs.
+
+=== Animation Offset ===
+
+When in __SOPs__ __Context__ and animation is turned on, you can control the vehicle more explicitly and adjust its position, orientation, and the wheel direction (steering).
+
+Steer:
+    Adjust the wheel direction by steering left (`-1`) to right (`1`).
+
+Blend:
+    The amount to blend the manual steering in.
+
+Wheel Spin Scale:
+    Scales the wheel spin amount. Negative values will spin the wheels in reverse, and a value of `0` will lock the wheels in place. Wheel orientation is not affected.
+
+Translate:
+    Add a position offset.
+
+Rotate:
+    Add a rotation offset.
+
+=== Dynamic Springs (Suspensions) ===
+
+Add some springiness to the animated vehicle's position and orientation.
+
+Range:
+    The number of frames on either side of the current frame to consider when calculating the effect of the springs. 
+
+Stiffness:
+    The stiffness coefficient describing how strong the springs should be. A higher value will result in higher frequency oscillations.
+
+Mass:
+    The mass of the vehicle. A higher mass will result in lower frequency oscillations of higher amplitudes and be more resistant to damping.
+
+Damping:
+    The amount of resistance applied to the spring. A higher value causes oscillations to die off faster.
+
+=== Terrain ===
+
+Ground Type:
+    #id: groundtype
+    Choose which type of ground collision you want to use.
+
+Stick on Ground:
+    Blends the car sticking to the ground between 0 - following the input curve/animation explicitly and ignoring the ground, and 1 - sticking to the ground.
+
+Position:
+    #id: groundposition
+    The center of the ground plane.
+
+Rotation:
+    #id: groundrotation
+    The orientation of the ground plane.
+
+Height Field:
+    #id: heightfield
+    Specify the path to a height field to collide with.
+
+=== Visualize ===
+
+Visualization:
+    Speed:
+        The path will be colored according to the animated vehicle's speed along the path, as specified by the __Speed__ color ramp parameter.
+
+    Brake & Acceleration Zones:
+        The brake zones are colored in red while the acceleration zones are colored in blue.
+
+    Excess Speed:
+        Show the areas along the path where the vehicle animation exceeds either the maximum turning speed or the vehicles maximum speed defined by the [RBD Car Rig SOP|Node:sop/rbdcarrig].
+
+=== Advanced ===
+
+Context:
+    Choose whether this node should is used in __SOPs__ to animate the vehicle or in __DOPs__ to drive the constraint attributes and RBDs' target velocity attribute.
+
+
+@related
+    - [Node:sop/rbdbulletsolver]
+    - [Node:sop/rbdcardeform]
+    - [Node:sop/rbdcarrig]
+    - [Node:sop/rbdcarfracture]
+    - [Node:sop/rbdcartransform]
+    - [Node:sop/rbdconetwistconstraintproperties]
+    - [Node:sop/rbdconstraintproperties]
+    - [Node:sop/rbdconfigure]
+    - [Node:sop/rbddeformpieces]
+    - [Node:sop/rbdtransform]
+    - [Node:dop/rbdcarfollowpath]

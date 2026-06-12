@@ -1,0 +1,136 @@
+= SOP Create =
+#type: node
+#context: lop
+#internal: sopcreate
+#icon: LOP/sopcreate
+#group: geometry
+#since: 18.0
+
+"""Lets you create geometry in a SOP subnetwork inside this node, so you can create geometry in-place in the LOP network instead of needing a separate SOP network."""
+
+
+== Overview ==
+
+This node is essentially an embedded SOP subnetwork combined with a [SOP Import LOP|Node:lop/sopimport]. It lets you create SOP geometry "in place" in the subnet, and then "import" it from the subnet, with the same SOP-to-USD controls as on the SOP Import node.
+
+See [how SOP import works|/solaris/sop_import] for detailed information on how the importer converts SOP information into USD.
+
+
+== How to ==
+
+# Add a SOP Create node.
+
+# In the network editor, double-click the SOP Create node to go inside to the SOP subnet.
+
+# Use SOPs to generate geometry.
+
+    As you develop the geometry, you can add `path` string attributes to SOP primitives to specify where they should appear in the USD scene graph tree when imported. If you specify a relative path (doesn't start with `/`), the value is appended to the SOP Create node's __Import Path Prefix__ parameter.
+
+    Remember that for polygons, all faces you want to be part of the same USD mesh prim must have the same value in their `path` attribute.
+
+    See [generating geometry hierarchy|/solaris/sop_import].
+
+    (The SOP Create node can also create USD _geometry subsets_ based on SOP string attributes and/or groups. Geometry subsets are useful for assigning materials to groups of faces.)
+
+# End the geometry network with an [Output SOP|Node:sop/output].
+
+    The Output node is used as the output for the subnetwork. If you don't have an Output node in the subnet, it uses whatever node has the display flag.
+
+# In the network editor, press ((U)) to go back up to the LOP network.
+
+# In the SOP Create node's parameters, set the __Import Path Prefix__.
+
+    Any geometry that doesn't have a `path` attribute is given a generated name (for example, all polygons go into a mesh prim named something like `mesh_0`), and put under this prim path.
+
+    Any geometry with a relative `path` attribute value is prefixed with this prim path.
+
+    See [generating geometry hierarchy|/solaris/sop_import].
+
+
+@parameters
+
+:include sopimport#asreference:
+
+:include sopimport#copycontents:
+
+:include sopimport#adjustxformsforinput:
+
+:include sopimport#bindmaterials:
+
+:include sopimport#reftype:
+
+:include sopimport#refprim:
+
+:include sopimport#refprimpath:
+
+:include reference#primpath:
+
+:include reference#instanceable:
+
+:include sopimport#parentprimkind:
+
+:include reference#parentprimtype:
+
+:include /nodes/manager/sopnet#showlopstage:
+
+~~~
+
+:include sopimport#group:
+
+:include sopimport#grouptype:
+
+:include sopimport#pathprefix:
+
+:include sopimport#savepath:
+
+
+== Transform ==
+
+Applies a transformation to the primitives imported from the SOP network.
+
+:include _simple_prims#xform_block/:
+
+~~~ Pivot Transform ~~~
+
+:include _simple_prims#xform_pivot_block/:
+
+
+== Import from SOPs ==
+
+~~~ Primitive Definition ~~~
+
+:include _sopimport_shared#primdef_block/:
+
+~~~ Geometry Handling ~~~
+
+:include _sopimport_shared#geohandling_block/:
+
+~~~ Import Data ~~~
+
+:include _sopimport_shared#importdata_block/:
+
+== Materials ==
+
+Parameters to define and assign materials to geometry , designed to mimic SOP level material assignments.
+
+Auto-fill materials:
+    Automatically populates the materials defined through the imported geometry's `shop_materialpath` attribute and assigns them to the imported geometry subsets accordingly.
+
+Number of Materials:
+    This node can import VOP materials as USD materials. Set the number of materials to import, or use the plus and minus buttons to add or remove imports.
+
+Material VOP:
+    For each import, the Houdini node path to the material VOP to import as a USD material.
+
+Material Path:
+    For each import, the USD prim path for the imported USD material prim.
+
+Geometry Path:
+    For each import, a list of patterns matching USD *scene graph paths* of geometry that should be assigned this imported material.
+
+
+@related
+
+:: [Node:lop/sopimport]
+:: [Node:lop/sopmodify]
+:: [Node:lop/sceneimport]

@@ -1,0 +1,152 @@
+= Composite =
+
+#type: node
+#context: out
+#internal: comp
+#icon: NETWORKS/cop2
+
+"""Renders images from a compositing network."""
+
+
+@parameters
+
+:include standard#render_buttons/:
+
+Set Valid Frame Range:
+    Only render frames in a start/end range, at a given frame increment.
+    This is off, the node renders every frame.
+
+    TIP:
+        If you just want to check something, you can specify a _temporary_ sub-range to render without changing the node.
+        Click __Render Control__ at the top of the parameters and specify the __Frame Range__ there.
+
+
+== Composite ==
+    COP Path:
+        Path to the COP node to render.
+    
+    Override Default Res:
+        Turn this on to specify a custom resolution to render at.
+        If this is off, the node uses the COP node's resolution.
+    
+    Resolution:
+        Resolution of rendered images.
+    
+    Output Picture:
+        File path to write the rendered images to.
+    
+    Image Format:
+        File format for the rendered images.
+
+    :include standard#mkpath:
+
+    Color Plane:
+        Plane to use as the RGB channels.
+
+    Alpha Plane:
+        Plane to use as the A channel (in RGBA image).
+
+    Output Colorspace:
+        How to set the color space of the rendered images.
+
+        Manual Gamma/LUT: Conversion:
+            Manually specify the gamma and lookup table file used to save images.
+
+        Autodetect from File:
+            This uses the Houdini image library to determine the color space of the output image and transform to the appropriate space.  For example, JPEG files will be saved in sRGB.
+
+        Use OpenColorIO:
+            Use OpenColorIO to perform the color space transformations.
+
+        Bake to OpenColorIO Display/View
+            Bake the output image to an OpenColorIO display and view.
+
+    Color Space:
+        When __Output Colorspace__ is __Use OpenColorIO__, the output color space.
+        The menu lists the color spaces from the OpenColorIO configuration file.
+
+        There are two additional items in the menu:
+
+        Parse Colorspace from File (`automatic`):
+            Use the OpenColorIO file parsing rules to detect the output color space by parsing the output file.
+
+    Look:
+        When __Output Colorspace__ is __Use OpenColorIO__, this is an OpenColorIO look to apply.
+
+    Display:
+        When __Output Colorspace__ is __Use OpenColorIO__ and __Color Space__ is __Use OCIO Display View__, this is the display to use.  If this is `default`, the node uses the default display specified in the OpenColorIO configuration file.
+    
+    View:
+        When __Output Colorspace__ is __Use OpenColorIO__ and __Color Space__ is __Use OCIO Display View__, this is the view for the display.  If this is `default`, the node uses the default view for the specified display in the OpenColorIO configuration file.
+    
+    Output Gamma:
+        When __Output Colorspace__ is __Disable Colorspace Conversion__, this is a manual gamma correction value to apply to images.
+    
+    Output Frames Reused in Composite:
+        Turn this on if your compositing network reads in previously completed frames to generate later frames.
+        This disables threaded file writes and batch frame cooking.
+    
+    Batch Cook Frames:
+        Cooks frames in groups, rather than one by one.
+        This can improve performance on multi-processor computers, for small-to-medium sized networks,
+        which spend a higher percentage of their time preparing to cook a frame and writing the output image.
+        This option generally makes no difference on single-processor computers.
+        We recommend a batch size of 2, since any performance gain drops off quickly for larger batches.
+        Batch cooking uses a bit more memory than frame-by-frame.
+
+    Reload All Files:
+        Tell the compositing network to reload any cached files (for example, images loaded by the [File COP|Node:cop2/file]).
+
+
+== Image Area ==
+
+    Output Area:
+        The area of the rendered frame to write to the output file.
+        For file formats that support "data window" or "crop" features such as OpenEXR, TIFF, and Houdini `.pic`,
+        the node will use that feature.
+        If the file format does not support this feature, the given area will be clipped from the rendered frame,
+        and any pixels outside the area will be black.
+
+        Frame:
+            Render the full frame, will no cropping/clipping.
+        
+        Crop Region:
+            Crop to the sub-region specified below.
+        
+        Frame + Surrounding Canvas:
+            Render the total frame _and_ areas outside the frame, then "crop" to the frame size.
+            This can be useful for having "extra" imagery available "outside" the frame for compositing operations such as blur.
+            If the crop area is smaller than the frame, this option will write the full frame.
+    
+    Pixel / UV Crop:
+        The left, bottom, right, and top of the crop region, in either pixels or UV coords.
+    
+    Limit Canvas Pixels:
+        When __Output Area__ is __Frame + Surrounding Canvas__ and this is on,
+        limit the extra canvas to this many pixels to the left/right/above/below the frame area.
+        This can help prevent accidentally writing out giant files.
+    
+    Limit Canvas Percent:
+        When __Output Area__ is __Frame + Surrounding Canvas__ and this is on,
+        limit the extra canvas to percentage of the width and a percentage of the height
+        of the full frame.
+        For example, for a 640x480 image, set this to 10% would limit the extra area to 64 pixels on the left and right, and 48 pixels on the top and bottom.
+        This can help prevent accidentally writing out giant files.
+
+
+== Auxiliary File 1-5 ==
+
+    These parameters let you save planes into separate files.
+
+
+:include standard#scripts_tab:
+
+
+@locals
+
+N:
+    Frame being rendered.
+
+NRENDER:
+    Total number of frames being rendered.
+

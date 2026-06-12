@@ -1,0 +1,181 @@
+#type: node
+#context: top
+#internal: mayaserver
+#icon: TOP/mayaserver
+#tags: maya, server
+#since: 17.5
+
+= Maya Block Begin =
+
+"""Starts a Maya service block"""
+
+This node is a specialized version of the generic [Icon:MISC/python.svg] [Python Block Begin|Node:top/pythonserver]. This node creates a work items that start a [Maya service block|/tops/servers], which is terminated using a corresponding [Icon:TOP/commandserverend.svg] [Service Block End|Node:top/commandserverend] node.
+
+In order for this node to work, you must first create a Maya service that's configured to use a specific version of Maya installed on your system. This can be done by clicking the __Create Maya Service__ button on this node, and specifying the path to your Maya installation's Python interpreter.
+
+* The work items in this node will start the selected Maya service if it isn't already running
+
+* Each work item in this Begin node will lock one of the service worker processes, until the corresponding end block work item finishes cooking.
+
+* You can use [Icon:TOP/sendcommand.svg] [Service Block Send|Node:top/sendcommand] nodes within the block to communicate with the service. The work items within the block execute serially (instead of in parallel), one after another. Alternatively, you can use any node that is able to cook using the services, such as the [Icon:MISC/python] [Python Script TOP|Node:top/pythonscript].
+
+* If the first line of your script code code betweens with `//mel`, the code is evaluated using Maya's MEL language instead of Python.
+
+For more information refer to the [service blocks|/tops/servers] documentation.
+
+TIP:
+    The `$HH/help/files/pdg_examples/top_mayapipeline` example shows how you can use this node to create a service block that uses Maya.
+
+@top_attributes
+::`sharedserver`:
+    #type: str
+
+    The name of the shared Maya instance associated with the work item. In the case of the begin item, it's the name of the server that the work item eventually creates.
+
+    This attribute is deprecated, and is only added to work items when the __Server Type__ parameter is configured to use the old Shared Server service type.
+
+::`loopiter`:
+    #type: [int]
+
+    This attribute is inherited from the [Icon:TOP/feedbackbegin.svg] [Block Begin Feedback|Node:top/feedbackbegin] node.
+
+    The loop iteration number within the set of work items associated with
+    the loop. Since the iteration number at each level is preserved, this attribute can be an array of values when using nested feedback loops. The loop
+    iteration value for the outer most loop is stored in `loopiter[0]`, the next
+    level is stored in `loopiter[1]`, and so on.
+
+::`loopnum`:
+    #type: int
+
+    This attribute is inherited from the [Icon:TOP/feedbackbegin.svg] [Block Begin Feedback|Node:top/feedbackbegin]
+    node.
+
+    Tracks which loop the work item is associated with. This attribute is relevant when generating multiple independent loops in the same __Block Begin Feedback__ node, like when driving the __Block Begin Feedback__ node with a [Icon:ROP/wedge.svg] [Wedge|Node:top/wedge] node.
+
+::`loopsize`:
+    #type: int
+
+    This attribute is inherited from the [Block Begin Feedback|Node:top/feedbackbegin] node.
+
+    The total number of iterations in the loop.
+
+@parameters
+
+== Node ==
+
+~~~~ Work Item Generation ~~~~
+
+:include processor_common#pdg_workitemgeneration:
+
+Session Count from Upstream Items:
+    #id: iterationsfromupstream
+
+    When on, the node creates a single server work item and a session with the server for each upstream work item. Otherwise, a server item is created for each upstream work item.
+
+Number of Sessions:
+    #id: iterations
+
+    Specifies the number of sessions to create with the server. Each session work item cooks in serial with other sessions using the same server. 
+
+    The chain of work items starting from this session item down to the [Icon:TOP/commandserverend.svg] [Command Server End|Node:top/commandserverend] node cooks to completion before starting the next session.
+
+    This parameter is only available when __Session Count from Upstream Items__ is _off_.
+
+
+:include processor_common#copyinputsfor:
+
+:include processor_common#loopsequential:
+
+:include processor_common#pdg_feedbackpattern:
+
+:include processor_common#pdg_feedbackfiles:
+
+~~~~ Server Configuration ~~~~
+
+Server Type:
+    #id: pdg_cooktype
+
+    Determines whether this node should create a block that uses [Services|/tops/services] or a Shared Server. Note that Shared Servers are deprecated in Houdini 20.0.
+
+Service Name:
+    #id: pdg_servicename
+
+    When __Server Type__ is set to __Service__, this parameter determines the name of the service to use for work items in the block
+
+:include processor_common#pdg_servicereset:
+
+Connect To Existing Server:
+    #id: externalserver
+
+    When on, the work item connects to an existing server instead of spawning a new one.
+
+Server Address:
+    #id: externalhost
+
+    Specifies the existing server address.
+
+    This parameter is only available when __Connect To Existing Server__ is _on_.
+
+Server Port:
+    #id: commandport
+
+    When __Connect To Existing Server__ is _on_, specifies the port to use to connect to an existing server. When __Connect To Existing Server__ is _off_, specifies the TCP port number the server should bind to.
+
+    The default value `0` tells the system to dynamically select an unused port. This is the behavior you usually want. If you want to keep the ports in a certain range (and can guarantee the port numbers will be available), you can also use an expression like `9000 + @pdg_index`.
+
+Load Timeout:
+    #id: timeout
+
+    Specifies the timeout used when performing an initial verification that the shared server instance can be reached. When this timeout passes without a successful communication, the work item for that server is marked as failed.
+
+Maya Python Executable:
+    #id: serverbinary
+
+    Specifies the path to the `mayapy` executable that should be started. 
+
+    The default value is `$PDG_MAYAPY`, which expects that the environment variable is defined when the work item executes. However, you can set this to an absolute path if it's known.
+
+~~~~ Loop Attribute Names ~~~~
+
+    These parameters customize the names of the work item attributes created by this node.
+
+    Iteration:
+        #id: iterattribute
+
+        Specifies the name of the attribute that stores the work item's iteration number.
+
+    Number of Iterations:
+        #id: sizeattribute
+
+        Specifies the name of the attribute that stores the total iteration count.
+
+    Loop Number:
+        #id: numattribute
+
+        Specifies the name of the attribute that stores the loop number.
+
+== Files ==
+
+:include processor_common#pdgnodedeps:
+
+== Schedulers ==
+
+:include processor_common#topscheduler:
+
+:include processor_common#pdg_schedulewhen:
+
+:include processor_common#pdg_workitemlabel:
+
+:include processor_common#pdg_workitemlabelexpr:
+
+:include processor_common#pdg_workitempriority:
+
+:include processor_common#pdg_workitempriorityexpr:
+
+
+@related
+- [Node:top/pythonserver]
+- [Node:top/commandserverend]
+- [Node:top/houdiniserver]
+- [Node:top/nukeserver]
+- [Node:top/sendcommand]

@@ -1,0 +1,126 @@
+#type: node
+#context: sop
+#internal: volumebin
+#icon: SOP/volumebin
+#verb_since: 18.0
+
+#tags: volume
+
+= Volume Bin =
+
+""" Builds histogram geometry out of voxel values. """
+
+The Volume Bin SOP scans the given volume and constructs a histogram from its
+voxel values. There are options on the operator to consider only a subset of the
+voxels, either through discarding voxels by their value or filtering with an
+extra __Stencil__ volume. If such a volume is provided, all voxels whose stencil
+value is less than `0.5` will be discarded.
+
+The exported histogram geometry produced by the Volume Bin SOP also has the
+following detail attributes.
+- `histogram_range`: the range of values represented in the histogram.
+    NOTE:
+        This range can be used to determine internal bucket boundaries. However,
+        if __Keep All__ is enabled, the first bar will include all values that
+        fall below the minimum of the range; similarly, the last histogram
+        bucket will include all values that are greater than the range maximum
+        in this case.
+- `scanned_voxels`: the total number of voxels that were looked at.
+    NOTE:
+        If a __Stencil__ volume is provided, this count will exclude data that
+        was skipped due to stencil values.
+- `skipped_above`: the number of voxels that were not included in the histogram
+because their value exceeded the histogram maximum.
+- `skipped_below`: the number of voxels that were not included in the histogram
+because their value was smaller than the histogram minimum.
+    NOTE:
+        If __Keep All__ is enabled, no voxel values will be discarded for
+        falling outside the histogram range. Thus, `skipped_above` and
+        `skipped_below` will always be zero if __Keep All__ is enabled.
+- `skipped_by_value`: the number of voxels that were not included in the
+histogram because their value was equal to __Ignore Value__.
+- `value_range`: range of scanned values in the __Volume__.
+    NOTE:
+        This attribute will only be created if __Value Range__ is set to
+        __From Values__.
+- `voxels_represented`: count of voxels that are represented in the final
+histogram.
+    NOTE:
+        Scanned voxels are either represented or skipped because of some
+        condition. Hence, the sum of `voxels_represented`, `skipped_above`,
+        `skipped_below`, and `skipped_by_value` will be equal to
+        `scanned_voxels`.
+
+:include no_vdb:
+
+@parameters
+
+Volume:
+    #id: volume
+    The histogram will be built for the input volume of this name.
+
+Stencil:
+    #id: stencil
+    Name of the stencil volume. The histogram will only contain __Volume__
+    voxels whose stencil value is at least `0.5`.
+
+Ignore Value:
+    #id: ignore
+    When enabled, __Volume__ voxels whose value equals __Ignore Value__ will not
+    be counted in the histogram.
+
+    NOTE:
+        The `skipped_by_value` detail attribute will contain the count of voxels
+        that were skipped due to __Ignore Value__.
+
+Buckets:
+    #id: bins
+    Controls the number of buckets in the generated histogram.
+
+Value Range:
+    #id: rangemode
+    The method for selecting the histogram range. __From Values__ will
+    automatically set the range from the minimum and maximum of __Volume__
+    values. When set to __Specified__, value of the __Range__ parameter controls
+    the histogram range.
+
+Range:
+    #id: minmax
+    The histogram range when __Value Range__ is set to __Specified__.
+
+Keep All:
+    #id: keepall
+    When this parameter is enabled, all scanned voxels (that are not skipped
+    because of __Ignore Value__) will be counted in the histogram. If
+    __Keep All__ is disabled, values that fall outside the specified relative
+    range will be skipped.
+
+Keep in Relative Range:
+    #id: keeprange
+    Controls the range of values that will be represented in the histogram.
+    This subrange is relative to the main range (as selected by
+    __Value Range__).
+
+    To illustrate, let's assume that __Value Range__ is set to __From Values__,
+    and the __Volume__ contains values that fall between `1` and `5`, inclusive.
+    Then the natural histogram range in this case is `1-5`. If we disable
+    __Keep All__ and set this parameter to `[0.1, 0.8]`, then all values less
+    than `1 + (5 - 1) * 0.1 = 1.4` or greater than `1 + (5 - 1) * 0.8 = 4.2`
+    will be ignored.
+
+    As another example, suppose __Value Range__ is set to __Specified__ and
+    __Range__ is `[2, 4]`. If __Keep All__ is enabled, all voxels whose value is
+    less than `2` will contribute to the first bucket of the histogram. But if
+    __Keep All__ is disabled and the respective relative range is set to
+    `[0, 1]`, then such voxels will simply be discarded.
+    
+    NOTE:
+        All represented values will fall within the specified relative range. As
+        such, the histogram range will also be updated to enclose only
+        represented values.
+
+    NOTE:
+        The `skipped_above` and `skipped_below` detail attributes will contain
+        counts of voxels that were skipped due to falling outside the specified
+        relative range.
+

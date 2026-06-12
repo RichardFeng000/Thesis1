@@ -1,0 +1,91 @@
+= Isolate Scene =
+#type: node
+#context: lop
+#internal: isolatescene
+#icon: LOP/isolatescene
+#since: 19.5
+
+"""Work in masked areas of the stage."""
+
+== Overview == (overview)
+
+This node lets you specify a subset of an unloaded scene, that you wish to see fully loaded while working. After diving inside the node, Houdini will setup a temporary load mask to load/display the full-quality assets that match the specified pattern. When you go back up out of the Isolate Scene node, the load masks is removed automatically.
+
+Heavy USD scenes and shots are generally opened without loading [payloads|/solaris/glossary#payloads]. This leaves bounding boxes in the 3D view, and makes opening such scenes extremely fast. Only limited work can be done on a scene that is fully unloaded. This node simplifies working in complex production scenes, without having to manage load masks explicitly. The load masks can manage payloads, population masks, or visibility.
+
+The opinions and operations by nodes inside of this node get passed down the node graph. This node _only_ takes care of managing the load masks for you.
+
+== Tips == (tips)
+
+* This node does *not* affect viewport-only masks or visibility toggles, which are set in the Scene Graph Tree.
+
+* It is strongly recommended to turn off __Load Payloads__ on the [Sublayer LOP|Node:lop/sublayer], when reading in heavy production scenes from disk. Alternatively, the [Configure Stage LOP|Node:lop/configurestage] can be used to unload the payloads from a scene.
+
+* The [Component Builder|/solaris/component_builder] toolset can help you to setup assets with not loadable payloads.
+
+* Individual point instances are not supported, as editing point instancers would require access to the entire instancer primitive anyway.
+
+@parameters
+
+Mask Mode:
+    #id: mode
+
+    Payload:
+        Loads the specified payloads.
+
+    Population Mask:
+        Applies a population mask when inside of this node, completely removing all other primitives from appearing in the scene.
+
+
+    Visibility:
+        Makes the given primitives visible, and hides all other primitives from the viewport.
+
+Load Masked Payloads:
+    #id: maskedpayloads
+
+    Only visible when __Mask Mode__ is set to __Population Mask__. When turned on, the population mask primitives will also load their payloads automatically for you.
+
+~~~
+
+Include Pattern:
+    #id: primpattern
+
+    The [primitive pattern|/solaris/pattern] for which parts of the scene to include in the mask, when diving inside of this node.
+
+Mask Pattern to Camera Frustum:
+    #id: docambounds
+
+    Enables intersecting the __Include Pattern__ primitives, with the specified camera frustum.
+
+Overlap with Camera:
+    #id: camera
+
+    The path to a USD camera.
+
+Camera Eval Time:
+    #id: cameratime
+
+    The frame at which to evaluate the camera if animated. Can be used to freeze the frustum masking at a specific frame.
+
+Frustum Padding:
+    #id: camerapad
+
+    Additional padding to apply to the camera frustum.
+
+~~~
+
+Force Exclude Prims:
+    #id: excludepattern
+
+    Pattern for primitives that should not appear.
+
+~~~
+
+New Layer for Edits:
+    #id: newlayerforedits
+
+    TBD
+
+@related
+
+- [Node:lop/configurestage]

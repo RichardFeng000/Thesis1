@@ -1,0 +1,229 @@
+#type: node
+#context: dop
+#internal: gasaxisforce
+#icon: DOP/gasaxisforce
+#since: 19.0
+
+= Gas Axis Force =
+
+"""A microsolver that applies a force around an axis to a velocity field."""
+
+== Overview ==
+
+The Gas Axis Force node exerts a force around a specified line segment. The forces can be applied to a vector field representing velocities, and can cause the velocities to do the following:
+- Move toward or away from the axis (_suction_ component)
+- Travel along the line segment (_axis_ component)
+- Spin around the axis (_orbit_ component)
+
+NOTE:
+    _Axis_ and _orbit_ forces directly modify the velocity vectors, but the _suction_ force works on the bound __Divergence Field__. This relies on a subsequent pressure projection DOP (such as [Gas Project Non Divergent Multigrid|Node:dop/gasprojectnondivergentmultigrid]) to incorporate the suction effect. The Gas Axis Force microsolver is suitable for fluid simulations, since fluid solvers have an internal pressure projection operator.
+
+_Axis_ and _orbit_ forces are applied in a cylindrical region around the line segment. Within this tube, a _speed_ is prescribed for each force, along with a _strength_ value. The Gas Axis Force DOP will try to drive the velocity field toward the goal vectors based on the _speed_, and the _strength_ determines how hard the force will work to reach this goal.
+
+@parameters
+
+Start Point:
+    #id: start
+    Starting point of the line segment. This line segment is the axis for the force.
+
+End Point:
+    #id: end
+    End point of the line segment. This line segment is the axis for the force.
+
+Influence Distance:
+    #id: radius
+    The forces are applied in a cylindrical region around the line segment. This
+    parameter controls the radius of this cylinder. Increasing this value will
+    extend the active region of this force.
+
+Global Strength:
+    #id: strength
+    A global strength multiplier for the force. _Suction_, _axis_, and _orbit_
+    components are affected by this strength. Increase this parameter to 
+    uniformly amplify the effect of this node.
+
+Apply as:
+    #id: applyas
+    Controls how the _axis_ and _orbit_ forces are applied to the velocity
+    field. __Directional Drag__ splits the incoming velocity vector into
+    components that point in the axial and orbital directions, then modifies
+    these parts independently. If one of the forces has `0` strength, this mode
+    leaves the respective velocity component unchanged (this includes part of
+    the velocity vectors that point at the line segment). __Full Drag__ first
+    assembles the full goal velocity, then drives the incoming vectors toward
+    the goal. This mode is similar to applying `targetv` and `airresist`
+    attributes in POPs. When set to __Force__, the goal velocities instead act
+    like an additive force. That is, the goal velocities are multiplied by the
+    applicable strength, then scaled by the timestep, and added to the
+    destination field.
+
+    NOTE:
+        __Directional Drag__ and __Full Drag__ define a goal velocity field in the active cylinder, then drive the incoming velocity values toward this goal. These modes are stable. They will not overshoot the goal. __Force__ mode continuously adds to the velocity field and may give rise to very high speeds if left unchecked.
+
+== Suction Force ==
+
+Strength:
+    #id: suction_strength
+    Strength of the suction force that pulls toward the line segment. Positive values pull toward the axis, whereas negative values will blow outwards (away from the axis).
+
+    Set this parameter to `0` to turn off the suction force.
+
+    NOTE:
+        _Suction_ force does not directly touch the __Velocity Field__, but is
+        instead applied to the __Divergence Field__. This relies on a subsequent
+        pressure projection node to transfer these divergence values to the
+        velocity field. Fluid solvers (such as
+        [Pyro Solver (Sparse)|Node:dop/pyrosolver_sparse]) have an internal
+        pressure projection routine that takes care of this step.
+
+    WARNING:
+        When working on a sparse smoke simulation, only parts of the line
+        segment that lie in the simulation `active` region will produce suction.
+
+Pump Thickness:
+    #id: suction_thickness
+    Specifies thickness of the tube around the line where divergence values are
+    set. This value should be larger than the voxel size of the simulation
+    fields to avoid aliasing. Increasing this parameter will also amplify 
+    strength of the suction force.
+
+Suction Along Axis:
+    #id: suction_alongramp
+    Allows you to vary the amount of induced divergence (or strength of suction) along the line segment. The left and right sides of this ramp correspond to the __Start Point__ and __End Point__, and the vertical axis spans from `0` to the __Strength__ value.
+
+== Axis Force ==
+
+=== Speed ===
+
+Speed Range:
+    #id: axis_speedrange
+    The range of goal speeds in the direction of the line segment. Negative
+    speed signals that the goal velocity points in the opposite direction (from the
+    __End Point__ toward the __Start Point__).
+
+Speed Along Axis:
+    #id: axis_speedalongramp
+    Allows you to vary the goal axis speed along the line segment. The left and right sides of this ramp correspond to __Start Point__ and __End Point__, and the vertical axis covers the given __Speed Range__.
+
+=== Strength ===
+
+Strength:
+    #id: axis_strength
+    Strength of the axis force that generates motion in the direction of the line
+    segment. When applied as drag, larger values of this parameter will align
+    the incoming velocities more closely with the goal. When applied as force,
+    increasing strength will increase the magnitude of the additive force.
+
+    Set this parameter to `0` to turn off the axis force.
+    
+    NOTE:
+        The final strength of the force at any point in the cylinder is the
+        product of __Strength__ with the two modifiers from the
+        __Strength Along Axis__ and __Strength Away from Axis__ ramps.
+
+Strength Along Axis:
+    #id: axis_strengthalongramp
+    Allows you to vary the strength of the axis force along the line segment. The left and right sides of this ramp correspond to __Start Point__ and __End Point__, respectively. The vertical axis spans `0` to `1`, and the evaluated value of this ramp acts as a multiplier for __Strength__.
+
+Strength Away from Axis:
+    #id: axis_strengthawayramp
+    Allows you to vary the strength of the axis force based on the distance to the line segment. The left side of this ramp represents the center of the active cylinder (distance of `0` to the axis), while the right side corresponds to its outer edge (at a separation of __Influence Distance__). The vertical axis spans `0` to `1`, and the evaluated value of this ramp acts as a multiplier for __Strength__.
+
+== Orbit Force ==
+
+=== Speed ===
+
+Speed Range:
+    #id: orbit_speedrange
+    The range of goal speeds around the line segment. With the axis directed from __Start Point__ to __End Point__, positive speeds correspond to right-handed rotation around the line. Negative speeds generate rotation in the opposite direction.
+
+Speed Falloff:
+    #id: orbit_speedfalloff
+    Controls the relationship between orbital speed and orbital distance. When
+    set to __Constant__, the speed is independent of distance. Orbital speed is
+    directly proportional to distance in __Scale by Distance__ mode (similar to
+    a rotating rigid body). When __Scale by Inverse Distance__ is selected,
+    orbits are fastest at the line segment and gradually become slower as they
+    get further away from the center of the active cylinder.
+
+Speed Along Axis:
+    #id: orbit_speedalongramp
+    Allows you to vary the goal orbit speed along the line segment. The left and right sides of this ramp correspond to __Start Point__ and  __End Point__, and this ramp's vertical axis covers the given __Speed Range__.
+
+=== Strength ===
+
+Strength:
+    #id: orbit_strength
+    Strength of the orbit force that generates rotational motion around the line
+    segment. When applied as drag, larger values of this parameter will align
+    the incoming velocities more closely with the goal. When applied as force,
+    increasing strength will increase the magnitude of the additive force.
+
+    Set this parameter to `0` to turn off the orbit force.
+    
+    NOTE:
+        The final strength of the force at any point in the cylinder is the
+        product of __Strength__ with the two modifiers from the
+        __Strength Along Axis__ and __Strength Away from Axis__ ramps.
+
+Strength Along Axis:
+    #id: orbit_strengthalongramp
+    Allows you to vary the strength of the orbit force along the line segment. The left and right sides of this ramp correspond to __Start Point__ and __End Point__, respectively. The vertical axis spans `0` to `1`, and the evaluated value of this ramp acts as a multiplier for __Strength__.
+
+Strength Away from Axis:
+    #id: orbit_strengthawayramp
+    Allows you to vary the strength of the orbit force based on the distance
+    to the line segment. The left side of this ramp represents the center of the
+    active cylinder (distance of `0` to the axis), while the right side
+    corresponds to its outer edge (at a separation of __Influence Distance__).
+    The vertical axis spans `0` to `1`, and the evaluated value of this ramp acts as
+    a multiplier for __Strength__.
+
+== Strength Mask ==
+
+Use Mask Field to Attenuate Strength:
+    #id: mask_enable
+    When this checkbox is turned on, the strength of the applied forces is scaled by contents of the __Mask Field__. Values of this field are remapped to the `0-1` range and applied as multipliers on top of __Global Strength__.
+
+Mask Range:
+    #id: mask_range
+    Values in the __Mask Field__ are remapped from this range to `0-1`.
+
+Remap the Mask Field:
+    #id: mask_remap
+    When this checkbox is turned on, the remapped mask values (from __Mask Range__) are additionally passed through the __Mask Ramp__.
+
+Mask Ramp:
+    #id: mask_ramp
+    This ramp's vertical axis is the strength modifier and the horizontal axis is the remapped mask value.
+
+== Bindings ==
+
+Velocity Field:
+    #id: vel
+    Name of the velocity field. Axis and orbit forces are applied directly to the
+    velocities in this field.
+
+:include standard_gas_stencil:
+
+Divergence Field:
+    #id: divergence
+    Name of the fluid's goal divergence field. Suction force affects this field.
+
+    NOTE:
+        Suction relies on a subsequent pressure projection node to modify
+        velocities based on divergence. Fluid solvers (such as
+        [Pyro Solver (Sparse)|Node:dop/pyrosolver_sparse]) have an internal
+        pressure projection routine that takes care of this step.
+
+Mask Field:
+    #id: mask
+    Name of the mask field. When __Use Mask Field to Attenuate Strength__ is
+    turned on, values of this field affect the strength of the applied forces.
+
+== Advanced ==
+
+Use OpenCL:
+    #id: opencl
+    Use the OpenCL device to accelerate computations.
+

@@ -1,0 +1,135 @@
+= Geometry Clip Sequence =
+#type: node
+#context: lop
+#internal: geoclipsequence
+#icon: LOP/geoclipsequence
+#since: 20.0
+
+== Overview ==
+
+In USD, a _value clip_ is a way of storing data sets in separate files.
+
+* This allows you to split large data across multiple files. For example, simulations or other animated data where the size of each time sample is so large that authoring all time samples to a single file is unwieldy (such as in terms of required network bandwidth).
+
+* Value clips are also useful in situations where you may have a library of animation clips which need to be run in a sequence or a loop. Often different primitives can share animation clips, but assemble the clips in different ways to create the appearance of variation.
+
+* Value clips allow flexibility in composing layer overrides. USD value resolution stipulates that the first (strongest) layer that contains _any_ `timeSample` for an attribute is the source of _all_ `timeSamples` for the attribute. This is often fine, but for huge numbers of timeSamples you may need more flexibility.
+
+You should read the USD documentation for value clips to understand how they work and how you can use them:
+
+* [Value clips in Pixar's USD glossary|https://graphics.pixar.com/usd/docs/USD-Glossary.html#USDGlossary-ValueClips]
+
+* [Value clips in the USD manual|https://graphics.pixar.com/usd/docs/api/_usd__page__value_clips.html]
+
+NOTE:
+    This node provides a way of authoring a value clip in USD either from existing files on disk, or from data generated in LOPs fed into this node's second input.
+
+    This node should replace most use cases for either the [Value Clip LOP|Node:lop/valueclip] or the [USD Stitch Clips ROP|Node:out/usdstitchclips], each of which have significant limitations. The Value Clip LOP will not author manifest or topology files (so they must already exist or USD will have to regenerate them every time the stage is loaded). The USD Stitch Clips ROP requires writing USD files to disk, running the ROP as a second step, and then referencing in the output of the ROP. And unlike either of these methods, this LOP has the ability to strip non-animated data from the clip files before they get written to disk (leaving non-animated data only in the topology file). This can result in huge disk space savings.
+
+NOTE:
+    A sequence of `.bgeo` or similar non-native USD files can be loaded directly as value clips, however you must ensure that each geometry file generate its USD attribute data with the correct time sample. This can be achieved by writing the time value into the geometry file as a detail attribute created by the [USD Configure SOP|Node:sop/usdconfigure]. Or, the time value can be specified by appending arguments to the geometry file path with the following suffix:
+
+    `/tmp/file.$F4.bgeo.sc:SDF_FORMAT_ARGS:sampleframe=$F`.
+
+@parameters
+
+~~~ Frame Range/Subframes ~~~
+
+:include _sampling#sampling_block/:
+
+:include _sampling#subframe_sampling_block/:
+
+~~~
+
+Primitive Path:
+    The scene graph path of the prim on which to author the value clip metadata. If the specified primitive does not exist, the node will create it with no primitive type (the primitive type will come from the clip files).
+
+Primitive Kind:
+    If the prim at __Primitive Path__ didn't already exist so this node has to create it, the node sets this as the new prim's [kind|/solaris/glossary#kind].
+
+Parent Primitive Type:
+    If any parents of the path in __Primitive Path__ do not exist, this node will automatically create them. In this case, it will create parent nodes of this type.
+
+Get Geometry From Second Input:
+    Enable this option to generate clip files from the LOP node attached to this node's second input. The save path of the incoming stage will not be used to control where the clip files will be saved. The __Save Clip File Path__ parameter controls this.
+
+    Turn off this option to load clip files from disk, in which case the connection to the second input is ignored.
+
+Load Clip File Path:
+    When __Get Geometry From Second Input__ is off, this parameter specifies the path to existing clip files on disk.
+
+Handle Missing Files:
+    If the clip files are external files on disk, this controls what the node does if some specified clip files do not exist.
+
+    Error for Missing Files:
+        The node errors, preventing cooking the rest of the network.
+
+    Warn for Missing Files:
+        The node shows a warning, and leaves the missing files out of the clip.
+
+    Ignore Missing Files:
+        The node silently ignores the missing files, and leaves the missing files out of the clip.
+
+    Allow Missing Files on the Stage:
+        Add missing files to the clip, and provide no warnings. This node and the following nodes may print warnings from the USD libraries about the missing files.
+
+Reload Files:
+    Forces Houdini to reload the USD files mentioned in the __Load Clip File Path__ parameter.
+
+All Clip Files Have Matching Scene Graph Structure:
+    Turn on this option if all clip files are known to have the same scene graph hierarchy, and the same set of time sampled attributes on those primitives. This allows the node to optimize the generation of the manifest and topology files by only looking at a single clip file instead of processing all of them.
+
+    To profit from the new option, a couple of settings are mandatory
+
+    * Turn off __Get Geometry From Second Input__.
+    * Turn on __All Clip Files Have Matching Scene Graph Structure__.
+    * In case you have an [USD ROP|Node:out/usd], set __Valid Frame Range__ to __Render Current Frame__.
+
+Reference Topology File:
+    The generated topology file is referenced onto the primitive where the clip is authored. If disabled, the topology file is sublayered onto the active layer instead. This latter approach makes the topology layer opinions stronger than the reference approach, which involves moving some primitives on the topology layer from the clip source path to the clip destination path.
+
+Track Primitive Existence to Set Visibility:
+    LOP networks may generate vastly different scene graphs from one frame to the next. When making a value clip from these scene graphs over a frame range, the set of primitives must be fixed, because primitives not in the topology file will not appear when they show up in a clip file. Enable this option to cause this node to track a list of all primitives at each frame, and automatically author animated visibility attributes for any primitives that are added to or removed from the scene graph over time. This gives the appearance of primitives being added and removed over time. These visibility opinions are added to the topology layer.
+
+    Only subclasses of `UsdGeomImageable` primitives will be tracked this way, since these are the only USD primitive types which respect the visibility attribute.
+
+    If __All Clip Files Have Matching Scene Graph Structure__ is enabled, we know that no animated visibility opinions are required  to handle changes in the scene graph structure, so this parameter is disabled.
+
+Flatten Clip Files:
+    Whether the clip files are from disk or from this node's second input, it can be useful to flatten the layers of the incoming clip file. This is because clip files read in by a Value Clip in USD are not composed. Reference, sublayer, and payload arcs are not followed. Only the data stored directly in the clip file is read in by the value clip. If this option is enabled, whether the input is from the second input or files on disk, the flattened USD file will be written to disk using the path set in the __Save Clip File Path__ parameter.
+
+Remove Unused Data From Flattened Clip Files:
+    If the clip files are being flattened by this node, turning on this option causes all non-animated data (which will be stored in the topology file) to be stripped out of the clip file before it is saved to disk. This is an automated process which can save considerable disk space.
+
+Save Clip File Path:
+    If the clip files are being written to disk by this LOP (either because the clip data is coming from the second input, or because the option to flatten the clip files is turned on), this parameter controls the path on disk where the clip files will be written. As with all USD data authored by LOPs, these clip files will only be written to disk when the whole scene is saved out with a [USD ROP|Node:out/usd] or [USD Render ROP|Node:out/usdrender].
+
+    This parameter can be time varying, in which case a separate clip file will be written for each frame, or it can be constant, in which case the data from all frames will be written to a single clip file. Either approach is valid depending on the size of your clip data.
+
+Manifest File Save Path:
+    The file path where the automatically generated manifest file will be saved. This file specifies exactly which primitives and values should be brought in from the value clip files. The contents of this file are generated automatically from the set of time sampled attributes in the clip files.
+
+Topology File Save Path:
+    The file path where the automatically generated topology file will be saved. This file contains all the data from the clip files that is not animated. This topology file is referenced onto the primitive holding the clip metadata, or sublayered onto the active layer, depending on the __Reference Topology File__ setting.
+
+    Value clip files are not composed by USD, and therefore will not work as expected if they contain any composition arcs. The topology file is scanned for composition arcs after it is created and warnings will be generated if any of its prims have composition arcs.
+
+Clip Set:
+    The name of the clip set the value clip belongs to. Multiple clip sets can exist on a single prim.
+
+Clip Primitive Path:
+    The path of a prim within the value clip file that should be mapped onto __Primitive Path__ when accessing values.
+
+Clip Start Offset:
+    If individual clip files contain subframe samples, it is important that the switch from one clip file to another occur at the time of the first subsample. This offset adjusts the clip activation times to takes this into account. The __Start Frame__ should generally be adjusted by a similar amount so that the stage time of each clip file lines up with the time used within the clip file.
+
+    As an example, if a [Cache LOP|Node:lop/cache] is used to cache a rolling window of ``($F-0.2, $F-0.1, $F, $F+0.1, $F+0.2)`, this parameter should be set to -0.2, and the __Start Frame__ should be set to 0.8 so that the clip is authored with each clip file being active from `$F-0.2` to `$F+0.8`, instead of from `$F` to `$F+1`.
+
+Start Frame:
+    The first frame at which the value clip resolution should start. Prior to this frame no clip metadata is provided, which will cause USD to hold the values stored in the first clip file until the start frame is reached.
+
+End Frame:
+    The last frame at which the value resolution will occur. This parameter has no effect if it is not enabled, in which case clip metadata is generated for every frame for which this node is cooked. Otherwise the clip metadata will simply stop at the specified frame (and the values from the last clip file will hold forever), or the earlier clip files will be reused if __Loop Frames__ is enabled.
+
+Loop Frames:
+    To create a repeating loop of clips, set an __End Frame__ and enable this option. For frames after the end frame, the clip files will be reused to author the clip metadata, returning to the start frame each time the end frame is reached. Clip metadata will be authored at every frame on which this node is cooked.

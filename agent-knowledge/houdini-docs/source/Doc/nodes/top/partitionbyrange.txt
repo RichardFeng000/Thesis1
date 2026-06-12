@@ -1,0 +1,169 @@
+#type: node
+#context: top
+#internal: partitionbyrange
+#icon: TOP/partitionbyindex
+#tags: partition, range
+#since: 17.5
+
+= Partition by Range =
+
+"""Partition work items based on range values"""
+
+TIP:
+    The `$HH/help/files/pdg_examples/top_partitioners` example shows how you can use common partitioner features like targeted partitioning, controls for merging attributes, and splitting by attribute.
+
+@parameters
+
+== Range ==
+
+Range Type:
+    #id: rangetype
+
+    Determines how the work item range is specified.
+
+    Custom Range:
+	   Custom range based on a ratio of upstream items to partition count and an offset in the left/right directions.
+
+    Fixed Partition Count:
+	   Creates a fixed number of partitions no matter how many upstream work items there are. Upstream items are distributed as evenly as possible among the partitions. If the items don't divide evenly, the first few partitions will have an extra work item.
+
+    Fixed Partition Size:
+	   Creates partitions of a fixed size when possible. If the upstream items don't divide evenly, only the last partition will have the wrong size. It will contain whatever items are left after dividing the upstream items into groups of the desired fixed size.
+
+    First/Last Value:
+	   Creates exactly two partitions. The first one contains the first work item from each of the input nodes, and the second partition contains the last work item from each of the input nodes. Other upstream items are not partitioned.
+
+    First/Middle/Last Value:
+	   Create exactly three partitions. Behaves the same as the __First/Last__ range type, except the middle work items from each input node are also put into a partition.
+
+Order By:
+    #id: orderby
+
+    Determines how the work items should be ordered when the node partitions them.
+
+    Work Item Index:
+	   Work items are sorted by their index.
+
+    Work Item Frame:
+	   Work items are sorted by their frame value.
+
+    Custom Attribute:
+	   Work items are sorted by the value of the __Attribute Name__ custom attribute.
+
+    Input Order:
+	   Work items are not explicitly sorted and are partitioned based on the order of the work items in the input nodes.
+
+Attribute Name:
+    #id: customattribute
+
+    Specifies the name of the attribute to use when ordering input work items.
+
+    This parameter is only available when __Order By__ is set to __Custom Attribute__.
+
+=== Custom Range ===
+
+These parameters configure the behavior of the partitioner when the __Custom Range__ type is selected. The range is determined by two main properties: the ratio of upstream work items to partitions, and an offset in the left and right direction.
+
+For example, with __Upstream Range__ set to 2 and __Partition Range__ set to 1,
+one partition will be created for every two upstream work items.
+
+Upstream Range:
+    #id: upstreamrange
+
+    Along with the __Partition Range__ parameter, determines the ratio between
+    upstream work items and partitions
+
+Partition Range:
+    #id: parititionrange
+
+    Determines the number of partitions to create, along with the __Upstream 
+    Range__ parameter.
+
+Left Offset:
+    #id: leftoffset
+
+    The number of additional items proceeding the selected items that should
+    also be included in the partitions.
+
+Right Offset:
+    #id: rightoffset
+
+    The number of additional items that follow the selected items that should
+    also be included in the partitions.
+
+Consolidate Work Items by Key:
+    #id: consolidate
+
+    When on, work items with the same sorting key will always be grouped into the same partition, like they are the same work item. The partitioning operation is performed on the list of unique sort keys rather than on the list of input work items.
+
+=== Fixed Partition Count ===
+
+Range Count:
+    #id: rangecount
+
+    The number of partitions that will be created.
+
+=== Fixed Partition Size ===
+
+Range Size:
+    #id: rangesize
+
+    The number of upstream items that will be added to each partition.
+
+=== First/Last & First/Middle/Last ===
+
+Reset Work Item Indices:
+    #id: resetworkitemindices
+
+    When on, the work items in the partitions are given indices of 0/1 (for __First/Last Value__) or 0/1/2 (for __First/Middle/Last Value__). When off, the work items retain their original indices.
+
+    For example, if __Range Type__ is set to __First/Last Value__ and __Reset Work Item Indices__ is _off_, and your work items come from a range of 1000 items, then the index of your first work item would be 0 and the last item would be 999. However if __Reset Work Item Indices__ is on, then the index of your first work item would be 0 and the last item would be *1*.
+
+
+== Merge Attributes ==
+
+These parameters control how attributes from input work items are merged onto the partitions produced by the node.
+
+:include partitioner_common#pdg_partitionmergeoutputs:
+
+:include partitioner_common#pdg_partitionmergeattributes:
+
+:include partitioner_common#pdg_partitionmergeoperation:
+
+:include partitioner_common#pdg_partitionmergepattern:
+
+:include partitioner_common#pdg_partitionmergepreserve:
+
+== Advanced ==
+
+These are advanced parameters that provide finer control over the behavior of the partitioner.
+
+:include partitioner_common#pdg_partitionwhen:
+
+:include partitioner_common#pdg_partitiontargettype:
+
+:include partitioner_common#pdg_partitiontarget:
+
+:include partitioner_common#pdg_partitionignorefailures:
+
+:include partitioner_common#pdg_partitionsplitattrib:
+
+:include partitioner_common#pdg_partitionsplitmissing:
+
+:include partitioner_common#pdg_partitionsplitdefault:
+
+:include partitioner_common#pdg_partitionsplitpartial:
+
+:include partitioner_common#pdg_partitionframe:
+
+:include partitioner_common#pdg_partitionsort:
+
+:include partitioner_common#pdg_partitionsortdirection:
+
+:include partitioner_common#pdg_partitionsortattrib:
+
+:include partitioner_common#pdg_partitionidattrib:
+
+@related
+- [Node:top/partitionbycombination]
+- [Node:top/partitionbynode]

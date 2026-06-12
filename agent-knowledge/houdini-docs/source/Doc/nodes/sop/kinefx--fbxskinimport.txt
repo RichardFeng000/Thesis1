@@ -1,0 +1,106 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: fbxskinimport
+#icon: SOP/kinefx-fbxskinimport
+#tags: character, import, rigging, animation
+#since: 18.5
+
+= FBX Skin Import =
+
+"""Imports skin geometry from an FBX file."""
+
+This is a low-level node that imports skin geometry from an FBX file, which can
+then be deformed along with an animated skeleton (for example, imported using an
+[FBX Animation Import SOP|Node:sop/kinefx--fbxanimimport]). Typically, an
+[FBX Character Import SOP|Node:sop/kinefx--fbxcharacterimport] is used instead.
+
+@parameters
+
+:include kinefx--fbxanimimport#fbxfile:
+
+Skin Geometry:
+    #id: skingeo
+    By default, all geometry nodes are imported. A pattern can be specified
+    here to filter the geometry nodes that should be imported.
+
+Shape Name Attribute:
+    #id: shapenameattr
+    
+    The name of the primitive attribute to create for holding the imported FBX geometry node name. No attribute is created when this is blank.
+
+    When there are duplicate node names in the FBX file, the names put here will be
+    unique, with the original path stored in attribute `path`.
+    
+    NOTE:
+        This attribute must be called `name` for the exporter.
+
+Material:
+    #id: material
+
+    The node path value for the `shop_materialpath` primitive
+    attribute. When blank, the `shop_materialpath` attribute will not be
+    created.
+
+:include kinefx--fbxanimimport#convertunits:
+
+:include kinefx--fbxanimimport#normalizejointscales:
+
+Import Invisible Shapes:
+    #id: importinvisibleshapes
+
+    When turned on, imports geometry from nodes that are not visible. In this case, the invisible shapes will belong to the `_3d_hidden_primitives` primitive group (similar to using the [Visibility|Node:sop/visibility] SOP).
+
+Compute MikkT Tangents:
+    #id: computemikkttangents
+
+    When turned on, computes MikkT tangents on models with UV and normal data, and stores them as vertex attributes.
+
+:include kinefx--fbxanimimport#removenamespaces:
+
+:include kinefx--fbxanimimport#reload:
+
+@attributes
+
+boneCapture:
+    This point attribute defines the rest transforms and skinning weights
+    for the deformation. It is typically used by 
+    [Joint Deform|Node:sop/kinefx--jointdeform]'s first input.
+
+fbx_material_name:
+    This primitive attribute holds the name of the material as specified in the
+    FBX file.
+
+material_override:
+    This primitive attribute holds the imported material property values
+    suitable for use with Houdini's viewport and the [Principled Shader|/nodes/shop/principledshader].
+
+shop_materialpath:
+    This primitive attribute specifies the path to a shader node used
+    for rendering. When no shader node is available, a value of `.` tells the viewport to use the default shader with the values in the `material_override` attribute.
+
+The following detail attributes are provided for efficient creation of a
+Capture Pose output for the [FBX Character Import|Node:sop/kinefx--fbxcharacterimport] SOP.
+
+capt_names:
+    This detail attribute holds a copy of the skin geometry's bind pose
+    influences from `boneCapture`.
+
+capt_parents:
+    This detail attribute provides parent indices for every entry in
+    `capt_names`. An index of -1 means no parent.
+
+capt_xforms:
+    This detail attribute holds a copy of the bind pose transforms
+    corresponding to `capt_names`. The 4x4 matrix values here are inverted
+    from the ones found in `boneCapture`.
+
+capt_joints:
+    This dictionary detail attribute maps each skinned shape (primitive `name`
+    attribute values) to the list of attached capture joints.
+
+@related
+- [Node:sop/kinefx--fbxanimimport]
+- [Node:sop/kinefx--fbxcharacterimport]
+- [Node:sop/kinefx--usdskinimport]
+- [Node:sop/kinefx--rop_fbxcharacteroutput]

@@ -1,0 +1,128 @@
+#type: node
+#context: vop
+#internal: kma_pyropreview
+
+= XPU Pyro Preview =
+
+""" Simplified smoke, fire, and explosions shader for Karma XPU. """
+
+== Overview ==
+
+This shader implements a subset of [Pyro Shader|Node:vop/pyroadvancedshader] features and can be used on Karma XPU.
+
+:include /nodes/vop/pyroadvancedshader#smoke:
+
+@parameters
+
+== Smoke ==
+
+~~ Smoke ~~
+
+:include /nodes/sop/pyrobakevolume#densityscale:
+
+:include /nodes/sop/pyrobakevolume#smokecolor:
+
+Absorption Color:
+    #id: absorpcolor
+    The color that is absorbed as light travels through the volume.
+
+Shadow Color:
+    #id: shadowcolor
+    The color of shadows cast by the volume. Change the menu on the right side of this parameter from __Constant__ to __Use Ramp__ to change the color of the shadow based on smoke density.
+
+~~ Scattering Phase ~~
+
+Scattering Phase:
+    #id: phase
+    Controls the direction in which light entering the volume is scattered. At the default of `0`, light scatters evenly in all directions (isotropic scattering). Positive values up to `1` scatter more and more in the same direction as the incoming light, negative values down to `-1` scatter backwards.
+
+    Use the menu on the right side of this parameter to change the phase based on a control volume (as bound by __Phase Control Volume__). 
+
+== Scatter ==
+
+~~ Scatter ~~
+
+:include /nodes/sop/pyrobakevolume#kscatter:
+
+~~ Masking ~~
+
+:include /nodes/sop/pyrobakevolume#enablescattermask:
+
+:include /nodes/sop/pyrobakevolume#scattermask_center:
+
+:include /nodes/sop/pyrobakevolume#scattermask_width:
+
+Mask Colors:
+    Sets how the emission changes between the minimum and maximum mask values (as set by __Mask Center__ and __Mask Width__). White means full emission and black means no emission.
+
+    When the ramp is set white to black from minimum to maximum:
+
+    [Image:/images/sop/scatter_white_to_black_ramp.jpg]
+
+    When the ramp is set black to white from minimum to maximum:
+
+    [Image:/images/sop/scatter_black_to_white_ramp.jpg]
+
+    TIP:
+        Increase the default black value a very small amount on the red and green channels to give a bit of red/orange-ish coloring to the emission.
+
+== Fire ==
+
+~~ Fire ~~
+
+:include /nodes/sop/pyrobakevolume#kfire:
+
+Fire Color:
+    Controls how the Color Volume values are mapped to emission color.
+
+~~ Masking ~~
+
+:include /nodes/sop/pyrobakevolume#enablefiremask:
+
+:include /nodes/sop/pyrobakevolume#firemask_center:
+
+:include /nodes/sop/pyrobakevolume#firemask_width:
+
+Mask Colors:
+    Sets how the emission changes between the minimum and maximum mask values (as set by __Mask Center__ and __Mask Width__). White means full emission and black means no emission.
+
+== Secondary Fire ==
+
+~~ Fire ~~
+
+Intensity Scale:
+    Enables a tertiary emission component. Second fire is useful for setting up glowing trails for explosions.
+
+    This component is conceptually very similar to primary fire. The only difference is that secondary fire does not support masking. As such, this tab is identical to __Fire__, aside from absence of the __Masking__ section.
+
+    Explosion viewed with and without second fire enabled for the trails.
+
+    :compare_images:
+        #image1: /images/sop/trails_smoke.jpg
+        #image2: /images/sop/trails_dofire.jpg
+
+== Bindings == (linkbindings)
+
+~~ Smoke ~~
+
+:include /nodes/sop/pyrobakevolume#smoke_volumename:
+
+~~ Scatter ~~
+
+Scatter Volume:
+    #id: scatter_volumename
+    The scatter emission color field. You can use the [Pyro Bake Volume SOP|Node:sop/pyrobakevolume] to generate this volume.
+
+~~ Fire ~~
+
+:include /nodes/sop/pyrobakevolume#firek_volumename:
+
+~~ Secondary Fire ~~
+
+:include /nodes/sop/pyrobakevolume#secfirek_volumename:
+
+@related
+- [Pyro Bake Volume|Node:sop/pyrobakevolume]
+- [Pyro Shader |Node:vop/pyroadvancedshader]
+- [Pyro Shader - Classic|Node:vop/pyroshader]
+

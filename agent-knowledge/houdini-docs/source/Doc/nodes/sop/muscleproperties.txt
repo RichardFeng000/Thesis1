@@ -1,0 +1,440 @@
+#type: node
+#context: sop
+#internal: muscleproperties
+#icon: SOP/muscleproperties
+#tags: character, rigging, muscles, vellum
+#since: 19.0
+
+= Muscle Properties Vellum =
+
+"""Creates and modifies the physical properties for the input solid muscle geometry in preparation for the Vellum muscle solver."""
+
+This node assigns _physical properties_ to your character's muscles that will determine how they are simulated by the [muscle solver|Node:sop/musclesolvervellum]. These physical properties control muscle behaviors like how receptive or resistant muscles are to shape changes, which regions of a muscle are tendon, how stiff or floppy a muscle is, how much a muscle will bulge on contraction, and so on.
+
+<h3>How-to</h3>
+
+:task:Set up muscle properties for your muscles:
+    # Create your _first_ [Property Assignment|#propertyassignment] multiparm.
+    # In the first multiparm's [tab|#tab], leave the [Group|#group] parameter field _empty_ and then set all the broad general settings that you want to apply to _all_ the muscles for your character.
+        This tab will be your settings _master page_, and most of these settings will most likely use the [Absolute|#absoluterelative] versions of the parameters.
+    # (Optional) Create a [Muscle Paint SOP|Node:sop/musclepaint] node and use that to paint a [Tendon Mask|Node:sop/musclepaint#attribute] for the [Tendon Mask Radius|#tendonmaskradius] parameter setting.
+        This allows you to paint the tendon region directly on your muscles. If you want to paint any other properties, use an [Attribute Paint SOP|Node:sop/attribpaint] node.
+    # Create your _second_ [Property Assignment|#propertyassignment] multiparm.
+    # In the second multiparm, type the names of the muscle or group of muscles you want to define the settings for in the [Group|#group] parameter field using the `@muscle_id` grouping syntax, and then set all the settings that you want to apply to those muscles. 
+        This tab will be a _specific behaviors page_ where you will dial in the physical properties for the muscles you specified, and most of these settings will most likely be a mixture of __Absolute__ and __Relative__ versions of the parameters.
+    # (Optional) Create a [Muscle Paint SOP|Node:sop/musclepaint] node and use that to paint a tendon mask for the [Tendon Mask Radius|#tendonmaskradius] parameter setting.
+        This allows you to paint the tendon regions directly on your muscles. If you want to paint any other properties, use an [Attribute Paint SOP|Node:sop/attribpaint] node.
+    # Select your [Muscle Solver Vellum SOP|Node:sop/musclesolvervellum] node, turn on its __Display__ flag, and then [flip book|/render/flipbook] your simulation to view the result of your specific behaviors property set-up in [MPlay|/mplay/mplay_control].
+    # Repeat steps 6-8 for each additional page of properties you need to create.
+
+@state
+
+~~~ Muscle Properties state hotkeys ~~~
+   
+    Hotkey or Interaction ||
+        Action ||
+    Press ((A)) |
+        Adds a new [Property Assignment|#propertyassignment] multiparm for the currently selected muscle in the viewport state.
+
+
+~~~ Muscle Properties state visualizers ~~~
+
+    Visual Feedback ||
+        Meaning ||
+    Blue muscle |
+        Muscle with default property values.
+    Red muscle |
+        Muscle with modified property values.
+    White region |
+        Tendon. This is the muscle region that has a high stiffness and very little flexion.
+    Red region |
+        Belly of the muscle. This is the muscle region that has a high amount of flexion.
+
+        :fig: [Image:/images/nodes/sop/muscleproperties_muscleviz.jpg]
+            #display: right half
+            """Example: Muscle colors in the Muscle Properties state"""
+
+~~~ Muscle Properties right-click menu ~~~
+    Add New Properties for Selected Muscles:
+        Adds a new [Property Assignment|#propertyassignment] multiparm for the currently selected muscle in the viewport state.
+
+
+@attributes
+
+::`fiberdamping`:
+    #type: point
+
+    * Set by [Fiber Damping|#fiberdamping_].
+    * Stores the multiplier for [Fiber Strength|#fiberstiffness_] per muscle point.  
+
+::`fiberstiffness`:
+    #type: point
+
+    * Set by [Fiber Strength|#fiberstiffness_].
+    * Stores the fiber scale force for each muscle point.
+
+::`fibervolumescale`:
+    #type: point
+
+    * Set by [Fiber Volume Scale|#fibervolumescale_].
+    * Stores the volume scale force for each muscle point.
+
+::`maxfiberscale`:
+    #type: point
+
+    * Set by [Fiber Scale Range|#fiberscalerangemin_].
+    * Stores the upper threshold or maximum for muscle tension per muscle point.
+
+::`minfiberscale`:
+    #type: point
+
+    * Set by [Fiber Scale Range|#fiberscalerangemin_].
+    * Stores the lower threshold or minimum for muscle tension per muscle point.
+
+::`soliddampingratio`:
+    #type: point
+
+    * Set by [Damping Ratio|#soliddampingratio_].
+    * Stores the amount of energy a muscle point is able to preserve as its muscle changes shape.
+
+::`solidmassdensity`:
+    #type: point
+
+    * Set by [Mass Density|#solidmassdensity_].
+    * Stores the mass per volume for each muscle point.
+
+::`solidshapestiffness`:
+    #type: point
+
+    * Set by [Shape Stiffness|#solidshapestiffness_].
+    * Stores the stiffness amount for muscle points.
+
+::`solidvolumestiffness`:
+    #type: point
+
+    * Set by [Thickness Threshold|#tendonthickness_]. 
+    * Stores the threshold value for [Tendon Stiffness|#tendonstiffness_]. 
+
+::`targetshape`:
+    #type: point
+
+    Stores the rest shape for a muscle. By default, this is `tpose`. However, you can use this attribute to define your own target shape for a muscle.
+
+::`tendonmask`:
+    #type: point
+
+    * Set by [Tendon Mask Radius|#tendonrangehead_]. 
+    * Stores which muscle points are treated as tendons. 
+
+::`tendonstiffness`:
+    #type: point
+
+    * Set by [Tendon Stiffness|#tendonstiffness_]. 
+    * Stores the multiplier for `solidshapestiffness`.
+
+
+@parameters
+
+Tendon Radii use World Space Distance:
+    #id: absoluteradius
+    
+    When _off_, [[Tendon Mask Range|#tendonmaskrange] will be proportional to the computed length of a given muscle. The computed length of a muscle will be stored in the `musclelength` point attribute.  If the `musclelength` attribute already exists, it will be used instead of being computed. When this parameter is _on_, __Tendon Mask Regions__ disregards `musclelength`, and distances from the ends are measured in _world units_.  Tendon regions use the `axialramp` attribute to determine the extents of individual muscles.
+    
+Axial Ramp Correction:
+    #id: enableaxialcorrection
+
+    When on, the `axialramp` attribute will tend to be more sensible about which way is up.  This will affect the correlation between the __Tendon Mask Radius__ parameters, and the orientation of the affected muscles.  When off, this orientation can appear somewhat arbitrary.  The `axialramp` attribute will only be computed if it doesn't already exist.  Therefore, this toggle will only have an effect when the incoming muscle geometry does not have an axialramp.
+
+Use Multiparm Tab Labels:
+    #id: usetablabels
+    
+    Use the [Property Label|#propertylabel] if it is specified, otherwise the [Group|#group] to label the the multiparm tabs. Any occurance of `@muscle_id=` will be stripped. Uses numbers instead when off. 
+    
+Strip Prefix from Tab Labels:
+    #id: strip_prefix
+    
+    Strips _anything_ preceding the first underscore from the label, if multiparm labels are enabled. This is useful for removing prefixes such as `L_` from the label when only dealing with one side.
+    
+    
+== Property Assignments ==
+    #id: propertyassignment
+
+When you first create a __Property Assignment__ multiparm, all its parameters are _off_ by default and each parameter has a _default value_. You can choose to enable only the parameters you want to use in that multiparm, and you can also choose to keep their default values or modify them. If you ever need to view the default values for the muscle proprieties, just look at the unmodified __Absolute__ values of the parameters. Only parameters that are turned _on_ (with the checkboxes next to their parameter names) are applied to their respective muscles.
+
+<h3>Absolute and Relative parameters</h3>
+    #id: absoluterelative
+
+Each parameter has an _Absolute_ or _Relative_ version of the setting. 
+
+When a parameter is __Absolute__, its value is explicit and it functions as an _override_. For example, if on multiparm _tab 1_ __Shape Stiffness__ = 100 and then on multiparm on _tab 2_ __Shape Stiffness__ =  50, then the shape stiffness property value the muscle solver will use is `solidshapestiffness` = 50.
+
+When a parameter is __Relative__, it is a multiplier of the parameter's default value (if only the __Relative__ versions for a parameter are used across all __Property Assignment__ multiparm tabs) or a multiplier of an __Absolute__ value from a previous tab. For example, if on multiparm _tab 1_ __Shape Stiffness__ = 100 and then on multiparm _tab 2_ __Relative Shape Stiffness__ = 2, then the shape stiffness property value the muscle solver will use is `solidshapestiffness` = 200.
+<br/>
+<br/>
+
+Number of Assignments:
+    #id: numprops
+
+    * The number of defined muscle property setting assignments. 
+    * Adds or removes a __Property Assignment__ multiparm.
+    <br/>
+    <br/>
+    
+    *Property Assignment multiparm tabs*
+        #id: tab
+
+    * A single multiparm tab can define the muscle property settings for a single muscle or multiple muscles (`muscle_ids`). See [Group|#group]. 
+    * A single muscle can appear on multiple multiparm tabs.
+    * Each multiparm tab is processed in sequential order, from lowest numbered tab to highest numbered tab. So if a muscle appears on more than one multiparm tab, then the property setting values on the highest numbered tab take priority and either _multiply_ (when set to __Relative__) or _override_ (when set to __Absolute__) the settings from lower numbered tabs.
+
+    See [Working with Muscle Property Assignments|/muscles/propertyassignments] for more information.
+
+Property Label:
+    #id: propertylabel#
+
+    This parameter allows you to enter a desctiptive string of text to help you name or identify the properties configured on this multiparm tab.
+
+Group:
+    #id: group
+
+    Determines which muscle(s) to assign the current __Property Assignment__ multiparm's settings to.
+
+    This parameter only accepts single muscles or lists of muscles formatted in the `@muscle_id` grouping syntax. For example, `@muscle_id=L_biceps`, `@muscle_id=L_biceps,L_triceps`, or `@muscle_id=L_biceps @muscle_id=L_triceps @muscle_id=L_deltoid`. This parameter does _not_ accept regular geometry groups.
+
+    You can specify the group selections for your __Group__ parameter in the following ways:
+    * In the viewport state, press ((A)), select the muscle(s) you want to add to the group, and then press ((Enter)).
+    A new __Property Assignment__ multiparm is created and the muscle(s) you selected are added to its __Group__.
+    * In the __Parameter Editor__, click the arrow icon next to the __Group__ parameter, select the muscle(s) you want to add to the group from the viewport state, and then press ((Enter)).
+    The muscle(s) you selected are added to the __Group__.
+    * In the Parameter Editor, manually type the names (`muscle_ids`) of the muscles you want to add to the group in the __Group__ field.
+
+    TIP:
+        If you leave the __Group__ parameter field _empty_, then its multiparm settings are applied to all your muscles.
+    
+Shape Stiffness:
+    #id: solidshapestiffness_
+
+    :changed:Override:
+        
+    When on, sets the stiffness of the muscle's individual tetrahedrons. This determines how much a muscle wants to stay in its original shape (`tpose`).
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+    WARNING:
+        For __Muscle & Tissue__ set-ups and their `.hip` files that were created in Houdini v19.0.496 or earlier, please increase the __Shape Stiffness__/__Relative Shape Stiffness__ parameter values by 10-100 times as the recently introduced Scale-Invariant ARAP method will apply stiffness values more accurately with respect to the area of triangles and the volume of tetrahedra.
+
+Relative Shape Stiffness:
+    #id: solidshapestiffnessrel
+
+    :improved:Multiplier:
+        
+    See the __Shape Stiffness__ parameter description.
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+Damping Ratio:
+    #id: soliddampingratio_
+
+    :changed:Override:
+        
+    When on, sets the amount of energy the muscle is able to preserve as it changes shape. With a low damping ratio, the muscle's energy diminishes very little and its shape changes quickly. With a high damping ratio, the muscle's shape changes more gradually.
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Damping Ratio:
+    #id: soliddampingratiorel
+
+    :improved:Multiplier:
+    
+    See the __Damping Ratio__ parameter description.
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to __Relative__.
+
+Mass Density:
+    #id: solidmassdensity_
+
+    :changed:Override:
+
+    When on, sets the mass per volume for the muscle's tetrahedrons and controls how mass is computed per point. Formulating mass as density like this keeps the behavior resolution of the muscles independent. And the [Shape Stiffness|#shapestiffness] and [Damping Ratio|#dampingratio] parameter values also help to keep the muscles' behavior _predicable_ over varying resolutions. This means that when you use __Mass Density__ with your muscles, changing the number of tetrahedra the muscles have will _not_ affect their mass or how they appear in the simulation.
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Mass Density:
+    #id: solidmassdensityrel
+
+    :improved:Multiplier:
+        
+    See the __Mass Density__ parameter description.
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to __Relative__.
+
+~~~
+
+Fiber Strength:
+    #id: fiberstiffness_
+
+    :changed:Override:
+
+    When on, generates the fiber _scale force_ that is applied to the muscle's tetrahedrons when it contracts (activates). __Fiber Strength__ determines how _strongly_ the muscle is squeezed. When and how much a muscle contracts is determined by `muscletension` (from the [Muscle Flex SOP|Node:sop/muscleflex] node) as it functions as a multiplier for __Fiber Strength__. The direction in which this scaling factor is applied to the muscle is determined by the [fiber direction|Node:sop/fibergroom] (`materialW`).
+
+    `muscletension` determines what percentage of fiber stiffness is used at any time.
+
+    With a __Fiber Strength__ of *0*, the muscle does _not_ contract and is always limp. With a __Fiber Strength__ of *1*, the muscle fully contracts. If you want one muscle to have a stronger reaction to the fiber scale force and another muscle to have a weaker one, then vary the fiber strength across your muscles.
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+    WARNING:
+        For __Muscle & Tissue__ set-ups and their `.hip` files that were created in Houdini v19.0.496 or earlier, please increase the __Fiber Strength__/__Relative Fiber Strength__ parameter values by 2-10 times as the recently introduced Scale-Invariant ARAP method will apply stiffness values more accurately with respect to the area of triangles and the volume of tetrahedra.
+
+Relative Fiber Strength:
+    #id: fiberstiffnessrel
+
+    :improved:Multiplier:
+        
+    See the __Fiber Strength__ parameter description.
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to __Relative__.
+
+Fiber Damping:
+    #id: fiberdamping_
+
+    :changed:Override:
+
+    When on, reduces the amount of fiber scale force that is applied to the muscle's individual tetrahedrons per iteration. Fiber damping also controls how rapidly a muscle can contract. The lower the fiber damping value, the more immediately you will see changes in your muscle. With a __Fiber Damping__ of *0.001*, the fiber scale force is allowed to change the muscle's shape quickly. With a __Fiber Damping__ of *0.7*, the muscle has a very sluggish response to contraction (activation).
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+    :warning:Caution:
+        __Fiber Damping__ can diminish fiber strength to an extent that you many never see a fiber reaction in your muscle (for example, like with a fiber damping value of *1*). Be careful when adjusting this parameter value.
+
+Relative Fiber Damping:
+    #id: fiberdampingrel
+
+    :improved:Multiplier:
+        
+    See the __Fiber Damping__ parameter description.
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to __Relative__.
+
+
+Fiber Scale Range:
+    #id: fiberrangemin_
+
+    :changed:Override:
+        
+    When on, sets the lower (first field) and upper (second field) thresholds or min/max for muscle tension ([muscletension|Node:sop/muscleflex#muscletensionattrib] attribute). The first field determines the value of muscle tension when it is at _rest_, and the second field determines the value of muscle tension when it is at maximum contraction. By default, a muscle contracts in a range of *0* to *1*. Muscle tension activation treats this range as _fully relaxed_ to _fully activated_.
+
+    For example, if you set the first field's value to *0.5*, then when the muscle returns to its rest state it is actually returning to a *0.5* value. Or if you set the second field's value to *0.75*, then the muscle's maximum contraction would be 75% that of any muscle that has a __Fiber Scale Range__ max of *1.0*.
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+    :tip:
+        You can make a muscle always be in a contracted (activated) state by raising its __Fiber Scale Range's__ _minimum_ value (first field).
+
+Relative Fiber Scale Range:
+    #id: fiberrangerelmin
+
+    :improved:Multiplier:
+        
+    See the __Fiber Scale Range__ parameter description.
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to __Relative__.
+
+Fiber Volume Scale:
+    #id: fibervolumescale_
+
+    :changed:Override:
+
+    When on, determines the scale force that is applied to the volume response when the muscle's tetrahedrons are fully contracted (activated). This is called the _volume scale force_. This parameter provides an artificial boost to the muscle's _bulging_ action. Increasing the __Fiber Volume Scale__ for the muscle will make it more plump when it is contracted.
+
+    The muscle solver applies _volume preservation_ when a muscle's fibers are scaled. So when a muscle tetrahedron is compressed in one direction by the fiber scale force, the volume scale force will automatically try to preserve volume and scale in the opposite (perpendicular) direction. For example, a __Fiber Volume Scale__ of *2* generates twice the volume scale force and as a result twice the volume preservation.
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Fiber Volume Scale:
+    #id: fibervolumescalerel
+
+    :improved:Multiplier:
+        
+    See the __Fiber Volume Scale__ parameter description.
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to __Relative__.
+
+~~~
+
+Tendon Stiffness:
+    #id: tendonstiffness_
+
+    :changed:Override:
+
+    When on, determines the scaling factor or scale force that is applied to the [Shape Stiffness|#shapestiffness] for the _tendon regions_ of the muscle. The tendon regions of the muscle are much stiffer than the belly areas of the muscle, and they have a significantly reduced response to muscle contraction (activation). As such, tendon stiffness is considered a _multiplier_ of the belly's shape stiffness. For example, a __Tendon Stiffness__ of 25 will make the tendon region of a muscle 25 times more stiff than the belly area of the muscle.
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+    :fig: [Image:/images/nodes/sop/muscleproperties_tendonregions.jpg]
+        #display: left wide
+        """Example: Tendon regions on a muscle"""
+
+Relative Tendon Stiffness:
+    #id: tendonstiffnessrel
+
+    :improved:Multiplier:
+        
+    See the __Tendon Stiffness__ parameter description.
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to __Relative__.
+
+
+Tendon Mass Density Scale:
+    #id: tendonmassdensityscale
+
+    :changed:Override:
+
+    When on, multiplies with the muscle's solid mass density using the `TendonMask` as a mask. Only the tendon regions (white areas) will receive the mass density scale. It does not affect hardness. 
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Tendon Mass Density Scale:
+    #id: tendonmassdensityscale
+
+    :improved:Multiplier:
+        
+    See the __Tendon Mass Density Scale__ parameter description.
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to __Relative__.
+
+Tendon Mask Radius:
+    #id: tendonrangehead_
+
+    When on, defines which parts of a muscle are the _tendon regions_ and how far from the muscle's ends the tendon regions extend. The tendon regions of the muscle are much stiffer than the belly areas of the muscle, and they have a significantly reduced response to muscle contraction (activation). 
+
+    The __Tendon Mask Radius__ is a procedural ramp control for assigning tendon regions and each of its fields represents a muscle end. In the viewport state, the white-colored areas on the muscle's ends represent the tendon regions, and the red-colored area on the middle of the muscle represents the belly muscle region. On the red area of the muscle, more scale force is applied and it is more likely to bulge/expand. On the white areas of the muscle, the scale force is diminished and it is very unlikely to bulge/expand.
+
+    :video:
+        #src: /videos/muscletensionlines_adjustingtendonradii.mp4
+        #loop: false
+        """Example: Adjusting a muscles tendon mask radii"""
+
+    :tip:Tips:
+        * You cannot control which part of a muscle is the head (first field) and which is the tail (second field). So if the tendon region radii on the muscles in a group do not match, you can put the non-conforming muscles on different tabs and adjust their __Tendon Mask Radii__ parameter values from there. 
+        * If you don't like the results you are getting with __Tendon Mask Radii__, then you can always turn off this parameter and paint its attribute values with an [Icon:/icons/SOP/attribpaint.svg] [Attribute Paint SOP|Node:sop/attribpaint] node. In the __Attribute Paint SOP__'s __Group__ field, just use the `@muscle_id` grouping syntax (for example, `@muscle_id=L_extensor_lateralis`) to specify the muscles you want to paint the radii for and then in the __Atribute Name__ field type the name of the __Tendon Region Radii's__ attribute (`tendonmask`).
+    
+Thickness Threshold:
+    #id: tendonthickness_
+
+    When on, sets the threshold value for [Tendon Stiffness|#tendonstiffness] above which solid muscle geometry is considered _belly muscle_ and below which it is considered _tendon_. You can use this parameter to make thin or big surface muscles (for example, like the pectoralis) act more like a tendon without having to define [Tendon Mask Radius|#tendonrangehead] regions. __Thickness Threshold__ is applied to entire the muscle.
+
+@inputs
+
+Input 1:
+    Solid muscle geometry.
+
+@outputs
+
+Output 1:
+    The physical property settings and corresponding attributes for all the incoming muscles.  
+    
+@related
+- [Node:sop/muscleconstraintpropertiesvellum]
+- [Node:sop/muscleflex]
+- [Node:sop/musclesolvervellum]

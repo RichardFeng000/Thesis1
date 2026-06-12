@@ -1,0 +1,124 @@
+= Attribute Transfer =
+
+#type: node
+#context: sop
+#internal: attribtransfer
+#icon: SOP/attribtransfer
+#tags: attrs, character
+#verb_since: 19.0
+
+"""Transfers vertex, point, primitive, and/or
+detail attributes between two models."""
+
+Attribute transfer works by _proximity_. It transfers attributes
+from one piece of geometry to the closest points on a different
+piece of geometry, so you can copy the attributes from one model
+to another even if they have completely different topologies.
+
+NOTE:
+    If you want to copy attributes between models with the same
+    topology, use [Attribute Copy|Node:sop/attribcopy], because
+    it is much faster.
+
+    If you want to copy attributes between geometry in the same stream, use [Attribute Promote|Node:sop/attribpromote] (it has one input). If you want to copy attributes from geometry in one input onto geometry in another input, use Attribute Transfer.
+
+TIP:
+    If you wire the same geometry into both inputs of this node, you
+    can use this node to "blur" attributes across surfaces.
+   
+Destination attributes are interpolated from the source attributes using
+a weighted proximity technique:
+
+* Point attributes: Proximities are determined by the distance between the destination point and the source points. 
+
+* Primitive attributes: The barycenter-to-barycenter distance between the
+destination primitive and the source primitives is used.
+
+* Vertex attributes: Each destination vertex is first mapped
+to the closest position and primitive in the source geometry. The vertex
+attribute is then determined using a barycentric-like interpolation
+technique. 
+
+* Detail attributes: The source detail attribute is simply copied to the 
+destination detail attribute.
+
+Attributes can be explicitly specified in the [attribute|#attributes] text
+fields via the following rules:
+
+* Specify to transfer all available attributes by leaving the field blank or entering an asterisk (`*`). 
+
+* Precede an attribute name with the caret character (`^`) to exclude the attribute from being transferred. 
+
+* If the first attribute is preceded by a caret, then any _unlisted_ attributes are assumed to be transferred. Explicitly listed attributes are still transferred.
+
+* If the first attribute is _not_ preceded by a caret, then only the listed attributes are transferred. Attributes that are unlisted or preceded by a caret are not transferred. 
+
+@parameters
+
+Source Group:
+    A subset of the source geometry where attribute values are
+    transferred from.
+
+Source Group Type:
+    The type of elements referenced in __Source Group__.
+
+Destination Group:
+    A subset of the destination geometry where attribute values are
+    transferred to.
+
+Destination Group Type:
+    The type of elements referenced in __Destination Group__.
+
+== Attributes == (attributes)
+
+Detail:
+    Source detail attributes to transfer.
+
+Primitives:
+    Source primitive attributes to transfer.
+
+Points:
+    Source point attributes to transfer.
+
+Vertices:
+    Source vertex attributes to transfer.
+
+Copy Local Variables:
+    When turned on, all local variables referring to the copied attributes are also copied.
+
+Allow P Attribute:
+    When turned on, patterns used in the __Points__ parameter can match the `P`
+    attribute. Otherwise, the `P` attribute will be ignored even if it
+    matches the pattern.
+
+== Conditions ==
+
+The __Conditions__ tab contains several parameters that control how the source attributes are combined or filtered to give the resulting destination values. 
+
+Kernel Function:
+    The interpolating [metaball kernel|/nodes/sop/metaball#kernel]. The kernels are parameterized by distance and typically give more weight to source points/primitives/vertices that are closer.
+
+Kernel Radius:
+    The drop-off radius for the kernel function. As the kernel radius approaches zero, the filter resembles nearest neighbor interpolation. As the kernel radius increases, the filter approaches uniform weighting.
+
+Max Sample Count:
+    The maximum number of points/primitives/vertices to interpolate from. A maximum sample count of 1 gives nearest neighbor interpolation.
+
+Distance Threshold:
+    The maximum distance that the source points/primitives can be at to be considered. Switching off this option indicates that no points/primitives will be excluded based on distance. Within the distance threshold, the final attributes are determined solely from the source selection. In cases where all source points/primitives/vertices lie beyond the distance threshold, the destination attributes remain unchanged.
+
+Blend Width:
+    Relaxes the distance threshold and optionally sets a region outside the __Distance Threshold__ where the influence of the source attributes gradually tapers off. In this region, the interpolated source attribute value is blended with the original destination attribute value using the selected __Kernel Function__ to produce the interpolation factors. In this blending process, the __Blend Width__ is used as the kernel radius. In regions outside the __Distance Threshold__ + __Blend Width__, the destination attributes remain unchanged.
+
+Uniform Bias:
+    Specifies the linear interpolation factor that is used when blending with the __Uniform Model__ __Kernel Function__. The __Uniform Bias__ value is used as the source blending factor, whereas the destination blending factor is set to '1 - __Uniform Bias__'.
+
+@related
+    - [Node:sop/attribute]
+    - [Node:sop/attribcopy]
+    - [Node:sop/attribcreate]
+    - [Node:sop/point]
+    - [Node:sop/primitive]
+    - [Node:sop/attribexpression]
+    - [Node:sop/grouptransfer]
+

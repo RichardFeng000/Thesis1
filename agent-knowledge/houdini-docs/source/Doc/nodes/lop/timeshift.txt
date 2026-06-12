@@ -1,0 +1,78 @@
+= TimeShift =
+#type:     node
+#context:  lop
+#internal: timeshift
+#icon:     LOP/timeshift
+#since: 17.5
+
+"""Outputs the stage as it is at a different point in the timeline."""
+
+
+== Overview ==
+
+This cooks the nodes in its input chain at a different time than the current time in Houdini's timeline. You can use this to grab animated values from the past or future.
+
+There are two kinds of time-dependence in Solaris:
+
+* Houdini. Animation parameters on the LOPs that generate the stage may have keyframe animation or expressions driven by the current frame/time.
+
+* USD. Animation USD attributes can have animation stored as time samples.
+
+The __Cook Input at Specified Time__ and __Evaluate Attributes at Specified Time__ options give you independent control of timeshifting the two different forms of animation.
+
+
+@parameters
+
+~~~ Houdini Timeline ~~~
+
+Cook Input at Specified Time:
+    #id: cookinputattime
+
+    Cook the nodes in the input chain at the frame/time set below. This affects Houdini parameter keyframe animation and expressions driven by the current frame/time. This does *not* affect time samples on USD attributes (you can control that with the __Evaluate USD Attributes at Specified Time__ parameter).
+
+~~~ USD Time Samples ~~~
+
+Evaluate USD Attributes at Specified Time:
+    #id: evalattribsattime
+
+    Evaluate attributes that have time sample information at the frame/time set below, and interpolates time sample values when no information is available at the exact time specified. This does *not* affect Houdini parameter keyframe animation and expressions (you can control that with the __Cook Input at Specified Time__ parameter).
+
+:include _primpattern:
+
+Properties:
+    #id: proppattern
+
+    A space separated list of property names which should be affected by this node. Normal Houdini string matching rules apply (accepting wildcards and using `^` to exclude patterns). The node compares this pattern against every property name on every selected primitive. This can mean the node affects a different set of properties on each primitive.
+
+Read Default Values:
+    #id: getattribdefault
+
+    Enable this parameter to read attribute default values and write them to the output layer (as a time sample or default value depending on the value of __Write Default Values__). When this parameter is disabled, source attributes which only have a default value will be ignored.
+
+Write Default Values:
+    #id: setattribdefault
+
+    USD attributes have a default value, which is used when the attribute has no time samples, or when you don't ask for the value at a specific time. When __Evaluate USD Attributes at Specified Time__ and this are on, the node sets each timeshifted attribute value as the attribute's default in the output, instead of as a time sample. This is useful when you want to "extract" a static frame without animation.
+
+~~~ Time Handling ~~~
+
+Method:
+    #id: method
+
+    Whether to specify the sample time by frame number or by seconds.
+
+Frame:
+    #id: frame
+
+    When __Method__ is __By Frame__, sample the stage at this frame
+
+Integer Frames:
+    #id: integerframes
+
+    
+    When __Method__ is __By Frame__, round fractional frame numbers to whole integers.
+
+Time:
+    #id: time
+
+    When __Method__ is __By Time__, sample the stage this number of seconds along the timeline.

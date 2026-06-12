@@ -1,0 +1,214 @@
+= Render Var =
+#type: node
+#context: lop
+#internal: rendervar
+#icon: LOP/rendervar
+#group: rendering
+#since: 18.0
+
+"""Specifies a custom variable computed by the renderer and/or shaders, either a shader output or a light path expression (LPE)."""
+
+
+== Overview ==
+
+A _RenderVar_ is a custom variable computed by the renderer and/or shaders. The usual case for computing a render var is to include it in a render product as an AOV (an extra data plane in the output image).
+
+This node creates a prim which specifies the source of the data (a shader output or [light path expression|/render/lpe]). It also allows encoding (generally renderer-specific) parameters that configure the renderer to compute the variable.
+
+:include _simple_prims#oview:
+
+
+== Tips ==
+
+* Pixar's specification calls for all `RenderSettings`, `RenderVar`, and `RenderProduct` prims to be under `/Render` in the scene graph tree (so the render pipeline isn't required to traverse the entire tree looking for them).
+
+* See Pixar's [render settings proposal|https://graphics.pixar.com/usd/docs/Render-Settings-in-USD-Proposal.html] for more information.
+
+* Please also read the [Cryptomatte and Material AOVs in Karma|/solaris/support/aovs] page for more information on specific AOV types.
+
+
+@parameters
+
+~~~ Frame Range/Subframes ~~~
+
+:include _sampling#sampling_block/:
+
+:include _sampling#subframe_sampling_block/:
+
+~~~
+
+:include _simple_prims#create_edit_block/:
+
+~~~ Create Primitives ~~~
+
+:include _simple_prims#create_primitives_block/:
+
+~~~
+
+== Standard ==
+
+Data Type:
+    #id: dataType
+    The USD data type of the render variable.
+
+    When saving to OpenEXR files, the data type is used to determine the channel names. For example, if the data type is `color3f`, the channel names will be `R`, `G`, `B`, while if the data type is `normal3f`, the channel names will be `x`, `y`, `z`.
+
+    TIP:
+        If you're rendering with [husk|/ref/utils/husk] and want color channel names to be lower case (for example  `r`, `g`, `b`), add another [Render Var LOP|Node:lop/rendervar] and use it to set the `driver:parameters:aov:husk:channel_lower_rgb` (`bool`) render var to `true`.
+
+Source Name:
+    #id: sourceName
+    Where to get the render variable contents. See __Source Type__ below.
+
+    The renderer should look for an output with this name as the computed value for the RenderVar.
+
+    TIP:
+        In Karma, with __Raw__ and __Primvar__ (including Cryptomatte) __Source Type__, it's possible to prefix variable name with `noholdouts;` to indicate that matte or background holdouts should *not* contribute to the AOV. For example, to output normal `N` AOV without holdouts, enter: `ray:noholdouts;N`
+
+Source Type:
+    #id: sourceType
+    How to interpret the __Source Name__ parameter.
+
+    Raw:
+        Pass the source name directly to the renderer. This assumes the renderer knows how to interpret the source name string. This is the default.
+
+    Primvar:
+        The __Source Name__ is the name of primvar.
+
+        Some renderers may use this to ensure that the primvar is provided to the renderer. Other renderers may require that a suitable material network be provided, in which case this is simply an advisory setting.
+
+    LPE:
+        The __Source Name__ is a [Light Path Expression|/render/lpe].
+
+        (Some renderers may accept extensions to the OSL Light Path Expression syntax, which will necessarily be non-portable.)
+
+    Intrinsic:
+        *Currently not implemented*. In the future, USD may provide for a portable list of baseline render vars, such as camera depth, that would be implemented by all renderers.
+
+== Karma ==
+
+::Pixel Filter:
+    #id: karma:plane:filter
+    #kagroup: Image
+
+    Image plane pixel filters are used to combine multiple samples into a single pixel color. For example, the filter may choose a single sample (closest to the camera, or maximum value), or most commonly, the pixel filter will choose to average the sample values.
+
+    This parameter specifies a list of filters.  These filters are specified as a JSON list.
+
+::Dithering:
+    #id: karma:plane:dither
+    #kagroup: Image
+
+    When Karma quantizes pixels to 8 or 16 bit integer channels, this
+    specifies the dithering to be used.  This is only done if the AOV is
+    specified as 8/16 bit output depth.  It will not be done if conversion is
+    done when writing floating point values to an image format that only
+    supports 8/16 bit integer channel data.
+
+::Default Value:
+    #id: karma:plane:defaultvalue
+    #kagroup: Image
+
+    This is the clear color for the image plane.
+
+::Enable Cryptomatte:
+    #id: karma:plane:cryptomatte
+    #kagroup: Image
+
+    Enable this to turn this image plane into Cryptomatte layer. See
+    [Cryptomatte|/solaris/support/cryptomatte] for more info.
+
+::Cryptomatte Max Overlap:
+    #id: karma:plane:cryptomatterank
+    #kagroup: Image
+
+    Maximum number of IDs that can be stored in a single pixel. A value of `6` is
+    recommended.
+
+::Cryptomatte Manifest File:
+    #id: karma:plane:cryptomattesidecar
+    #kagroup: Image
+
+    Optional external manifest file. It will be saved into same directory as
+    the render product. If this path is unspecified, the manifest will be
+    embedded into render product as metadata.
+    
+::Utility Path Expression:
+    #id: karma:plane:utilitypathexpression
+    #kagroup: Image
+    
+    Using the same syntax as [Light Path Expressions|/render/lpe], this determines
+    at what path vertex (ie scattering event) to write out the utility AOV.  The default is `CO` meaning it gets written out from the first hit from the initial camera ray.  Another example is `C<TG>O` which means to write out the AOV from the next hit after the first refration event (which would write out the AOV from behind the first layer of refraction).
+    
+    This only works for Raw, Primvar and ShaderExport (ie via `kma_aov`) AOV types.
+
+    Note:
+        Beware that this writes out value of the last vertex that matches the
+        expression without any regards to ray throughput, so the look can be
+        affected by sampling odds of indirect rays. For example,
+        `Automatic` convergence mode may look very different from `Path Traced`
+        convergence mode under karma CPU.
+
+== Husk ==
+
+The `husk` command line renderer looks for properties on the RenderVar to control how each AOV is interpreted when saving to the output product.
+
+::Name:
+    #id: driver:parameters:aov:husk:name
+    The name of the AOV in the output image that stores the data from this render var.
+
+::Format:
+    #id: driver:parameters:aov:husk:format
+    The data format that should be used when saving this image plane to the output file.
+    This value is also passed to the render delegate when it allocates the render buffer for the AOV.
+
+::Multi Sampled:
+    #id: driver:parameters:aov:husk:multiSampled
+    Whether the render buffer should be multi-sampled.
+    This value is also passed to the render delegate when it allocates the render buffer for the AOV.
+
+::Clear Value:
+    #id: driver:parameters:aov:husk:clearValue
+    The initial value to fill the buffer with before rendering. Usually this is `0`, however for example for `Pz` you might set it to `1e17`.
+    This value is also passed to the render delegate when it allocates the render buffer for the AOV.
+
+
+::Channel Prefix:
+    #id: driver:parameters:aov:husk:channel_prefix
+    When creating channel names for an AOV, `husk` will create channel component names based on the type of data. For example, a color channel's names would be `R`, `G`, `B`.
+    This option allows you to prefix the component names with a common name.  For example, setting the prefix to `diffuse` would cause the component names to be `diffuse.R`, `diffuse.G`, `diffuse.B`.
+
+::Channel Lower RGB:
+    #id: driver:parameters:aov:husk:channel_lower_rgb
+    Normally, `husk` will create OpenEXR channel suffixes for color channels using uppercase `R`, `G`, `B` and `A`.  If this option is turned on, the suffixes will be lower-case `r`, `g`, `b` and `a`.  For example `diffuse.r`, `diffuse.g`, `diffuse.b` instead of `diffuse.R`, `diffuse.G`, `diffuse.B`.  This only applies to color channels.
+
+::Source Color Space:
+    #id: driver:parameters:aov:husk:source_colorspace
+    Specifies the source color space for the RenderVar.  This is usually the internal working space for the render delegate (i.e. `scene_linear`).  This option allows the source color space to be manually specified. Normally. non-color AOVs (i.e. point or normal data) will default to the `raw` color space.  This option can force these AOVs to be interpreted as a color with the given color space.
+
+::Output Color Space:
+    #id: driver:parameters:aov:husk:output_colorspace
+    Specifies the output color space for the RenderVar.  This is the color space that the source color data will be transformed to before writing to the render product output. By default, `husk` will use the OpenColorIO `file_rules` to determine the output color space automatically. Normally, non-color AOVs (i.e. `point` or `normal data`) will default to the `raw` color space.  This option can force these AOVs to be interpreted as color data and transform the color before writing.
+
+::Compression:
+    #id: driver:parameters:aov:husk:compression
+    Some formats allow per-AOV compression. This will set the compression on this AOV.
+
+::OpenEXR Compression:
+    #id: driver:parameters:aov:husk:OpenEXR:compression
+    When saving multi-part OpenEXR images, this specifies the compression for this AOV.  For example, you may want to use a lossy compression (like `DWA`) for color channels, but a non-lossy compression (like `piz`) when saving geometric normals.
+
+::DWA Compression Level:
+    #id: driver:parameters:aov:husk:OpenEXR:dwa_compression
+    The compression level when using DWA-A or DWA-B compression.
+
+
+@related
+
+- [Node:lop/karma]
+- [Node:lop/karmarendersettings]
+- [Node:lop/karmastandardrendervars]
+- [Node:lop/renderproduct]
+- [Node:lop/rendersettings]
+- [Node:lop/rendervar]
+- [Light Path Expressions|/render/lpe]

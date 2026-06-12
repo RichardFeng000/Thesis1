@@ -1,0 +1,186 @@
+= Sublayer =
+#type: node
+#context: lop
+#internal: sublayer
+#icon: LOP/sublayer
+#group: layers
+#since: 17.0
+
+"""Imports from USD files or other LOP node chains into as sublayers, or removes/replaces/reorders existing sublayers."""
+
+
+== Overview ==
+
+This node represents the most basic way to add USD files to your scene. Sublayers tell USD to add the content primitives your scene as-is, without any sort of parenting of the primitives. This node is able to sublayer from multiple files and multiple nodes.
+
+See the section [Sublayers Explained|#sublyrdetails] for details about this USD concept.
+
+== Tips ==
+
+* You can use the [Scene graph layers pane|/ref/panes/scenegraphlayers] to view the results of adding the sublayers.
+
+* This node supports sublayering multiple files at once. The 
+
+== How to ==
+
+The "target" layer you want to add to the layer stack is often in an external file, however this node can also import the layer(s) in the output of another LOP node.
+
+:task: Sublayer in an external file:
+
+	# Set __Sublayer Type__ to __Sublayer Files__.
+
+	# Set __File__ to the file path of the layer file you want to load in.
+
+:task: Sublayer in a layer the output of a LOP node:
+	
+	# Set __Sublayer Type__ to __Sublayer Inputs__.
+
+	# Connect the LOP with the layers you want to this node's multi-input.
+
+		When you wire more than one node into the multi-input, the ordering is *weaker to stronger*, from left to right. (That is, opinions in layers closer to the left side of the multi-input are weaker than opinions in layers closer to the right side.)
+
+	TIP:
+		You can use the table below the parameters in the parameter editor to re-order the connections to the multi-input.
+
+:task: Remove an existing sublayer file from the stack:
+	
+	NOTE:
+		This only works for layers with `Save Path` metadata (that is, layers loaded from disk, or layers you've explicitly set `Save Path` metadata on with the [Configure Layer LOP|Node:lop/configurelayer]).
+
+	# Set __Find Sublayers__ to the file path in the layer's source file path metadata (or a pattern matching the source file path).
+
+	<!--
+		NOTE:
+			In Houdini 18.0, the node only matches against each layer's `source file` metadata (the path of the file the layer was loaded from). So this *only matches layers that exist on disk*. Even if a layer has Save Path metadata, until the layer is _actually saved to disk_, it will not have a source path you can match against.
+
+			(A future version of Houdini will likely fix this to match against Save Path metadata as well.)
+
+		For example, if the layer you want to remove is named `ball.usd`, you might set the pattern to `**/ball.usd` (assuming the stage has no other `ball.usd` layer files from other directories).
+
+		Remember that the pattern must match the Save Path string, which is not necessarily an absolute path. For example, it may be something like `./ball.usd`or `ball.usd`. If you used a variable such as `$HIP` when you loaded the file or set the Save Path, it will be expanded in the actual Save Path value.
+
+		You can check a layer's Save Path string in the [Scene graph layers pane|/ref/panes/scenegraphlayers] in the "Save Path" column.
+		-->
+
+	# Turn on __Remove Found Sublayers__.
+
+
+== USD Sublayers Explained == (sublyrdetails)
+
+#display: collapsible collapsed
+:include /solaris/glossary#sublayering/:
+
+
+@inputs
+
+First Input:
+	The stage to which this node will add new sublayers.
+
+Second Input (multi-input):
+	When __Sublayer Type__ is __Sublayer Inputs__, the node adds layers from stages connected to this multi-input into the layer stack in the first input.
+
+
+@parameters
+
+~~~ Parent Layer ~~~
+
+Load Payloads:
+	When this option is on (the default), the payload loading configuration of the input stage is not changed. When this option is off, the stage's load mask will be modified to turn off all payload loading. Note that this will affect the loading of payloads anywhere in the stage, not just payloads loaded by the sublayers added by this node. Use the [Configure Stage LOP|Node:lop/configurestage] to have more control over which payloads are loaded on the stage.
+
+Copy Layer Metadata to Stage Root Layer:
+	Layer metadata is not composed by USD following the normal rules. In order for values like the frames per second or up axis settings to apply to a USD stage, they must be set directly on the root layer of the stage. This means any layer metadata authored on a file being loaded by this node will not affect the stage level metadata. This options allow for the explicit copying of layer metadata from the first layer loaded by this node on to the stage's root layer. If multiple files are specified, it it always the first file that has its values copied to the root layer.
+
+	The __Auto__ option for this parameter acts like a __Yes__ (copy the sublayer's metadata to the root layer) if there is no input connected to the first input of this node. Otherwise it behaves as a __No__ (does not affect the stage's root layer metadata).
+
+Edit Root Layer:
+	When this is on (the default), the new sublayers are added to the layer stack. This is usually what you want. When this is off, the content of the imported layers become sublayers of the active layer.
+
+	Turning this on or off usually does not make a visible difference, but affects the priority given to opinions on the layers, and what content is in what layers when you [write USD to disk|/solaris/output].
+
+Find Sublayers:
+	A space-separated list of patterns that match layers by their "source file" metadata. This selects the layers for removal or reordering when you use the __Remove Found Sublayers__ or __Sublayer Position__ parameters below.
+
+Remove Found Sublayers:
+	Turn this on to remove any layers that match the patterns the __Find Sublayers__.
+
+	This is useful if you want to _replace_ layers rather than just add them. For example, you may be editing a layer that has sublayers for animation, effects, and lighting. If your LOP network generates a new version of the effects layer, you would want to remove the existing effects layer and replace it with the new one.
+
+~~~ Composition ~~~
+
+Sublayer Type:
+	Where to add sublayers from.
+
+	Sublayer Files and Inputs:
+		Import layers from file(s) on disk, and then import layers from LOP node branches connected to this node's multi-input.
+
+	Sublayer Files:
+		Import layers from file(s) on disk.
+
+	Sublayer Inputs:
+		Import layers from LOP node branches connected to this node's multi-input.
+
+Handle Missing Files:
+	When __Sublayer Type__ is __Sublayer Files__, what to do when a file (either a file you specify or a file referenced inside another file) cannot be found.
+
+	Error for Missing Files:
+		The node errors, preventing cooking the rest of the network.
+    
+    Warn for Missing Files:
+        The node shows a warning, then passes through the first input unchanged.
+    
+    Ignore Missing Files:
+        The node silently ignores the missing file, and passes through the first input unchanged.
+
+    Allow Missing Files on the Stage:
+        Author the reference to the sublayer even if it currently doesn't exist. This node and the following nodes will probably print warnings from the USD libraries about missing files.
+
+Sublayer Position:
+	Where in the sublayer stack to insert the new layers. The position affects the priority of its opinions compared to other layers.
+
+	Strongest Position:
+		Add the new layers as the strongest sublayers. The opinions in these layers override all other layers.
+	
+	Weakest Position:
+		Add the new layers as the weakest sublayers. The opinions in these layers will be overridden by any sublayer with an opinion on the same data.
+	
+	Strongest File Layer’s Position:
+		Add the new layers where their opinions are stronger than the strongest layer that is loaded from a file on disk. This option can be used to keep all LOP-authored layers together, allowing them to be flattened into a single layer when saving to disk.
+	
+	Strongest Found Layer’s Position:
+		Add the new layers where their opinions are stronger than the strongest layer found by the __Find Layers__ parameter.
+	
+	Weakest Found Layer’s Position:
+		Add the new layers where their opinions are weaker than the weakest layer found by the __Find Layers__ parameter.
+	
+	Specific Index:
+		Insert the new layers into the sublayer stack at a specific position (set by the __Position index__ parameter below). Lower numbers represent stronger opinions. Setting this to `0` is the same as choosing "Strongest Position".
+
+Position Index:
+	When __Sublayer Position__ is __Specific index__. Insert the new layers at this specific position. Lower numbers represent stronger opinions. Setting this to `0` is the same as setting __Sublayer Position__ to __Strongest Position__.
+
+~~~
+
+Number of Files:
+	This node can sublayer in more than one file at a time. Enter the number of files to import, or click the plus and minus buttons to add or remove layer files.
+
+~~~ Sublayer File # ~~~
+
+	Enable:
+		Whether to load this file.
+
+	File:
+		The path to the file.
+
+	Mute Layer:
+		Load the layer, but immediately _mute_ it. This may be useful if the layer must be loaded for other layers to work, but you don't need to edit or display it.
+
+	:include reference#timeoffset:
+
+	:include reference#timescale:
+
+:include reference#reload:
+
+~~~
+
+Multi-inputs:
+	Whether to add the LOP node layers connected to the multi-input to the stage.

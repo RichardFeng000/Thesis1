@@ -1,0 +1,121 @@
+= Attribute VOP =
+#type: node
+#context: lop
+#internal: attribvop
+#icon: SOP/attribvop
+#group: attributes
+#since: 17.0
+
+"""Create/edit USD attribute values using a VOP network."""
+
+
+== Overview ==
+
+This node is similar to the [Attribute VOP SOP|Node:sop/attribvop].
+
+This node contains a VOP subnet you can use to build a network that creates/edits attributes on selected USD prims.
+
+
+== Building the VOP network ==
+
+* The [USD Globals VOP|Node:vop/usdglobal] node in the VOP subnet provides the built-in variables. `elemnum` is the index of the current prim in the list of selected prims from __Primitives__. `numelem` is the total number of selected prims. (The meanings of these variables are different when __Run on Elements of Array Attributes__ is turned on.) `primpath` is the scene graph path of the current prim.
+
+* To bind an attribute (for example, `radius` or `primvars:displayColor`), create a [Parameter VOP|Node:vop/parameter] and set it to the name of the USD attribute. If you want to write to the attribute, set the Parameter node __Export__ dropdown menu to  __Always__ and wire a value into its input.
+
+
+== Tips ==
+
+* This node can run the network over each prim, or over each element in each array attribute on each prim. See the __Run on Elements of Array Attributes__ parameter.
+
+* For simple changes, it's usually easier to write a VEX snippet in an [Attribute Wrangle LOP|Node:lop/attribwrangle] than set up a VOP network.
+
+* Usually you will set up a VOP network in this node's CVEX VOP subnet. However, expert users can instead point it to some other node that generates CVEX, or to a compiled `.vex` file on disk containing a `cvex` context function.
+
+* When using the sampling parameters on this node, be aware that only the setting of attributes are applied to the USD stage after the first sample is evaluated. Other operations such as the creation of primitives or setting metadata (which cannot vary over time) will only run for the first sample.
+
+* Cooking multiple samples may require cooking other nodes multiple times. If your VEX code refers to a SOP network, for example, that SOP network may be cooked for each time sample. If a LOP node connected to the input of this node is time dependent, this input node will also be recooked for each time sample on this node.
+
+
+@parameters
+
+~~~ Frame Range/Subframes ~~~
+
+:include _sampling#sampling_block/:
+
+:include _sampling#subframe_sampling_block/:
+
+:include _primpattern:
+
+Allow Instance Proxy Primitives:
+    #id: allowinstanceproxies
+
+    When this is on, the pattern in the __Primitives__ parameter will be allowed to match instance proxy primitives (instanced ancestors of a primitive marked as instanceable). Since instance proxy primitives cannot be directly modified in USD, this mode is primarily used to allow the VEX code to pull data from the instance proxy primitives, and apply values to some non-instanced ancestor primitive.
+
+Run on Elements of Array Attributes:
+    #id: runonarrays
+
+    When this is on, the node evaluates the VOP network *for each array element* of array attributes, on each prim. In this mode, the built-in `elemnum` refers to the array index, and `numelem` refers to the length of the _largest_ array. (When this is off, array attributes are available in the network as array-type variables.)
+
+    If some array attributes have shorter length, their elements are padded with the last element.
+
+    This mode may be useful for running over geometry-related attributes such as `points`.
+
+== Vex Setup ==
+
+Vex Source:
+    #id: vexsrc
+
+    Where to get the VEX to run. You should usually leave this set to __Myself__ and build a VOP network inside this node, unless you have a good reason to choose one of the other options.
+
+    Myself:
+        Use the CVEX VOP network inside this node.
+
+    Other Node:
+        Specify another node that generates VEX code.
+
+    Script:
+        Specify a compiled `.vex` file on disk.
+
+Node Path:
+    #id: vexshoppath
+
+    When __Vex Source__ is __Other Node__, the node path of the node that generates the VEX code.
+
+Script:
+    #id: vexscript
+
+    When __Vex Source__ is __Script__, the file path to the compiled `.vex` file.
+
+Re-load VEX Functions:
+    #id: vexclear
+
+    When __Vex Source__ is __Script__, click this to force reload all `.vex` files on disk.
+
+Compiler:
+    #id: vopcompiler
+
+    The VEX compiler command to use to compile the VOP network inside this node. You should not change this unless you really have a good reason to do so.
+
+Force Compile:
+    #id: vop_forcecompile
+    
+    Clear the cached VEX code generated from the children VOPs, forcing it to be generated and compiled again. Normally the node should automatically recompile whenever the network changes, but this may be useful when debugging problems.
+
+:include attribwrangle#vex_cwdpath:
+
+:include attribwrangle#vex_outputmask:
+
+== Attribute Bindings ==
+
+Autobind by Name:
+    Automatically bind [Parameter|Node:vop/parameter] or [Bind|Node:vop/bind] nodes to attributes if they have the same name (default is on). When this is off, bindings only work if they are also listed in the multi-parm below.
+
+:include attribwrangle#bindings:
+
+:include attribwrangle#bindagttrib:
+
+:include attribwrangle#bindattrib:
+
+:include attribwrangle#bindattribtype:
+
+:include attribwrangle#bindparm:

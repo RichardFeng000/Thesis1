@@ -1,0 +1,65 @@
+#type: node
+#context: vop
+#internal: mtlxnormalmap
+#icon: COMMON/materialx
+
+= MtlX Normalmap =
+
+Transform a normal vector from object or tangent space into 'world' space.
+
+== Tips ==
+
+* Shaders importing normal map images must be `vector3`, and _not_ `color3`.
+
+* Feed images from a [Mtlx Image|Node:vop/mtlximage] through this node, and into the __normal__ input on [Mtlx Standard Surface|Node:vop/mtlxstandard_surface]
+
+== MikkT normal maps == (mikkt)
+
+The normal map node takes the input normal and transforms it by the _basis_ that's formed by the shading normal, tangent and bitangents. However, when dealing with MikkT tangent space normal maps, you have to consider several things. There's a [recipe|/network/recipes] to add the `karma_mikkt` shader property. You can execute the recipe when you right-click the node and choose __Recipes > Karma MikkT Normal Map__.
+
+This property indicates that the tangent space normal map input should be treated as a MikkT tangent space normal map. In this case, the `tangentu` and `signs` attributes/primvars will be used to properly define the _basis_. If __Karma MikkT Normal Map__ is turned off (or not present), or the `tangentu` primvar doesn't exist, then the map is interpreted as a Karma-specific tangent space normal map (if the `signs` attribute/primvar isn't present, it will default to -1).
+
+* For a Karma-specific tangent space normal map, Karma will use it's default tangent shading frame to apply the normal map operation.
+* To make Karma-specific tangent space normal maps work in Houdini VK, the `tangentu` primvar must exist. You can create the primvar through the [Poly Frame SOP|Node:sop/polyframe]. There, choose the __Tangent UV Gradient__ style.
+
+NOTE:
+    When you're on the _obj_ level, you can also create MikkT tangents in the [Display Options|ref/windows/displayopts_3d#normals-tangents]. On the viewport, press ((D)) to open the panel. Under __Geometry > Normals & Tangents__, set __Auto Generate Tangents__ to __MikkT__. Please note that auto-generated MikkTs might not be as accurate as those from the Poly Frame SOP.
+
+@parameters
+
+In:
+    #id: in
+
+    Input normal vector signal.
+
+Space:
+    #id: space
+
+    The space to transform the normal from ('tangent' or 'object'); defaults to 'tangent'. Currently ignored by Hydra.
+
+Scale:
+    #id: scale
+
+    A scalar multiplier for the (x,y) components of the incoming vector; defaults to 1.0
+
+Normal:
+    #id: normal
+
+    Surface normal; defaults to the current world-space normal.
+
+Tangent:
+    #id: tangent
+    
+    Surface tangent vector, defaults to the current world-space tangent vector. 
+
+MikkT Tangent Space:
+    #id: karma_mikkt
+
+This parameter is only avaiable through a [recipe|#mikkt] on the node. When you turn on the feautre on, the tangent space normal map input will be treated as a MikkT tangent space normal map.
+
+@outputs
+
+Out:
+    #id: out
+    
+    World space normal signal.

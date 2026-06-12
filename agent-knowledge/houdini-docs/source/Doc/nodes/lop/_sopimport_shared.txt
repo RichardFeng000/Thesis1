@@ -1,0 +1,486 @@
+#type: include
+
+:box:
+    #id: primdef_block
+
+        Parameters in this group guide the translation process in terms of how USD primitives are generated from the source SOP geometry.
+
+    Enable Packed USD Primitives:
+        #id: enable_packedusdhandling
+        When enabled, the __Packed USD Primitives__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfigusdprims` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Packed USD Primitives:
+        #id: packedusdhandling
+
+        What to do with packed USD primitives in the imported SOP geometry.
+        
+        Ignore:
+            Ignore packed USD primitives in the source SOP geometry.
+
+        Overlay Transforms:
+            Import the transformation of the packed USD primitive as an override (`Over`) prim. This makes it easy to transform the packed USD prims without unpacking them.
+
+        Overlay Transforms and Attributes:
+            In addition to __Overlay Transforms__, point or primitive SOP attributes on the packed USD primitive are imported as primvars with `constant` interpolation.
+
+    Enable Other Primitives:
+        #id: enable_otherprimhandling
+        When enabled, the __Other Primitives__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfigotherprims` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Other Primitives:
+        #id: otherprimhandling
+
+        What to do with regular non-packed primitives (points, curves, polygons, spheres, and so on).
+
+        Define:
+            Create the USD prims for the imported geometry if they don't already exist. This is the standard way to import geometry.
+
+        Overlay:
+            Create the USD prims as overrides. They will only be visible as changes to any prims that exist at a lower level with the same paths. This may be useful where you only want to import and modify certain attributes from SOPs onto existing USD geometry.
+
+        Overlay Transforms:
+            Like __Overlay__, but only imports transform data.
+
+    Enable Define Only Leaf Primitives:
+        #id: enable_defineonlyleafprims
+        When enabled, the __Define Only Leaf Primitives__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfigdefineonlyleafprims` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Define Only Leaf Primitives:
+        #id: defineonlyleafprims
+
+        Author intermediate primitives (for example, any `Xform` prims created for the __Import Path Prefix__) as overrides instead of definitions. This means if they don't match up with underlying prims in lower layers, the leaf prims won't be added to the scene. This is useful if you only want to import the geometry if its ancestors already exist in the scene tree.
+
+        (Note that all of the data is still imported, it just may not be visible in the scene graph tree or the viewport.)
+
+    Enable Packed Primitives:
+        #id: enable_packedhandling
+        When enabled, the __Packed Primitives__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfigpackedprims` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Packed Primitives:
+        #id: packedhandling
+
+        What to do with SOP-native packed primitives.
+
+        Create Xforms:
+            Creates an `Xform` prim from the packed primitive's transform and attributes, and the packed primitive's geometry is imported underneath.
+
+        Create Native Instances:
+            Import the geometry in packed primitives as [instanceable references|/solaris/glossary#instancing]. This imports each piece as a prototype under a `Prototypes` prim under the __Import Path Prefix__ prim.
+
+        Create Point Instancer:
+            Import the geometry in packed primitives as [point instanced geometry|/solaris/glossary#instancing]. This imports each unique piece as a prototype under the point instancer prim.
+
+            You can assign a SOP primitive attribute to the packed primitive named `usdinstancerpath` to specify the USD scene graph path of the instancer.
+
+        Unpack:
+            Only imports the packed primitive's geometry.
+            Unlike the __Create Xforms__ mode, this does not create any additional hierarchy, and is equivalent to [unpacking|Node:sop/unpack] the packed primitive prior to being imported. This can be useful for importing multiple pieces of geometry without merging their attributes.
+
+    Enable Agents:
+        #id: enable_agenthandling
+        When enabled, the __Agents__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfigagents` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Agents:
+        #id: agenthandling
+
+        What to do with [agent primitives|/crowds/agents].
+        In all modes, a prim is created from the agent primitive's transform and attributes, and the agent's geometry and animation are imported underneath.
+
+        Create Instanced SkelRoots:
+            Imports the agent's skeleton and geometry as [instanceable references|/solaris/glossary#instancing] to a `SkelRoot` prim enclosing the skeleton and skinned primitives.
+            This imports each unique agent definition as a prototype under an `agentdefinitions` prim under the __Import Path Prefix__ prim.
+
+        Create SkelRoots:
+            Creates a `SkelRoot` prim enclosing the agent's skeleton and skinned geometry, which is imported underneath. This will be less efficient than __Create Instanced SkelRoots__ for a large crowd, but can be useful for e.g. importing a single character where instancing is unnecessary.
+
+        Create Instanced Skeletons:
+            Imports the agent's skeleton as an [instanceable reference|/solaris/glossary#instancing] to a `Skeleton` prim. This imports each unique agent definition as a prototype under an `agentdefinitions` prim under the __Import Path Prefix__ prim.
+
+        Create Skeletons:
+            Imports the agent's skeleton as a `Skeleton` prim under the agent's `Xform` prim. This will be less efficient than __Create Instanced Skeletons__ for a large crowd, but can be useful for e.g. importing a single character where instancing is unnecessary.
+
+        Create SkelAnimations:
+            Only imports the agent's joint animation, creating a `SkelAnimation` prim. This can be used to efficiently import a sequence of frames, since the agent's skeleton and rest geometry are typically unchanged between frames.
+
+    Enable NURBS Curves:
+        #id: enable_nurbscurvehandling
+        When enabled, the __NURBS Curves__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfignurbscurves` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    NURBS Curves:
+        #id: nurbscurvehandling
+
+        What to do with NURBS curve primitives.
+
+        Convert to Basis Curves:
+            Import the curves as a `BasisCurves` primitive.
+            For curves where the end points should be interpolated, additional vertices are explicitly inserted at the beginning and end of the curve rather than setting the `wrap` attribute to `pinned`. 
+            This method is provided for backward compatibility, as previously pinned curves were not supported by some render delegates.
+
+            This only supports cubic curves, but is useful for [rendering through Hydra|/solaris/glossary#renderdelegate].
+
+        Convert to Pinned Basis Curves:
+            Import the curves as a `BasisCurves` primitive.
+            For curves where the end points should be interpolated, the curve's `wrap` attribute is set to `pinned` so that additional points are inserted implicitly when rendering.
+            
+            This only supports cubic curves, but is useful for [rendering through Hydra|/solaris/glossary#renderdelegate].
+
+        Create NURBS Curves:
+            Import the curves as a `NurbsCurves` primitive.
+            This provides complete round-tripping of NURBS curves, but has limited support for [rendering through Hydra|/solaris/glossary#renderdelegateing].
+
+    Enable NURBS Surfaces:
+        #id: enable_nurbssurfhandling
+        When enabled, the __NURBS Surfaces__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfignurbssurfs` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    NURBS Surfaces:
+        #id: nurbssurfhandling
+
+        What to do with NURBS surface primitives.
+
+        Convert to Meshes:
+            Import the surface as a `Mesh` primitive, which can be useful for [rendering through Hydra|/solaris/glossary#renderdelegate].
+
+        Create NURBS Patches:
+            Import the surface as a `NurbsPatch` primitive.
+            This can be useful for round-tripping of NURBS surfaces, but has limited support for [rendering through Hydra|/solaris/glossary#renderdelegateing].
+
+    Enable Kind Authoring:
+        #id: enable_kindschema
+        When enabled, the __Kind Authoring__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfigkindschema` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Kind Authoring:
+        #id: kindschema
+
+        How to assign [kinds|/solaris/glossary#kind] to imported prims.
+
+        All Geometry is One Component:
+            Set root primitives in the imported tree to `Component`. Do not set kinds on descendants.
+
+        Nested Groups and Components:
+            Set leaf primitives in the imported tree to `Component`. Set branch primitives to `Group`.
+
+        Nested Assembly, Groups, and Components:
+            Set root prims in the imported tree to `Assembly`. Set intermediate branch prims to `Group`. Set leaf prims to `Component`.
+
+        None:
+            Do not set kinds on the imported prims.
+
+    Enable Path Attributes:
+        #id: enable_pathattr
+        When enabled, the __Path Attributes__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfigpathattr` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Path Attributes:
+        #id: pathattr
+
+        A (comma or space-separated) list of names of SOP *primitive string attributes* to use to use as prim paths to put the SOP geometry into. The default is `path,name`. See [geometry hierarchy|#import] above.
+
+        If the list has more than one attribute, the importer checks each attribute for the first non-empty value.
+
+        If the string value a full path, that path is used as the USD scene graph path for that primitive. If the string is a relative path (or just a name), the string is appended to the __Import Path Prefix__ string to generate a full scene graph path.
+
+        If none of the listed attributes exist on a given SOP primitive, or all values are an empty string, the importer generates a name automatically (for example, `sphere_0`).
+
+    Enable Prefix Absolute Paths:
+        #id: enable_prefixabsolutepaths
+        When enabled, the __Prefix Absolute Paths__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfigprefixabsolutepaths` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Prefix Absolute Paths:
+        #id: prefixabsolutepaths
+
+        Whether absolute path values from __Path Attributes__ should be prefixed/parented or not. By default this is off and only relative path values are prefixed.
+
+    Enable Import HeightFields as Mesh:
+        #id: enable_heightfieldconvert
+        When enabled, the __Import HeightFields as Mesh__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfigheightfieldconvert` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Import HeightFields as Mesh:
+        #id: heightfieldconvert
+
+        If the source SOP geometry contains a height field volume, it will be imported as polygonal mesh. Other layers will be imported as vertex primvar if the values are varying, or constant primvar if the values are constant.
+
+:box:
+    #id: geohandling_block
+
+    These parameters provide options to alter the interpretation of the SOP geometry data.
+
+    Enable Treat Polygons as Subdivision Surfaces:
+        #id: enable_polygonsassubd
+        When enabled, the __Treat Polygons as Subdivision Surfaces__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfigpolygonsassubd` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Treat Polygons as Subdivision Surfaces:
+        #id: polygonsassubd
+        For polygon meshes that are not already tagged with a subdivision scheme, author a `subdivisionScheme` attribute set to `catmullClark`. This will convert them to subdivision surfaces.
+
+    Enable Subdivision Group:
+        #id: enable_subdgroup
+        When enabled, the __Subdivision Group__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfigsubdgroup` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Subdivision Group:
+        #id: subdgroup
+        If __Treat Polygons as Subdivision Surfaces__ is on, only convert polygons in this primitive [group|/model/groups] into subdivision surfaces.
+
+    Enable Reverse Polygon Vertex Ordering:
+        #id: enable_reversepolygons
+        When enabled, the __Reverse Polygon Vertex Ordering__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfigreversepolygons` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Reverse Polygon Vertex Ordering:
+        #id: reversepolygons
+        USD supports an `orientation` attribute on mesh primitives that indicates whether polygons have a left-handed or right-handed ordering, while SOP geometry is always left-handed ordering. When this option is on, the importer always reorders vertices (and associated primvars) to be right-handed.
+
+        This is useful when round tripping right-handed oriented polygons from USD into SOPs and back into USD. The data is always converted to a left handed ordering when importing it into SOPs. If you imported the polygons back into USD without this option, they would be left-handed, unlike the original.
+        
+    Enable Set Missing Widths:
+        #id: enable_setmissingwidths
+        When enabled, the __Set Missing Widths__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfigsetmissingwidths` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Set Missing Widths:
+        #id: setmissingwidths
+        USD has a fallback value of 1.0 for the width of curves and points, which is often far wider/thicker than desired. If the SOP geometry does not explicitly author `width`/`pscale` data, this control can be used instead to explicitly author a USD value.
+
+
+:box:
+    #id: importdata_block
+
+    These parameters affect the conversion of SOP geometry attributes into USD attributes and primvars, and the choice between default and time sampled value authoring.
+
+    Author Time Samples:
+        #id: authortimesamples
+        Whether values imported from SOPs should be authored as default values for the corresponding USD attributes, or as a time sample (at the time in the timeline).
+
+        (When the USD system is asked for an attribute value, it returns the default if no time samples exist on the attribute. Otherwise it returns a value interpolated from the time sample data.)
+
+        If SOP is Time Dependent:
+            If the SOP node the geometry comes from is time-dependent (is animated or contains animated values), write time samples. Otherwise, write defaults.
+
+        If Not Specifically Excluded:
+            Author all values as time samples except for attributes listed in the __Single Value Attributes__ parameter.
+
+        Never:
+            Author all values as defaults.
+
+        (This is the only parameter on this node you can't pre-configure on the geometry with the [USD Configure SOP|Node:sop/usdconfigure]. This is because it requires a "live" SOP, not just attribute values embedded in the geometry.)
+
+    Enable Set Default Primitive:
+        #id: enable_setdefaultprim
+        When enabled, the __Set Default Primitive__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfigsetdefaultprim` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Set Default Primitive:
+        #id: setdefaultprim
+
+        Authors the [default primitive|/solaris/usd#default_prim] metadata for the layer containing the imported geometry, if there is an __Import Path Prefix__.
+        The default primitive is set to the root of the prefix path (for example, `/a` if the prefix path is `/a/b/c`).
+
+    Enable Topology Attributes:
+        #id: enable_topologyhandling
+        When enabled, the __Topology Attributes__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfigtopology` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Topology Attributes:
+        #id: topologyhandling
+        Controls whether USD topology attributes should be authored as time sampled or default values.
+
+        The following attributes are treated as topology attributes:
+
+        Primitive Type ||
+            Attributes ||
+
+        `PointBased` |
+            `orientation`
+        `Mesh` |
+            `faceVertexCounts`, `faceVertexIndices`, and subdivision-related attributes
+        `TetMesh` |
+            `tetVertexIndices`, `surfaceFaceVertexIndices`
+        `NurbsPatch` |
+            `uKnots`, `vKnots`, and `trimCurve` attributes
+        `Curves` |
+            `curveVertexCounts`
+        `BasisCurves` |
+            `type`, `basis`, `wrap`
+        `NurbsCurves` |
+            `orders`, `ranges`, `knots`
+        `PointInstancer` |
+            `protoIndices`
+        `GeomSubset` |
+            `indices`
+
+        Animated:
+            If you know that topology is changing in the source geometry over time, choose this option to record topology attributes as time samples in the USD scene graph. Having animated topology can be very expensive during playback, so only use this option when necessary.
+
+        Static:
+            Write topology attributes as default values. This can make playback much faster, but limits how the topology can change over time.
+
+        None:
+            Do not author topology attributes.
+
+            This is useful when USD data is sent to SOPs for processing, then brought back into LOPs. Using this option tells the importer that the geometry topology has not changed in this process, so only the changing point positions or other primvars will be imported.
+
+    Enable Attributes:
+        #id: enable_attribs
+        When enabled, the __Attributes__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfigattribs` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Attributes:
+        #id: attribs
+        A space-separated list of attribute names/patterns specifying the SOP attributes to import into USD as primvars.
+
+        In addition to matching attribute names directly, there are some values with special meanings:
+
+        `bounds`:
+            Authors the USD `extent` attribute using the calculated bounding box of the associated SOP geometry.
+
+        `visibility`:
+            Authors the USD visibility attribute based on the value of the `usdvisibility` geometry attribute.
+
+        See [importing attributes|/solaris/sop_import#attrs] for information on how the importer converts certain well-known Houdini attributes to their USD equivalents.
+
+    Enable Indexed Attributes:
+        #id: enable_indexattribs
+        When enabled, the __Indexed Attributes__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfigindexattribs` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Indexed Attributes:
+        #id: indexattribs
+        A space-separated list of attribute names/patterns specifying the SOP attributes to import into USD as indexed primvars.
+        In addition to matching attribute names directly, the `type:string` value can also be used to match against any SOP string attribute.
+
+        If a SOP attribute matches this pattern, the importer authors the primvar as an indexed array of values (that is, an array of values called `primvars:<<name>>`, and an array of indices into those values called `primvars:<<name>>:indices`).
+
+        Preparing an indexed primvar can be expensive for attributes that are not integers or strings. You should only use indexed primvars where it is likely to result in significant savings in storage size due to a small number of unique values being used across a large number of components.
+
+    Enable Import as Single Element Array:
+        #id: enable_constantattribs
+        When enabled, the __Import as Single Element Array__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfigconstantattribs` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Import as Single Element Array:
+        #id: constantattribs
+        A space-separated list of attribute names/patterns specifying the SOP attributes to import into USD as primvars with `Constant` interpolation (an array with a single value for the whole primitive), regardless of whether the SOP geometry attribute is a point, primitive, or vertex attribute. If multiple values could be chosen for a particular USD primitive, the importer chooses the first value it encounters.
+
+        Importing as a single element array (versus __Import as Single Value__) can be useful since it allows the primvar's interpolation to be overridden without changing the primvar's type.
+
+    Enable Import as Single Value:
+        #id: enable_scalarconstantattribs
+        When enabled, the __Import as Single Value__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfigscalarconstantattribs` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Import as Single Value:
+        #id: scalarconstantattribs
+        A space-separated list of attribute names/patterns specifying the SOP attributes to import into USD as primvars with `Constant` interpolation and a single value for the whole primitive, regardless of whether the SOP geometry attribute is a point, primitive, or vertex attribute. If multiple values could be chosen for a particular USD primitive, the importer chooses the first value it encounters.
+
+        This is the default behavior for how detail attributes are imported.
+
+        This is similar to __Import as Single Element Array__, but the primvar's type is a scalar value instead of an array with a single element (for example, `vector3f` instead of `vector3f[]`).
+
+    Enable Boolean Attributes:
+        #id: enable_boolattribs
+        When enabled, the __Boolean Attributes__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfigboolattribs` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Boolean Attributes:
+        #id: boolattribs
+        A space-separated list of attribute names/patterns specifying which integer SOP attributes should be converted to primvars of type `bool`.
+
+    Enable Unsigned 32-bit Attributes:
+        #id: enable_uintattribs
+        When enabled, the __Unsigned 32-bit Attributes__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfiguintattribs` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Unsigned 32-bit Attributes:
+        #id: uintattribs
+        A space-separated list of attribute names/patterns specifying which integer SOP attributes should be converted to primvars of type `uint`.
+
+    Enable Unsigned 64-bit Attributes:
+        #id: enable_uint64attribs
+        When enabled, the __Unsigned 64-bit Attributes__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfiguint64attribs` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Unsigned 64-bit Attributes:
+        #id: uint64attribs
+        A space-separated list of attribute names/patterns specifying which integer SOP attributes should be converted to primvars of type `uint64`.
+
+    Enable Set Default Values:
+        #id: enable_staticattribs
+        When enabled, the __Set Default Values__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfigstaticattribs` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Set Default Values:
+        #id: staticattribs
+        A space-separated list of attribute names/patterns specifying the SOP attributes to always author as default values for USD primvars (never time samples). This is the list of exclusions when __Author Time Samples__ is set to __If Not Specifically Excluded__.
+
+    Enable Subset Attributes:
+        #id: enable_partitionattribs
+        When enabled, the __Subset Attributes__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfigpartitionattribs` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Subset Attributes:
+        #id: partitionattribs
+        A space-separated list of attribute names/patterns specifying which SOP string or integer attributes represent subsets of the geometry. The importer puts elements with the same value for this attribute into their own geometry subsets.
+
+        Each attribute's subsets are added to a subset family (named from the original attribute) which indicates that the subsets are related.
+
+        The subset family's type is set to `partition` to indicate that the subsets are non-intersecting and that every element of the primitive appears in a subset.
+
+        If there are elements with empty string values (which are not added to a subset), the family type is instead set to `nonOverlapping` to indicate that the subsets are non-intersecting but some elements do not appear in a subset.
+        The family's type is authored as an attribute on the parent primitive, for example `subsetFamily:shop_materialpath:familyType`.
+
+        Subsets can be created from point or primitive partition attributes on SOP meshes, curves, tetrahedra, and points.
+
+        The importer will try to set the subset name to the attribute value, but may need to change the name to make it a legal USD primitive name. The importer stores the raw attribute value on the geometry subset prim as Custom Data with the key `partitionValue`.
+
+    Enable Prefix Subsets with Attribute Name:
+        #id: enable_prefixpartitionsubsets
+        When enabled, the __Prefix Subsets with Attribute Name__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfigprefixpartitionsubsets` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Prefix Subsets with Attribute Name:
+        #id: prefixpartitionsubsets
+        When creating subsets from __Subset Attributes__, the subsets are named by combining the attribute name with the partition attribute's value (a string or integer).
+        This avoids name collisions when multiple partition attributes contain the same values, but can be undesirable if precise control of the subset names is required.
+        For string attributes, if this option is turned off, the attribute values are directly used as the subset names.
+
+    Enable Subset Groups:
+        #id: enable_subsetgroups
+        When enabled, the __Subset Groups__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfigsubsetgroups` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Subset Groups:
+        #id: subsetgroups
+        A space-separated list of group names/patterns specifying SOP [groups|/model/groups]. SOP elements in each group are imported as a geometry subset, named for the group.
+
+        Subsets can be created from point or primitive groups on SOP meshes, curves, tetrahedra, and points.
+
+    Enable USD Custom Attributes:
+        #id: enable_customattribs
+        When enabled, the __USD Custom Attributes__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfigcustomattribs` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    USD Custom Attributes:
+        #id: customattribs
+        A space-separated list of attribute names/patterns specifying the SOP attributes to import into USD as attributes (rather than primvars).
+
+    Enable Translate UV Attribute to ST:
+        #id: enable_translateuvtost
+        When enabled, the __Translate UV Attribute to ST__ setting is used when translating the SOP geometry to USD.
+        Otherwise, the parameter's default value is used unless a `usdconfigtranslateuvtost` detail attribute exists on the SOP geometry (for example, from the [USD Configure SOP|Node:sop/usdconfigure]) 
+
+    Translate UV Attribute to ST:
+        #id: translateuvtost
+        When turned on, converts the SOP vertex attribute `uv` into a USD primvar called `primvars:st`. Whether you need to turn this on depends on the renderer you are using and how your shaders are authored. If you are rendering with Karma, leave this off.
+
+        (As of this writing there is no strict standard for texture coordinate naming in USD, but the use of `st` is a common convention, whereas in SOP geometry, using `uv` is the common convention.)

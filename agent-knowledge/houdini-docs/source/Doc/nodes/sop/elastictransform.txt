@@ -1,0 +1,235 @@
+= Elastic Transform =
+
+#type: node
+#context: sop
+#internal: elastictransform
+#icon: SOP/elastictransform
+#tags: reshape, model, smooth
+#since: 18.5
+
+"""Procedural tool for physically based volume sculpting."""
+
+This nodes allows you to apply one physically based transformation to the input geometry. The 
+available transformations are grab, twist, scale, or pinch.
+
+== How to ==
+
+:task:Modify geometry with a grab transformation:
+    # Select _Grab_ from the __Transform Mode__ options.
+
+    # Move the pivot of the vector handle to specify the __Origin__. 
+    
+    # Move the tip of the vector handle to get the desired __Displacement__ of
+    the grab transformation.
+
+    [Image:/images/nodes/sop/elastictransform/grab_transformation.jpg]
+
+:task:Modify geometry with a twist transformation:
+    # Select _Twist_ from the __Transform Mode__ options.
+
+    # Move the pivot of the xform handle to specify the __Origin__.
+
+    # Use the _x_ and _z_ rings to specify the __Plane Normal__ represented by 
+    the _y_ arrow.
+
+    # Use the _y_ ring to specify the amount of the twist transformation.
+
+    [Image:/images/nodes/sop/elastictransform/twist_transformation.jpg]
+
+:task:Modify geometry with a scale brush:
+    # Select _Scale_ from the __Transform Mode__ options.
+
+    # Move the pivot handle to specify the __Origin__.
+
+    # Specify the __Amount__ to scale.
+
+    [Image:/images/nodes/sop/elastictransform/scale_transformation.jpg]
+
+:task:Modify geometry with a pinch brush:
+    # Select _Pinch_ from the __Transform Mode__ options.
+
+    # Move the pivot of the xform handle to specify the __Origin__.
+
+    # Use the _x_ and _z_ rings to specify the __Plane Normal__ represented by 
+    the _y_ arrow.
+
+    # Use the _y_ ring to rotate the __Direction__ of the pinch represented by
+    the _x_ arrow.
+
+    [Image:/images/nodes/sop/elastictransform/pinch_transformation.jpg]
+
+:task:Constraint a group of components at the original position:
+    # Select a _Radius_ of effect for the constraints
+
+    # Set __Points to Constrain__ to set the maximum number of points that will be used to calculate
+    the physically based constraints.
+
+    # Set the __Group__ and __Group Type__ under __Displacement Constraints__ to select a group of components
+    which you want constrained.
+
+@parameters
+Group:
+    #id: group
+
+    A subset of components in the input geometry whose position will be affected
+    by the sculpting operations. 
+    
+    Leave this blank to affect the positions for all components in the input.
+
+Group Type:
+    #id: grouptype
+
+    What the group is made of.
+
+~~~ Material Parameters ~~~
+
+Rigidity:
+    #id: poissonratio
+
+    Determines the reaction on the perpendicular axis to the transformation. Lower values produce more bulging
+    and has better volume preservation.
+    
+    This value is converted to the poisson's ratio as Poisson's Ratio = 0.5 - Rigidity. Note that a Poisson's Ratio of 0.5
+    (that is a Rigidity of 0) is known as the incompressible limit which means a geometry body cannot gain or lose volume; 
+    therefore, the scale transformation will not modify the geometry at this value.
+    See [Wikipedia's Poisson's Ratio page|Wp:Poisson%27s_ratio] for 
+    more information.
+
+    [Image:/images/nodes/sop/elastictransform/rigidity_diff.jpg]
+
+~~~ Transform Parameters ~~~
+
+Transform Mode:
+    #id: stroke_sculptmode
+
+    The type of transformation to apply to the geometry group. 
+    
+    Options are __Grab__, __Twist__, __Scale__ and __Pinch__.
+
+Origin:
+    #id: stroke_origin
+
+    The center of the transformation. 
+
+Divide Transformation:
+    #id: stroke_moving
+
+    If this option is off, it applies a single elastic transformation. If 
+    this option is on, it splits the transformation into multiple small transformations
+    which produces a smoother look.
+
+    [Image:/images/nodes/sop/elastictransform/by_steps_diff.jpg]
+
+Division Size:
+    #id: movingstep
+
+    If __Apply Transformation by Steps__ is active, this parameter determines the maximum size of the
+    small transformations.
+
+Hard Decay:
+    #id: stroke_hardradiusdecay
+
+    Applies a decay function so that the __Radius__ determines a hard limit
+    on the geometry that will be modified. If Hard Decay is set to _off_ a 
+    stroke could potentially transform all the points in the geometry.
+
+Radius:
+    #id: stroke_radius
+
+    The radial falloff of the transformation.
+
+~~~ Grab Transform ~~~
+
+Direction:
+    #id: grab_displacement
+    
+    A vector which indicates the direction in which a point at the __Origin__ will be displaced.
+
+Strength:
+    #id: grab_strength
+
+    The amount by which the __Origin__ is displaced along the __Direction__ vector.
+
+~~~ Twist Transform ~~~
+
+Plane Normal:
+    #id: twist_plane
+
+    The normal of the plane in which to apply the twist transformation. 
+
+Strength:
+    #id: twist_angle
+
+    The magnitude of the twist transformation. Note that even though you can assume the value to be in degrees, it
+    is just an approximation of the rotation. You will get a better result when __Divide Transformation__ is On.
+
+~~~ Scale Transform ~~~
+
+Strength:
+    #id: scale_amount
+
+    The amount by which the geometry will be expanded or contracted.
+
+~~~ Pinch Transform ~~~
+
+Plane Normal:
+    #id: pinch_plane
+
+    The normal of the plane in which to apply the pinch transformation. 
+
+Direction:
+    #id: pinch_direction
+
+    The direction in which the geometry will be stretched. Note that this vector will be projected to the plane
+    specified by the __Plane Normal__. The pinch transformation constracts in a direction perpendicular to the
+    __Direction__ and the __Plane Normal__. 
+
+Strength:
+    #id: pinch_strength
+
+    The strength of the pinch transformation.
+
+~~~ Displacement Constraints ~~~
+
+Group:
+    #id: initialdispconstr
+
+    Group of components which are not displaced by applying physically based constraints. This restricts the displacement
+    on the geometry surrounding the constrained components giving the transformation a natural look.
+    
+    Note that these constraints are applied using a grab transformation at the origin of 
+    the constraint which counteract the displacement generated by a transformation. 
+    The radius of effect of these brushes is determined by the parameter 
+    __Radius__ under __Displacement Constraints__.
+
+Group Type:
+    #id: initialdispconstrgrouptype
+
+    What the __Group__ under __Displacement Constraints__ is made of.
+
+Radius:
+    #id: initialdispconstrradius
+
+    Controls the radius of effect produced of the grab transformations produced by the 
+    displacement constraints.
+
+Points to Constrain:
+    #id: maxdispconstr
+
+    Controls how many points will be used to calculate the grab transformations that counteract the
+    displacement generated by our transformation. Decreasing this number improves the performance of the tool
+    but reduces the precision of the constraints.
+
+    [Image:/images/nodes/sop/elastictransform/points_to_constrain_diff.jpg]
+
+~~~ Visualization ~~~
+
+Visualize Falloff:
+    #id: visualizefalloff
+
+    Turn on or off the visualization of the geometry that will be affected by the transformation.
+
+@related
+
+- [Node:sop/sculpt]
+- [Node:sop/softxform]

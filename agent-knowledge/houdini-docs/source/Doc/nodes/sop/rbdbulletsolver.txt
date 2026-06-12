@@ -1,0 +1,854 @@
+#type: node
+#context: sop
+#icon: DOP/bulletsolver
+#internal: rbdbulletsolver
+#since: 18.0
+
+= RBD Bullet Solver =
+
+"""Runs a dynamic Bullet simulation."""
+
+The RBD Bullet Solver is a wrapper around a DOP network to simplify the running of
+Bullet simulations. Like most RBD SOPs, it is based on a three input SOP, with 2 additional inputs. 
+
+The first input is the render geometry. It will be used as simulation geometry if none is provided in the third input. 
+
+The second input is the constraint geometry, used to instantiate dynamic constraint
+relationships between simulated pieces. These can be created when fracturing the geometry using an [RBD Material Fracture SOP|Node:sop/rbdmaterialfracture] or created explicitly using the [RBD Constraints From Lines|Node:sop/rbdconstraintsfromlines], [RBD Constraints From Curves|Node:sop/rbdconstraintsfromcurves], or [RBD Constraints From Rules|Node:sop/rbdconstraintsfromrules] among other methods. They need a `name` point attribute connecting them to their respective pieces and a `constraint_name` primitive attribute matching the constraint relationship DOP's data name, and can have primitive attributes to define their behavior
+during the course of the simulation. You can also use the [RBD Constraint Properties SOP|Node:sop/rbdconstraintproperties] to set these up.
+
+The third input is the proxy geometry, a simplified representation of the render geometry, better suited for fast simulations. It will be used as the simulation geometry when provided.
+
+The fourth input provides the collision geometry. Packed geometry is recognized and can be configured with the [RBD Configure SOP|Node:sop/rbdconfigure] to drive their behavior individually. Some pieces could be animated, some pieces set to deform, while others may be set to use spheres as geometry representation. 
+
+The fifth input provides the guiding geometry. This can either be packed geometry or a mesh that can be split into various parts by connectivity which will can be packed into discreet pieces. If the simulation geometry isn't packed, it will be converted to packed fragments internally for simulation. The [RBD Configure SOP|Node:sop/rbdconfigure] can be used to pack and set attributes on the simulation geometry and collision geometry to drive the various [bullet objects|Node:dop/rbdpackedobject]' behavior. For more information, see the [Guided simulations|/destruction/guidedsims] help page.
+
+NOTE:
+    The guide geometry will use transformation matrices from its various pieces to drive the guided pieces. For packed objects, their intrinsic transforms are used. Unpacked geometry will be packed per `name` attribute (if available else per connectivity) on the capture start frame and transformed onward. A single deforming mesh as guide geometry will therefore need to first be broken up into various clusters in order to satisfy the requirements for guiding to work as expected.
+
+You can dive into the solver to add DOP nodes to apply special forces and other SOP Solvers. This feeds into the rigid body solver DOP's pre-solve input and can be used to customize the behavior of the simulation and extend the node's default capabilities. 
+
+If using `collisionignore`, the simulation geometry object can be referred to as `rbd_object`, the fourth input's object can be referred to as `collision_object`, and the generated ground plane or heightfield as `groundplane`. 
+
+When adding impacts, the impact points are available via a named null `OUT_IMPACT_POINTS` that can be retrieved with an object merge. 
+
+Many visualizer options are available to get instant feedback on the simulation and the constraints to help tune constraint breaking thresholds. Additionally, a viewport inspector, accessible via a right-click context menu option in the viewport when the node state is active, allows you to inspect any particular primitive's attributes by simply hovering over it.
+In order to get constraint information from the viewport inspector, set the __RBD Bullet Solver__ SOP's output for view flag to `Constraint Geometry`.
+
+== Name attribute types ==
+
+It's very important that the RBD Bullet Solver SOP receives consistent `name` attribute types.  If you mix point and primitive `name` attributes, the solver is unlikely to be able to reconcile this mismatch and will either fail completely or give you erroneous results.
+
+Always check the incoming geometry (by middle-clicking on the node) for a primitive `name` attribute.  The only time you should see point `name` attributes is if you are dealing with Packed Fragments, in which case point `name` attributes are expected. 
+
+Be careful about having both point and primitive `name` attributes or any case where some geometry has `name` attributes and some do not.  Unpacking with the [Unpack SOP|Node:sop/unpack] or the [RBD Unpack SOP|Node:sop/rbdunpack], will prefer point attribute names over prim attribute names.  If you mix and match these attribute types, have inconsistencies in the `name` attributes for points and prims, or have some geo with no `name` attributes at all, you could lose all your prim names and end up with empty strings instead, or end up with an obscure dataset. 
+
+The RBD Bullet Solver SOP attempts to find empty names on either points or prims and will assume the name from their counterpart.  However, it's best to avoid this case.
+
+
+== Visualizers and viewport tools ==
+
+The RBD Bullet Solver provides a number of visualizers to help tune and debug the RBD simulation. When the node state is active, various guide geometries can be displayed (bullet geometry representation, guide preview, etc), constraint information can be displayed as a histogram with information about the min and max values and a viewport inspector can be activated to help with reading attribute values for the primitive under the mouse pointer.
+
+=== Viewport Inspector ===
+
+The viewport inspector displays attribute values about the output primitive under the mouse pointer.
+To view information about the various outputs, switch the Bullet Solver node's output for view flag to the desired output. For example, to view information about constraints, switch the Bullet Solver node's output for view flag to "Constraint Geometry". You can use the `1`, `2` or `3` hotkeys in the viewport to switch between "Geometry", "Constraint Geometry" or "Proxy Geometry" respectively, or press `4` to toggle between them.
+
+To view attributes that are generated by the DOP network, you will need to first transfer those attributes to the geometry. In the __Advanced__ tab's __Output__ section, select the attributes to transfer and enable them on either the Geometry or Proxy Geometry.
+You can specify which attributes to display information about on the Inspector's __Attributes__ parameter.
+
+@parameters
+
+== Setup ==
+
+Reset Simulation:
+    Clears the entire simulation caches.
+
+Start Frame:
+    #id: startframe
+    The frame on the Houdini playbar that the simulation should begin.
+
+== General ==
+
+Bullet World Scale:
+    #id: scale
+    Scales the bullet world by this number and scales output geometry by the inverse of this number. This helps with issues that can arise with tiny pieces.
+    
+    Simulation geometry attributes that are scale dependent are scaled accordingly (`density`, `velocity`, `accelmax`, `speedmin`, `speedmax`, `bullet_collision_margin`, `bullet_shrink_amount`).
+    
+    Constraint geometry attributes that are scale dependent are scaled accordingly (`restlength`, `strength`, `plasticthreshold`). Forces and thresholds are scaled accordingly where applicable.
+
+    WARNING:
+        When scaling the bullet world, constraint VEXpressions are run in the scaled world, so geometry lookups will need to take that into consideration. Similarly, custom forces applied in the editable forces subnet will need to be aware of the scale. 
+
+Time Scale:
+    #id: timescale
+
+    Scales the effective time of the Bullet solve. This can be used to
+    create bullet-time like effects where the physics of the Bullet
+    solver runs at a different rate than the Houdini playbar.  A
+    value of 2 will cause objects to fall twice as fast, and 0.1
+    will slow it to a tenth the speed.
+
+=== Simulation ===
+
+Global Substeps:
+    #id: substep
+    Controls global substeps at the simulation level, as opposed to the Bullet-specific substeps. __Global Substeps__ are best used when you need to export the substepped geometry. They will use more memory per frame, however, all the substeps will be kept rather than just the final values each frame.
+
+    * Increasing the number of __Global Substeps__ can be useful if you want custom solvers (i.e. in the dive target) to be substepped.
+    * The __Bullet Substeps__ are performed for each global substep, so you may want to decrease the number of __Bullet Substeps__ accordingly when increasing the number of __Global Substeps__ to avoid increasing the total number of __Bullet Substeps__.
+    * If you only want to perform more __Bullet Substeps__, it's more efficient to use one global substep and increase the number of __Bullet Substeps__.
+
+Bullet Substeps:
+    #id: substeps
+
+    The number of substeps for each simulation step, used by Bullet internally. Increasing this number will increase the resolution of the simulation.
+
+    Increasing the number of substeps is one way to help fix problems of collisions not being detected for quickly moving objects.
+
+Constraint Iterations:
+    #id: niter
+
+    The more iterations you use, the more accurate the constraint and collision handling will be.
+
+Solve on Creation Frame:
+    #id: solverfirstframe
+
+    Solve on simulation start frame.
+
+Emit RBDs:
+    #id: useemission
+
+    When this checkbox is turned on, input simulation geometry and constraint geometry available at the current frame will be added to the simulation. A suffix `"_" + int(frame * 100)` will be appended to their names. 
+    For example, `piece0-1` at frame `1` will be renamed `piece0-1_100`, while `piece0-1` at frame `2.5` will be renamed `piece0-1_250`.
+
+Replicate RBDs:
+    When this checkbox is turned on, RBD pieces that are duplicated (or re-emitted) during the course of the simulation will be output correctly. Replicated RBDs with a non-unique name attribute will have a `"_r" + replica number` suffix appended to their name. For example, if the RBD with a `piece0` name is replicated 3 times, the 3 new RBD pieces will be named `piece0_r1`, `piece0_r2` and `piece0_r3`.   
+
+Cache Memory (MB):
+    Specifies how much memory in megabytes can be consumed by the cache for this simulation. Once this limit is exceeded, old cache entries are deleted.
+
+== Properties ==
+
+=== Pieces ===
+
+Collision Padding:
+    A padding distance between shapes, which is used by the Bullet engine to improve the reliability and performance of the collision detection. You may need to scale this value depending on the scale of your scene. This padding increases the size of the collision shape, so it is recommended to enable __Shrink Collision Geometry__ to prevent the collision shape from growing.
+
+    This option is not available for __Plane__ geometry representations.
+
+~~~ Physical ~~~
+
+Density:
+    The mass of an object is its volume times its density.
+
+Rotational Stiffness:
+    An object will often acquire a spin when it receives a glancing blow. The amount of spin acquired depends on the shape and mass distribution of the object, known as the _inertial tensor_. 
+
+    The __Rotational Stiffness__ is a scale factor applied to this. A higher stiffness will make the object less liable to spinning, a lower value will make it more ready to spin.
+
+Bounce:
+    The elasticity of the object. If two objects of bounce 1.0 collide, they will rebound without losing energy. If two objects of bounce 0.0 collide, they will come to a standstill.
+    
+Friction:
+    The coefficient of friction of the object. A value of 0 means the object is frictionless. This governs how much the tangential velocity is affected by collisions and resting contacts.
+
+~~~ Overwrite Attributes ~~~
+
+Attributes:
+    #id: overwriteattributes
+    The specified point attributes are copied from the input geometry to the simulation geometry at each frame. This can be useful to animate attributes such as `active` at the SOP level to activate pieces at a particular frame.
+
+=== Sleeping ===
+
+Linear Threshold:
+    The sleeping threshold for the object's linear velocity. If the object's linear speed is below this threshold for a period of time, the object may be treated as non-moving.
+
+Angular Threshold:
+    The sleeping threshold for the object's angular velocity. If the object's angular speed is below this threshold for a period of time, the object may be treated as non-moving.
+
+== Collision ==
+
+=== Collision Geometry ===
+
+Collision Geometry:
+   Enables the collision object.
+
+Collision Type:
+    Specify, if the collision object is animated, deforming or static.
+
+    Static:
+        Static objects don't move or deform. Their mass is considered infinitely big.
+
+    Animated:
+        This is the correct mode for keyframed objects.
+
+    Deforming:
+        Deforming objects are animated on point level, for example, cloth or soft bodies.
+
+Collision Shape:
+    The shape used by the Bullet engine to represent the object.
+
+    :include /nodes/dop/standard_bulletdata_common#collisionshapes/:
+
+~~~ Physical ~~~
+
+Bounce:
+    The elasticity of the object. If two objects of bounce 1.0 collide, they will rebound without losing energy. If two objects of bounce 0.0 collide, they will come to a standstill.
+    
+Friction:
+    The coefficient of friction of the object. A value of 0 means the object is frictionless. 
+    
+    This governs how much the tangential velocity is affected by collisions and resting contacts.
+
+~~~ Overwrite Attributes ~~~
+
+Attributes:
+    #id: collision_overwriteattributes
+    The specified point attributes correspond to the solver node's fourth input. The attributes are copied from the input geometry to the simulation geometry at each frame. This can be useful to animate attributes such as `active` at the SOP level to activate pieces at a particular frame.
+
+=== Ground Collision ===
+
+Ground Type:
+    #id: useground
+
+    Choose, which type of ground collision you want to use.
+
+    None:
+        No ground plane will be added.
+
+    Ground Plane:
+        Adds a ground plane to the simulation.
+
+    Height Field:
+        Adds a heightfield static object to the simulation.
+
+Height Field:
+    SOP path to the height field geometry.
+
+Use Deforming Geometry:
+    Enable deforming heightfield geometry.
+
+Position:
+    The location of the center of the ground plane.
+
+Rotation:
+    The rotation of the ground plane.
+
+=== Physical ===
+
+Bounce:
+    The elasticity of the object. If two objects of bounce 1.0 collide, they will rebound without losing energy. If two objects of bounce 0.0 collide, they will come to a standstill.
+    
+Friction:
+    The coefficient of friction of the object. A value of 0 means the object is frictionless. 
+    
+    This governs how much the tangential velocity is affected by collisions and resting contacts.
+
+Dynamic Friction Scale:
+    An object sliding may have a lower friction coefficient than an object at rest. This is the scale factor that relates the two. It is not a friction coefficient, but a scale between zero and one. 
+    
+    A value of one means that dynamic friction is equal to static friction. A scale of zero means that as soon as static friction is overcome the object acts without friction.
+
+== Forces ==
+
+=== Gravity ===
+
+Gravity:
+    Turn on this checkbox to use gravity for your simulation.
+
+Force:
+    #id:gravity*
+
+    The amount of force to apply to a unit-massed object. Because the force is scaled by the mass, objects will undergo this acceleration.
+
+    If your units are meters, seconds, and kilograms, `-9.81` is a good value for Earth's gravity. If your units are feet, seconds, and pounds, `-32` is a good
+    value for Earth's gravity.
+
+=== Drag ===
+
+Drag:
+    Turn on this checkbox to use drag for your simulation. Drag works similar to air friction and can decelerate moving objects.
+
+Add Drag:
+    Enable the [POP Drag DOP|Node:dop/popdrag].
+
+
+~~~ Drag ~~~
+
+:include /nodes/dop/standard_pop_parms#airresistanceParms:
+
+Wind Velocity:
+    The speed which the particles will be dragged to. If it is zero, they are dragged to a stop. Otherwise, it defines a wind speed which the particles will accelerate to.
+
+Ignore Mass:
+    Ignores any `mass` on the RBD pieces.
+
+    Since forces are stored as `force` rather than `accel` (acceleration), this is done by multiplying the `force` by the `mass` attribute. This will then be canceled out by the solver.
+
+    `airresist` will also be similarly multiplied.
+
+    Ignoring mass ensures that small pieces of an RBD object move at the same speed as big pieces.  This makes for a more controllable simulation.
+
+Use VEXpressions:
+    Use VEX expressions to modify the drag parameters.
+
+=== Drag Spin ===
+
+Drag Spin:
+    Turn on this checkbox to use drag spin for your simulation. Drag spin works similar to air friction and can decelerate spinning and rotating objects.
+
+Spin Resistance:
+    How quickly the particle should match the goal spin speed.
+    
+Goal Axis:
+    The desired axis for the particle to spin around in its rest state.
+    
+Goal Spin Speed:
+    How fast (degrees per second) the particle should spin around the given axis when it has reached its rest state.  If this is zero, it will drag the spin to a stop. If it is positive, it will spin-up or down until it matches this.
+
+Axis Relative to Particle's Orientation:
+    The provided goal axis will be rotated into the particle's own reference frame.  Thus a value of (0, 1, 0) will be up in the space of the particle rather than in world space.
+
+Use VEXpressions:
+    Use VEX expressions to modify the drag spin parameters.
+
+== Constraints ==
+
+=== Break Thresholds ===
+
+Break Thresholds:
+    #id: enable_constraintbreaks
+    Turn on this option to enable break thresholds on solver level.
+
+Number of Breaks:
+    #id: breaks
+    This controls the number of breaking conditions which can be run on various constraint groups. Click the ((+)) and ((-)) buttons to add and remove breaks. Press __Clear__ to remove all breaks at once.
+
+Constraint Names:
+    Constraint names for which constraint breaking will be computed.
+
+    NOTE:
+        Glue constraints are the only constraints that have implicit breaking so have not been added to the default constraint names.
+
+Group:
+    Constraint primitives to be evaluated for breaking.
+
+Mode:
+    Delete Constraints:
+        Constraint geometry with attribute values above the specified threshold will be deleted.
+
+    Switch to Next Constraint:
+        Constraint geometry with attribute values above the specified threshold will switch to their `next_constraint_name` if available or deleted.
+
+At Frame:
+    Break constraints at the specified frame.
+
+From Frame:
+    Breaking will only be evaluated from the specified frame onward.
+
+Angle Threshold:
+    The angle (in radians) beyond which a constraint will break.
+
+Angle Attribute:
+    The name of the attribute used to multiply the angle threshold with.
+
+Distance Threshold:
+    The distance between anchor points beyond which a constraint will break. 
+
+    NOTE:
+        The `restlength` is subtracted from the constraint distance to avoid automatically breaking long constraints.
+        In order to have a distance threshold relative to `restlength`, set the __Distance Threshold__ to 1 + <factor>, enable scale by attribute, and set the __Distance Attribute__ to `restlength`. For example, to automatically break constraints that stretch 10% of their length, set the distance threshold to `1.1`.
+
+Force Threshold:
+    The force beyond which a constraint will break.
+
+    NOTE:
+        As of Houdini 18.0, glue constraints update the force attribute on the constraint geometry such as it represents the length of the delta between the 2 constrained pieces' forces, multiplied by their average mass.
+        To break glue constraints based on force relative to their strength, set the force threshold to 1, enable scale by attribute, set Force Attribute to `strength`.
+
+Impact Threshold:
+    The impact beyond which a constraint will break.
+
+Torque Threshold:
+    The torque beyond which a constraint will break.
+
+Plastic Flow Threshold:
+    The linear plastic flow beyond which a constraint will break. 
+
+    NOTE:
+        Only available on soft constraints with linear plasticity enabled.
+
+Angular Plastic Flow Threshold:
+    The angular plastic flow beyond which a constraint will break. 
+
+    NOTE:
+        Only available on soft constraints with angular plasticity enabled.
+
+Use VEX Snippet:
+    #id: usesnippet1
+    When turned on, you can manipulate the constraint geometry primitives with a VEX snippet. This is similar to adding a [Geometry Wrangle DOP|Node:../dop/geometrywrangle] in the dive target.
+
+VEX Snippet SOP Path:
+    #id: vexexpressionsoppath
+
+    The SOP path to the VEX snippet you want to use for manipulating constraint geometry primitives.
+
+~~~ Override Attributes ~~~
+
+Enable Attribute Updates from SOPs:
+    #id: enable_constraintupdates
+    When turned on, you can specify points attributes that are copied from the input geometry (solver's second input).
+
+Attributes:
+    The specified point attributes are copied from the input geometry (solver's second input) to animated constraints geometry at each frame. This can be useful to animate attributes such as `active` at the SOP level to activate pieces at a particular frame.
+
+Group:
+    Specify a group of constraints for which to update the attributes from SOPs. 
+
+Export Broken Constraints:
+    #id: constraint_keepbroken
+    Constraints that are broken by the solver are deleted from the constraint geometry by default. This option keeps those constraints in the geometry, in a primitive group named `broken`. This can be useful for driving secondary effects based on which constraints have broken.
+
+== Guide ==
+
+=== Enable Guides ===
+
+Enable Guides:
+    #id: useguides
+
+    Enables simulation guiding.
+
+Guide Method:
+    #id: guide_method
+    Choose between a direct velocity (`v`) and angular velocity (`w`) update or a target velocity (`targetv`) and target angular velocity (`targetw`) update method to use when guiding. 
+
+    Velocity:
+        Updates `v` and `w` directly. This is the most precise way of guiding, however it can lead to jittering when collisions get in the way. 
+
+    Target Velocity:
+        Updates `targetv` and `targetw` attributes, used in combination with the __Air Resistance__ and __Drag__ parameters, to compute a force that will move the object towards the desired velocity and a torque that will move the object towards the desired angular velocity.
+        This is more forgiving that the direct v and w updates and helps eliminate jittering as pieces are allowed to deviate further from their guided positions and orientations. 
+        The solver's implicit drag option needs to be on for this to work properly.
+
+==== Guide Blending ====
+
+Blend:
+    #id: guide_blend
+    Blend amount to lerp guided velocity and angular velocity with natural velocity and angular velocity. Lowering this value results in a soft dampened spring-like constraint and can help reduce some jittering that may occur when guided velocities and angular velocities struggle with collisions.
+
+Positions:
+    #id: guide_blendpositions
+    Allows separate control for blending guided positions. This is a multiplier over the __Blend__ value.
+
+Rotations:
+    #id: guide_blendrotations
+    Allows separate control for blending guided rotations. This is a multiplier over the __Blend__ value.
+
+=== Release Thresholds ===
+
+~~~ Instantaneous ~~~
+
+Linear Threshold:
+    #id: guide_linearthreshold
+    When the distance between the computed guided position and the resulting post-solve position is greater than the linear threshold multiplied by guide strength, the piece will become unguided.
+
+Angular Threshold:
+    #id: guide_angularthreshold
+    When the angle (in degrees) between the computed guided orientation and the resulting post-solve orientation is greater than the angular threshold multiplied by guide strength, the piece will become unguided.
+
+Distance Threshold:
+    #id: guide_distancethreshold
+    When the difference between the distance of the guide piece to the bullet primitive and their distance at rest increases beyond the distance threshold multiplied by guide strength, the piece will become unguided.
+
+~~~ Accumulated ~~~
+
+Linear Threshold:
+    #id: guide_acclinearthreshold
+    When the accumulated distance between the computed guide position and the resulting post-solve position is greater than the distance threshold multiplied by guide strength, the piece will become unguided.
+
+Angular Threshold:
+    #id: guide_accangularthreshold
+    When the accumulated angle (in degrees) between the computed guide orientation and the resulting post-solve orientation is greater than the angular threshold multiplied by guide strength, the piece will become unguided.
+
+Distance Threshold:
+    #id: guide_accdistancethreshold
+    When the accumulated difference between the distance of the guide piece to the bullet primitive and their distance at rest increases beyond the distance threshold multiplied by guide strength, the piece will become unguided.
+
+=== Remove Intra-Guided Constraints ===
+
+Remove Intra-Guide Constraints:
+    #id: guide_delconstraints
+    Deletes constraints between pieces belonging to different guide clusters.
+
+    NOTE:
+        constraints between guided and unguided pieces are unaffected.
+
+Constraint Group:
+    #id: guide_constraintgroup
+    Constraint geometry primitives to consider when removing intra-guide constraints.
+
+~~~ Geometry ~~~
+
+Show Collision Shape:
+    Turn this option on to display the collision geometry.
+
+~~~ Ground ~~~
+
+=== Post-Guide VEXpression ===
+
+Post-Guide VEXpression:
+    #id: guide_usewrangle
+    Runs a VEX snippet after the guiding computation has occurred. This enables you to modify the computed velocity or target velocity for better control over the resulting guided behavior. 
+
+VEXpression Group:
+    Only affect a group of bullet packed primitives. By default, the __guided__ group is selected to only affect primitives currently being guided.
+
+== Visualization ==
+
+=== Visualize Geometry ===
+
+Visualize Geometry:
+    Displays the bullet geometry representation used by the solver.
+
+    NOTE:
+        This can impact the performance of the simulation quite dramatically so is recommended to only use for debugging purposes at the start of the simulation.
+
+Show Active (Green):
+    Displays active pieces as a green wireframe overlay.
+
+Show Sleeping (Red):
+    Displays sleeping pieces as a red wireframe overlay.
+
+=== Ground ===
+
+Ground:
+    Turn on this option to create an infinite ground plane for collision.
+
+Show Ground as:
+    The ground plane's visualization can be __Wireframe__ or __Shaded__.
+
+
+=== Collision Geometry ===
+
+Show Geometry:
+    #id: showcollision
+    When turned on you will see the geometry of the objects, wired to the solver's fourth input. You can change the display color under __Color__.
+
+Show Collision Shape:
+    #id: showcollisiongeorep
+    Turn on the checkbox for a flat shaded representation of the objects, wired to the solver's fourth input.
+
+Color:
+    #id: collisioncolor*
+    Choose a color from the picker or define a RGB value to dye the collision geometry.
+
+=== Constraint Geometry ===
+
+Constraint Geometry:
+    Turn on the display of the constraint geometry.
+
+False Color Mode:
+    None:
+        No color is applied to the constraint geometry.
+    Angle:
+        A histogram is displayed in the upper left corner showing the range of angle values across the constraint geometry, with information about the minimum and maximum values.
+        Constraint geometry is colored accordingly.
+    Angular Plastic Flow:
+        A histogram is displayed in the upper left corner showing the range of angular plastic flow values across the constraint geometry, with information about the minimum and maximum values.
+        Constraint geometry is colored accordingly.
+    Distance:
+        A histogram is displayed in the upper left corner showing the range of distance values across the constraint geometry, with information about the minimum and maximum values.
+        Constraint geometry is colored accordingly.
+    Force:
+        A histogram is displayed in the upper left corner showing the range of force values across the constraint geometry, with information about the minimum and maximum values.
+        Constraint geometry is colored accordingly.
+    Impact:
+        A histogram is displayed in the upper left corner showing the range of impact values across the constraint geometry, with information about the minimum and maximum values.
+        Constraint geometry is colored accordingly.
+    Plastic Flow:
+        A histogram is displayed in the upper left corner showing the range of plastic flow values across the constraint geometry, with information about the minimum and maximum values.
+        Constraint geometry is colored accordingly.
+    Torque:
+        A histogram is displayed in the upper left corner showing the range of torque values across the constraint geometry, with information about the minimum and maximum values.
+        Constraint geometry is colored accordingly.
+    Constraint Name:
+        Information about the constraint names is displayed in the upper left corner showing the color assigned to each primitive with a given `constraint_name` attribute.
+        Constraint geometry is colored accordingly.
+    Custom:
+        A histogram is displayed in the upper left corner showing the range of user defined attribute values across the constraint geometry, with information about the minimum and maximum values.
+        Constraint geometry is colored accordingly.
+
+Show Guides:
+    #id: showconstraintguides
+    Displays the guide geometry to represent the constraints (e.g. the same as what you would see from the Constraint Network DOP). This displays different geometry depending on the constraint type - for example, soft constraints display geometry to indicate the position and orientation of each anchor.
+
+Show Object Links:
+    #id: showconstraintguideslinks
+    Displays guide geometry, connecting each constraint anchor to the object it is attached to.
+
+Guide Radius:
+    #id: showconstraintguidesradius
+    Scales the size of the guide geometry.
+
+=== Guide ===
+
+Show Guided (Blue):
+    Displays guided pieces as a blue wireframe overlay.
+
+Show Guide Capture:
+    Displays the guided geometry transformed by the guide (no simulation).
+    The hue represents the guide clusters, the value represents the strength attribute value.
+    In this mode, the viewport inspector will display information about the guide.
+
+Guide Capture Frame:
+    Applies a timeshift to the guided capture geometry to visualize the guide influence at the given frame.
+
+Guide Capture Blend:
+    Displays the guided geometry transformed by the guide (no simulation).
+    The hue represents the guide clusters, the value represents the blend attribute value. 
+
+Show Guide Neighbor Count:
+    Displays the guide neighbor count as a ramp of colors from red to blue.
+    Black represents no guide neighbors, white are pieces for which use guide neighbor count is disabled.
+
+=== Impact Data ===
+
+Impact Data:
+    Turn on the impact data analysis parameters.
+
+Time Threshold:
+    The minimum amount of time (in seconds) between recorded impact points. Higher values give fewer impact points and bigger gaps in time.
+
+Impact Threshold:
+    The minimum amount of impact force for recorded impact points. Higher values only create points for stronger impacts and ignore weaker impacts.
+
+Distance Threshold:
+    The minimum distance between recorded impact points. Higher values give fewer impact points and bigger gaps in space.
+
+Force Impact Object:
+    Only create impact points for collisions with this DOP object.
+
+Fetch Impacts:
+    Create an object merge SOP to import the impact points.
+
+=== Inspector ===
+
+Attributes:
+    Specify the list of attributes to display in the viewport through the inspector. 
+
+Font Size:
+    Specify the font size for the inspector text. 
+
+Float Precision:
+    Specify the float precision used to display attribute values.
+
+== Advanced ==
+
+=== Bullet Solver ===
+
+:include /nodes/dop/bullet_solver_parms#sleepingtime:
+
+:include /nodes/dop/bullet_solver_parms#contactbreakingthreshold:
+
+:include /nodes/dop/bullet_solver_parms#implicitdrag:
+
+:include /nodes/dop/bullet_solver_parms#splitimpulse:
+
+:include /nodes/dop/bullet_solver_parms#penetrationthreshold:
+
+:include /nodes/dop/bullet_solver_parms#splitimpulseerp:
+
+=== Constraint Solver ===
+
+:include /nodes/dop/bullet_solver_parms#constraintsolvertype:
+
+:include /nodes/dop/bullet_solver_parms#constraintsolvertolerance:
+
+:include /nodes/dop/bullet_solver_parms#globalcfm:
+
+:include /nodes/dop/bullet_solver_parms#globalerp:
+
+:include /nodes/dop/bullet_solver_parms#randomize_order:
+
+:include /nodes/dop/bullet_solver_parms#ensureindependentislands:
+
+=== Emission Solver ===
+
+Emission Cache Memory (MB):
+    #id: emission_cachemaxsize
+
+    Specifies how much memory in megabytes can be consumed by the cache for this simulation. Once this limit is exceeded, old cache entries are deleted.
+
+=== Collision ===
+
+Solve on Creation Frame:
+    Solve on simulation start frame.
+
+=== Constraints ===
+
+Overwrite with SOP:
+    This flag will re-import the network whenever it is set, allowing a completely animated constraint behavior.
+
+~~~ Glue ~~~
+
+See the [Glue Constraint Relationship DOP|Node:dop/glueconrel].
+
+~~~ Soft ~~~
+
+See the [Bullet Soft Constraint Relationship DOP|Node:dop/bulletsoftconrel].
+
+~~~ Hard ~~~
+
+See the [Hard Constraint Relationship DOP|Node:dop/hardconrel].
+
+~~~ ConeTwist ~~~
+
+See the [Cone Twist Constraint Relationship DOP|Node:dop/conetwistconrel].
+
+~~~ Slider ~~~
+
+See the [Slider Constraint Relationship DOP|Node:dop/sliderconrel].
+
+=== Guide ===
+
+Use Pre-Configured Setup:
+    The guiding can be setup outside the RBD Bullet Solver using the [RBD Guide Setup SOP|Node:sop/rbdguidesetup].
+
+Group:
+    The simulation geometry packed primitives to be guided.
+
+Start Frame:
+    The reference start frame where guiding attributes will be captured to the simulation geometry.
+
+End Frame:
+    End frame of the guide animation.
+
+Release on End Frame:
+    When the __End Frame__ is reached, all pieces will be released from their guides.
+
+Mode:
+    Near Point:
+        Guide names are based on proximity to guide pieces center of mass.
+    Near Surface:
+        Guide names are based on nearest guide surface position.
+
+Max Distance:
+    Distance beyond which simulation geometry will not acquire a guide. When this value is `-1` no maximum is used.
+
+Strength:
+    Guide strength. 
+
+Distance to Strength:
+    Multiply the strength based on distance to guide geometry.
+
+Distance:
+    Specify the minimum and maximum distance for the __Strength Multiplier__.
+
+Strength Multiplier:
+    The strength multiplier to use when the distance to the guide piece falls between the __Distance__ min and max.
+
+Blend:
+    Add a blend attribute to the simulation pieces which will be multiplied by the global blend value.
+
+Transfer Attributes:
+    Attributes to transfer from the guide piece to the RBD pieces.
+
+Use VEXpressions:
+    Use VEX expressions to modify guiding strength and blend attributes.
+
+=== Guided Neighbors ===
+
+Guided Neighbors:
+    When a guided piece has no neighbors within its guide cluster, it will inherit the nearest piece's guide target.
+
+Points per Area:
+    When finding pieces' neighbors, points are first seeded on the surface of all the objects. There must be enough points for close points to occur to detect close surfaces. This should be scaled down by the square of the geometry size. For example, if your geometry is 10× bigger, you should have 1/100 the points per area.
+
+Search Radius:
+    Specifies the maximum allowed distance when searching for nearby points.
+
+Max Search Points:
+    Specifies an upper limit on the number of nearby points that can be inspected. Lower numbers will improve performance, but run the risk that only points from the same piece will be detected rather than points on nearby pieces, causing neighbors to be missed.
+
+Max Connections:
+    Specifies an upper limit on the number of pieces that each seed point can be connected to. This may improve the detection of Adjacent Pieces from Surface Points. However, increasing this value will reduce performance.
+
+Ensure Neighbor:
+    When a guided piece has no neighbors within its guide cluster, it will inherit the nearest piece's guide target.
+
+Minimum Neighbors:
+    #id: guide_minneighbors
+    When the number of connected neighbors within the same guide cluster drops below this number, the piece will become unguided. Pieces with no guided neighbors at rest will be ignored.
+    
+=== Checkpoints ===
+
+:include /nodes/sop/mpmsolver#savecheckpoints:
+
+:include /nodes/sop/mpmsolver#checkpoint_basename:
+
+:include /nodes/sop/mpmsolver#checkpoint_basedir:
+
+:include /nodes/sop/mpmsolver#checkpoint_version:
+
+:include /nodes/obj/dopnet#explicitcachensteps:
+
+:include /nodes/obj/dopnet#explicitcachecheckpointspacing:
+
+== Output ==
+
+=== Impact Data ===
+
+Impact Data:
+    Turn on the impact data analysis parameters.
+
+Time Threshold:
+    The minimum amount of time (in seconds) between recorded impact points. Higher values give fewer impact points and bigger gaps in time.
+
+Impact Threshold:
+    The minimum amount of impact force for recorded impact points. Higher values only create points for stronger impacts and ignore weaker impacts.
+
+Distance Threshold:
+    The minimum distance between recorded impact points. Higher values give fewer impact points and bigger gaps in space.
+
+Force Impact Object:
+    Only create impact points for collisions with this DOP object.
+
+Fetch Impacts:
+    Create an object merge SOP to import the impact points.
+
+=== Attributes ===
+
+Age Attribute:
+    #id: doage
+    Adds an `age` point attribute to the objects, which tracks the time since the object was added to the simulation. An `age` attribute is also added to the constraint primitives. This attribute can be useful for driving custom forces, deleting objects after some time, etc.
+
+Transfer Attributes:
+    Transfer attributes to output simulation points.
+
+Transfer to Geometry:
+    Transfers the attributes listed above to the output geometry.
+
+Transfer to Proxy Geometry:
+    Transfers the attributes listed above to the output proxy geometry.
+
+@related
+    - [Node:sop/rbdcluster]
+    - [Node:sop/rbdconfigure]
+    - [Node:sop/rbdconnectedfaces]
+    - [Node:sop/rbdconstraintproperties]
+    - [Node:sop/rbdconstraintsfromcurves]
+    - [Node:sop/rbdconstraintsfromlines]
+    - [Node:sop/rbdconstraintsfromrules]
+    - [Node:sop/rbdconvertconstraints]
+    - [Node:sop/rbddeformpieces]
+    - [Node:sop/rbddisconnectedfaces]
+    - [Node:sop/rbdexplodedview]
+    - [Node:sop/rbdio]
+    - [Node:sop/rbdmaterialfracture]
+    - [Node:sop/rbdpack]
+    - [Node:sop/rbdpaint]
+    - [Node:sop/rbdunpack]
+    - [Node:sop/xformpieces]

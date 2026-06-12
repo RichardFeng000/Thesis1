@@ -1,0 +1,357 @@
+#type:     node
+#context:  sop
+#internal: otissolver
+#icon:     SOP/otissolver
+#since:    21.0
+
+= Otis Solver =
+
+"""Summary."""
+
+The Otis Solver is a specialized solver for tetrahedral soft body constraints
+that is faster and more accurate than the [Vellum Solver|node:dop/vellumsolver]
+for this singular task.  It is particularly well suited to simulating muscle and
+tissue.  The solver is optimized to run on the GPU and at high substeps without
+much performance degradation.
+
+It uses a small subset of the Vellum workflow, in that the simulation model is
+created with a [Vellum Constraints|node:sop/vellumconstraints] SOP, however, only
+a few constraint types are supported, namely __Tetrahedral Stretch__, __Pin__,
+and __Stitch__.
+
+Unlike Vellum, there are only two inputs to the solver, one for the Geometry and
+one for Constraints. Currently any collision geometry must be pinned simulation
+geometry.
+
+The solver can operate in __Dynamic__ mode, which operates with a DOP network, and
+__Quasistatic__, which is a purely SOP-based solve and is time-independent.
+
+@parameters
+
+== Solver ==
+
+Time Scale:
+    #id: timescale
+
+    Scales the effective time of the solve.  This can be used to
+    create bullet-time like effects where the physics of the Otis
+    solver run at a different rate than the Houdini playbar.  A
+    value of 2 will cause objects to fall twice as fast, and 0.1
+    will slow them to a tenth the speed.
+    
+Substeps:
+    #id: substeps
+
+    Each frame will be broken into this number of substeps.  Additional
+    substeps are required for fast moving collisions or sudden forces.
+    The Otis solver is OpenCL-based and generally only imports target
+    geometry at frame intervals, so increasing __Substeps__ should be
+    less expensive than in some other solvers.    
+    
+Iterations:
+    #id: iter
+    
+    Within each substep, this number of passes will be taken by the
+    material solve.   Stiffer materials can
+    require more iterations to converge. 
+
+=== Collisions ===
+
+Enable Collisions:
+    #id: selfcol
+    
+    Controls if objects will collide within the solve.
+
+Ground Plane:
+    #id: groundplane
+    
+    Controls if there will be a ground plane in the simulation.        
+    
+Ground Origin:
+    #id: groundorig
+    
+    The location of the center of the ground plane.
+    
+Ground Normal:
+    #id: grounddir
+    
+    The direction of the ground plane normal.  The default of <0, 1, 0>
+    means the normal points up in y and the ground plane is the x-z plane.
+    
+Collision Frequency:
+    #id: colfreq
+    
+    Controls how frequently collision detection is done by the solver.  Collisions
+    are always considered in the material solve, but the actual position of those
+    collisions and the objects involved is only updated at this frequency.  For
+    example if the __Iterations__ parameter is set to 20, then there will be
+    5 collision detection operations interleaved among those 20 material iterations
+    each substep.
+    
+=== Advanced ===
+
+Triangle Group:
+    #id: trigroup
+    
+    The primitive group that specifies the triangles in the simulation objects used for
+    collision detection.  This group must be specified.
+    
+Intersecting Tetrahedra:
+    #id: dotets
+    
+    Perform collsion detection between points and tetrahedra that comprise the
+    simulation objects.  Only points that are part of the triangles in the
+    __Triangle Group__ will be considered for collisions.
+    
+Tetrahedron Group:
+    #id: tetgroup
+    
+    The primitive group that specifies the tetrahedra in the simulation objects used for
+    collision detection when __Intesecting Tetrahedra__ is enabled.
+    
+Ignore Collisions with Same Name or Piece:
+    #id: ignorepiece
+    
+    Ignore collisions with points that have the same non-empty `name` or non-negative
+    `piece` point attribute.
+
+Collision Stiffness:
+    #id: kcol
+    
+    The stiffness applied to collisions to keep objects apart.  This value should
+    generally be slightly higher than the average material stiffness, unless
+    __Adaptive Collision Stiffness__ is enabled, in which case it can be about
+    10 times lower.
+
+Adaptive Collision Stiffness:
+    #id: kcoladaptive
+    
+    Gradually increase the collision stiffness for points that are interpenetrating
+    to resolve collisions.  Enabling this can allow a lower __Collision Stiffness__
+    setting, which can lead to smoother collisions.
+    
+== Forces ==
+
+Gravity:
+    #id: gravity
+    
+    The uniform gravity force to apply.
+    
+Velocity Damping:
+    #id: veldamping
+    
+    A damping applied directly the velocity in the sinulation.  The velocity is
+    scaled directly by this amount, causing sudden movements
+    to be quickly damped.
+
+Static Threshold:
+    #id: mus
+    
+    A threshold at which to apply full friction.  When the ratio of the
+    tangential velocity and the normal impulse is less than this, the
+    tangential velocity will be fully eliminated through friction.    
+    
+Dynamic Scale:
+    #id: muk
+    
+    If the static threshold fails, this controls what percentage the tangential
+    velocity will be reduced in the dynamic friction case.
+    
+== Simulation ==
+
+Reset Simulation:
+    #id: resimulate
+    
+    Clear the simulation cache so that the simulation starts over.
+
+Cache Simulation:
+    #id: cacheenabled
+    
+    Controls if the simulation is cached to memory.
+    
+Cache Memory (MB):
+    #id: cachemaxsize
+    
+    Maximum size of the memory cache.
+    
+Enable Automatic Resimulation:
+    #id: autoresim
+    
+    When any parameter inside a DOP simulation is changed, or
+    when any referenced external node is changed, the cache of
+    the simulation is marked as invalid. If this parameter is
+    turned on, the next time the playbar is moved to reach a
+    simulation time of 0, the cache will be cleared and the
+    first simulation timestep will be recalculated. If the cache
+    is invalidated while at a simulation time of 0, the initial
+    state is recalculated immediately. If the current time is
+    beyond time 0, then the most recent timestep will be
+    recooked, and the cache beyond the current time will be
+    cleared. But all prior timesteps will be left untouched
+    other than to be marked invalid. If this parameter is off,
+    the cache is marked as invalid in exactly the same way, but
+    the cache is never cleared automatically. To recook a
+    simulation in this mode, the Recook Simulation button on
+    this parameter dialog or above the viewport must be used.
+    
+Simulation Type:
+    #id: simulationtype
+    
+    Style of the simulation.
+
+    Quasistatic:
+        Perform a quasistatic solve that solves from the input to the state specified
+        by the Target Geometry and Constraints, taking the specified number of __Substeps__.
+        There is an additional mode for this simulation type when
+        __Quasistatic Targets from Packed Primitives__ is enabled, in which case each
+        packed target geometry is solved as a separate pose or frame of the target
+        geometry.  You can also use "velocity" as a predictor in this mode by enabling
+        __Predictive Quasistatic__, usually along with some amount
+        __Velocity Damping__.
+
+        This solve mode is implemented entirely in SOPs and is time-independent once cooked.
+
+    Dynamic:
+        Perform a traditional DOP-based simulation that runs from frame to frame.
+    
+Start Frame:
+    #id: startframe
+    
+    The frame at which the __Dynamic__ simulation should begin.
+    
+Intermediate Output:
+    #id: interout
+    
+    Because a __Quasistatic__ solve can operate over multiple poses with no visibility into
+    the intermediate states, this option can be used to write out geometry in the intermediate state.
+    
+    None:
+        Do not write out intermediate geometry.    
+    
+    Each Substep:
+        Write out intermediate geometry at each substep.
+
+    Each Target Pose:
+        Write out intermediate geometry for each pose.  This option is most useful when
+        __Quasistatic Targets from Packed Primitives__ is enabled, since it writes an
+        intermediate file for each input pose.
+        
+Output Base Name:
+    #id: interfilebase
+    
+    The base name to use for any intermediate files output.  A five-digit substep or pose
+    number will be appended as well as `.bgeo.sc`.
+    
+Convergence Scale:
+    #id: rho
+    
+    The scale for convergence acceleration within the solver.  Increasing
+    this value can make the solver converge faster for more accurate stiffness,
+    for example, but setting it too high can lead to instability.
+
+Adaptive Stiffness:
+    #id: adaptivestiffness
+
+    Improve solver convergence by adaptively increasing the stiffness on
+    stiff constraint types that compete with softer constraints.  Currently
+    this applies only to tetrahedral volume constraints.
+
+Double Precision Solve:
+    #id: usedoubleprecision
+    
+    Perform the material solve in double precision.  This option is more expensive even on advanced
+    GPUs, but can avoid instability when solving extremely small, stiff tetrahedra.
+    
+== Target ==
+
+Target Geometry:
+    #id: targetmethod
+    
+    Points on the simulation mesh can be marked as __Pin to Target__ to follow the targeted animation.
+    By default, this target is the first input.  But in some cases the animation you wish to
+    target may be present in another SOP node, so that can be specified here.
+
+Target Path:
+    #id: targetpath
+    
+    The path of a node to refer to when simulation points are set to the
+    target animation.  Should have a one-to-one point correspondence
+    with the simulation points.
+
+Target Constraints:
+    #id: targetconstraintmethod
+    
+    When some parameters on the __Update Constraints from Target__ tab are enabled, the solver
+    will update constraint attributes directly from the __Target Constraints__.
+    By default, this target is the second input.  But in some cases the animation you wish to
+    target may be present in another SOP node, so that can be specified here.
+    
+Target Constraints Path:
+    #id: targetconstraintpath
+
+    The path of a node to refer to when simulation constraints are set to the
+    target animation.  Should have a one-to-one primitive correspondence
+    with the simulation constraint primitives.
+    
+Import Target Geometry:
+    #id: targetfreq
+    
+    How frequently to update the target geometry.
+    
+    Each Frame:
+        Update the target geometry at frame intervals, and linearly interpolate values at substeps.
+
+    Each Substep:
+        Update the target geometry at each substep. This option provides the most accurate input
+        for curved animation inputs, for example, but can be significantly more expensive at high
+        substeps.
+        
+Quasistatic Targets from Packed Primitives:
+    #id: usepackedprims
+    
+    When enabled, the __Quasistatic__ solve will process each packed primitive as a separate input
+    pose, allowing a smooth transition from an initial state to a more extreme pose in a smooth
+    manner that can be defined by the series of poses.  If __Target Constraint Method__ is set to
+    a __SOP Path__, you can also provide the same number of packed constraint geometries to modify
+    the constraints over the series of poses, for example to flex muscles as they bend.
+    
+Predictive Quasistatic:
+    #id: usequasistaticvel
+    
+    Integrate "velocity" within the __Quasistatic Solve__.  This velocity can be used as a predictor
+    between poses, allowing the solved geometry to track the input poses better.
+    
+Damp Final Poses:
+    #id: dampquasistaticposes
+    
+    When performing a __Predictive Quasistatic__ solve, smoothly scale up the __Velocity Damping__
+    to 1 over the final specified number of frames.  This can be useful to remove any inertial movement
+    in a __Quasistatic__ solve.  Usually the final packed primitive pose should be achieved and held stationary for this
+    number of frames as well.
+
+=== Update Constraints from Target ===
+
+Stiffness and Damping:
+    #id: dostiffness
+    
+    Update the simulation constraints with `stiffness` and `dampingratio` values from the
+    __Target Constraints__.
+
+Rest Shape:
+    #id: dorestshape
+    
+    Update the simulation constraints' rest shape with damping values from the
+    __Target Constraints__.  This includes `restlength`, `restvector` and `restmatrix`
+    attributes if present.  A [Vellum Rest Blend|node:sop/vellumrestblend] SOP can be used
+    to update the rest shape attributes on target constraints.
+    
+Fiber Scale:
+    #id: dofiberscale
+    
+    Update the simulation constraints with `fiberscale` values from the
+    __Target Constraints__, which can be used to emulate muscle contraction,
+    for example.
+
+@related
+- [Node:sop/vellumconstraints]
+- [Node:sop/vellumsolver]

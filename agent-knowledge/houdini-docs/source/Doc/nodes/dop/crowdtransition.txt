@@ -1,0 +1,147 @@
+#type: node
+#context: dop
+#internal: crowdtransition
+#icon: CROWDS/transition
+#tags: crowds
+#version: 3.0
+#since: 15.5
+
+= Crowd Transition =
+
+"""Defines a transition between crowd states."""
+
+This node defines a [transition|/crowds/triggers] from one [crowd state|Node:dop/crowdstate] to another.
+The input is a [trigger|Node:dop/crowdtrigger] that initiates the transition when its condition evaluates to true.
+
+== Clip Transition Graph == (cliptransitiongraph)
+
+A [clip transition graph|Node:sop/agentcliptransitiongraph] can be used to control how transitions between animation clips are performed.
+It provides information about which clips are allowed to transition to each other, and where in the clips those transitions should occur.
+This can be used to delay clip transitions until an appropriate point in the current animation clip, and smoothly blend into the next clip at a time when the poses are similar.
+If the source and destination clips cannot directly transition to each other, a sequence of transitions can be performed using the intermediate clips along the shortest path to the destination clip.
+
+TIP:
+    The [Test Simulation: Crowd Transition SOP|Node:sop/testsim_crowdtransition] can be used to quickly preview transitions between particular clips before setting up a crowd simulation.
+
+=== Usage ===
+
+The clip transition graph geometry can be explicitly provided to the [Crowd Object DOP|Node:dop/crowdobject] via the __Clip Transition Graph__ parameter, allowing it to be used for any transitions in a crowd simulation.
+
+Alternatively, the clip transition graph geometry can be stored in the [agent definition|/crowds/agents#agentdefinition] as a shape named `__transitiongraph__`.
+This can be configured by using the second output of the [Agent Clip Transition Graph SOP|Node:sop/agentcliptransitiongraph], which adds the clip transition graph to the input agent's shape library.
+
+Storing the clip transition graph in the agent definition avoids the need to carry a separate stream of geometry through the network. It also allows the transition graph to be easily [cached to disk|Node:sop/agentdefinitioncache] along with the agent definition's shape library.
+This workflow is required by the [Crowd MotionPath Transition SOP|Node:sop/crowdmotionpathtransition], and is also supported by the [Crowd Object DOP|Node:dop/crowdobject] when the clip transition graph geometry isn't explicitly provided.
+
+TIP:
+    The transition graph geometry can be retrieved from the agent definition with the [Agent Unpack SOP|Node:sop/agentunpack]:
+
+    # Set __Output__ to __Rest Geometry__.
+
+    # Set __Unpack Shapes From__ to __Shape Library__.
+
+    # To unpack the shape, set __Shapes__ to `__transitiongraph__`, and __Iterations__ to `2`.
+
+    # Optionally turn off __Apply Agent Transform__ to avoid applying the input agent's transform to the geometry. To avoid producing duplicate geometry if the input contains multiple agent primitives, turn on __Limit to Unique Agent Definitions__.
+
+@parameters
+
+Group:
+    Only affect a group of agents.
+
+Input State:
+    A string pattern that specifies the states to transition out of.
+    The state names correspond to the __State Name__ parameter on a [Crowd State|Node:dop/crowdstate] node.
+    The pattern follows the same syntax as the [match|Vex:match] VEX function.
+
+    - `*` matches all states.
+    - `* ^walk` matches all states except for the `walk` state.
+    - `walk run_*` matches the `walk` state and all states whose names begin with `run_`.
+
+Output State:
+    Name of the state to transition into. This corresponds to the __State Name__ parameter on a [Crowd State|Node:dop/crowdstate] node.
+
+Output Clip:
+    When turned on, overrides the default clip selection with the specified clip when transitioning to the __Output State__. Normally, the output clip is chosen based on the [output state's|Node:dop/crowdstate] __Clip Assignment__ parameters.
+
+    The clip can be adjusted per-agent using VEXpressions.
+
+Use VEXpressions:
+    When turned on, uses a local expression to override the __Input State__, __Output State__, or __Output Clip__ for each agent.
+
+Max Random Delay:
+    #id: maxrandomdelay
+    When turned on, specifies the maximum delay (in seconds) between when the trigger evaluates to true and when the transition begins. This is useful to avoid having many agents start the transition at the same time. 
+
+Random Seed:
+    #id: randomdelayseed
+    When __Max Random Delay__ is turned on, this specifies the seed used when selecting a random delay time.
+
+Interrupt Active Transitions:
+    When turned on, allows an active or pending transition to be interrupted in order for this transition to begin.
+    For example, this can be useful for immediately switching into a ragdoll state after an impact occurs, regardless of whether an agent is in the middle of a transition.
+
+Detach from Parent Agent:
+    #id: detachfromparent
+    When turned on, detaches any [child agents|Node:sop/agentrelationship] from their parent agents after the transition is complete. 
+    For example, this can be useful when switching a child agent into a full ragdoll that should not remain attached to its original parent.
+
+Use Clip Transition Graph:
+    When turned on, the [crowd object's|Node:dop/crowdobject] clip transition graph may optionally be used to control transitions between states and animation clips.
+    This can be used to delay transitions until an appropriate point in the current animation clip, make use of intermediate transition clips, and provide information about how to smoothly blend into the new clip.
+
+    Additionally, the clip transition graph allows per-clip control over this behavior (which is useful if the __Input State__ parameter specifies multiple states, or if __Clip Assignment__ is set to __Random Distribution__ for any of the input states).
+
+Duration:
+    Length of the transition between states (in seconds).
+
+State Blend:
+    Specifies how the crowd solver should blend between the __Input State__ and __Output State__ as the transition progresses.
+
+@attributes
+
+Each point in the clip transition graph geometry represents an animation clip, and each two-point polygon represents a (one-way) transition between the clips.
+
+table>>
+    tr>>
+        th>> Name
+        th>> Class
+        th>> Type
+        th>> Description
+    tr>>
+        td>> `clipname`
+        td>> point
+        td>> string
+        td>>
+            Specifies the name of an animation clip.
+    tr>>
+        td>> `agentname`
+        td>> point
+        td>> string
+        td>>
+            This string is matched with the agent's `agentname` point attribute to avoid potential name conflicts if a crowd contains multiple agent definitions.
+            For example, two different types of agents may both have a clip named "walk".
+    tr>>
+        td>> `blend_durations`
+        td>> primitive
+        td>> float array
+        td>>
+            For each transition region, specifies the duration (in seconds) of any transitions that start in that region.
+    tr>>
+        td>> `sync_points`
+        td>> primitive
+        td>> vector2 array
+        td>>
+            For each transition region, specifies a pair of clip times (in seconds) where the two animation clips have a similar pose.
+    tr>>
+        td>> `transition_regions`
+        td>> primitive
+        td>> vector2 array
+        td>>
+            Specifies ranges of clip times (in seconds) for the first animation clip where a transition is allowed to occur.
+
+@related
+- [Node:dop/crowdsolver]
+- [Node:dop/crowdstate]
+- [Node:dop/crowdtrigger]
+- [Node:dop/crowdtriggerlogic]

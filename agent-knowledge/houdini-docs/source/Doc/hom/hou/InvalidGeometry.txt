@@ -1,0 +1,40 @@
+= hou.InvalidGeometry =
+#type: homclass
+#cppname: HOM_InvalidGeometry
+#superclass: hou.OperationFailed
+#group: exceptions
+
+"""Exception raised when you try to access a reference to SOP Geometry that has since failed to cook."""
+
+
+== Overview ==
+
+For example, you might take a reference to a geometry node's output:
+
+{{{
+#!pycon
+>>> mygeo = hou.node("/obj/geo1/sphere1").geometry()
+}}}
+
+If after you take the reference something changes which causes the node to recook, and the recook fails, the geometry referred to by `mygeo` is now invalid. Trying to access it will raise this exception.
+
+{{{
+#!pycon
+>>> points = mygeo.points()
+hou.InvalidGeometry: ...
+}}}
+
+
+== Tips and notes ==
+
+* If you call `.geometry()` on a node that's currently in error, you will get `None` instead of an invalid [Hom:hou.Geometry] object.
+
+* You can check if a `Geometry` object is valid before you use it with [Hom:hou.Geometry#isValid].
+
+    {{{
+    #!python
+    if mygeo.isValid():
+        points = mygeo.points()
+    }}}
+
+* A Geometry reference turning invalid might happen if you grab geometry in code "outside" the cooking mechanism. If your code runs _as part of_ the cook (for example, in a Python SOP), a valid `Geometry` reference should stay valid for the duration of your script.

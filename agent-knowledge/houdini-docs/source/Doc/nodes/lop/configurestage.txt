@@ -1,0 +1,156 @@
+= Configure Stage =
+#type: node
+#context: lop
+#internal: configurestage
+#icon: LOP/configurestage
+#group: layers
+#since: 18.0
+
+"""Configures metadata for how to load layers into the stage and asset resolution."""
+
+
+== Overview ==
+
+This node authors metadata which affects which layers and which parts of the stage are composed. This is useful to reduce processing times when working interactively. You can use it to limit the scope of operation of following LOP nodes.
+
+The _stage population mask_ and _layer muting_ features let you limit what is loaded and composed into the scene graph tree.
+
+(Similarly, viewer load masks can control what is shown in the viewer, but the full USD is still loaded and processed, while this node can limit what is loaded and processed in the first place.)
+
+If you are using an [asset resolver|/solaris/glossary#extend], this node also provides a way to specify a configuration file for the resolver.
+
+
+== Tips ==
+
+* Because LOP nodes in a chain share a USD stage, changes you make here affect all following nodes in the chain (through first inputs to outputs).
+
+* For subsequent [Merge|Node:lop/merge] nodes, the list of muted layers is the union of the muted layers set on all inputs, and the output stage population mask is the union of the stage population masks on all inputs.
+
+* If a Viewport Load Mask is set on a stage that has been configured with a stage population mask or layer muting by this node, the data to appear in the viewport will be restricted by both sets of layer muting and stage population masks. This means the union of all muted layers and the intersection of the two population masks. Note the difference compared to the Merge node, which takes the union of all stage population masks.
+
+
+@parameters
+
+Populate Primitives:
+    How/whether to edit the stage population mask.
+
+    Don't Change:
+        Does not change the current stage population mask.
+
+    Add and Remove Primitives to Populate:
+        Use the parameters below to add or remove primitive paths to/from the population mask.
+
+    Set Primitives to Populate:
+        Discard the current stage population mask and replace it with the paths in the parameters below.
+
+    Populate All Primitives:
+        Discard the current stage population mask and replace it with a mask that populates all primitives.
+
+Populate Paths from Input:
+    When __Populate Primitives__ is __Add and remove primitives to populate__ or __Set primitives to populate__, this is a list of [primitive path patterns|/solaris/pattern] matching prims to include. The difference between this and __Populate paths__ is that this parameter selects from prims that exist in the input.
+
+Remove Populate Paths from Input:
+    When __Populate Primitives__ is __Add and remove primitives to populate__, this is a list of [primitive path patterns|/solaris/pattern] matching prims to _remove_. Removing a primitive from the stage population mask means the resulting primitives will _no longer exist_ in the output stage. The difference between this and __Remove Populate Paths__ is that this parameter selects from prims that exist in the input.
+
+Populate Paths:
+    When __Populate Primitives__ is __Add and remove primitives to populate__ or __Set primitives to populate__, this is a list of explicit paths (no patterns allowed) of prims to include. The difference between this and __Populate Paths from Input__ is that this parameter can add paths to the mask even if this node has no input, and even if the prims don't exist at the paths yet, but might be created by subsequent nodes.
+
+Remove Populate Paths:
+    When __Populate Primitives__ is __Add and remove primitives to populate__, this is a list of explicit paths (no patterns allowed) of prims to _remove_. Removing a primitive from the stage population mask means the resulting primitives will _no longer exist_ in the output stage. The difference between this and __Remove Populate Paths from Input__ is that this parameter can remove paths from the mask even if this node has no input, and even if the prims don't exist at the paths yet, but might be created by subsequent nodes.
+
+~~~
+
+Load Primitives:
+    How/whether to edit the set of primitives which should load their payloads.
+
+    Don't change:
+        Does not change the current set of payloads to load.
+
+    Add and remove primitives to load:
+        Use the parameters below to add or remove primitive paths to/from the set of payloads to load.
+
+    Set primitives to load:
+        Discard the current set of payloads to load and replace it with the paths in the parameters below.
+
+    Load all primitives:
+        Discard the current set of payloads to load and replace it with a flag that causes the payloads on all primitives to load.
+
+Load Paths from Input:
+    When __Populate Primitives__ is __Add and remove primitives to populate__ or __Set primitives to populate__, this is a list of [primitive path patterns|/solaris/pattern] matching prims to load. The difference between this and __Load Paths__ is that this parameter selects from prims that exist in the input.
+
+Remove Load Paths from Input:
+    When __Populate Primitives__ is __Add and remove primitives to populate__, this is a list of [primitive path patterns|/solaris/pattern] matching prims to _remove_. Removing a primitive from the set of payloads to load means the resulting primitives will no longer compose their payload arcs on the output stage. The difference between this and __Remove Load Paths__ is that this parameter selects from prims that exist in the input.
+
+Load Paths:
+    When __Populate Primitives__ is __Add and remove primitives to populate__ or __Set primitives to populate__, this is a list of explicit paths (no patterns allowed) of prims to include. The difference between this and __Load Paths from Input__ is that this parameter can add paths to the set even if this node has no input, and even if the prims don't exist at the paths yet, but might be created by subsequent nodes.
+
+Remove Load Paths:
+    When __Populate Primitives__ is __Add and remove primitives to populate__, this is a list of explicit paths (no patterns allowed) of prims to _remove_. Removing a primitive from the set of payloads to load means the resulting primitives will no longer compose their payload arcs on the output stage. The difference between this and __Remove Load Paths from Input__ is that this parameter can remove paths from the set even if this node has no input, and even if the prims don't exist at the paths yet, but might be created by subsequent nodes.
+
+~~~
+
+Mute Layers:
+    How/whether to edit the set of muted layers.
+
+    Don't change:
+        Doesn't change the current set of muted layers.
+
+    Add and remove layers to mute:
+        Use the __Mute Paths__ and __Unmute Paths__ to add/remove layers to/from the set of muted layers.
+
+    Set layers to mute:
+        Replace the current set of muted layers with the paths in __Mute Paths__.
+
+    Unmute all layers:
+        Discard the current set of muted layers, no layers are muted in the output.
+
+Mute Paths:
+    When __Mute Layers__ is __Add and remove layers to mute__ or __Set layers to mute__, this is a list of paths to layers to mute. Even if the layers listed here do not exist on the inputs stage (if any), this set of paths will be remembered by the stage, and loading of the named layers will be prevented in subsequent nodes.
+
+Unmute Paths:
+    When __Mute Layers__ is __Add and remove layers to mute__, this is a list of paths to layers to unmute (if they are currently muted).
+
+~~~
+
+Resolver Context Asset Path:
+    A path to a file containing configuration information for the [asset resolver|/solaris/glossary#extend]. The standard USD asset resolver and Houdini's built-in asset resolver *do not use this*, but if you use a custom asset resolver, it may read this file to change its settings when loading layers for this stage. This parameter only affects the USD stage if this node has no input connected.
+
+    The contents of this file, whether it is used at all, and if it's used, how it affects the behavior of the asset resolver, is completely up to asset resolver implementation.
+
+    For example, the configuration file might specify a version number, telling the resolver to prefer assets of that version when loading resources.
+
+Number of Resolver Context Strings:
+    The resolver context can be configured using multiple separate strings. Each string is used to configure one resolver. One string (with no URL prefix specified) is sent to the default resolver used for all asset paths that are not in URL format. Other strings can be paired with a URL prefix to configure the resolver associated with that prefix.
+
+    If there is at least one non-empty resolver context string value provided, this takes precedence over any resolver context asset path, and the resolver context for the LOP stage will be created using the `ArResolver::CreateContextFromStrings` method instead of `ArResolver::CreateDefaultContextForAsset`.
+
+Enable:
+    Individual resolver context configuration strings can be enabled or disabled with this toggle.
+
+URL Prefix:
+    This string value will be sent to the resolver responsible for the specified URL prefix. If no prefix is provided, this string value will be sent to the default resolver.
+
+Value:
+    The string value sent to the resolver determined by the URL Prefix.
+
+Number of Variant Selection Fallback Rules:
+    Configures what variant selection fallback values to use for specific variant sets when no explicit variant selection opinion is provided on a prim. These fallbacks are applied on top of any global variant selection fallbacks configured using the USD library plugin mechanism, and on top of any variant selection fallbacks configure on the LOP Network.
+
+Enable:
+    A specific variant set fallback setting can be disabled with this toggle.
+
+Variant Set Name:
+    Name of the variant set to configure.
+
+Fallback Selections:
+    A space or comma separated list of variant selection values to attempt to use on this variant set when no explicit variant selection opinion is available.
+
+~~~
+
+:include _stage_variables:
+
+@related
+
+::[Node:lop/configurelayer]
+::[Node:lop/configureprimitive]
+::[Node:lop/configureproperty]

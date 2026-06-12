@@ -1,0 +1,387 @@
+#type: node
+#context: sop
+#internal: triangulate2d
+#icon: SOP/triangulate2d
+#version: 3.0
+#since: 17.0
+#verb_since: 17.0
+
+#tags: polygons, topology, cleanup, cloth
+
+= Triangulate 2D =
+
+"""Connects points to form well-shaped triangles."""
+
+Triangulate 2D connects 2D points in the input geometry to create
+a 2D triangle mesh as well-shaped as possible (avoiding acute angles if possible). 
+
+Since it works on points in a plane, Triangulate 2D needs to assign 
+a 2D position to each 3D input point. This can be done in three ways:
+
+* The points are projected into a plane that best fits the 3D point set
+
+* The user chooses a plane into which the points are projected
+
+* The user provides a point attribute consisting of the 2D coordinates 
+  for each point.
+
+Triangulate 2D can ensure that certain pairs of points appear as edges
+(or subdivisions of edges when refinement is performed) in the output
+mesh. These edges are called __constraints__. You can specify constraints
+by providing either an edge group or a primitive group (or both) under 
+the __Constraints__ tab. 
+
+* To make sure certain boundary edges are present in the final
+  triangulation, enter the primitive number(s) of the edge(s) in the
+  __Constraint primitives__ parameter or list the edges you want as 
+  an edge group in the __Constraint edges__ parameter.
+
+Triangulate 2D can also remove triangles deemed as belong to the outside
+of the intended area in various ways which are specified under the 
+__Outside Removal__ tab.
+
+You can also improve how well shaped the triangles are by allowing 
+Triangulate 2D to add additional points under __Refine__ tab. 
+
+* To triangulate the input without adding new points, turn off
+  __Refine__ and leave __Constraint primitives__ empty.
+
+* To increase the number of points to allow better triangles, turn on
+  __Refine__. You can control the triangle quality with the __Maximum
+  Area__ (controls triangle size) and __Minimum Angle__ (larger values
+  prevent long skinny triangles with acute angles) parameters. You can 
+  limit refinement to large triangles by setting __Minimum Edge Length__
+  parameter.
+
+TIP:
+    To introduce randomness into the triangulation, pipe the original
+    geometry through a [Scatter SOP|Node:sop/scatter] to add extra
+    points at random locations.
+
+Technically, Triangulate 2D produces a _constrained Delaunay
+triangulation_, which has the largest minimum angle among all possible 
+triangulations for the same set of points, and the refinement process 
+is _Delaunay refinement_.
+  
+
+@parameters
+Point Group:
+    #id: pointgroup
+
+    A subset of points to use for the triangulation.
+
+2D Positions: 
+    #id: planepossrc
+
+    Determines the method for determining the 2D positions of the 
+    points used in triangulation. 
+    
+    Fit Plane:
+        Obtains 2D positions of the points by projecting them into 
+        a plane that best fits the 3D point set. 
+        
+    Select Projection Plane:
+        Allows the user to specify a projection plane, into which the 
+        3D points are projected.
+        
+        Origin:
+            #id: origin
+            
+            When __Select Projection Plane__ is on, the projection plane is
+            determined relative to this point which is treated as "origin".
+    
+        Distance:
+            #id: dist
+            
+            When __Select Projection Plane__ is on, this parameter determines the 
+            distance between the projection plane and the point specified by __Origin__.
+            
+        Direction:
+            #id: dir
+            
+            When __Select Projection Plane__ is used, this vector determines the
+            direction along which the projection plane is shifted away from
+            the point specified by __Origin__. 
+        
+    Use Attribute:
+        Reads the 2D position of each point from a supplied point
+        attribute (the attribute must be a floating point vector 
+        with at least two components).
+        
+        Attribute Name:
+            #id: pos2attrib
+                
+            When __Use Attribute__ is used,, the 2D position 
+            of the points are read from the attribute with this name.
+
+    
+        
+== Constraints ==
+
+Using constraints you can enforce certain pairs of points to be connected 
+by edges, aka. _constrained edge_, in the output triangulation. You can 
+specify constraints using a constraint primitives group (consisting of 
+polygons or polygonal curves all whose edges are treated as constraints), 
+or using an edge group, or both. 
+
+Edges:
+    #id: constredges
+    
+    All edges in the supplied edge group are enacted as constraints in
+    the output triangulation. Note that edge groups edges do not need to exist 
+    as primitive edges in the input. As an example, using the expression 
+    "p10-20 p16-24" as the constraint edge group ensures that points 10
+    and 20 are connected with an edge in the output as are point 16 and 24.        
+
+Polygons:
+    #id: constrpolys
+    
+    Specifies that the edges of the given polygons should be preserved in 
+    the final triangulation.
+
+    Ignore Polygon Bridge Edges:
+        When off, removes any bridge edges from the constraint group.
+  
+Silhouette:
+    #id: silhouettepolys
+    
+    Constrain to the set of primitives that are incident to an edge that 
+    intersects the silhouette of the projected input.  The silhouette is 
+    formed from the edges whose incident primitives are oriented on opposite
+    sides of the projection.
+
+Allow Splitting of Crossing Constraints:
+
+    Allows edges to be inserted into the triangulation for the purpose of 
+    creating closed boundaries formed from the constraint edges.  This 
+    greatly improves the quality of the final mesh when removing triangles
+    that are outside of the constraint boundaries.  
+
+Use Exact Construction for Constraint Split Points:
+
+    Enables use of exact predicates when splitting triangles. This can
+    improve triangle quality, but may be slower.
+    
+Ignore Non-Constraint Points:
+
+    Simplifies the constraint set by removing all interior points.
+
+
+
+==Outside Removal==
+
+This node can optionally remove a subset of the generated triangles which can be 
+interpreted as belonging to the *exterior* determined by the constraints. This is 
+done through a series of *flooding* operations in which, starting from an initial 
+set of exterior triangles, the flood successively extends to neighboring triangles 
+that are *not* separated from the currently flooded set by constrained edges. In
+other words, the removal flood is only blocked by constrained edges. 
+
+Flood from Convex Hull Boundary:
+    #id: removefromconvexhull
+    
+    Removes triangles that are outside of the constraint group.
+
+Remove Outside of Constraint Polygons:
+    #id: removefromconstrpolys
+    
+    Removes triangules outside the boundary of the constrained polygons.
+
+Remove Outside of Silhouette:
+    #id: removeoutsidesilhouette
+    
+    Removes triangles outside the boundary of the silhouette.
+
+== Refinement ==
+
+Refine:
+    #id: refine
+
+    Improves the quality of the triangulation by adding new points.
+    The triangulation will include some new points beyond the ones
+    in the input, but the triangles will have better shapes.
+    
+    If you start with the following points:
+
+    :fig: [Image:/images/nodes/tri2d_refine_original.jpg]
+
+
+    With __Refine__ off, Triangulate 2D will create triangles using
+    the available points, and may in the process introduce
+    undesirable long skinny triangles:
+
+    :fig: [Image:/images/nodes/tri2d_refine_off.jpg]
+
+    With __Refine__ on, Triangulate 2D will add points to create
+    better triangles conforming to the __Maximum Area__, 
+    __Minimum Angle__, and __Minimum Edge Length__ parameters.
+
+    :fig: [Image:/images/nodes/tri2d_refine_on.jpg]
+
+
+Allow Splitting of Constraint Edges:
+    #id: allowrefineonstrsplit
+
+    Allows edges to be inserted into the final triangulation in order to 
+    improve triangle quality.
+
+Encroach Angle:
+    #id: encroachangle
+
+    An angle threshold between 90 and 180 degrees on the angles of newly
+    formed triangles from the insertion of edges.  To avoid violating this 
+    criteria, the operator will insert additional edges.  
+
+    NOTE:
+        This parameter is disabled when __Allow Splitting of Constraint Edges__ is on, so it looks like these two parameters currently do nothing.  
+
+
+Minimum Angle:
+    #id: minangle
+
+    The minimum angle, in degrees, for the interior of each
+    triangle. Increasing this value to get more symmetrical
+    triangles and eliminate long skinny triangles. Values larger
+    than 30 degrees cannot be guaranteed and often force the 
+    refinement to go for ever, and only stopped by the reaching the 
+    maximum allowed number of points (__Maximum New Points__).
+
+
+Triangle Sizes:
+    #id: trianglesize
+
+    An optional specification on that target triangle size during relaxation.
+
+    Unrestricted:
+        The default option where the target triangle sizes are unconstrained.
+
+    Cap Maximum Area:
+        Specifies the target triangle size by an upper bound on the triangle area.
+
+        Maximum Area:
+            The maximum target area to constrain triangle sizes.
+        
+    Set Target Edge Length:
+        Specifies the target triangle size by an upper bound on the length of 
+        the triangle edges.
+
+        Target Edge Length:
+            The target edge length to constrain the triangle sizes.
+
+Minimum Edge Length:
+    #id: minedgelength
+    
+    To avoid over-refinement in a local area, you can specify 
+    a minimum length for the longest edge of a triangle that is allowed 
+    to be further refined. Once all edges of a triangle become shorter
+    than the specified length, no further attempts are made to 
+    improve the shape of the triangle. 
+
+Maximum New Points:
+    #id: maxnewpts
+
+    Limits the number of new points that can be added during
+    triangulation. New points might be added to satisfy constraints
+    or during refinement, up to this limit. This is useful to
+    ensure that the triangulation doesn't run forever, and should
+    usually be set to a value much larger than the number of points
+    you expect to generate.
+    
+Regularization Steps:
+    #id: lloydsteps
+
+    The number of iterations used to regularize the triangulation. More 
+    iterations will result in more uniform triangles, but will take longer.
+
+Allow Movement of Interior Input Points:
+    When regularizing the triangulation, this allows the interior points
+    or the original projection to be moved in the plane.
+
+
+== Output Geometry ==
+
+Restore Original Point Positions:
+    #id: restorepos
+    
+    When on, triangles of the generated triangulation are 
+    transformed to use the original 3D positions of the input 
+    points. Newly generated points (for refinement or constraint
+    conflict resolution) are accordingly assigned interpolated 
+    positions based on the 3D positions of the input points. 
+
+Keep Primitives:
+    #id: keepprims
+
+    Keep all input primitives (except the constraint primitives) in
+    the output in addition to new primitives created during
+    triangulation. When off, the input primitives do 
+    not appear in the output.
+
+Recompute Point Normals:
+    #id: updatenmls
+
+    Recomputes point normals (if they exist).
+            
+Remove Unused Points:
+    #id: removeunusedpoints
+    
+    When on, points outside the input point group are deleted from
+    the output.
+    
+Remove Duplicate Points from Triangulation:
+    #id: removeduplicatepoints
+    
+    For any given 2D position only one point can be inserted into the 
+    triangulation. If multiple points have the same 2D position
+    only one of them is inserted into the triangulation and the others
+    are ignored. When on, these duplicate points are
+    deleted from the output. Otherwise, they are left in as isolated
+    points.
+        
+== Output Groups ==
+
+Split Points:
+    #id: constrsplitptgrp
+    
+    Outputs a group of points used to split crossing constraints.
+
+Constrained Edges:
+    #id: constrdedges
+    
+    Outputs an edge group containing the edges specified from the constraints.
+
+
+Random Seed:
+    #id: randseed
+    
+    The triangulation and refinement algorithm implemented by this node
+    is "randomized" in nature, meaning that its peek performance is expected 
+    with high probability only if the input points are processed in "random" 
+    order. Since Houdini node outputs must be deterministic, a fixed random-like 
+    reordering of the input points, determined by this parameter, is used. In 
+    the majority of cases, this fixed reordering should perform close to optimal 
+    but it is theoretically possible for any fixed reordering to perform poorly 
+    for a specific point set. Changing the seed value in such case may have 
+    tangible effects on the speed of the triangulation although it might affect
+    the generated output, particularly in terms of the point and primitive 
+    numbers. 
+
+
+@inputs
+
+Input1:
+
+    Geometry containing point data.
+
+@outputs
+
+Output1:
+
+    A two dimensional triangulated mesh.
+
+
+@related
+    - [Node:sop/divide]
+    - [Node:sop/polyreduce]
+    - [Node:sop/tetrahedralize]
+

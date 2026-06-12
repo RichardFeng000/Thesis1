@@ -1,0 +1,344 @@
+#type: node
+#context: apex
+#namespace: apex
+#internal: rig::SampleSplineTransforms
+#icon: APEX/rig-SampleSplineTransforms
+#version: 3.0
+#tags: apex
+#since: 21.0
+
+= rig::SampleSplineTransforms =
+
+"""Samples transforms from a spline."""
+
+The sections below describe the spline functionality that is available in this node.
+
+== Control spline == (controlspline)
+
+The control spline is the input spline that is sampled, and it comes from the primitive, __primnum__, of the input geometry, __geo__. The control spline must be of type Poly, BezierCurve, or NURBCurve. 
+
+The control spline is required to have a Matrix3 point attribute named `transform`, which represents the coordinate frame of the curve in the proximity of the CV. More specifically, the `transform` matrix contains the control frame of the curve at the normalized curve parameter `curveu = vtxnum / numvtx`.
+
+The [rig::ControlSpline|Node:apex/rig--ControlSpline] node can be used to build a suitable control spline.
+
+== Spline samples == (splinesamples)
+
+A sample is generated from the control spline for every connection that is made to the __xforms__ variadic output. The orientation of the sample is interpolated from the coordinate frames of the control spline surrounding the sample. 
+
+By default, samples are built such that they can be used as a joint chain. In particular, their interpolated orientation is realigned so that the sample's local look at axis, __lookataxis__, aligns with the next sample's position. The __lookataxis__ of the last sample coincides with the tangent of the curve. The choice of look at axis alignment can be adjusted with the __lookattype__ port.
+
+lookattype ||
+    #width: 10%
+    Look At Type ||
+
+0 |
+    Next Sample
+
+    The look at axis aligns with the next sample in the output joint chain.
+
+1 |
+    Curve Tangent
+
+    The look at axis aligns with the curve's tangent vector.
+
+When the __smooth__ port is set to True, the transitions between orientations are smoothed so as to avoid potentially sharp jumps in the orientation of the samples.
+
+In additional to the __xforms__ subports, the samples are also available via the __outgeo__ output port as a KineFX skeleton, where the name of each skeleton joint comes from the corresponding __xforms__ subport name, and the `transform` point attribute contains the orientation (and scaling) of the joint.
+
+== Spline offsets == (splineoffsets)
+
+A spline offset is the offset from the beginning of the spline to a specific point along the spline. Offsets are defined by a value (specified in ports __startoffset__, __endoffset__, __twists__, and __pins__) and its unit (__startinterp__, __endinterp__, __twistinterps__, __pinintersp__). The unit of the offset is referred to as its "interpretation".
+
+interp ||
+    #width: 10%
+    Interpretation ||
+
+0 |
+    Unit Parametric
+
+    The offset value is interpreted as a normalized parametric value with 0 representing the beginning of the spline and 1 representing the end of the spline. Unit parametric offsets are useful for sampling in the parametric domain while remaining more invariant to changes to the spline's parameterization (for example, adding or removing a CV from the control spline).
+
+1 |
+    Unit Arclength
+
+    The offset value is interpreted as a normalized arclength. The offset represents the percentage of the arclength along the spline. A value of 0 represents the beginning of the curve and a value of 1 represents the end of the curve. Unit arclength offsets are convenient for maintaining a relative distance when the spline changes length.
+
+2 |
+    Parametric
+
+    The offset value is interpreted as a parametric value. Parametric values precisely identify a position along a spline, and may remain more localized to changes to the spline's length or shape.
+
+3 |
+    Arclength
+
+    The offset value is interpreted as an arclength. Arclength offsets are useful for specifying an offset at a specific distance along the spline even when the length of the spline changes.
+
+When unspecified, the interpretation is assumed to be "Unit Parametric".
+
+The __startoffset__ and __endoffset__ values (along with their corresponding __startinterp__ and __endinterp__ values) restrict the active domain of the spline used for sampling. Various effects can be accomplished by modifying these parameters, including:
+
+* Stretching a joint chain along a spline:
+    
+    :video:
+        #src: /videos/nodes/apex/rigsamplesplinetransforms_stretchyjointchain.mp4
+        #loop: false
+
+* Transporting a fixed length joint chain along a spline:
+
+    :video:
+        #src: /videos/nodes/apex/rigsamplesplinetransforms_transportjointchain.mp4
+        #loop: false
+
+== Fixed length splines == (fixedlengthsplines)
+
+A fixed length spline is a spline with user-defined lengths between its output samples. Fixed length splines are created when the __restlengths__ port is provided with inputs, and the __stretch__ port has a value of 0. If we consider the output samples to represent a joint chain, each __restlengths__  value is the distance between the corresponding joint and the next joint in the joint chain.
+
+Rest lengths can be set on a joint-by-joint basis in order to support non-uniform lengths:
+
+:fig: [Image:/images/nodes/apex/splines/restlengths_nonuniform.jpg]
+    #display: full left
+    """Non-uniform joint lengths"""
+
+If the number of __restlengths__ entries does not match the number of output samples, the last user-provided rest length is repeated as many times as necessary to provide all the joints with a rest length value. To produce a joint chain where all the joints have a uniform rest length, only a single value needs to be input to __restlengths__.
+
+:fig: [Image:/images/nodes/apex/splines/restlengths_uniform.jpg]
+    #display: full left
+    """Uniform joint lengths"""
+
+A fixed length joint chain can be offset along a spline using a [pin|#pins]. If the joint chain reaches the spline's __startoffset__ or __endoffset__, the joints will begin to collapse on each other. However, if __overshoot__ is set to True, the joint chain will not collapse when reaching the spline offsets, and could even overshoot the spline completely.
+
+:video:
+    #src: /videos/nodes/apex/rigsamplesplinetransforms_overshoot.mp4
+    #loop: false
+    """Joint chain overshooting the spline"""
+
+== Stretchy splines == (stretchysplines)
+
+A stretchy spline is a spline that stretches its output samples along its available length, evenly distributing the samples between the __startoffset__ and __endoffset__ of the spline according to the __stretchtype__.
+
+stretchtype ||
+    #width: 10%
+    Stretch Type||
+
+0 |
+    Arclength
+
+    Samples are distributed at even arclength intervals.
+
+    [Image:/images/nodes/apex/splines/stretchtype_arclength.jpg]
+
+1 |
+    Parametric
+
+    Samples are distributed at even parametric intervals.
+
+    [Image:/images/nodes/apex/splines/stretchtype_parametric.jpg]
+
+Stretchy behavior occurs in a few scenarios:
+
+* The __restlengths__ port is unconnected.
+
+* The __stretch__ port has a value of 1.
+
+* Spline [pins|#pins] stretch the output joints.
+
+When a fixed length spline solution exists, the __stretch__ port controls the blending of the fixed length and stretchy solutions. A value of 0 corresponds to no stretching and a value of 1 is completely stretched. Intermediate values provide a blend.
+
+:video:
+    #src: /videos/nodes/apex/rigsamplesplinetransforms_stretch.mp4
+    #loop: false
+    """Blending between a fixed length and stretchy spline solution"""
+
+== Stretch and squash == (stretchandsquash)
+
+When the value of __stretch__ is greater than 0, the user may choose to apply stretch and squash scaling factors to the output transforms by adjusting the __stretchscale__ and __squashscale__ values respectively. A value of 1 indicates that no additional scaling is applied. If the value is greater than 1, squashing occurs when the samples are closer together than their rest lengths, while stretching occurs when the samples are stretched beyond their rest lengths.
+
+:video:
+    #src: /videos/nodes/apex/rigsamplesplinetransforms_stretchsquash.mp4
+    #loop: false
+    """Spline stretch and squash"""
+
+== Pins == (pins)
+
+A pin constrains a fixed length joint chain's position to an offset on the spline. If there are no pin inputs, an implicit pin is created to constrain the start of the joint chain to the start of the spline curve.
+
+In the following example, we cycle between pinning the start, middle, and end of the joint chain to the middle of the spline:
+
+:video:
+    #src: /videos/nodes/apex/rigsamplesplinetransforms_cyclepins.mp4
+    #loop: false
+    """Pin different parts of joint chain to middle of spline"""
+
+You can add an arbitrary number of pins. In the following example, there are 3 pins. The first pin constrains the start of the joint chain to the unit arclength 0.25. The second pin constrains the end of the joint chain to unit arclength 0.75. The third animates the middle of the joint chain between 0.35 and 0.65 unit arclengths on the spline:
+
+:video:
+    #src: /videos/nodes/apex/rigsamplesplinetransforms_addpins.mp4
+    #loop: false
+    """Add pins to different parts of joint chain"""
+
+You can also use pins to grow a fixed length spline from a starting point. In the following example, a single pin constrains the end of the joint chain to the end of the spline. The value of __endoffset__ is initially set to 0, and as its value is increased, we can see the joint chain growing out from the starting position:
+
+:video:
+    #src: /videos/nodes/apex/rigsamplesplinetransforms_movepins.mp4
+    #loop: false
+    """Move pin along joint chain"""
+
+NOTE:
+    Pins are clamped between __startoffset__ and __endoffset__.
+
+== Twists == (twists)
+
+The control spline gives the curve an initial orientation. If the rotation of a control frame extends beyond 180 degrees, however, the control matrix will not be able to account for the extended rotation. To help address this issue, additional rotations can be added directly to the output joint chain (as opposed to the control frames) via the __twists__ port. As long as a single joint does not twist beyond 180 degrees, the rotation should remain stable.
+
+In the following example, a single twist is created at the end of the spline. Its rotation is animated from 0 to 2*PI radians:
+
+:video:
+    #src: /videos/nodes/apex/rigsamplesplinetransforms_singletwist.mp4
+    #loop: false
+    """Single twist along the spline"""
+
+An arbitrary number of twist entries can be added to the node. In the following example, a twist of 0 radians is added at 0.25 arclength and 0.75 arclength, and an animated twist of 0 to 2*PI radians is added at 0.5 arclength:
+
+:video:
+    #src: /videos/nodes/apex/rigsamplesplinetransforms_multipletwists.mp4
+    #loop: false
+    """Multiple twists along the spline"""
+
+@inputs
+
+::geo: 
+    #type: Geometry
+    #id: geo
+    The geometry containing the control spline. The spline primitive must have a `transform` point attribute.
+
+::primnum: 
+    #type: Int
+    #id: primnum
+    The primitive number of the spline to sample.
+
+::lookataxis: 
+    #type: Vector3
+    #id: lookataxis
+    A local space vector that aligns the sample toward the next sample in the output joint chain. The default value is the X axis, so by default, the X axis of the sample's transform points toward the next sample.
+
+    For stable results, it is important that the orientation of the control spline's `transform` attribute use the same axis as its look at axis.
+
+::lookattype:
+    #type: Int
+    #id: lookattype
+    Determines how the __lookataxis__ of a sample is aligned. With the default value of 0, the __lookataxis__ aligns toward the next sample in the joint chain. With a value of 1, the __lookataxis__ aligns with the curve's tangent vector.
+
+::smooth: 
+    #type: Bool
+    #id: smooth
+    If set to True, uses smooth-step smoothing when interpolating the output transform's orientation. The default value is False.
+
+::stretchtype: 
+    #type: Int
+    #id: stretchtype
+    Determines if the samples are evenly stretched parametrically or by arclength. A value of 0 is Arclength, and a value of 1 is Parametric. The default is Arclength. 
+
+::stretch: 
+    #type: Float
+    #id: stretch
+    Blends between a fixed length solution and a stretchy solution. A value of 0 represents a fixed length solution, a value of 1 represents a stretchy solution, and intermediate values are a blend of the two solutions. Defaults to 1 (stretchy solution).
+
+::stretchscale:
+    #type: Float
+    #id: stretchscale
+    A scaling factor to apply to the output transforms when the samples are stretched (further apart than their rest lengths). The default is 1, which indicates no additional scaling. Valid scaling factors are greater than 1.
+
+::squashscale:
+    #type: Float
+    #id: squashscale
+    A scaling factor to apply to the output transforms when the samples are squashed (closer together than their rest lengths). The default is 1, which indicates no additional scaling. Valid scaling factors are greater than 1.
+
+::startoffset: 
+    #type: Float
+    #id: startoffset
+    Restricts the start of the spline's active domain to a specific offset along the spline. The default is 0, which when paired with the default __startinterp__, means the spline's active domain starts at the beginning of the spline curve. 
+
+::startinterp: 
+    #type: Int
+    #id: startinterp
+    The interpretation of the __startoffset__ port. The default interpretation is Unit Parametric. 
+
+::endoffset: 
+    #type: Float
+    #id: endoffset
+    Restricts the end of the spline's active domain to a specific offset along the spline. The default is 1, which when paired with the default __endinterp__, means the spline's active domain ends at the end of the spline curve. 
+
+::endinterp: 
+    #type: Int
+    #id: endinterp
+    The interpretation of the __endoffset__ port. The default interpretation is Unit Parametric. 
+
+::overshoot: 
+    #type: Bool
+    #id: overshoot
+    If set to True, and a fixed length joint chain extends beyond __startoffset__ or __endoffset__, the joint chain maintains its length rather than collapse at the offset. The default is False. 
+
+::restlengths: 
+    #type: VariadicArg<Float>
+    #id: restlengths
+    The distance between an output sample and the next sample in the joint chain. Each __restlengths__ entry corresponds to the rest length of a single output sample. 
+
+    If the number of __restlengths__ entries does not match the number of output samples, the last user-provided rest length is repeated as many times as necessary to provide all the joints with a rest length value. To produce a joint chain where all the samples have the same rest length, it is only necessary to provide a single __restlengths__ value, which is repeated for all the samples.
+
+    In the absence of user-provided rest lengths, the rest lengths are set according to their stretched solution.
+
+::twists: 
+    #type: VariadicArg<Vector2>
+    #id: twist
+    Additional rotations applied about the sample's local __lookataxis__. Twists are expressed as a `Vector2`. The first vector component is the rotation expressed in radians. The second vector component is the offset along the spline at which the twist is applied. By default, the offset's interpretation is Unit Parametric, but this can be changed by setting the corresponding entry on the __twistinterps__ port.
+
+::twistinterps: 
+    #type: VariadicArg<Int>
+    #id: twistinterps
+    Each __twistinterps__ entry sets the offset interpretation of the corresponding entry on the __twists__ port. If there are no inputs to __twistinterps__, the default offset interpretation is Unit Parametric.
+
+    If the number of __twistinterps__ entries does not match the number of __twists__ entries, the value of the last __twistinterps__ is repeated as many times as necessary to give each __twists__ entry a valid interpretation. This behavior can be used to conveniently set all the __twists__ offset interpretations by adding a single entry to __twistinterps__ with the desired interpretation.
+
+::pins: 
+    #type: VariadicArg<Vector2>
+    #id: pin
+    Constrains a position on a fixed length joint chain to an offset on the spline. The position on the joint chain and offset on the spline are specified as a `Vector2`. The first vector component is the position on the output joint chain, and its interpretation is always Unit Arclength. The second vector component is the offset along the spline. By default, its interpretation is Unit Parametric, but this can be changed by setting the corresponding entry on the __pininterps__ port.
+
+::pininterps: 
+    #type: VariadicArg<Int>
+    #id: pininterps
+    Each __pininterps__ entry sets the spline offset interpretation of the corresponding entry on the __pins__ port. If there are no inputs to __pininterps__, the default spline offset interpretation is Unit Parametric.
+
+    If the number __pininterps__ entries does not match the number of __pins__ entries, the value of the last __pininterps__ is repeated as many times as necessary to give each __pins__ entry a valid interpretation. This behavior can be used to conveniently set all the __pins__ spline offset interpretations by adding a single entry to __pininterps__ with the desired interpretation.
+
+@outputs
+
+::outgeo: 
+    #type: Geometry
+    #id: outgeo
+    The geometry containing the resampled spline. The output geometry has the following point attributes:
+
+    * `curveu`: The Unit Parametric offset value of the sampled point on the input control spline.
+
+    * `name`: The name of the __xforms__ subport corresponding to the sample's transform.
+
+    * `transform`: A 3x3 matrix with the sampled transform.
+
+    * `tangentu`: A vector pointing in the direction of the next sample.
+
+::arclength: 
+    #type: Float
+    #id: arclength
+    The arclength of the control spline spanned by the resampled spline. If __overshoot__ is set to True, and the samples extend beyond the end of the spline, the additional distance is included in the arclength.
+
+::xforms: 
+    #type: VariadicArg<Matrix4>
+    #id: xforms
+    The sampled transforms. The number of connections to this port determines the number of resampled points in the resampled __outgeo__ spline.
+
+@related
+- [Node:apex/rig--ControlSpline]
+- [Node:apex/rig--ControlSplineFromArray]
+- [Node:apex/rig--SampleSplineTransformsToArray]
+- [Node:apex/rig--SplineInterpolateTransforms]
+- [Node:apex/rig--SplineInterpolateTransformsToArray]

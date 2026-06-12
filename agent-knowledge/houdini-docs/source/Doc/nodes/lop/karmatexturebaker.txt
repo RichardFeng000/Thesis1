@@ -1,0 +1,545 @@
+= Karma Texture Baker =
+
+#type: node
+#context: lop
+#internal: karmatexturebaker
+#icon: COMMON/bake
+#since: 20.5
+
+"""Create a Render Settings primitive to create texture maps that define shading states for an object."""
+
+
+== Overview ==
+
+The Karma Texture Baker LOP creates USD `render var`, `render product` and `rendersettings` primitives to set up texture baking for a single object. This node writes to the USD _stage_ and configures rendering for Karma. You can then write the _stage_ to disk or further modify it with LOP nodes.
+
+When the bake mesh has multiple UDIM tiles, the texture baker will create one `rendersettings` primitive for each tile. The bake mesh is typically a poly-reduced version of the high-res mesh that contains the surface details. The bake mesh is hence also called low-res mesh.
+
+NOTE:
+    If possible, some baking calculations, for example `ao`, `cavity` or `curvature` use the GPU. This process can cause a slight delay when you render the view. Once all data is available on the GPU, the workflow should be smooth.
+
+TIP:
+    In the Solaris section of the Houdini documentation, you can find a workflow guide with detailed information on how to use the [Karma Texture Baker|/solaris/support/karma_texture_baker] page.
+
+@parameters
+
+Rendersettings Primitive Path:
+    #id: primpath
+    #contentfrom: /nodes/out/usdrender#rendersettings
+
+Baking Mode:
+    #id: bakemode
+
+    Specifies how the shading point is determined for each point on the low-res mesh. The low_res mesh is the mesh you'll be baking.
+
+    * __Trace__. This mode sends rays from the low-res/bake mesh in the direction of the surface normal to find the shading point. This method works if multiple objects are baked onto a single mesh. The other scene objects don't need UV coordinates.
+    * __UV Match__. This method takes a single high-res mesh and determines the shading point by matching UV coordinates from the low-res mesh. __UV Match__ makes sense if the high-res mesh doesn't align very well to the low-res mesh.
+    * __Single Mesh__. To bake a single mesh, use the same mesh for __Low Res Mesh__ and __High Res Mesh__.
+
+Low Res Mesh:
+    #id: bakemesh
+
+    This is the mesh you're going to bake. The polygons are rasterized based on the mesh's UV coordinates.
+
+Cage Mesh:
+    #id: cagemesh
+
+    This parameter is only available when you set __Baking Mode__ to __Trace__. Sometimes it's problematic to determine the direction to trace rays from the low-res mesh to the scene. When you specify a cage mesh, rays are sent from the position on the cage mesh through the topology matching position on the low-res mesh. This leads to finer control when determining the shading position. Note that _low-res mesh_ and _cage mesh_ must have the same topology. Furthermore, the _cage mesh_ must enclose the _high-res_ mesh completely.
+
+High Res Mesh:
+    #id: highmesh
+
+    When you set __Baking Mode__ to __Trace__, normally Karma will bake all visible surfaces.  This allows convenient baking of complicated terrain with instanced boulders.  However, this parameter lets you select the objects which will be baked to the low-res mesh.
+
+    When you set __Baking Mode__ to __UV Mesh__, this specifies the high-res mesh that has matching UV coordinates to the low.res mesh. The position data of this mesh are used to compute the shading information.
+
+    When you set __Baking Mode__ to __Single Mesh__, this specifies the high-res mesh. To bake a single mesh, use the same mesh for __Low Res Mesh__ and __High Res Mesh__.
+
+Dicing Camera:
+    #id: camera
+
+    Specifies the camera for dicing subdivision or displaced surfaces.  If no camera exists on the stage, the texture baker will create an automatic dicing camera.
+
+Output Picture:
+    #id: picture
+
+    The filename of the output image. When you bake a single image, the node uses the name exactly as entered here.
+
+    However, when you render separate images for each AOV, this name will be the starting point for the individual AOV filename. The AOV name will be appended to the __Output Picture__ just before the file extension. The file extension will be changed to the format that you've chosen from the  __Image Format__ dropdown on the __Images__ tab.
+
+:include rendersettings#resolution:
+
+UV Attribute:
+    #id: bake_uv
+
+    Specify the primvar name of the texture coordinate used for baking.
+
+Default UDIM:
+    #id: default_udim
+
+    When there are multiple UDIMs detected, the texture baker will create multiple USD `rendersettings` primitives - one for each UDIM (`karmabake_<UDIM>`). This parameter determines which of the `rendersettings` primitives will be the "default" for rendering.
+
+    You can override the default primitive in the viewport display settings, or by specifying a specific `rendersettings` primitive when rendering with `husk`.
+
+== Images ==
+
+    Create Separate Files:
+        #id: separate
+
+        Renders either a single image with multiple AOVS, or store each AOV in a separate file.
+
+        TIP:
+            To see all AOVs, render a single image to [MPlay|/mplay].
+
+    Image Format:
+        #id: image_format
+
+        Specifies the format the image format of the separately rendered AOV. The file extension will change accordingly.
+
+    Name Separator:
+        #id: name_separator
+
+        This character will be used to separate the file name from the __Output Picture__ parameter and the AOV channel name.  For example, when you bake `Nt` and `P` AOVs and __Output Picture__ is `render/bake.png`, the output file names will be `render/bake_Nt.png` and `render/bake_P.png`.
+
+        NOTE:
+            You can inspect the stage and see details for all the render products in the created `rendersettings` primitive.
+
+    Expand UV Islands:
+        #id: expand_islands
+
+        Post-processes the images by smearing the boundaries of the UV islands into the empty areas of the image. This will produce better results when MIP-mapping the textures. This process can be time-consuming. For faster iterations, only turn on this feature for the final baking.
+
+    Denoiser:
+        #id: denoiser
+
+        Choose a denoiser to run on the finished image output, or __No Denoiser__. This utility currently supports [Intel Open Image Denoise|https://openimagedenoise.github.io] (included with Houdini) and the [NVIDIA OptiX Denoiser|https://developer.nvidia.com/optix-denoiser] (must be installed separately). You must be on a supported platform and have the chosen denoising library installed for this to work.
+
+        The NVIDIA OptiX Denoiser only works with NVIDIA cards. It is now included with the NVIDIA driver (version 435 or later).
+
+    Denoise AOVs:
+        #id: denoiser_aovs
+
+        The denoiser will be applied to the parameter's space-separated list of AOVs.
+
+    === Texture Maps ===
+
+    This tab specifies AOVs that are defined as outputs of the shading state.
+
+    ~~~ Tangent Space ~~~
+
+        ~~~ Alignment ~~~
+
+        Normal Y Direction:
+            #id: flipN
+
+            Determines the direction of the Y value of the tangent-space normal (or rounded normal) AOVs.
+
+        ~~~ Tangent Space Normal ~~~
+
+        Tangent Space Normal:
+            #id: aov_Nt
+
+            Creates an AOV for the tangent space normal. You can change the AOV's default `Nt` name.
+
+        ~~~ Rounded Normal ~~~
+
+        Rounded Normal:
+            #id: aov_Rn
+
+            Creates an AOV for the rounded normal. You can change the AOV's default `Rn` name.
+
+        Rounded Edge Samples:
+            #id: rn_samples
+
+            Specify the number of directions to compute the rounded normal.  More samples will take a longer time but produce a less noisy result.
+
+        Rounded Edge Ray Bias:
+            #id: rn_raybias
+
+            The ray-bias for computing rounded normals to avoid self-intersection.
+
+        Rounded Edge Radius:
+            #id: rn_radius
+
+            The radius for the rounded normals.
+
+        Rounded Edge Cusp Angle:
+            #id: rn_cuspangle
+
+            Polygons that have an angle less than this threshold will be assumed to be a smooth surface and not appear in the rounded normal map.
+
+        Rounded Edge Mode:
+            #id: rn_mode
+
+            Whether to capture concave or convex edges in the rounded edge normal map.
+
+    ~~~ World Space ~~~
+
+        ~~~ Alignment ~~~
+
+        World Space:
+            #id: worldspace
+
+            Whether the world space position should be recorded in left or right handed space with Y or Z as the up axis.
+
+        ~~~ Position ~~~
+
+        Position:
+            #id: aov_P
+
+            The shading position. You can change the AOV's default `P` name.
+
+        Shading Space:
+            #id: Pboxmode
+
+            When you store the `P` AOV, this is how the position should be represented
+            * __World Space__. The shading position is written directly to the AOV.
+            * __Low Res Mesh Bounding Box__. The shading position is fit to the bounding box of the low-res mesh.
+            * __Scene Bounding Box__. The shading position is fit to the bounding box of the whole scene.
+            * __User Defined__. The shading position is fit to user specified values.
+
+        Uniform Bounding Box (Not Stretched):
+            #id: Pboxuniform
+
+            When you turn on this toggle, all three axes of the bounding box will have the same length.  If unchecked, the box will fit the geometry tightly in all dimensions.
+
+        ~~~ Normal ~~~
+
+        Normal:
+            #id: aov_N
+
+            The shading normal. You can change the AOV's default `N` name.
+
+        ~~~ Geometric Normal ~~~
+
+        Geometric Normal:
+            #id: aov_Ng
+
+            The geometric shading normal (the face/non-interpolated normal). You can change the AOV's default `Ng` name.
+
+    ~~~ Geometry ~~~
+
+        ~~~ Occlusion ~~~
+
+        Occlusion:
+            #id: aov_Oc
+
+            Ambient occlusion. You can change the AOV's default `Oc` name.
+
+        Occlusion Samples:
+            #id: oc_samples
+
+            Determines the number of indirect rays used when computing __Occlusion__.  If the resulting AOV is noisy, you can increase __Occlusion Samples__ without having to increase the __Primary Samples__.
+
+        Occlusion Max Distance:
+            #id: oc_maxdist
+
+            The maximum distance to consider when computing __Occlusion__.  A small distance can speed up occlusion shading at the cost of accuracy.
+
+        Occlusion Ray Bias:
+            #id: oc_raybias
+
+            Controls the ray bias when computing __Occlusion__.
+
+        ~~~ Curvature ~~~
+
+        Curvature:
+            #id: aov_Cu
+
+            The curvature at the shading position. You can change the AOV's default `Cu` name.
+
+        Curvature Samples:
+            #id: cu_samples
+
+            Determines the number of indirect rays used when computing __Curvature__.  If the resulting AOV is noisy, you can increase __Curvature Samples__ without having to increase the __Primary Samples__.
+
+        Curvature Scale:
+            #id: cu_scale
+
+            Controls the overall intensity or contrast of the curvature by amplifying the difference between convex and concave responses.
+
+        Max Distance:
+            #id: cu_sdist
+
+            Smaller values (= smaller distance) emphasize the concavity. Larger values (= greater distance) reveal more curvature and improve the visibility of the convex features.
+
+        Bias:
+            #id: cu_bias
+
+            Controls whether the map looks more concave or more convex. Smaller values emphasize concavity, higher values enhance convexity.
+
+        ~~~ Cavity ~~~
+
+        Cavity:
+            #id: aov_Cv
+
+            The occlusion along the inverted normal at the shading position. This produces "relief" shading. You can change the AOV's default `Cv` name.
+
+        Cavity Samples:
+            #id: cv_samples
+
+            Determines the number of indirect rays used when computing __Cavity__.  If the resulting AOV is noisy, you can increase __Cavity Samples__ without having to increase the __Primary Samples__.
+
+        Max Distance:
+            #id: cv_maxdist
+
+            Limits how far rays can detect nearby geometry. Smaller values (smaller distance) emphasize concavity.
+
+        Bias:
+            #id: cv_bias
+
+            Blends between full cavity contrast (`0`) and a flat result (`1`).
+
+        ~~~ Thickness ~~~
+
+        Thickness:
+            #id: aov_Th
+
+            The thickness at the shading position. You can change the AOV's default `Th` name.
+
+        Thickness Samples:
+            #id: th_samples
+
+            Determines the number of indirect rays used when computing __Thickness__.  If the resulting AOV is noisy, you can increase __Thickness Samples__ without having to increase the __Primary Samples__.
+
+        ~~~ Edge ~~~
+
+        Edge:
+            #id: aov_Eg
+
+            Identify edges in the high res model. You can change the AOV's default `Eg` name.
+
+        Edge Samples:
+            #id: eg_samples
+
+            Specify the number of directions to compute the __Edge__. More samples will take longer processing time, but produce a less noisy result.
+
+        Edge Ray Bias:
+            #id: eg_bias
+
+            The ray-bias for computing rounded normals to avoid self-intersection.
+
+        Edge Radius:
+            #id: eg_radius
+
+            The radius of the rounded edge.
+
+        Edge Cusp Angle:
+            #id: eg_cuspangle
+
+            Polygons with an angle below this threshold are considered smooth and won't appear in the Edge map.
+
+        Edge Mode:
+            #id: eg_mode
+
+            Types of edges (concave or convex) to smooth
+
+        ~~~ Height ~~~
+
+        Height:
+            #id: aov_Ds
+
+            Displacement between the low-res mesh and the shading point as a scalar value. You can change the AOV's default `Ds` name.
+
+        ~~~ Vector Displacement ~~~
+
+        Vector Displacement:
+            #id: aov_Vd
+
+            Displacement between the low-res mesh and the shading point as a vector value. You can change the AOV's default `Vd` name.
+
+        ~~~ Tangent-space Vector Displacement ~~~
+
+        Tangent-Space Vector Displacement:
+            #id: aov_Vdt
+
+            Displacement between the low-res mesh and the shading point as a tangent-space vector value. You can change the AOV's default `Vdt` name.
+
+        ~~~ Alpha ~~~
+
+        Alpha:
+            #id: aov_Af
+
+            The alpha at the shading position. You can change the AOV's default `Af` name.
+
+    === Shader Values ===
+
+    This folder specifies AOVs that are defined by the [MtlX Standard Surface VOP|Node:vop/mtlxstandard_surface] shader's inputs. Currently, you can only use inputs of a single MtlX Standard Surface shader, so blending of shaders is not supported.
+
+    Additional AOVs are available for all defined inputs of the MtlX Standard Surface. To write an AOV from a shader input, turn on its appropriate checkbox on the baker node. Since the mode of operation is the same for all inputs, they're not explained separately. The only exception is the __Base Combined__, because it's not a separate input, but a combination of two AOVs. 
+
+    ~~~ Base Combined ~~~
+
+    Base Combined:
+        #id: aov_base_combined
+
+        The MtlX Standard Surface defines the base color as `base * base_color`, where `base` is a scalar multiplier on the color given by `base_color`.  This AOV stores the multiplied result as a single channel.
+
+        The __Coat Normal__, __Shading Normal__ and __Shading Tangent__ values are stored exactly as they are wired into the shader (in world position).
+
+    === Lighting ===
+
+    When you bake textures, lighting computations are not always required.  However, Karma is capable of baking lighting AOVs.
+
+    Enable Lighting:
+        #id: enable_lighting
+
+        Turns on lighting computations for baking.
+
+    Beauty:
+        #id: aov_C_name
+
+        Stores the beauty image as an AOV with RGBA colors through the LPE `C.*[LO]`
+
+    Combined Diffuse:
+        #id: aov_combineddiffuse
+
+        Stores the direct and indirect diffuse illumination through the LPE `C<RD>.*L`.
+
+    Direct Diffuse:
+        #id: aov_directdiffuse
+
+        Stores the direct diffuse illumination through the LPE `C<RD>L`.
+
+    Indirect Diffuse:
+        #id: aov_indirectdiffuse
+
+        Stores the indirect diffuse illumination through the LPE `C<RD>.+L`.
+
+    Facing Ratio:
+        #id: aov_facingratio_N
+
+        Stores the facing ratio from the __Dicing Camera__.
+
+    Extra AOVs:
+        #id: aov_extra
+
+        Define any custom AOVs here. In addition to lighting AOVs, you can also specify AOVs defined by primvars or other Karma-specific AOVs.
+
+    Enable:
+        #id: aov_extra_enable#
+
+        Turn the AOV on or off.
+
+    Name:
+        #id: aov_extra_name#
+
+        Specify the name of the AOV.
+
+    Type:
+        #id: aov_extra_type#
+
+        The data type of the AOV
+
+    Source Name:
+        #id: aov_extra_sourcename#
+
+        The __Source Type__ dropdown menu determines the name. For example, with the default __LPE__ option, the source is a light path expression. With __Primvar__, you can enter the name of an attribute/primvar.
+
+    Source Type:
+        #id: aov_extra_sourcetype#
+
+        Determines how the baker evaluates the __Source Name__ parameter.
+
+== Baking ==
+
+This folder contains parameters that control the baking operations.
+
+Make Low Res Mesh Invisible:
+    #id: hide_bake_mesh
+
+    In most cases, the low-res mesh should be invisible to any rays. This means that the mesh won't contribute to occlusion or other ray-traced effects. However, there might be situations where the low-res mesh remains visible.
+
+Primary Samples:
+    #id: samplesperpixel
+
+    Specifies the number of camera rays sent for each pixel. Higher values improve the quality of the rendering.
+
+Trace Bias:
+    #id: tracebias
+
+    When rays are sent from the low-res mesh to the scene, this bias is used to offset a ray's origin from the surface of the low-res mesh. You can use this parameter to arbitrarily offset the low-res mesh along its normal without having to define a cage mesh.
+
+Use MikkT Tangents:
+    #id: use_mikkt
+
+    MikkT is a common standard for tangent space used in baking tools to produce normal maps.
+
+Low Res Normals:
+    #id: missing_normals
+
+    For texture baking to work, the __Low Res Mesh__ should have normals.  This parameter controls how the LOP will deal with low-res geometry that's missing normals.
+
+Dicing Quality:
+    #id: dicingquality
+
+    When baking displaced meshes or subdivision surfaces, this parameter can control the level of detail of the dicing.
+
+True Displacement:
+    #id: truedisplace
+
+    Sometimes, displacement shading inverts the surface and produces bad normals. This parameter lets you run displacement shaders as bump map shaders. Alternatively, you can disable displacement shading entirely.
+
+== Trace Set ==
+
+Trace sets are used to control which primitives are visible when computing ray tracing effects like occlusion, curvature, etc. There are two sides to trace sets when baking, identifying which trace set a primitive belongs to, and which primitives are visible to the trace set.
+
+_Each primitive can only belong to a single trace set, but each trace set can set their visibility to multiple trace sets._
+
+For example, consider four trace sets named `face`, `body`, `hands` and `feet`.  By setting the visibility on the `face` set to `self` (or `face`), only primitives in the `face` trace set will be used to compute Ambient Occlusion.  Setting the visibility on the `body` set to `body feet hands` means that the `body`, `feet` and `hands` will cast occlusion shadows when computing Ambient Occlusion on the `body` primitives.
+
+A string `bake_traceset` primvar defines the trace sets on the low-res mesh. This is a single name and should match the identifying trace set defined on the high resolution mesh. If a trace set is defined on a low-res mesh primitive, the tracing rays are only tested against a set of high resolution geometries that are "grouped" under the same trace set name.
+
+If a ray hits an object which doesn't belong to this trace set, it'll be ignored. And if no object under this trace set is hit, the ray is a miss. 
+
+Uncategorized Primitives:
+    #id: traceset_remain
+
+    Determines the behavior of primitives that don't belong to any trace set.
+
+    Global Visibility:
+        These primitives will be part of the "global" trace set. All primitives in the hires mesh will affect ray tracing operations.
+
+    Combine Into Single Trace Set:
+        Combine uncategorized primitives into a single trace set. Only primitives in this group will affect each other in ray tracing operations.
+
+    Separate Into Individual Trace Sets:
+        Each uncategorized primitive will be put into a mutually exclusive trace set and not affected by other primitives.
+
+Trace Sets:
+    #id: tracesets
+
+    The number of explicit trace sets.
+
+Enable:
+    #id: traceset_enable#
+
+    Turn on (or off) the creation of the trace set.
+
+Name:
+    #id: traceset_name#
+
+    Specify a name for the trace set.
+
+Visibility:
+    #id: traceset_visibility#
+
+    Specify the primitives visible to primitives in this trace set for ray tracing.  This is specified as a space- or comma-separated list of other trace set names.  Two special names are `self` (only consider primitives in this trace set) and `*` (consider all primitives).
+
+    * If the visibility is `self`, only primitives in this trace set will be used for ray tracing operations.
+    * If the visibility is `*`, all primitives in the scene will affect the visibility of these primitives.
+    * You can also specify a pattern of trace set names which are used to determine visibility for ray-tracing operations. For example `body*`, `face body hands` or `face body* ^knapsack` to exclude `knapsack`.
+
+Primitives:
+    #id: traceset_prims#
+
+    The primitives that belong to this trace set.
+
+@related
+
+- [Node:lop/karma]
+- [Node:lop/renderproduct]
+- [Node:lop/rendersettings]
+- [Node:lop/rendervar]
+- [Karma Texture Baker guide|/solaris/support/karma_texture_baker]
+- [Light Path Expressions|/render/lpe]

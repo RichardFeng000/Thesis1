@@ -1,0 +1,84 @@
+= hou.webServer =
+#type: pypackage
+#cppname: HOM_webServer
+#group: webServer
+#redirect: /hwebserver/index
+
+"""Functions and classes for running a web server inside a graphical or non-graphical Houdini session."""
+
+* Houdini's embedded web server is a multi-threaded HTTP server written in C++
+  that can call Python functions (or C++ extensions) to handle web requests.
+
+* Its primary intended use is to build service-oriented APIs to access Houdini scene data.
+
+* There is only one global embedded web server for each running instance of Houdini.
+
+* You can specify path handlers using the [Hom:hou.webServer.urlHandler] decorator, or build an API using the [Hom:hou.webServer.apiFunction] decorator.
+
+* Then, you can start the embedded server using [Hom:hou.webServer.run]:
+
+    {{{
+    hou.webServer.run(8008, debug=True)
+    }}}
+
+    NOTE:
+        If you call this function from a non-graphical session, it _will not return_ (unless the server is interrupted or server code calls [Hom:hou.webServer.requestShutdown]).
+
+* To try out the server from the command line:
+
+    # Put the following code in a `server.py` file:
+
+        :box:`server.py`
+            {{{
+            #!python
+            import hou
+
+
+            @hou.webServer.urlHandler("/")
+            def my_handler(request):
+                return hou.webServer.Response(
+                    "Hello from Houdini %s" % hou.applicationVersionString())
+
+
+            if __name__ == "__main__":
+                hou.webServer.run(8008, debug=True)
+            }}}
+    
+    # In a shell with the Houdini environment set up, run `hython server.py`.
+
+    # Point a browser to `http://127.0.0.1:8008/` to see the output.
+
+    # Stop the server by pressing ((Ctrl + C)) (Linux and Mac) or ((Ctrl + Break))/((Ctrl + ScrLk)) on Windows.
+
+
+@subtopics
+
+== Classes ==
+
+::[Request]
+::[Response]
+::[UploadedFile]
+
+
+== Starting and Stopping ==
+
+::[run]
+::[requestShutdown]
+::[isInDebugMode]
+
+
+== Handling Web Requests and Returning Responses ==
+
+::[urlHandler]
+::[errorResponse]
+::[notFoundResponse]
+::[fileResponse]
+::[redirect]
+::[registerStaticFilesDirectory]
+::[registerOpdefPath]
+
+
+== API Calls ==
+
+::[apiFunction]
+::[APIError]

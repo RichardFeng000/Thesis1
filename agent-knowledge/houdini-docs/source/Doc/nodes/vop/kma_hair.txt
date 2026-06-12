@@ -1,0 +1,197 @@
+= Karma Hair =
+
+#type: node
+#context: vop
+#internal: kma_hair
+#icon: VOP/kma_hair
+#since: 19.0
+
+"""A physically-based hair and fur material."""
+
+
+== Overview ==
+
+Karma Hair is a physically-based material for rendering hair and fur, based on the model from [Chiang et al|https://www.disneyanimation.com/publications/a-practical-and-controllable-hair-and-fur-model-for-production-path-tracing-1/] for Zootopia. The model is very efficient, even for a path tracing renderer. The material has artistic controls based on the physical responses of hair fibers in nature. 
+ 
+[Image:/images/nodes/vop/kma_hair_redhair.jpg]
+
+The material shades fibers as if they tubes of rough glass, where light scatters within the hair like it does in nature. In the image below, a curve with the hair material is next to a hair shaped polygonal tube with the Principled material with transmission on:
+
+[Image: /images/nodes/vop/kma_hair_closeup_comparison.jpg]
+
+You can see on the right side of the image that the hair material on a curve gives a very close approximation of the look of the transmissive polygonal surface with actual thickness.
+
+NOTE:
+    It's Karma (Houdini's USD renderer) that creates the "thickened" tube around hair curves at render time, not the shader. Technically, you could shade hair with a regular glass shader similar to the one used on the polygonal tube in the images above. However, this material is _much_ faster at shading hair than a generic shader.
+
+
+== Melanin ==
+
+[Melanin|Wp:Melanin] is the natural pigment that affects hair color. This material has melanin-based controls to achieve natural-looking hair colors (as well as overrides to choose other hair colors). There are two types of melanin: _eumelanin_ colors blond/brown/black hair, and _pheomelanin_ colors red hair. The __Melanin Redness__ parameter blends between blond/brown/black (`0.0`) and red (`1.0`) pigmentation.
+
+Each of the following looks uses different __Melanin__, __Melanin Redness__, __Melanin Randomize__, and __Thickness Scale__ values.
+
+[Image:/images/nodes/vop/kma_hair_melanin_examples.jpg]
+
+(This image shows melanin and thickness values decreasing from left to right.)
+
+
+== Tips ==
+
+* You can use [MaterialX shaders|/solaris/materialx] to drive parameters on Karma Hair. For exmaple, [Mtlx Geompropvalue|Node:vop/mtlxgeompropvalue] can read primvars such as `displayColor`.
+
+* You may need to decrease the __Ray Bias__ in the [Karma Render Properties|Node:lop/karmarendersettings] if strands don't look wide enough.
+
+    When the ray bias is too large, the transparency will stop at a certain point along the curve, leaving thin portions of the curve black.
+
+* If you want to see the thin, tapered ends of hairs but they look too thick, try increasing the number of __Pixel samples__ in the [Karma Render Properties|Node:lop/karmarendersettings].
+
+* For close-up hair or fur, edit your hair curve geometry using the [Basis Curves LOP|Node:lop/basiscurves] to set the following properties:
+
+    Property ||
+        Value ||
+            Note ||
+    Curve Type |
+        Cubic |
+            Smoothly interpolates between curve segments
+    Curve Basis |
+        BSpline |
+            Uses BSpline interpolation method
+    Wrap |
+        Pinned |
+            Creates phantom points if necessary, for the cubic curve to be valid.
+
+@parameters
+
+== Color ==
+
+Base:
+    #id: base
+
+    A "lightness" scale on the hair color, from black to the base/melanin color.
+
+    [Image:/images/nodes/vop/kma_hair_base.jpg]
+
+Base Color:
+    #id: baseColor
+
+    The base color of the hair. To use the melanin controls (below) to get a natural hair color, set this to `1, 1, 1` (white, the default). To use this color without melanin influence, set the __Melanin__ parameter below to `0`. If you set this color _and_ use the melanin controls, this color acts like hair dye.
+
+    [Image:/images/nodes/vop/kma_hair_baseColor.jpg]
+
+Melanin:
+    #id: melanin
+
+    Amount of natural pigment in the hair (note that increasing this parameter _darkens_ the hair). Assuming the default __Base Color__ (white), this blends between white, platinum blond, blond, brown, and black.
+
+    [Image:/images/nodes/vop/kma_hair_melanin.jpg]
+
+Melanin Redness:
+    #id: melaninRedness
+
+    The amount of red in the natural pigment. The red contribution is scaled by the total amount of pigment (the __Melanin__ parameter). High redness with relatively low melanin gives a "honey blond" look. For true red hair set this to `1` and the amount of melanin around `0.5` or higher.
+
+    [Image:/images/nodes/vop/kma_hair_melaninRedness.jpg]
+
+Melanin Randomize:
+    #id: melaninRandomize
+
+    How much to randomize the melanin level of each hair strand. This helps make the hair look less uniform and more natural.
+
+    [Image:/images/nodes/vop/kma_hair_melaninRandomize.jpg]
+    [Image:/images/nodes/vop/kma_hair_melaninRandomize_closeup.jpg]
+
+    (You can change the __Random Seed__ on the __Advanced__ tab.)
+
+Thickness Scale:
+    #id: thicknessScale
+
+    Changes the hair color based on how real hair changes with strand thickness. Lower (thinner) values makes the color closer to white because the hairs scatter less light. The default is `1`. This _does not_ change the actual thickness of the rendered hair tubes (to change the actual thickness, change the `width` attribute on the hair curve geometry).
+
+    [Image:/images/nodes/vop/kma_hair_thicknessScale.jpg]
+
+Tint:
+    #id: tint
+
+    A multiplier on the final lighting result.
+
+    [Image:/images/nodes/vop/kma_hair_tint.jpg]
+
+
+== Specular ==
+
+Shift:
+    #id: shift
+
+    The cuticle angle: where the primary reflected specular highlight appears along the hair strand. Values from `-1` to `1` in this parameter represent `-90` to `90` degrees across the hair width. Default is `0.03`.
+
+    [Image:/images/nodes/vop/kma_hair_shift.jpg]
+    [Image:/images/nodes/vop/kma_hair_shift_closeup.jpg]
+
+IOR:
+    #id: ior
+
+    The [index of refraction|Wp:Refractive_index] of the hair. This controls how much light the hair absorbs versus how much it reflects. Lower values scatter more light forward (away from the light source), higher values reflect more light backward (back toward the light source). An IOR of `1` represents full transparency. The default is `1.55`.
+
+    [Image:/images/nodes/vop/kma_hair_ior.jpg]
+
+Roughness:
+    #id: roughness
+
+    Lower values give shinier hair, higher values give duller hair. (When __Roughness anisotropic__ is on, this controls the longitudinal roughness, along the length of the hair.)
+
+    [Image:/images/nodes/vop/kma_hair_roughness.jpg]
+
+Roughness Randomize:
+    #id: randomize
+
+    How much to randomize the roughness of each hair strand. This helps make the hair look less uniform and more natural.
+
+    [Image:/images/nodes/vop/kma_hair_roughnessRandomize.jpg]
+    [Image:/images/nodes/vop/kma_hair_roughnessRandomize_closeup.jpg]
+
+    (You can change the __Random Seed__ on the __Advanced__ tab.)
+
+Roughness Anisotropic:
+    #id: roughnessAnisotropic
+
+    When this is off (the default), the __Roughness__ parameer above controls both longitudinal (along the length of the hair) and azimuthal (across the width of the hair) roughness. You can turn this on to get a separate control for azimuthal roughness.
+
+Roughness Azimuthal:
+    #id: roughnessAzimuthal
+
+    When __Roughness Anisotropic__ is on, this controls the azimuthal (across the width of the hair) roughness. Lower azimuthal roughness values allow light to travel through the hair more easily. Higher azimuthal roughness values causes light to bounce around more within the hair.
+
+Coat:
+    #id: coat
+
+    Shininess of the outer layer of the hairs. Higher values give a stronger glint contrast when the hair reflects light. This can make the hair look wet or oily.
+
+
+== Diffuse ==
+
+Diffuse:
+    #id: diffuse
+
+    The amount of diffuse reflectance. Increasing this slightly can make the hair look dirty or damaged by decreasing the apparent shininess. Non-zero values move the hair color toward the __Diffuse Color__ below. This is not physically realistic (real hair does not have a diffuse component) but may be useful for artistic control.
+
+Diffuse Color:
+    #id: diffuseColor
+
+    Diffuse reflectance color. Non-zero values of the __Diffuse__ scale above add this color to the hair color. This is not physically realistic (real hair does not have a diffuse component) but may be useful for artistic control.
+
+
+== Advanced ==
+
+Custom Hair ID:
+    #id: customHairID
+
+    Normally, the material calculates a unique Hair ID for each strand based on the curve or prim ID. If you turn this on, you can wire nodes into this node's __Hair ID__ input to calculate a Hair ID for each strand. Strands with the same Hair ID get the same "random" result where the material uses randomness (__Melanin Randomize__, __Roughness Randomize__).
+
+Hair ID:
+    This is a parameter equivalent of the node's Hair ID input. You should use the input to calculate a Hair ID for each strand, rather than using this parameter. If you use this parameter instead of wiring into the input, every strand will get _the same "random" values_ for melanin and roughness, which will look strange.
+
+Random Seed:
+    #id: randomSeed
+
+    Different values give different results where the material uses randomness (__Melanin Randomize__, __Roughness Randomize__).

@@ -1,0 +1,119 @@
+#type:     node
+#context:  sop
+#internal: pyropostprocess::2.0
+#version:  2.0
+#icon:     SOP/pyropostprocess
+#since:    19.0
+
+= Pyro Post-Process =
+
+"""Applies common post-processing effects to the results of Pyro solves."""
+
+The Pyro Post-Process node provides common post-processing operations for Pyro
+solvers. It can also bake flame values into the density map to ensure Mantra
+picks up purely emissive regions.
+
+@parameters
+
+== Post Process == 
+
+Compute Min/Max Values:
+    #id: computeminmax
+
+    Computes the minimum and maximum values of each volume and stores
+    it as a primitive attribute of the same name.  If the volume is
+    vector type and is converted to VDB, the maximum length is stored.
+
+Convert to VDB:
+    #id: conv_vdb
+
+    Convert these volumes into VDBs.  Zero areas will be discarded
+    as inactive.  Volume sets, such as `vel.x`, `vel.y`, and `vel.z`,
+    will be merged into a single vector VDB.
+
+Combine Volumes:
+    #id: conv_combine
+
+    When enabled, VDBs with the same name are combined into a single primitive.
+    This feature is only available if volumes are converted to VDBs.
+    
+    In areas where different volumes of the same name intersect, the maximum
+    value is used for the combined result.
+
+Use 16bit Float:
+    #id: conv_usefp16
+
+    Marks the volume to use 16-bit float values.  This requires half
+    the memory of full 32-bit values, but can be slower to process.
+    Houdini volumes will be 16-bit in memory and on disk.  VDBs are
+    only 16-bit when saved to disk.
+
+    NOTE: For Houdini volumes this will only convert volumes to 16-bit, not
+    convert back to 32-bit.  Use the [Volume Compress|Node:sop/volumecompress]
+    to switch volumes back to 32-bit.
+
+Cull Volume:
+    #id: conv_cullvolumenames
+
+    When enabled, the active region of the specified VDB will be restricted to
+    the active region of the __Cull Mask Volume__. This can help reduce the
+    memory footprint of the primitives while retaining the volume values in
+    needed areas.
+
+Resample Volumes:
+    #id: conv_scalevolumenames
+
+    The names of volumes to resample.  This is a space separated list
+    of volume names and can contain wildcards.   Note that volumes
+    with suffixes (such as `.x` or `.y`) will match with and without
+    the suffix.  This way `vel` in this parameter will match with 
+    the volume named `vel.x`.   Volumes whose names match this pattern
+    will then be resampled by the voxel size scale.
+
+Voxel Size Scale:
+    #id: conv_scale
+
+    A scale factor to change the size of the voxels in the resampled
+    volume.  `2` will double the voxel size, so result in half the resolution,
+    and one eighth the total voxels.
+
+Flame Density:
+    #id: flamedensity
+
+    Scales the flame volume by this and does a maximum of this with density.
+    This is required for smokeless regions that otherwise may be skipped
+    by the renderer.  To get a truly zero alpha channel, the smoke density
+    can be set to 0.
+
+== Bindings ==
+
+Vector VDBs:
+    #id: conv_vectorvdb
+
+    Names of VDBs to transform as vector volumes.  All volumes that match the
+    `foo.x`, `foo.y` and `foo.z` will be merged into single 3-tuple VDBs.
+    If the name matches this list, they will also be flagged as vector-type
+    so they will transform.  This ensures velocity vectors transform
+    but avoid having color transforming.  This is a space-separated
+    list and can include wildcards.
+
+Cull Mask Volume:
+    #id: conv_cullmaskvolumename
+
+    When __Cull Volume__ is enabled, this volume specifies the active region to
+    retain. That is, voxels that are outside the active region of
+    __Cull Mask Volume__ will be deactivated.
+    
+Density Volume:
+    #id: bind_density
+    
+    The name of the density volume used for rendering. This volume is modified
+    when __Flame Density__ is enabled.
+    
+Flame Volume:
+    #id: bind_flame
+    
+    Name of the flame volume used for rendering emission. When __Flame Density__
+    is enabled, the __Density Volume__ will be updated to capture the presence
+    of flames.
+

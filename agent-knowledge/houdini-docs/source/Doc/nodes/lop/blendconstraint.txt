@@ -1,0 +1,124 @@
+= Blend Constraint =
+#type: node
+#context: lop
+#internal: blendconstraint
+#icon: LOP/blendconstraint
+#tags: constraints
+#since: 18.5
+
+"""Blends transforms according to a list of weights specified as parameters."""
+
+
+== Overview ==
+
+    This blends transforms on the source primitives in the first input with transforms from target primitives in the second input, using a list of weights specified in the parameters.
+
+    This node works similarly to the [Constraint Blend CHOP|Node:chop/constraintblend], but each successive blend re-uses the same target primitive's transform, allowing you to blend the individual components of the transforms by varying amounts.
+
+
+:include _constraints#about:
+
+
+== Tips and notes ==
+
+* You can't use a _nested_ point instance as a source, only as a _target_.
+
+* When you specify multiple source primitives, the node blends each source transform with the corresponding target primitive at the same index in the list of targets.
+
+    If you specify fewer target primitives than source primitives, the node blends the source primitives without a corresponding target primitive into the last target primitive.
+
+    For example, if you specify three source primitives, `/cube1 /cube2 /cube3`, and one target primitive `/sphere1`, the node will blend all three cube transforms into the sphere's transform.
+
+    If you specify three source primitives, `/cube1 /cube2 /cube3` and two target primitives, `/sphere1 /sphere2`, the node will blend `cube1` with `sphere1`, and both `cube2` and `cube3` with `sphere2`.
+
+
+@parameters
+
+~~~ Frame Range/Subframes ~~~
+
+:include _sampling#sampling_block/:
+
+:include _sampling#subframe_sampling_block/:
+
+~~~ Source ~~~
+
+Type:
+    #id: sourcetype
+
+    Whether the source prims are regular __Primitives__, or a __Point Instancer__. This node does not support _nested_ point instances as sources.
+
+:include _constraints#source:
+
+:include _constraints#sourceinstances:
+
+~~~ Target ~~~
+
+Type:
+    #id: targettype
+
+    Whether the blend targets are the same as the source, regular primitives, or point instances.
+
+    You _can_ use a nested point instance as a _target_.
+
+:include _constraints#target:
+
+:include _constraints#targetinstance:
+
+~~~ Blend ~~~
+
+:include _constraints#importtime:
+
+Method:
+    #id: method
+
+    How to blend the transforms.
+
+    Proportional:
+        Each blend source contributes to the result according to its blend weight. If the blend weights do not add up to one, they are normalized so they do.
+    
+    Difference:
+        The first prim is the "base". The blend weight associated with the first prim is ignored. For the other blend weights, if a blend weight is `0`, the result is the base. 
+
+        There are blend channels for all the other inputs, and when they are all zero, the output is the base. If any one input's blend weight is `1` and the others are zero, that input is the output.
+
+        The advantage of the __Difference__ method is each blend input affects the result without reducing the effect of the others. You can exaggerate beyond each of the inputs by setting their blend weight higher than 1. You can also use negative values. When all blend weights are 0, you get smooth transitions as any of the blended channels ease out of zero.
+
+Rotation Blending:
+    #id: rotblend
+
+    Rotation channels typically don't blend well when treated as Euler angles, and straight linear blending can result in flips and odd rotations. Instead, shortest path blending can be used to properly blend orientations represented by Euler rotation angles.
+
+    Euler:
+        Rotation channels are blended like any other channel.
+
+    Shortest Path (Linear):
+        Two inputs are blended using shortest path rotation blending. If more than two blend inputs are connected, use __Shortest Path (Fast Linear)__.
+
+    Shortest Path (Fast Linear):
+        Multiple inputs are blended together using shortest path rotation blending.
+
+Blends:
+    #id: numblends
+
+    Set this to the number of blend weight you want to set for the prims selected above.
+
+Blend:
+    #id: blend
+
+    How much weight to give this transform when blending. The interpretation of this value is different when __Method__ is __Difference__.
+
+Mask:
+    #id: mask
+    
+    For each blend, select which components (`TX,TY,TZ,RX,RY,RZ,SX,SY,SZ`) to blend.
+
+@related
+
+- [Node:lop/followpathconstraint]
+- [Node:lop/lookatconstraint]
+- [Node:lop/parentconstraint]
+- [Node:lop/pointsconstraint]
+- [Node:lop/surfaceconstraint]
+
+
+

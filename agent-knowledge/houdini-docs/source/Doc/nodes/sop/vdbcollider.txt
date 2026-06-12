@@ -1,0 +1,146 @@
+#type: node
+#context: sop
+#icon: SOP/vdbcollider
+#internal: vdbcollider
+#version: 1.0
+#since: 20.5
+
+= VDB Collider =
+
+"""Defines VDB colliders to bounce or kill dynamic objects."""
+
+== Overview ==
+
+The [VDB Collider|Node:sop/vdbcollider] can define colliders to be used by the [MPM Solver|Node:sop/mpmsolver] and [Vellum Solver|Node:sop/vellumsolver] in the context of a simulation. This node can create a VDB from a mesh or be provided with one directly.
+
+@inputs
+
+Geometry to use as a Collider:
+    Polygon mesh or VDB to use as a collider.
+
+@parameters
+
+Collider Type:
+    #id: type
+    The different types of VDB collider supported.
+    
+    Static:
+        Represented by a single VDB `surface` in memory throughout the simulation. It is sourced once and never changes. This is the most efficient collider type.
+        
+    Animated (Rigid):
+        Represented by a single VDB along with a transformation matrix. Only the rigid transformation is updated per frame as the VDB `surface` never changes. It is the most efficient of the animated colliders and it is extremely accurate as the transformation is interpolated between frames for each substep.
+        
+    Animated (Deforming):
+        Represented by a pair of `surface` and `vel` VDBs that must be updated on each frame. This should only be used over the __Animated (Rigid)__ type when actual deformation is taking place. The fields are also interpolated between frames to yield better results which requires two pairs of VDB to be uploaded on the OpenCL device per frame.
+        
+    
+Use Input Animation:
+    #id: useinputanimation
+    Apply incoming animation to the generated VDB collider.
+    
+Move Pivot to Centroid:
+    #id: centerpivot
+    Moves the transformation pivot at the center of the collider. This will improve accuracy for colliders that are far away from the original.
+    
+    TIP:
+        In some cases, when using the __Animated (Rigid)__ __Collider Type__, it might be better to keep this option off if you need rotation to be interpolated from an offset pivot.
+        
+        For example, if you have a collider spinning around the origin in a circular fashion. Moving the pivot to the center of the collider will make the trajectory translation driven instead of rotation driven as the collider will be spinning on itself. The interpolated trajectory would no longer be circular in this case.
+
+Segmentation:
+    #id: segmentation
+    Partitions the incoming geometry such that each piece is treated as its own VDB collider.
+
+    None:
+        The geometry is treated as a whole and will result in a single VDB collider.
+    Name Attribute:
+        The __name__ attribute is used to partition the geometry and generate multiple VDB colliders.
+    3D Connectivity:
+        3D connectivity is used to partition the geometry and generate multiple VDB colliders.
+        
+Collision Response:
+    #id: response
+    Defines how the collider will affect the dynamic object on contact.
+    
+    Bounce:
+        Bounce or stop the dynamic object depending on its material description.
+    Delete:
+        Delete dynamic object's points.
+
+        TIP:
+            This can be used to dynamically cut the dynamic object as the simulation runs without resistance.
+    
+Reference Frame:
+    #id: refframe
+    Defines the frame to represent the collider at rest in the context of __Static__ and __Transformed__ types.
+    
+Activation:
+    #id: activation
+    Defines if the collider should be considered or ignored.
+    
+== Geometry ==
+
+Create VDB from Polygons:
+    #id: vdbfrompolygon
+    Allows the creation of the VDB inside the node.
+    
+Voxel Size:
+    #id: voxelsize
+    The voxel width of the VDB.
+
+Exterior Band Voxels:
+    #id: exteriorbandvoxels
+    The width of the exterior (distance >= 0) portion of the narrow band.
+
+Expand to Cover Velocity:
+    #id: expandtovol
+    Expands the activation of both the `surface` and `vel` grid to cover the distance traveled between two frames. This ensures that enough voxels are activated to perform accurate interpolations of the grids during substeps.
+
+Offset:
+    #id: offset
+    The amount to move the surface in or out after creating the VDB.
+
+Fill Interior:
+    #id: fillinterior
+    Fills the inside of the VDB `surface` for more accurate collision detection.
+    
+Invert SDF:
+    #id: invertsdf
+    Inverts the sign of the VDB `surface` to simulate the dynamic object trapped inside the collider.
+
+=== Compute Velocity ===
+
+Compute Velocity:
+    #id: computevelocity
+    Allows internal velocity computation for animated meshes.
+
+:include /nodes/sop/pointvelocity#inc:
+
+Velocity Voxel Scale:
+    #id: velvoxelscale
+    Multiplies the __Voxel Size__ to define the resolution of the `vel` grid. A value of `2` will generate a grid with `8` times less voxels.
+    
+== Material ==
+
+Friction:
+    #id: friction
+    Amount of friction applied from the collider to the dynamic object in contact.
+    
+Sticky:
+    #id: sticky
+    Allows projection of the dynamic object's velocity even when moving away from the collider surface. This prevents the dynamic object from detaching from the collider, making it sticky if friction is high enough. If the dot product between the collider's normal vector and the relative velocity of the dynamic object is smaller than this value, its relative velocity gets projected onto the collider surface.
+    
+== Visualize ==
+
+Trail Velocity:
+    #id: trailvel
+    Visualize of deforming colliders' velocity field.
+    
+Trail Count:
+    #id: npts
+    The amount of points to trail through the velocity field.
+
+@related
+- [MPM Collider|Node:sop/mpmcollider]
+- [MPM Solver|Node:sop/mpmsolver]
+- [Vellum Solver|Node:sop/vellumsolver]

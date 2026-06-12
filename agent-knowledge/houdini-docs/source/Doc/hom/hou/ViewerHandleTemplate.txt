@@ -1,0 +1,305 @@
+= hou.ViewerHandleTemplate =
+#type: homclass
+#cppname: HOM_ViewerHandleTemplate
+#group: view
+
+"""Class for registering a python viewer handle in Houdini."""
+
+This class is used for defining a python viewer handle template. Use this class to set the configuration 
+and create the handle bindings like gadgets, parameters and context menu in order to create the template. 
+Houdini uses this template for registering the viewer handle and to create instances of the viewer handle.
+
+See [Python handles|/hom/python_handles] for more details on how to create your python viewer handles.
+
+@methods
+
+::`__init__(self, name, label, categories)`:
+    #cppname: HOM_ViewerHandleTemplate::HOM_ViewerHandleTemplate
+
+    Creates a new instance of `ViewerHandleTemplate` representing a viewer handle type.
+
+    A viewer handle is identified by a name and a list of categories such as `SOP` and `OBJ`. The name 
+    is the custom type of the viewer handle and must be unique. The list of categories specifies in 
+    which context(s) the viewer handle can be used. 
+    
+    `name`:
+        A unique name to define the handle type.
+
+    `label`:
+        A string representing the handle descriptive name.
+
+    `categories`:
+        A list of [Hom:hou.NodeTypeCategory] objects to describe the context(s) supported by the handle.
+
+        Here's the list of the supported contexts:
+        * [Hom:hou.copNodeTypeCategory]
+        * [Hom:hou.lopNodeTypeCategory]
+        * [Hom:hou.dopNodeTypeCategory]
+        * [Hom:hou.objNodeTypeCategory]
+        * [Hom:hou.sopNodeTypeCategory]
+
+        Use the functions below for adding the contexts to the `categories` list.
+
+        For SOP states use:
+
+        {{{
+        #!python
+        hou.sopNodeTypeCategory()
+        }}}
+
+        For OBJ states use:
+
+        {{{
+        #!python
+        hou.objNodeTypeCategory()
+        }}}
+
+        For LOP states use:
+
+        {{{
+        #!python
+        hou.lopNodeTypeCategory()
+        }}}
+
+        For DOP states use:
+
+        {{{
+        #!python
+        hou.dopNodeTypeCategory()
+        }}}
+
+        For COP states use:
+
+        {{{
+        #!python
+        hou.copNodeTypeCategory()
+        }}}
+
+::`typeName(self)` -> `str`:
+    #cppname: HOM_ViewerHandleTemplate::typeName
+
+    Returns the handle type name.
+    
+::`categories(self)` -> `list` of [Hom:hou.NodeTypeCategory]:
+    #cppname: HOM_ViewerHandleTemplate::categories
+
+    Returns the list of supported contexts for this template.
+        
+::`bindFactory(self, callable)`:
+    #cppname: HOM_ViewerHandleTemplate::bindFactory
+
+    Takes a callable object (such as a class or function) that returns the [viewer handle class|/hom/python_handles#impl]. 
+
+::`bindGadget(self, drawable_type, gadget_name, gadget_label=None, parms=None)`:
+    #cppname: HOM_ViewerHandleTemplate::bindGadget
+
+    Binds a [gadget drawable|Hom:hou.GadgetDrawable] to a viewer handle. A gadget is a special geometry 
+    drawable which provides visual interaction support to viewer handles with picking and locating 
+    capabilities. Gadget drawable instances are created by Houdini, you don't create objects of this 
+    type by yourself. See [Hom:hou.ViewerHandleTemplate#bindFactory] for details on how to access the 
+    gadgets in a viewer handle class.
+    
+    NOTE:
+        This method is not compatible with COP Python handles.
+
+    `geometry_drawable_type`:
+        The gadget geometry type. The following types are supported:
+        * [Hom:hou.drawableGeometryType#Face]
+        * [Hom:hou.drawableGeometryType#Line]
+        * [Hom:hou.drawableGeometryType#Point]
+
+    `gadget_name`:
+        The gadget name string identifier. 
+
+    `gadget_label`:
+        An optional description name. Defaults to None.
+
+    `parms`:
+        A list of handle parameter names the gadget requires for visual interaction. Houdini will make the gadget available 
+        to the python handle's [handle_gadgets|/hom/python_handles#init] dictionary only when *all* its required parameters are 
+        bound to an asset. For instance, if the gadget requires parms X and Y and all of them are bound, the gadget will be 
+        made available when the handle is activated. However, if only parm X is bound, the gadget will not be available at all. 
+        This means the gadget will not be part of `handle_gadgets`. In this case, the python handle implementation should make 
+        sure to not access an [unbound gadget|/hom/handle_gadgets#binding].
+
+        Defaults to None.
+
+::`bindMenu(self, menu)`:
+    #cppname: HOM_ViewerHandleTemplate::bindMenu
+
+    Attaches a context menu to this viewer handle. You can only bind one single context menu per template.
+
+    `menu`:
+        The [Hom:hou.ViewerStateMenu] object to add.
+
+::`bindParameter(self, param_type, name, label=None, default_value=None, num_components=1, min_limit=0, max_limit=1, visible=True)`:
+    #cppname: HOM_ViewerHandleTemplate::bindParameter
+
+    Defines a viewer handle visual parameter. A viewer handle implementation can expose these parameters 
+    to Houdini so users can change them visually through its gadgets. You can also change these parameters 
+    from the Handle dialog (with the 'P' hotkey or from the viewport context menu). This 
+    workflow however is mostly used for debugging purposes. 
+
+    A viewer handle should implement the `onParmChangeEvent` handler to react to parameter changes. 
+    See [viewer handle event handlers|/hom/python_handles#handler] for details.
+
+    `name`:
+        The parameter name identifier. The name cannot be empty and must be unique within the handle. 
+
+    `default_value`:
+        The default value of the parameter. This is the value Houdini uses to initialize the parameter. 
+        The value type should ideally match `param_type` but Houdini will do its best to convert the 
+        type appropriately. Defaults to None. 
+
+    `label`:
+        The parameter label. If sets to `None` (default), the label is set with the parameter name.
+
+    `min_limit`:
+        Describes the minimum value the parameter can be set with. Defaults to 0. 
+        Used with the following types:
+        * [Hom:hou.parmTemplateType#Int]
+        * [Hom:hou.parmTemplateType#Float]
+
+    `max_limit`:
+        Describes the maximum value the parameter can be set with. Defaults to 1.
+        Used with the following types:
+        * [Hom:hou.parmTemplateType#Int]
+        * [Hom:hou.parmTemplateType#Float]
+
+    `num_components`:
+        Specifies the number of components to create for the parameter template. A maximum of 3 components is allowed, the default number of component is 1. Exceptions are raised if the value is invalid. 
+        
+        `num_components` > 1 is supported for the following types:
+        * [Hom:hou.parmTemplateType#Int]
+        * [Hom:hou.parmTemplateType#Float]
+
+    `param_type`:
+        The viewer handle parameter type. These types are supported:
+        * [Hom:hou.parmTemplateType#Int]
+        * [Hom:hou.parmTemplateType#Float]
+
+        An exception is raised for other types.
+
+    `visible`:
+        Controls whether the parameter is visible or not in the Handle Parameter Dialog. Defaults to True.
+
+        NOTE:
+            If the parameter is not [exported|Hom:hou.ViewerHandleTemplate#exportParameters], Houdini will mark it as invisible regardless of the `visible` argument setting.
+
+::`bindSetting(self, param_type, name, label=None, menu_as_button_strip=False, menu_items=None, num_components=1, default_value=None, min_limit=0, max_limit=1, align=False)`:
+    #cppname: HOM_ViewerHandleTemplate::bindSetting
+
+    Binds a setting parameter to a viewer handle. A setting is a non-visual parameter typically used 
+    for configuring or setting a viewer handle workflow. They are accessible from the Handle dialog.
+    
+    A viewer handle should implement the `onParmChangeEvent` handler to react to setting parameter 
+    changes. See [viewer handle event handlers|/hom/python_handles#handler] for details.
+
+    `align`:
+        Specifies how the parameter is aligned in the `Handle Dialog`. If True, the parameter is 
+        aligned horizontally with the next bound parameter. If False, the parameter is displayed below 
+        the previous one. Defaults to False.
+
+    `default_value`:
+        The default value of the parameter. This is the value Houdini uses to initialize the parameter. 
+        The value type should ideally match `param_type` but Houdini will do its best to convert the 
+        type appropriately. Defaults to None. 
+
+        Parameter type ||
+            Value type
+        [Hom:hou.parmTemplateType#Button] |
+            The value is ignored.
+        [Hom:hou.parmTemplateType#Menu] |
+            Menu item identifier as defined with `menu_items`.
+        [Hom:hou.parmTemplateType#Toggle] |
+            Toggle state as a bool or int.
+
+    `name`:
+        The parameter string identifier. The name cannot be empty and must be unique in the handle 
+        template or an exception is raised. 
+
+    `label`:
+        The parameter label. If sets to `None` (default), the label is set with the parameter name.
+    
+    `menu_as_button_strip`:
+        If True, the [Hom:hou.parmTemplateType#Menu] parameter is set to use a button strip widget 
+        to display the menu items. Buttons are displayed with the menu item icons, if any, or with 
+        the menu item labels otherwise. `menu_as_button_strip` defaults to False and is ignored for 
+        other types.
+
+    `menu_items`:
+        A list of string tuples for defining the items of a [Hom:hou.parmTemplateType#Menu] 
+        parameter. `menu_items` is ignored for other parameter types. 
+        
+        The tuple can contain 2 or 3 elements:
+        * Item 0: the menu item identifier.
+        * Item 1: the menu item label. 
+        * Item 2: the menu item icon name (optional).
+
+    `min_limit`:
+        Describes the minimum value the parameter can be set in the UI dialog. Defaults to 0. 
+        Used with the following types:
+        * [Hom:hou.parmTemplateType#Int]
+        * [Hom:hou.parmTemplateType#Float]
+
+    `max_limit`:
+        Describes the maximum value the parameter can be set in the UI dialog. Defaults to 1.
+        Used with the following types:
+        * [Hom:hou.parmTemplateType#Int]
+        * [Hom:hou.parmTemplateType#Float]
+
+    `num_components`:
+        Specifies the number of components to create for the parameter template. Defaults to 1. Exceptions are raised if the value is invalid. 
+        
+        `num_components` > 1 is supported for the following types:
+        * [Hom:hou.parmTemplateType#Int]
+        * [Hom:hou.parmTemplateType#Float]
+        * [Hom:hou.parmTemplateType#String]
+
+    `param_type`:
+        The type of parameter to bind. The following types are supported:
+        * [Hom:hou.parmTemplateType#Button]
+        * [Hom:hou.parmTemplateType#Int]
+        * [Hom:hou.parmTemplateType#Float]
+        * [Hom:hou.parmTemplateType#Menu]
+        * [Hom:hou.parmTemplateType#Separator]
+        * [Hom:hou.parmTemplateType#String]
+        * [Hom:hou.parmTemplateType#Toggle]
+
+        An exception is raised for other types.
+
+::`bindIcon(self, icon_name)`:
+    #cppname: HOM_ViewerHandleTemplate::bindIcon
+
+    Sets the icon image of this viewer handle. 
+
+    `icon_name`:
+        The name of the icon. Defaults to `MISC_python`. The icon name can be specified as follows:
+        * As a single name.
+        * As a path to the image icon file on disk. There is no convention for where to put icon 
+          files on disk.
+            eg.
+
+            {{{
+            template.bindIcon("$HOUDINI_USER_PREF_DIR/config/Icons/myicon.pic")
+            }}}
+
+::`exportParameters(self, params)`:
+    #cppname: HOM_ViewerHandleTemplate::exportParameters
+
+    Exposes specific viewer handle parameters to Houdini. Exported parameters can be used by viewer 
+    states for binding dynamically or statically viewer handles.
+
+    `params`:
+        List of parameters defined with [Hom:hou.ViewerHandleTemplate#bindParameter].
+
+::`bindHotkeyDefinitions(self, definitions)`:
+    #cppname: HOM_ViewerHandleTemplate::bindHotkeyDefinitions
+    Binds a hotkey definitions object to this viewer handle that defines the hotkey commands and contexts implemented by the handle.  You can only bind one such definitions object per template.
+
+    `definitions`:
+        The [Hom:hou.PluginHotkeyDefinitions] object to add.
+
+@related 
+    [Hom:hou.ViewerHandleContext]
+    [Hom:hou.ViewerHandleDragger]

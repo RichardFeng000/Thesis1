@@ -1,0 +1,242 @@
+= Mask from Bounds =
+#type: node
+#context: lop
+#internal: maskfrombounds
+#icon: LOP/maskfrombounds
+#group: primvars
+#since: 18.5
+
+"""Sets a primvar based on whether/by how much selected prims are inside a bounding shape."""
+
+
+== Overview ==
+
+You can use the primvar created by this node as a "mask" to select prims for other operations, and/or to create a collection of the prims inside the bounding volume.
+
+This node is designed to work with polygonal meshes. For parametric shapes such as the USD Sphere and Cube prims, the node will just report `1.0` if the shape's origin inside, and `0.0` if the origin is outside.
+
+
+== Tips and notes ==
+
+* When __Ignore Primitives Outside Bounds__ is on, the node _does not_ author the primvar on selected prims outside the bounding box. This is faster than authoring `0.0` values.
+
+* The node can create a primvar containing a fractional value between `0.0` and `1.0` indicating how much of the prim was inside the bounding sphere.
+
+* The node can also create a _property_ (calculated the same way as a `Constant` primvar), and a USD collection of the prims that are inside.
+
+* You can reverse the inside/outside values with the __Invert Bounds__ parameter.
+
+* You can blur the boundary between inside and outside with the __Feather__ parameter. You can also shrink or grow the boundary without blurring using the __Offset__ parameter.
+
+
+@inputs
+
+Input Stage:
+    The stage that contains the primitives to be affected by this LOP node.
+
+Stage Containing Bounding Primitives:
+    An optional stage containing the bounding primitives. (Only works
+    when selecting by bounding primitives/geometry.)
+
+
+@parameters
+
+Type:
+    #id: primitivetype
+
+    What type of primitives to add the primvar to.
+
+    Point Instances:
+        Specify a list of individual instances using `/<<path>>[<<instance_index>>]` syntax.
+
+    Primitives/Native Instances:
+        Specify a list of prim paths, including [instanceable prims|/solaris/glossary#instancing].
+
+:include _instances#instances:
+
+Primitives:
+    When __Type__ is __Primitives/Native Instances__, a space-separated list of prim paths/patterns to add the primvar to.
+
+~~~ Bounds ~~~
+
+Bounding Type:
+    #id: boundingtype
+    
+    Choose between a box, sphere, or use external geometry prims as the boundary.
+
+Size:
+    #id: s
+    
+    When __Bounding Type__ is __Box__ or __Sphere__, the size of the bounding volume.
+
+Center:
+    #id: center
+    #also: t
+    
+    Moves the bounding volume.
+
+Rotate:
+    #id: rotate
+    #also: r
+    
+    Rotation of the bounding volume.
+
+Scale:
+    #id: s
+
+    When __Bounding Type__ is __Primitives (Geometry)__, scales the bounding volume created from the external geometry.
+
+Pivot Translate:
+    #id: p
+
+    When __Bounding Type__ is __Primitives (Geometry)__, moves the pivot for rotating ans scaling the bounding volume created from the external geometry.
+
+Primitive Source:
+    #id: primitivesource
+
+    When __Bounding Type__ is __Primitives (Geometry)__, whether to get bounding primitives from the stage connected to this node's first input or the second input.
+
+Bounding Primitives:
+    #id: boundingprimitives
+    
+    When __Bounding Type__ is __Primitives (Geometry)__, a space-separated list of prim paths/patterns to use to define the bounding volume.
+
+Feather:
+    #id: feather
+    
+    Creates a soft falloff between values "inside" and "outside" the bounding shape. Negative values apply the falloff inside the boundary, positive values apply falloff outside the boundary. The greater the difference from `0`, the larger the falloff radius.
+
+    When this is non-zero, primvar values on points/faces (0.0 or 1.0) are multiplied by a linear gradient from 1 to 0 between the bounds and this distance.
+
+Offset:
+    #id: offset
+
+    Shrinks (negative values) or grows (positive values) the boundary shape.
+
+Invert Bounds:
+    #id: inverse
+
+    Reverses the meaning of the primvar values, so `0.0` indicates _inside_ and `1.0` indicates _outside_.
+
+Ignore Primitives Outside Bounds:
+    #id: prefilter
+
+    When this on, the node does not author the primvar on selected prims outside the bounding box. This is faster than authoring `0.0` values.
+
+~~~ Primvar ~~~
+
+Add Primvar:
+    #id: addprimvar
+
+    Adds a primvar indicating how much of each prim is inside the bounding volume.
+
+Name:
+    #id: name
+
+    The name of the primvar to create.
+
+Type:
+    #id: type
+
+    Specify the data type for the primvar. The default is `float`. If you choose `boolean` or a number type that does not support decimals, features such as __Feather__ will have no effect. This should be `boolean`, `int`, `float`, or `double`. Most other types won't work (the values will all be zero).
+
+Interpolation:
+    This controls the "level" at which the node creates the primvar.
+
+    Constant:
+        Calculates one inside/outside value for the *entire mesh*, by combining the values for each point using the __Method__ below.
+
+    Uniform:
+        Sets a 1.0 or 0.0 on each *face* indicating whether the face is inside or outside the bounding volume.
+
+    Vertex:
+        Sets a 1.0 or 0.0 on each *point*.
+
+    Face Varying:
+        Sets a 1.0 or 0.0 on each *polygon corner*.
+
+    Point/face values may be between 1.0 and 0.0 if you use the __Feather__ parameter to soften the edges of the bounding volume.
+
+    NOTE:
+        * In USD, __Constant__ interpolation is equivalent to a Houdini detail attribute.
+        * __Uniform__ interpolation is equivalent to a Houdini primitive attribute.
+        * __FaceVarying__ interpolation is equivalent to a Houdini vertex attribute.
+        * __Vertex__ interpolation is (confusingly) equivalent to a Houdini point attribute.
+
+Method:
+    #id: method
+    #also: weightmethod
+    
+    When __Interpolation__ is __Constant__, this is the node combines the point values to compute an overall value for the entire mesh. The default is __Average__, which is the most useful method.
+
+    Maximum:
+        Use the highest point value.
+
+    Minimum:
+        Use the lowest point value.
+
+    Average:
+        Use the mean (average) of all point values across the mesh.
+
+    First Match:
+        Use the value of the first point.
+
+    Last Match:
+        Use the value of the last point.
+
+    Centroid:
+        Don't use point values, instead calculate if the mesh's centroid is inside or outside. 
+
+Value:
+    #id: float
+
+    The value to use for "inside". The default is `1.0`.
+
+~~~ Weights, Collection and Selection Rule ~~~
+
+Add Weights:
+    #id: addweights
+
+    Creates a property (not a primvar) on the prims, set to the same value as would be computed for a __Constant__ primvar, using the __Method__ below.
+
+Weight Name:
+    #id: weightname
+    
+    The name of the weight property to create.
+
+Method:
+    See [above|#method].
+
+Add Collection:
+    #id: addcollection
+
+    Creates a new collection containing the prims that have a non-zero `weight` attribute. This is only available when __Add Weights__ is on.
+
+Collection Name:
+    #id: collectionname
+
+    The name of the collection to add the primitives to. This is always created on the `/collections` prim (this node creates `/collections` if it doesn't already exist).
+
+Add Selection Rule:
+    #id: addselectionrule
+
+    When __Type__ is Primitives/Native Instances, create a selection rule with a given name.
+
+Selection Rule Name:
+    #id: selectionrulename
+
+    Specify the selection rule name, which can then be used using the `%rule:selectionrulename` syntax by downstream LOP nodes.
+
+
+~~~ Time ~~~
+
+Import Frame:
+    #id: importtime
+
+    The frame at which to cook the LOP node and sample the stage. When importing animated geometry, this could be set to `$FF`.
+
+
+@related
+
+::[Node:lop/materialvariation]
+::[Node:lop/collection]

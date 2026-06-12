@@ -1,0 +1,164 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: smoothmotion
+#icon: SOP/kinefx-smoothmotion
+#tags: animation, character, kinefx
+#since: 19.5
+
+= Smooth Motion =
+
+"""Smooths out unwanted noise in the animated input points or the KineFX joint, skeleton, or MotionClip."""
+
+This node smooths out unwanted noise in a series of point attributes by applying a Butterworth filter to remove the frequencies that exceed a specified cut-off frequency.
+
+@parameters
+
+~~~ Input ~~~
+
+    Source Type:
+        #id: sourcetype
+
+        The animation source type for the first node input. This parameter is ignored if a second input is provided.
+
+        Skeleton:
+            The first input is a KineFX skeleton. 
+
+        Points:
+            The first input is a general points input.
+
+    Group:
+        #id: group
+
+        The geometry group (joints or points) to apply the filter effect on.
+
+~~~ Range ~~~
+
+    :include _kinefx_common#cliprangemode:
+    :include _kinefx_common#framerange:
+
+    NOTE:
+        The __Clip Range__ and __Frame Range__ parameters are turned off and ignored if the MotionClip input is provided, in which case, the frame range from the MotionClip input is used.
+
+    TIP:
+        The MotionClip inside this node will also be computed at the __Frame Range__, so if you want to affect only a portion of the full animation, set the frame range to the full clip range, and use the [Blend|#blend] parameters to apply the effect to only a specific portion of the clip.
+
+~~~ Mode ~~~
+
+    Mode:
+        #id: mode
+
+        Determines the __Group__ point attributes to smooth.
+
+        Local Transform:
+            The smoothing affects the `localtransform` on the specified __Group__ points.
+
+        Other Attribute:
+            The smoothing affects the custom attribute specified in the __Attributes__ field.
+
+    Attributes:
+        #id: customattributes
+
+        The point attributes on the __Group__ to smooth.
+
+        You can specify your own custom attribute or select from a list. By default, __Attributes__ is set to `P transform`.
+
+        This parameter is only available when __Mode__ is set to __Other Attribute__.
+
+        NOTE:
+            The following attribute types are supported: `float`, `vector2`, `vector`, `3x3 matrix`, `4x4 matrix`.
+
+        TIP:
+            If the specified attribute is a vector describing an Euler rotation (for example, the result of running a `cracktransform` on a transformation matrix), try running it through an Euler filter first for better results (for example, cracking it using [Attribute Transform Extract|Node:sop/kinefx--attribtransformextract]). 
+
+            Alternatively, you can supply the transformation matrix to the node directly, and it will take care of the filtering for you.
+
+    :include _kinefx_common#crack:
+
+~~~ Filter Properties ~~~
+
+    Type:
+        #id: filtertype
+
+        The filter to use to smooth the input. Currently, only the Butterworth Filter is supported.
+
+    Order:
+        #id: filterorder
+
+        The order of the filter. Determines how steeply the filter curve rolls off after the cutoff frequency. Higher orders correspond to a steeper roll off.
+
+    Cutoff Frequency:
+        #id: cutofffrequency
+
+        The cutoff frequency for the filter. Frequencies over this value are filtered out.
+
+~~~ Blend ~~~
+    #id: blend
+
+    After smoothing has been applied, blends the selected __Frame Range__  back to the original MotionClip using a [Motion Clip Blend SOP|Node:sop/kinefx--motionclipblend] node.
+
+    :include _kinefx_common#blendtype:
+
+    Bias:
+        #id: bias
+
+        Specifies the bias percentage of the blend. A value of `0` biases toward the base, and a value of `1` biases toward the smoothed curve. 
+
+    ~~~ Blend In ~~~
+        #id: blendin
+        
+        Enable Blend:
+            #id: fadein
+
+            When turned on, the blend fades in from the start frame (weakest) to the end frame (strongest). When turned off, the smoothing will not fade out.
+
+        Start Frame:
+            #id: start
+
+            The frame at which to begin easing into the smoothing effect.
+
+        End Frame:
+            #id: peak
+
+            The frame at which to finish easing into the smoothing effect.
+
+    ~~~ Blend Out ~~~
+        #id: blendout
+        
+        Enable Blend:
+            #id: fadeout
+
+            When turned on, the blend fades out from the end frame (strongest) to the start frame (weakest). When turned off, the smoothing will not fade out.
+
+        Start Frame:
+            #id: release
+
+            The frame at which to begin easing out of the smoothing effect.
+
+        End Frame:
+            #id: end
+
+            The frame at which to finish easing out of the smoothing effect.
+
+@inputs
+
+Skeleton:
+    The input skeleton or points to smooth.
+
+MotionClip:
+    The animated input skeleton, in the form of a [MotionClip|Node:sop/kinefx--motionclip]. This input allows you to chain multiple Smooth Motion nodes together to avoid computing a new MotionClip for each node.
+
+@outputs
+
+Skeleton:
+    The skeleton or points with the smoothing applied.
+
+MotionClip:
+    The skeleton with the smoothing applied, in the form of a [MotionClip|Node:sop/kinefx--motionclip].
+
+@related
+    - [Node:chop/pass]
+    - [Node:sop/kinefx--motionclip]
+    - [Node:sop/kinefx--fbxanimimport]
+    - [Node:sop/kinefx--fbxcharacterimport]
+    - [Node:sop/kinefx--mocapimport]

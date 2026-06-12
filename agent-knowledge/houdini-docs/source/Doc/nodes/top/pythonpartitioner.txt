@@ -1,0 +1,125 @@
+#type:     node
+#context:  top
+#internal: pythonpartitioner
+#icon:     MISC/python
+#since: 17.5
+
+= Python Partitioner =
+
+"""Partitions work items using a Python script"""
+
+This node can be used to write custom partitioner logic using the Python API.
+PDG will call the script hooks on this node to partition upstream work items.
+The [Partitioner node API reference|/tops/partitioners] has a detailed
+explanation for each of the callback functions that you can implement.
+
+For use cases that can expressed as a single line Python or HScript expression,
+the [Partition by Expression|Node:top/partitionbyexpression] is a simpler
+alternative.
+
+@parameters
+
+:include python_common#savenodescript:
+
+:include python_common#savenodehda:
+
+onPartition Callback:
+    #id: generate
+
+    This script is run in order to partition the upstream items.
+    
+    If this is a static partitioner it is run once during the static cook
+    with the full list of upstream static items as input. If this is a
+    dynamic partitioner it is run once during the cook based on the value
+    of the __Partition When__ parameter. 
+
+    Several variables are available in the script:
+
+    `self`:
+	Refers to the underlying PDG node associated with the TOP node. Note
+	that this is different than TOP node itself, which is a standard Houdini
+	operator.
+
+	Spare parameters added to the TOP node's parameter interface will
+	automatically be added to the PDG node.
+
+    `partition_holder`:
+	The partition holder used to add work items to partitions. Partitions
+	will be committed to the node once the script completes. If there are
+	any errors during the script, the contents of the partition holder is
+	discarded.
+
+    `work_items`:
+	The list of work items to partition.
+
+== Merge Attributes ==
+
+These parameters control how attributes from input work items are merged onto the partitions produced by the node.
+
+:include partitioner_common#pdg_partitionmergeoutputs:
+
+:include partitioner_common#pdg_partitionmergeattributes:
+
+:include partitioner_common#pdg_partitionmergeoperation:
+
+:include partitioner_common#pdg_partitionmergepattern:
+
+:include partitioner_common#pdg_partitionmergepreserve:
+
+== Advanced ==
+
+These are advanced parameters that provide finer control over the behavior of
+the partitioner.
+
+:include partitioner_common#pdg_partitionwhen:
+
+:include partitioner_common#pdg_partitiontargettype:
+
+:include partitioner_common#pdg_partitiontarget:
+
+:include partitioner_common#pdg_partitionignorefailures:
+
+:include partitioner_common#pdg_partitionsplitattrib:
+
+Missing Attribute:
+	#id: pdg_partitionsplitmissing
+
+    Determines how the node handles work items that are missing the split attribute.
+
+    This parameter is only available when __Split by Attribute__ is _on_.
+
+    NOTE:
+    	See also [Split by Attribute|/tops/partitioners#splitting-by-attribute].
+
+    Ignore Work Item:
+		Work items that are missing the split attribute are _not_ put into any of the partitions.
+
+	Handle Work Item in Python Code:
+		#id: pdg_partitionerdefinesbehavior
+
+		The partitioner node determines what happens to work items that are missing the split attribute. This parameter option invokes the [onPartition|/tops/partitioners.html#splitting-by-attribute] Partitioner callback.
+
+		<!--Partitioner nodes that are configured to split by attribute, with all input work items missing the specified attribute, will now still have their `onPartition` callback invoked when the Split Missing parameter is set to "Handle In Python Code. Typically a partitioner node that exposes this option will rename this menu entry to describe the actual operation it performs.-->
+
+	Add Work Item to All Partitions:
+		Work items that are missing the split attribute are put into _all_ of the partitions.
+
+	Use Default Value:
+		Work items that are missing the split attribute will use the value set by the __Default Value__ parameter.
+
+:include partitioner_common#pdg_partitionsplitdefault:
+
+:include partitioner_common#pdg_partitionsplitpartial:
+
+:include partitioner_common#pdg_partitionsort:
+
+:include partitioner_common#pdg_partitionsortdirection:
+
+:include partitioner_common#pdg_partitionsortattrib:
+
+:include partitioner_common#pdg_partitionsortrequired:
+
+:include partitioner_common#pdg_partitionidattrib:
+
+@related
+- [Node:top/partitionbyexpression]

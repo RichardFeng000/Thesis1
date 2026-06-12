@@ -1,0 +1,355 @@
+= File Cache =
+
+#type: node
+#context: sop
+#internal: filecache::2.0
+#icon: SOP/filecache
+#tags: io, optimize
+#since: 19.0
+
+"""Caches (writes out once and then reads from) geometry (possibly animated) to disk."""
+
+
+== Overview ==
+
+This node combines the functionality of the [Geometry ROP|Node:out/geometry] and the [File SOP|Node:sop/file] to let you write out cache files and then read those files on disk instead of cooking its input.
+
+For example, you might have a slow section of your geometry network that spends a lot of time breaking simulating the shattering of a model, looping over the pieces, replacing proxy pieces with hi-res geometry, and so on. After that section, you can add a File Cache node to render out the geometry at that point in the network to disk. Then you can switch the Cache File node to "Load from Disk" mode, and from then on the File Cache node will read the geometry from the cached files (as needed) instead of cooking the slow part of the network.
+
+This node has advanced controls for how the files are saved, and what is loaded back from the cache. It also has rudimentary support for [caching multiple variations|#versioning]
+
+
+== How to ==
+
+# After a part of the geometry network that is slow to compute, add/insert a File Cache node.
+
+# The default saves the cache files as `<<Base Name>>/v<<Version>>/<<Base Name>>_v<<Version>>.$F4.bgeo.sc` in a `geo` folder in the same directory as the scene file. You can optionally change how the node builds the filenames and where it saves the files.
+
+# If _all_ the primitives in the input are _always_ VDB volumes, switch the file type from `.bgeo.sc` to save the files directly as `.vdb` using the popup menu to the right of __Base Name__.
+
+    (If the input might have other types of geometry, or you're not sure, leaving it as `.bgeo.sc` is safest, since it can save volumes and all other types of Houdini geometry.)
+
+    See the __File Type__ parameter (below) for more information.
+
+# If the input geometry is animated, turn on __Time Dependent Cache__. If the input geometry is static, turn off __Time Dependent Cache__ so the node only saves one file, instead of separate (identical) files for each frame.
+
+# Click the __Caching__ tab.
+
+# If the input geometry is animated, and the frames must be cooked in sequence (because there is a simulation), turn on __Simulation__ (under __Sequence__). If the frames are independent (later frames don't require earlier frames to already be cooked), turn off __Simulation__.
+
+    When __Simulation__ is off, saving out the cache is much faster, because Houdini can cook and save frames in parallel threads.
+
+# To write out the cache files, click either __Save to Disk__ or __Save to Disk in Background__.
+
+    If you choose background cooking, the node uses an internal TOP network to cook and save the frames in a separate background process. If you need to stop the background rendering for some reason, you can click __Cancel Cook__.
+
+# Once all the cache files are written out, turn on __Load from Disk__ at the top of the parameter interface (when you click the __Save to Disk__ or __Save to Disk in Background__ buttons, the node automatically turns on the checkbox for you). This sets the node to read its output from the cached files instead of cooking its input.
+
+    If the cache files are ever updated by a separate node/process, you can force this node to reload them by clicking __Reload Geometry__.
+
+# If you change the input by editing the nodes/parameters above this node, and you want to see the results, turn off __Load from Disk__. If you then want to cache the new output, click __Save to Disk__ or __Save to Disk in Background__ again.
+
+
+== Trying variations == (versioning)
+
+It can be painful to try variations of the cached input, if it means you have to invalidate the cache, and then recreate it later if you decide to go back to what you had before. This node has rudimentary support for caching variations through _cache versions_.
+
+For example, say you have cached a building destruction sequence. You want to go back and try changing some parameters in the destruction, and you'll want to cache the edited output, but you don't want to throw away the current cache in case you want to come back to it later.
+
+In this case you can do the following:
+
+# Increase the __Version__ parameter.
+
+# Turn off __Load from Disk__.
+
+# Edit the network above the File Cache.
+
+# Cache the results if necessary (using __Save to Disk__ and then __Load from Disk__).
+
+# If you want to view/play the previous cached result, turn on __Load from Disk__ and set the __Version__ back to the old number.
+
+    Note that this does *not* reset the nodes and parameters above this node. It simply goes back to reading from the previous cached files.
+
+    Using this feature increases the danger that what's cached is totally different than what the natural output of the input network would be, which can be confusing.
+
+Versioning is only available when __File Path__ is __Constructed__.
+
+
+== Tips and notes ==
+
+* By default, when you click __Save to Disk__ or __Save to Disk in Background__, the node automatically converts the expression in __Base Name__ to a literal string. This prevents the cache from breaking if you duplicate or rename the scene file or node. To turn this behavior off, turn off __Advanced > Save > Harden Base Name on Save__.
+
+    You can recreate the expression in the __Base Name__ parameter by choosing it from the drop-down menu to the right of the parameter's text field.
+
+* This node never deletes unused files. It's up to you whether/when to clean up cache files that are no longer used/needed.
+
+* You may be able to use the parameters on the __Save Filters__ tab to make cache files smaller and load faster.
+
+* If you have existing geometry caches written out by a previous version of Houdini, set __File Path__ to __Explicit__, and set the __Geometry File__ to a [filename expression|/render/expressions] that matches the existing cache files, with the correct file extension for their format.
+
+* If you turn off the checkbox next to __Version__, the [version|#versioning] will not be included in the cache file path(s). This simplifies the directory structure and filenames of the cached files. However, since you don't usually need to work directly with the cache files anyway, it may be worthwhile to leave __Version__ on just in case you want to use it someday.
+
+* The __Output File__ parameter under __Advanced > Path Construction__ has an expression that computes the cache file path for the current frame. The result may be useful to copy and paste if you need to do something with the file in a shell. *Do not edit the parameter's expression*.
+
+* When you set the __File type__ to `.vdb`, the node converts Houdini's primitive attributes to VDB grid metadata, and detail attributes to file metadata.
+
+* The expressions in the parameters under __Advanced > Path Construction__ will allow an expert user to customize exactly how the node generates a cache file path. However, editing the expressions requires extensive knowledge of expressions, and can easily break the operation of the node. The basic parameters include a lot of room for customization, so we recommend that you *do not try to customize the path building expressions*. However, they are available if, for example, they are necessary to conform with studio-wide conventions.
+
+
+@parameters
+
+Load from Disk:
+    #id: loadfromdisk
+
+    When this is on, the node reads its output from the cached disk files, rather than cooking its input. When you click __Save to Disk__ or __Save to Disk in Background__ (on the __Caching__ tab) to write out the cache files, the node automatically turns this checkbox on.
+
+:include file#reload:
+
+File Path:
+    #id: filemethod
+
+    When this is __Constructed__ (the default), the node builds up the cache file path(s) from the values of various parameters, allowing features such as versioning and animation options. If you set this to __Explicit__, you need to [manually write a single expression|/render/expressions] in the __Geometry File__ parameter with all the variables you want in the path (including the frame number when __Time Dependent Cache__ is on).
+
+Time Dependent Cache:
+    #id: timedependent
+
+    When this is on (the default), the node writes out a separate cache file for every frame (using the global frame start/end/increment from the timeline). If the input geometry is static (doesn't change based on the frame number), turn this off to avoid writing out multiple identical files.
+
+Base Name:
+    #id: basename
+
+    When __File Path__ is __Constructed__, this is the first part of the cache file name. The default is `$HIPNAME.$OS` (the name of the current scene file without the `.hip` extension, then a dot, then the name of this node). This is usually sufficient to prevent filename collisions between files/nodes if you give this node an meaningful, unique name (if you have two networks containing nodes both named `filecache1`, you will get a collision). The drop down menu to the right of the text field has some more possible expressions.
+
+File Type:
+    #id: filetype
+
+    The default is `.bgeo.sc`, which can handle any type of Houdini geometry and uses compression, so it's always safe to use. If _all_ the primitives in the input are _always_ VDB volumes, you can switch the file type to save the files directly as `.vdb`. When you set the __File Type__ to `.vdb`, the node converts Houdini's primitive attributes to VDB grid metadata, and detail attributes to file metadata.
+
+Base Folder:
+    #id: basedir
+
+    When __File Path__ is __Constructed__, this is the folder to save the cache files into. The default is `$HIP/geo` (a folder named `geo` in the same directory as the current scene file). (When __Version__ is on it adds another directory level inside the base folder.)
+
+Open Directory:
+    #id: openbasedir
+
+    Click to show the contents of the __Base Folder__ in the file manager. This can be useful when you want to clean up old cache files.
+
+Version:
+    #id: version
+
+    When __File Path__ is __Constructed__ and the checkbox to the left is on, the node adds a directory level (and filename part) to the cache file path(s) indicating the version. This lets you [cache multiple variations|#versioning] of the input network.
+
+Geometry File:
+    #id: file
+
+    When __File Path__ is __Explicit__, the node uses this file path expression to generate the cache file path(s). This expression should [include all the variables|/render/expressions] you want in the path (including the frame number when __Time Dependent Cache__ is on)
+
+
+== Caching == (caching)
+
+~~~ Cache ~~~
+
+:include /nodes/out/geometry#execute:
+
+Save to Disk in Background:
+    #id: cookoutputnode
+
+    Use a TOP network to cook and save the cache files to disk in a separate background process. This allows you to keep working on other parts of Houdini. The cached frames will show up as they are completed by the other process.
+
+Cancel Cook:
+    #id: dirtyall
+
+    Stops all background caching processes, if any exist.
+
+TIP:
+    You can collapse the box around these buttons as a "safety latch", to prevent yourself from clicking them and rebuilding the cache accidentally.
+
+
+~~~ Sequence ~~~
+
+Evaluate As:
+    #id: trailinglen
+
+    When this is __Frame Range__ the node writes a cache file for every frame (see Start/End/Inc below). If you don't want pre-generate all frames at once, or if you know you only need to regenerate a single changed frame, you can set this to __Single Frame__. This makes the node write out a cache file only for the current frame (or the frame you set in __Override Frame__).
+
+Simulation:
+    #id: cachesim
+    Use this when you are caching a sequence that is generated using a simulation, that makes each frame dependent on it's previous frame. 
+
+Override Frame:
+    #id: frameoverride
+    When __Evaluate As__ is __Single Frame__ and the checkbox to the left is on, cache this explicit frame number instead of the current frame from the timeline.
+
+:include /nodes/out/geometry#f:
+
+Substeps:
+    #id: substeps
+
+    When __Evaluate As__ is __Frame Range__, this is the number of fractional sub-frames to divide each frame into. Caching sub-frames increases the quality of motion blur rendering for cached animated geometry. If you set __Substeps__ greater than `1` and you've set __File Path__ to __Explicit__, make sure your explicit path expression can handle fractional frames, by using `$T` (floating point time in seconds) or `$FF` (fractional frame number) instead of `$F` (whole frame number).
+
+
+~~~ Load ~~~
+
+Clamp First Frame:
+    #id: clampfirst
+    Clamps the current frame if it is earlier than this frame.
+    This can be used to load the __Start__ frame's geometry for frames before the Start/End range, which would otherwise output empty geometry.
+
+Clamp Last Frame:
+    #id: clamplast
+    Clamps the current frame if it is later than this frame.
+    This can be used to load the __End__ frame's geometry for frames after the Start/End range, which would otherwise output empty geometry.
+
+:include file#loadtype:
+
+:include file#packedviewedit:
+
+:include file#viewportlod:
+
+:include file#packexpanded:
+
+:include file#delayload:
+
+:include file#index:
+
+:include file#wrap:
+
+
+== Scheduling == (scheduling)
+
+:include /nodes/top/ropfetch#topscheduler:
+
+
+== Save Filters == (savefilters)
+
+Delete Attributes:
+    #id: deleteattributes
+
+    A space separated list of attributes to delete from the geometry before saving it. If you know there are attributes on the input geometry you don't need in the rest of the network, you can decrease the cache file size and make cache loading faster by preventing the attributes from being included in the cache. The names will match at any level (vertex, point, primitive, or detail). The node will never delete the `P` (position) point attribute. You can use patterns, for example `* ^v` to delete all attributes except `P` and `v`.
+
+Delete Groups:
+    #id: deletegroups
+
+    A space separated list of groups to delete from the geometry before saving it. This can be useful with simulation data, where there can be groups in the output you will never use. You can decrease the cache file size and make cache loading faster by preventing these groups from being included in the cache.
+
+Number of Casts:
+    #id: numcasts
+
+    If you know you don't need full precision for certain attributes in the input, this multi-parm lets you convert the attributes to lower-precision types before saving the geometry. This can make the cache files smaller and faster to load (depending on how many uses of the attribute there are). Set the number or click the plus or minus buttons to set the number of conversions to do.
+
+    See the [Attribute Cast SOP|Node:sop/attribcast] help for more information. 
+
+Class:
+    #id: class
+
+    In a "cast" multiparm instance, the level (vertex, point, primitive, or detail) of the attribute(s) you want to convert to lower precision to save space.
+
+Attributes:
+    #id: attribs
+
+    In a "cast" multiparm instance, a space-separated list of attributes at the given level (set by the __Class__ parameter above) you want to convert to lower precision to save space.
+
+Precision:
+    #id: precision
+
+    In a "cast" multiparm instance, the precision to convert the matching attributes down to, to save space.
+
+
+== Advanced == (advanced)
+
+~~~ Save ~~~
+
+Enable Load from Disk on Save:
+    #id: loadfromdiskonsave
+
+    Whether the node will automatically turn on __Load from Disk__ when you click __Save to Disk__ or __Save to Disk in Background__.
+
+Harden Base Name on Save:
+    #id: hardenbasename
+
+    When __File Path__ is __Constructed__ and this is on, when you click __Save to Disk__ or __Save to Disk in Background__ the node automatically converts the expression in __Base Name__ to a literal string. This prevents the cache from breaking if you duplicate or rename the scene file or node.
+
+Create Intermediate Directories:
+    #id: mkpath
+
+    When writing out cache files, automatically create any intermediate directories in the file path that don't exist.
+
+:include /nodes/out/geometry#initsim:
+
+:include /nodes/out/geometry#alfprogress:
+
+:include /nodes/out/geometry#savebackground:
+
+:include /nodes/out/geometry#saveretry:
+
+:include /nodes/out/geometry#take:
+
+
+~~~ Load ~~~
+
+Missing Frame:
+    #id: missingframe
+
+    This is what the node should do (in __Load from Disk__ mode) when the node can't find (or cleanly load) a cache file. __Report Error__ sets an error on the node, preventing the rest of the network from cooking. This makes it obvious when a problem happens. __No Geometry__ (the default) sets a warning on the node rather than an error, and outputs empty geometry. This can be useful if your network has a way of dealing with missing cache frames, or if they're not important. 
+
+:include file#cachesize:
+
+:include file#prefetch:
+
+:include /nodes/out/standard#scripts_tab:
+
+:include /nodes/out/geometry#postwrite:
+
+
+~~~ Scripts ~~~
+
+This section duplicates the pre/post scripts available on the [Geometry render node|Node:out/geometry].
+
+
+~~~ Path Construction ~~~
+
+The expressions in these parameters allow an expert user to customize exactly how the node generates a cache file path. However, editing the expressions can easily break the operation of the node. The basic parameters include a lot of room for customization, so we recommend that you *do not try to customize these expressions*. However, they are available if, for example, they are necessary to conform with studio-wide conventions.
+
+Frame:
+    #id: frame
+
+    Contains the expression that computes the current frame number to cache. *Do not edit this expression*.
+
+Frame String:
+    #id: framestr
+
+    Contains the expression that generates the frame number as a padded string, including a dot prefix. *Do not edit this expression*.
+
+Version String:
+    #id: versionstr
+
+    Contains an expression that generates the "version" part of the path, including a `v` prefix. *Do not edit this expression*.
+
+Cache Folder:
+    #id: cachedir
+
+    Contains an expression that generates the parent directory path for cache files. *Do not edit this expression*.
+
+Cache Name:
+    #id: cachename
+
+    Contains an expression that generates the filename for cache files. *Do not edit this expression*.
+
+Descriptive Label:
+    #id: descriptivelabel
+
+    Contains an expression that generates the _descriptive text_ displayed next to this node (below the name and badges) in the network editor. This is set to output the cache filename pattern. *Do not edit this expression*.
+
+Output File:
+    #id: sopoutput
+
+    Contains an expression that generates the resolved, full path of the cache file for the current frame. *Do not edit this expression*.
+
+
+@related
+
+- [Node:sop/file]
+- [Node:sop/filemerge]
+- [Node:sop/dopio]
+- [Node:sop/vellumio]

@@ -1,0 +1,174 @@
+= USD Configure Prims from Points =
+
+#type: node
+#context: sop
+#internal: usdconfigureprimsfrompoints
+#tags: usd import
+#icon: SOP/usdconfigureprimsfrompoints
+#since: 21.0
+
+= USD Configure Prims from Points =
+
+This node sets the [special point attributes|/solaris/sop_import.html#special_attrs] so that [SOP Import LOP|Node:lop/sopimport] turns those points into USD Prims, when loading SOP geometry into LOPs.
+
+The standard instance SOP attributes are used to compute the translated points into USD Xforms.
+
+== Requirements ==
+
+When you connect this node's input to a polygon object like a grid, you'll get a warning saying that `@usdprimtype must be authored on free-floating points.` The message means that only points without any connected geometry are accepted and you have to delete the unsupported geometry:
+
+One way to do this is to place an [Add SOP|Node:sop/add] between the geometry and the USD Configure Prims from Points SOP. On the add node's __Points__ tab, turn on __Delete Geometry But Keep the Points__. Note that it's _not_ enough to group connected points, because they're still tied to their respective polygons. Of course, (sub)groups from free-floating points are supported.
+
+* Points from the [Scatter SOP|Node:sop/scatter] or [Scatter and Align SOP|Node:sop/scatteralign] are already free-floating and don't need any further processing. This also applies to particles from POP networks.
+* With points from Vellum-based sources, you have to consider their origin. If the Vellum points are created from geometry, you have to isolate the points, for example with the mentioned Add SOP. If the points already originate from a free-floating source, you can use them as they are.
+
+Another warning informs you if the points are missing important attributes: `@path or @name must be authored, along with @usdprimtype, for SOP Import to convert these points into USD prims.`
+
+In this case we recommend using the configure prims node's own __Path__ (on by default) and __Name__ attributes, because they're already preconfigured. You can change the default entries to your requirements or use the [Name SOP|Node:sop/name].
+
+@parameters
+
+Group:
+    #id: group
+
+    The point group on which to operate.
+
+Prim Type:
+    #id: primtype
+
+    Authors the `usdprimtype` string attribute, specifying which prim type this point should become when imported into LOPs.
+    
+    The menu provides a limited set of common options, but any valid USD prim type can be authored.
+
+Path:
+    #id: path
+
+    Authors the `path` string attribute, which declares the scene graph location of the prim represented by this point.
+
+Name:
+    #id: name
+
+    Authors the `name` string attribute. This gets appended to the Path Prefix on SOP Import, and the combinationi results in the scene graph location of the prim represented by this point.
+
+Prim Type Attributes:
+
+    These are specific properties based on the given _Prim Type_, many of which are shared between the different schemas.
+
+    NOTE:
+        Each of these prim type parameters has an action button, that appends a SOP node for randomizing the values per-point.
+
+    Color:
+        #id: color
+
+        Sets the `Cd` attribute on the points, which gets converted to `primvars:displayColor`. Applies to nearly all gprims.
+
+    Size:
+        #id: size
+
+        Sets the uniform size of Cube prims.
+
+    Length:
+        #id: length
+
+        Sets the length of prims like cylinders, along the Z-axis.
+
+    Height:
+        #id: height
+
+        Sets the height of prims such as rectangle lights, along the Y-axis.
+
+    Width:
+        #id: width
+
+        Sets the width of prims such as rectangle lights, along the X-axis.
+
+    Top Radius:
+        #id: radiusTop
+
+        Sets the top radius of prims such as capsules.
+
+    Bottom Radius:
+        #id: radiusBottom
+
+        Sets the bottom radius of prims such as capsules.
+
+    Radius:
+        #id: radius
+
+        Sets the uniform radius of prims such as spheres.
+
+    Intensity:
+        #id: intensity
+
+        Sets the power output of the light on a linear scale.
+
+    Exposure:
+        #id: exposure
+
+        Scales the power output of the light exponentially as a power of 2, similar to an F-stop control.
+
+General Properties:
+
+    Active:
+        #id: active
+
+        Whether the prim will be authored as [active|/solaris/glossary#active] or inactive. Authoring no value results in an active prim.
+
+    Visibility:
+        #id: visibility
+
+        Authors whether a prims is invisible, or inherits [visibility|/solaris/glossary#visibility] from its ancestors.
+
+    Purpose:
+        #id: purpose
+
+        Sets the render [purpose|/solaris/glossary#purpose] of the prims in USD.
+
+    Kind:
+        #id: kind
+
+        Sets the `usdkind` string attribute as the prim's [kind|/solaris/glossary#kind].
+
+
+    API Schemas:
+        #id: apischemas
+
+        The `usdapischemas` point string array attribute can specify one or more [API schemas|/solaris/glossary#schemas] to be applied to the prim.
+
+
+Materials:
+
+    WARNING:
+        Material assignments can be made on the points, but require _Bind Materials_ to be enabled on the [SOP Import LOP|Node:lop/sopimport]. This means that unlike most of the attributes here, material bindings don't work with the SOP Geometry file format plugin, when you sublayer or reference a bgeo file directly.
+
+    Material Path:
+        #id: materialpath
+
+        The USD prim's binding relationship will point to this location. This path is usually a path already on the LOP stage. If _Reference File_ is set, the material reference will be created at this prim path.
+
+    Reference File:
+        #id: materialreffile
+
+        A material can come from a file on disk. This is the path to that USD layer, and SOP Import will create the reference to the file.
+
+    Reference Prim:
+        #id: materialrefprim
+
+        Path to the specific material you wish to reference from the _Reference File_
+
+Custom Properties:
+
+    Primvars:
+        #id: primvars
+
+        Creates custom primvar attributes. The only difference from creating SOP attributes elsewhere, is here you can add namespaces to the primvar names, and this node will encode them for you.
+
+    Attributes:
+        #id: attributes
+
+        Attributes in USD are typically associated with a specific prim type, and are not inheritable from ancestors like primvars.
+
+@related
+    - [Node:sop/usdconfigure]
+    - [Node:lop/sopimport]
+

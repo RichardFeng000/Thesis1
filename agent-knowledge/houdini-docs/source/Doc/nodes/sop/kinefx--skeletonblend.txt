@@ -1,0 +1,134 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: skeletonblend
+#icon: SOP/kinefx-skeletonblend
+#tags: animation, kinefx, skeletons
+#version: 3.0
+#since: 19.5
+#verb_since: 19.5
+
+= Skeleton Blend =
+
+"""Blends the poses of multiple skeletons."""
+
+This SOP blends the transforms of multiple skeletons. It supports both local and world space blending, as well as difference blending and averaging.
+
+@parameters
+
+Group:
+    #id: group
+    The group of joints you want to blend from the first skeleton input.
+
+Match By Attribute:
+    #id: matchattrib
+    When turned on, matches the points based on the attribute specified in __Attribute to Match__.
+
+Attribute to Match:
+    #id: attribtomatch
+    The attribute to use for matching up the points on the inputs.
+
+Blend To Pose:
+    #id: blendtopose
+    This parameter is available when no second input is provided. When turned on, blends the current joint transforms to the attribute specified in __Pose Attribute__. 
+
+Pose Attribute:
+    #id: poseattrib
+    When __Blend to Pose__ is turned on, this specifies the name of the point attribute that contains the transforms to blend.
+
+Pose Weight:
+    #id: poseweight
+    When __Blend to Pose__ is turned on, this controls the weight of the blend.
+
+Pose Components:
+    #id: posecomponents
+    When __Blend to Pose__ is turned on, this determines the transform components to blend.
+
+Difference Blending:
+    #id: differenceblend
+    When turned on, the differences in the poses are added. When turned off, the poses are averaged.
+
+World Space:
+    #id: worldspace
+    When turned on, the blend takes place in world space. By default, this option is turned off.
+    
+    NOTE:
+        Blending between poses in world space will likely change the distance between the joints because the points follow a straight line in world space as the transforms are blended. You will only notice the difference when the __weight__ slider values are not set to `0` or `1`.
+
+Blend Masking:
+    #id: maskmode
+    Sets the masking behavior for blending.
+
+    No Masking:
+        Sets a single blend weight for all the joints using the __weight__ sliders.
+
+    Set From Attribute:
+        Sets the blend weights for individual joints using the weights in the __Mask Attribute__.
+
+    Scale From Attribute:
+        Sets the blend weights for individual joints using the weights from the __Mask Attribute__ attribute scaled by the __weight__ slider value.
+
+Mask Attribute:
+    #id: maskattrib
+    When __Blend Masking__ is set to __Set From Attribute__ or __Scale From Attribute__, this is the attribute that contains the local blend weight. If this attribute is not found on an input, the __weight__ slider value is used instead.
+
+    From Each Input:
+        Reads the mask attribute from, and applies it to, each input.
+
+    From First Input:
+        Reads the mask attribute from the first input and applies it to every input.
+
+Update Channel Names From Inputs:
+    #id: updatechannels
+    Updates __Blends__ based on the input nodes and their names.
+
+Blends:
+    #channels: /shape0 /shape1 /shape2 /...
+    Controls the contribution of the geometry inputs as well as which components to blend.
+
+weight:
+    #id: weight# 
+    The contribution of the input. When __Blend Masking__ is set to __Set From Attribute__ or __Scale From Attribute__, a drop-down menu is available beside the slider with options for setting the masking behavior per input:
+
+    No Mask:
+        Use the slider value, ignoring the masking behavior set in __Blend Masking__.
+
+    Default Mask:
+        Use the masking behavior set in __Blend Masking__.
+
+    Custom Mask From This Input:
+        Sets a custom masking behavior and attribute for this input, using the __Mask__ attribute from this input.
+
+    Custom Mask From First Input:
+        Sets a custom masking behavior and attribute for this input, using the __Mask__ attribute from the first input.
+
+Mask:
+    #id: blendmaskattrib#
+    When the drop-down menu beside the __weight__ slider is set to __Custom Mask From This Input__ or __Custom Mask From First Input__, this is the attribute that contains the blend weight. The following options are available:
+
+    Set From Attribute:
+        Sets the blend weight from the attribute specified in __Mask__.
+
+    Scale From Attribute:
+        Sets the blend weight using the weights from the __Mask__ attribute scaled by the __weight__ slider value.
+
+@inputs
+
+Input 1:
+    The rest pose (if difference blending), otherwise the first pose.
+
+Multi-input:
+    Additional poses.
+
+NOTE:
+    The distinction of a 'first' input only matters when difference blending.
+
+@outputs
+
+Skeleton:
+    The first input skeleton with the blend applied.
+
+@related
+- [Working with skeletons|/character/kinefx/skeletons]
+- [Node:sop/kinefx--motionclipblend]
+- [Node:sop/blendshapes]

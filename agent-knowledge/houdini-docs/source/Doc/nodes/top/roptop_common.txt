@@ -1,0 +1,137 @@
+#type: include
+
+Reload Parm Path:
+    #id: reloadpath
+
+    When on, specifies the path to a parameter that should be be pressed before each frame cooks. This can be useful when cooking a ROP that references nodes that need to manually reload external resources with a Reload button.
+
+Reset $HIP On Cook:
+    #id: resethip
+
+    When on, sets the `$HIP` variable in the job to the value of the `$HIP` on the submitting machine.  This can be used to keep `$HIP`-based file references in the scene file valid when it is copied to the scheduler working directory at the start of the PDG cook.  The original `.hip` file can then be safely modified while the cook proceeds.
+
+Ignore Scene Load Errors:
+    #id: ignoreerrors
+
+    When this parameter is enabled, work items ignore any errors that occur when loading the .hip file. This can be useful when the scene has a load error that does not interfere with the nodes involved in cooking the __ROP Path__.
+
+Cook Frames as Single Work Item:
+    #id: singletask
+
+    Groups the work for all frames into a single work item.
+
+    This is most commonly used when cooking a ROP that produces an FBX, Alembic, or USD file which contains multiple frames of data in the same file.
+
+    This parameter is only available when __Evaluate Using__ is set to __Frame Range__.
+
+Cook Batch When:
+    #id: cookwhen
+
+    Determines when batches of frames are scheduled.
+
+    By default, the batch is scheduled once the dependencies for all frames are cooked. However, it is possible to schedule the batch as soon as its first frame can run.
+
+    All Frames are Ready:
+       The batch is scheduled only when all dependencies on all frames in the batch are satisfied.
+
+    First Frame is Ready:
+       The batch is scheduled as soon as its first frame is ready.
+
+       This is possible because the ROP wrapper script used by PDG ensures that subsequent frames correctly wait for their dependencies. This is done by communicating back to PDG as the job is running to check the status of the dependencies before each frame. This incurs slightly more network overhead, and requires ongoing communication between the job and PDG.
+
+       This option is _not_ available when cooking a [Icon:NETWORKS/cop2.svg] [Composite ROP|Node:out/comp] node since COP file nodes must be able to load their entire input file sequence on the first frame.
+
+    Fixed Number of Frames are Ready:
+        The batch is scheduled once a fixed number of frames have cook dependencies, starting from the first frame in the range. The number of frames is determined by the __Number of Frames__ parameter.
+
+        For example, if a batch is cooking from frame 1 to frame 24 and the __Number of Frames__ parameter is set to 6, the batch will be scheduler after the dependencies for batch frames 1 to 6 have cooked.
+
+    Percentage of Frames are Ready:
+        The batch is scheduled once a percentage of its frames dependencies have been cooked. The percentage of frames is determined by the __Percentage of Frames__ parameter.
+
+Automatically Set Missing Frames:
+    #id: setframes
+
+    When on, the node will attempt to assign a `frame` and `range` value to work items that are missing those values. It determines the range based on the number of input work items, and sets the frame based on the work item's position in the input list. If only _some_ of the input work items are missing a frame, the behavior may be inconsistent.
+
+Resume Partially Cached Batches:
+    #id: resumebatch
+
+    Determines whether or not batches produced by this node should resume cooking from partially cached output files. You should only enable this option for simulations if the DOP network itself is already configured to write sim cache files.
+
+Distributed Sim:
+    #id: distributed
+
+    When on, the node treats the target ROP as part of a distributed simulation. This enables the parameters for configuring a distributed sim, and disables the frame generation parameters.
+
+Control DOP:
+    #id: control
+
+    The control DOP for the distributed sim.
+
+Custom Tracker Port:
+    #id: trackerport
+
+    When this parameter is enabled, the specified port is used for the sim tracker that transmits slice information between jobs. Otherwise, if this parameter is disabled, PDG will automatically use an available port.
+
+Custom Web Port:
+    #id: webport
+
+    When this parameter is enabled, the specified port is used to host the web page for monitor distributed sim status. Otherwise, if this parameter is disabled, PDG will automatically use an available port.
+
+Verbose Tracking Logger:
+    #id: verbosetracker
+
+    When on, enables verbose log messages on the distributed sim tracker.
+
+Slice Type:
+    #id: slicetype
+
+    The type of slicing used for the distributed sim.
+
+    Particles:
+        Use the particle slicing method for the distributed sim.
+
+    Volumes:
+        Use the volume slicing method for the distributed sim.
+
+Slice Count:
+    #id: slicecount
+
+    Specifies the number of slices for the distributed sim.
+
+    This parameter setting is only available when __Slice Type__ is set to __Particles__.
+
+Slice Divisions:
+    #id: slicedivs
+
+    Determines the x, y, and z volume divisions for the distributed sim.
+
+    This parameter setting is only available when __Slice Type__ is set to __Volumes__.
+
+Enable Performance Monitor Logging:
+    #id: enableperfmon
+
+    When on, the Performance Monitor is enabled when cooking the ROP. The Performance Monitor prints performance information to the work item log.
+
+Performance File:
+    #id: perffile
+
+    When on, this parameter determines where the performance monitor output is saved to on disk. When off, the output is written to the work item's output log instead.
+
+    If the specified file ends with a `.csv` extension, then it is exported as the CSV format. If the specified file is any other file type, then the file is saved using the Houdini performance monitor output syntax. A file in that format can be imported back into the [Performance Monitor pane|/ref/panes/perfmon] tab for viewing.
+
+    One file is written out for each process that performs a ROP cook. For example, if batching is enabled, then a single `.hperf ` file is written out for each batch process. If every frame is cooked in a separate process, then one performance file is written out for each frame.
+
+    This parameter is only available when __Enable Performance Monitor Logging__ is _on_. 
+
+Save Debug .hip File:
+    #id: debughip
+
+    When on, the state of the `.hip` file containing the ROP node is saved to the specified path after the cook has completed. This includes all wedge parameter and environment changes, or scene state modified by cooking the network. If the cook fails due to an error in the ROP evaluation, then the `.hip` file is still saved.
+
+Report Debug Files as Outputs:
+    #id: debugoutputs
+
+    When on, if the generation of the performance monitor output file (__Performance File__) or debug `.hip` file (__Save Debig .hip File__) is enabled, then they are reported (attached) as work item outputs. This provides easier access to the files.
+

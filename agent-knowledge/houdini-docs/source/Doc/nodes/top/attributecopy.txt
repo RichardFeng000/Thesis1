@@ -1,0 +1,103 @@
+= Attribute Copy =
+
+#type:     node
+#context:  top
+#internal: attributecopy
+#icon:     SOP/attribcopy
+#since: 17.5
+
+"""Copies attributes from work items in one branch onto work items in another branch."""
+
+This node has two inputs. It looks for work items in the second input that match items in the first input. The node can match items by position (index) or shared attribute value. Then when the node generates outgoing tasks for the work items that match up, it copies a list of attributes from the work items in the second input onto the work items in the first input. If [Exclude Unmatched Items|Node:top/attributecopy#excludeunmatched] is turned on, then any work items from the first input that do not match items in the second input are discarded.
+
+Alternatively, you also have the option of not supplying a second input and just passing through the source work items unmodified.
+
+
+@parameters
+
+Required Cooked Inputs:
+    #id: pdg_dynamicpartition
+
+    Determines whether or not the input work items need to be cooked before being processed by the node. It's possible to force the inputs to cook before attributes are copied or before work items from the right and left branch are matched.
+
+    Never:
+	Work items aren't explicitly forced to cook, but may still be cooked before reaching this node.
+
+    Before Copying:
+	Work items are guaranteed to be cooked before attributes are copied. This is useful if one or more __Attributes to Copy__ are created when input work items cook.
+
+    Before Matching:
+	Work item are guaranteed to be cooked before the items on the left and right branch are matched. This is useful if the attribute specified using __Match Name__ is added when the input work items cook.
+
+Copy Attributes from All Work Items:
+    #id: copyall
+
+    When this toggle is enabled, the attributes from all work items on the second input will be copied onto each of the work items on the first input. No Match By condition is used to filter the work items.
+
+Match By:
+    #id: matchby
+
+    Whether to match by `index` value (roughly, match by position) or by an attribute.
+
+Match Name:
+    #id: matchname
+
+    When __Match by__ is "Attribute", the name of the attribute to use to match up work items (items in the second input will match items in the first input that have the same value of this attribute).
+
+Match Type:
+    #id: matchtype
+
+    When __Match by__ is "Attribute", the type of the attribute to match (Integer, Float, or String).
+
+Excluded Unmatched Items:
+    #id: excludeunmatched
+
+    When this is on, items from the first input are only passed down to the output if they matched. Items that didn't match an item in the second input are filtered out. (Items are never passed down from the second input.)
+
+Copy Operation:
+    #id: copyop
+
+    Determines how attribute values should be copied in the case that an existing attribute exists with the same name. Attributes will always be copied if there is no name conflict.
+
+    Keep Exisiting Value:
+	The existing attribute's value and type are preserved.
+
+    Overwrite value and Type:
+	The existing attribute's value is overwritten even if its type doesn't match the source attribute.
+
+    Overwrite Value:
+	The existing attribute's value is overwritten only if its type matches the source attribure.
+
+    Append:
+	The source value is appended to the end of the existing attribute.
+
+    Prepend:
+	The source value is prepended to the beginning of the existing attribute.
+
+    Update:
+	The source value is copied over top of the existing value in-place. If the attribute is an array, and the incoming source value is shorter than the original array, the remaining original values from the existing array are kept.
+
+Attributes to Copy:
+    #id: copyname
+
+    A space-separated list of names/patterns describing which attributes to copy from items in the second input onto items in the first input. The default is `*` (copy all attributes).
+
+    For example, you could set this to `foo bar baz` to only copy those three attributes, or `file_*` to only copy attributes whose names start with `file_`. See the [Attribute Pattern Syntax|/tops/attributes#pattern] documentation for more details.
+
+Copy Output Files:
+    #id: copyresults
+
+    Determines which files, if any, should be copied from the source item onto the destination items.
+
+    None:
+	None of the output file sare copied from the source items.
+
+    Real Outputs Only:
+	Only concrete output files that have already be found on disk are copied from the source items.
+
+    Real and Expected Outputs:
+	All output files, including cache paths that haven't been resolved yet, are copied from the source items.
+
+@related
+- [Node:top/attributecreate]
+- [Node:top/attributedelete]

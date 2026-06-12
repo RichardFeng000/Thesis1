@@ -1,0 +1,151 @@
+= Karma Pyro Smoke Color =
+
+#type:     node
+#context:  vop
+#internal: kma_pyrosmokecolor
+#icon:     VOP/kma_pyrosmokecolor
+
+"""Creates a color value used to control the scattering and absorption component of volume shading."""
+
+== Overview ==
+
+This node reads in the density volume (given by __Density Volume__), which is then processed and output as `scattering` and `absorption` to be used with the [Karma Volume|Node:vop/kma_volume] node. 
+
+Creating the expected `absorption` and `scattering` inputs for the [Karma Volume|Node:vop/kma_volume] can be rather advanced. This node offers a quick and easy solution, while also providing the familiar __Smoke Color__, __Absorption Color__, and __Shadow Color__ interface to set the look of the smoke.
+
+@parameters
+
+~~ Density ~~
+
+Density Scale:
+    #id: densityscale
+    Controls the overall density of the smoke. Increasing this value will give the smoke a thicker appearance. Reducing it will make the smoke less opaque. To remap the thickness of the smoke, change the menu on the right side of this parameter from __Constant__ to __Use Ramp__. 
+    
+Density Range:
+    #id: density_sourcerange
+    Specifies the horizontal extent of the __Density Ramp__, which is evaluated to get the transformed smoke density.
+
+    This parameter is available when the menu next to __Density Scale__ is set to __Use Ramp__.
+       
+Density Ramp:
+    #id: densityramp
+    Controls how the smoke's density values are remapped. The horizontal axis of this ramp spans __Density Range__.
+    
+    This parameter is available when the menu next to __Density Scale__ is set to __Use Ramp__.
+     
+Scale by Control Volume:
+    #id: density_enablecontrolscale    
+    When turned on, smoke densities are affected by the __Density Control Volume__. In particular, the control volume's value is mapped from __Control Range__ to __Scale Scale__, which is then multiplied by smoke's density.
+
+    With the default settings, the densities are unchanged where `temperature` volume is `0`. As the `temperature` values rise towards `1`, the densities will increase. If the `temperature` value equals or exceeds `1`, the smoke will be twice as dense. This is useful to bring out more details when using emission masking.
+    
+Control Range:
+    #id: density_controlrange
+    The values of __Density Control Volume__ are remapped from this range to __Scale Range__ before the result is multiplied by density values.   
+    
+Scale Range:
+    #id: density_controlscale
+    Controls the range of multipliers that can be applied to density by the control volume. Set the menu on the right to __Use Ramp__ if you want to control the mapping. When this menu is set to __Constant__, mapping is linear. 
+        
+Control Ramp:
+    #id: density_controlrangeramp
+    Determines how the control volume values are mapped to density scales. The horizontal and vertical axes of this ramp span __Control Range__ and __Scale Range__, respectively.
+
+    This parameter is available when the menu next to __Scale Range__ is set to __Use Ramp__.       
+    
+~~ Color ~~
+
+Smoke Brightness:
+    #id: smokeint
+    #contentfrom: /nodes/vop/pyroadvancedshader#ksmoke
+    
+:include /nodes/sop/pyrobakevolume#smokecolor:
+
+Source Range:
+    #id: smokecolor_sourcerange
+    The minimum and maximum values (given by __Smoke Color Source Volume__) to map to the left and right endpoints of the __Density Color Ramp__.
+    
+Shadow Color Ramp:
+    #id: smokecolorramp
+    Controls how the values (given by __Smoke Color Source Volume__) are mapped to its smoke color. The horizontal axis of this ramp spans the __Source Range__.
+    
+:include /nodes/vop/pyroadvancedshader#absorpcolor:
+
+Source Range:
+    #id: absorpcolor_sourcerange
+    The minimum and maximum values (given by __Absorption Color Source Volume__) to map to the left and right endpoints of the __Absorption Color Ramp__.
+    
+Absorption Color Ramp:
+    #id: absorpcolorramp
+    Controls how the values (given by __Absorption Color Source Volume__) are mapped to its absorption color. The horizontal axis of this ramp spans the __Source Range__.
+
+:include /nodes/vop/pyroadvancedshader#shadowcolor:  
+
+Source Range:
+    #id: shadowcolor_sourcerange
+    The minimum and maximum values (given by __Shadow Color Source Volume__) to map to the left and right endpoints of the __Shadow Color Ramp__.
+    
+Shadow Color Ramp:
+    #id: shadowcolorramp
+    Controls how the values (given by __Shadow Color Source Volume__) are mapped to its shadow color. The horizontal axis of this ramp spans the __Source Range__.
+
+:include /nodes/sop/pyrobakevolume#shadowint:
+    
+Tint Smoke Color with Cd:
+    #id: tintwithcd
+    When turned on, the smoke color set by the __Smoke Color__ parameter is multiplied by `Cd` color volume (given by __Cd__ Volume) if it exists to obtain the final smoke color.
+    
+Mix Smoke Color with Cd using Alpha:
+    #id: mixusingalpha
+    When turned on, the `Alpha` volume is used to blend between the __Smoke Color__ and the `Cd` volume (given by __Cd__ Volume) instead. Where alpha has a value of `1`, it will use the color from the `Cd` volume and where Alpha is `0`, it will use the color set by __Smoke Color__. When this checkbox is turned off, the smoke color is the product of these two values instead.    
+    
+~~ Bindings ~~
+
+Density Volume:
+    #id: density_volumename
+    The name of the volume to be used as smoke. Usually you should leave this as `density`.
+    
+Density Control Volume:
+    #id: densitycontrol_volumename
+    The control volume used to modify smoke density values. This volume is used if __Scale by Control Volume__ is turned on. Use `tempearture` or `flame` for fire effects, where you want the density scaled according to your emissive volume.
+    
+Smoke Color Source Volume:
+    #id: smokecolorsource_volume
+    Selects the volume that is used for mapping the smoke color. Setting this to __Smoke Density__ will use the modified smoke density by the shader. Otherwise, __Geometry Volume__ will use the specified incoming volume from the geometry.
+    
+Custom Volume:
+    #id: smokecolorsource_volumename
+    The volume that is used for mapping the smoke color.
+    
+Absorption Color Source Volume:
+    #id: absorpcolorsource_volume
+    Selects the volume that is used for mapping the absorption color. Setting this to __Smoke Density__ will use the modified smoke density by the shader. Otherwise, __Geometry Volume__ will use the specified incoming volume from the geometry.
+        
+Custom Volume:
+    #id: absorpcolorsource_volumename
+    The volume that is used for mapping the absorption color.
+    
+Shadow Color Source Volume:
+    #id: shadowcolorsource_volume
+    Selects the volume that is used for mapping the shadow color. Setting this to __Smoke Density__ will use the modified smoke density by the shader. Otherwise, __Geometry Volume__ will use the specified incoming volume from the geometry.
+        
+Custom Volume:
+    #id: shadowcolorsource_volumename
+    The volume that is used for mapping the shadow color.
+    
+Cd Volume:
+    #id: cd_volumename
+    The name of the volume to be used as the color volume. Usually you should leave this as `Cd`.
+    
+Alpha Volume:
+    #id: alpha_volumename
+    The name of the volume to be used as the alpha volume. Usually you should leave this as `Alpha`.
+    
+@related
+- [Karma Pyro Shader |Node:vop/kma_pyrosshader]
+- [Karma Pyro Fire Color |Node:vop/kma_pyrofirecolor]
+- [Karma Pyro Scatter Color |Node:vop/kma_pyroscattercolor]
+- [Karma Pyro Fire Emission |Node:vop/kma_pyrofireemission]
+- [Karma Pyro Scatter Emission |Node:vop/kma_pyroscatteremission]
+- [Karma Pyro Volume Mask |Node:vop/kma_pyrovolumemask]
+

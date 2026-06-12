@@ -1,0 +1,230 @@
+#type: node
+#context: sop
+#internal: fibergroom
+#icon: SOP/fibergroom
+#tag: character, rigging, muscles, paint
+#since: 19.0
+
+= Fiber Groom =
+
+"""Defines the fiber direction vector for input solid muscle geometry."""
+
+This node allows you to interactively paint the fiber direction for your muscle tetrahedral meshes. 
+
+
+== Understanding Fiber Direction ==
+
+Fiber direction in Houdini's muscle system is based on biological muscle structure. In real muscles, cells are long and thin (called muscle fibers) and contract along their length to generate a force in that direction. When a muscle contracts, it does so along the length of its fibers. 
+
+Each vertex on your tetrahedrons has a direction or _vector_ associated with it. When you paint fiber direction on your muscles, you are adjusting these vectors. Vector values are stored in the `materialW` attribute. 
+
+Fiber direction establishes the anisotropic compression _axis_ that scaling happens along for muscle contraction. This means that when a muscle flexes (activates) and a  muscle scale force is then applied to a muscle tetrahedron, the tet is then scaled in the direction its fiber vectors point along the muscle. 
+
+:fig: [Image:/images/musclestissue/musclestissue_tetfibervector.png]
+
+:fig: [Image:/images/musclestissue/musclestissue_tetvolumescaleforce.png]
+
+When you first create a Fiber Groom node, it automatically initializes fiber direction based on each muscle's longest axis. This default works well for long and cylindrical muscles. For curved muscles and complex shapes like the latissimus dorsi or trapezius, you may have to make manual adjustments.
+
+The system focuses on overall flow rather than perfect surface adherence. Minor surface penetrations of the fiber direction vectors shouldn't affect overall results.
+
+
+=== Working with Strokes ===
+
+When you paint on your geometry with the __Fiber Groom__ brush, the fibers are pushed in the direction of your strokes and the orientation of their vectors change accordingly. You want your muscle fibers to flow in the most logical direction for your muscles based on their shapes and where they should bulge when flexed.
+
+The fiber grooming process follows a specific workflow:
+
+# The first stroke on a muscle sets the initial direction for all vectors on that muscle
+# Subsequent strokes refine the existing directions in specific areas
+
+Other important tips are:
+* Both short clicks and long strokes are valid techniques
+    * Short clicks offer more precise control
+    * Long strokes can quickly establish overall direction
+* Keep stroke direction consistent once chosen for a muscle to avoid confusing the groom system
+* Make sure `Axial Ramp Correction` is on as it helps ensure proper fiber direction initialization. 
+
+
+NOTE:
+    * Some of your fiber direction vector lines may appear to go inside or disappear inside your muscles. This is expected and will not affect your painted vector values as `materialW` only accepts a direction along the _surface_ of your muscles as a value. You cannot paint values contrary to this even when the fiber direction vector lines in the viewport state may depict otherwise.
+    * The initial fiber groom for each muscle is based on a muscle's _longest axis_. As such, the default fiber groom values for regular shaped muscles may be more desirable initially than those for oddly shaped muscles.
+
+
+=== Viewport Tips ===
+* Enter the viewport state by pressing ((Enter)) to see the fiber direction vectors
+* If vector displays appear incorrect initially, adjusting the `Vector Scale` parameter slightly can resolve display issues
+    * The visualization lines may sometimes appear to penetrate the surface. This is normal and doesn't affect the actual fiber direction computation
+* It's recommended to keep `Strokes Ignore Pieces` off to work on one muscle at a time
+Use the `Vector Scale` parameter to adjust the display length of fiber direction vectors
+
+
+@state
+
+~~~ Fiber Groom state hotkeys ~~~
+    #id: hotkeys
+
+    Hotkeys or Interaction||
+        #width: 35%
+        Action ||
+    ((LMB))-drag |
+        Paint the direction of the muscle fibers.
+    Press+hold ((S)) |
+        Enter isolation selection mode. ((LMB))-click a muscle while in this mode to isolate it. While in _isolation paint mode_, any strokes you paint will only affect the isolated muscle. By default, you can paint _across_ all muscles.
+
+~~~ Fiber Groom state right-click menu ~~~
+
+    ((RMB)) menu > __Clear All Selections__:
+        Exit isolation paint mode.
+    ((RMB)) menu > __Reset Selected__: 
+        When isolating a muscle, only removes the strokes you painted on the isolated muscle. When not isolating a muscle, removes all your unsaved strokes from all your muscles.
+    ((RMB)) menu > __Reset All__:
+        Removes all the unsaved strokes from all your muscles.
+
+
+~~~ Fiber Groom state visualizers ~~~
+
+    :fig: [Image:/images/nodes/sop/fibergroom_stateviz.jpg]
+        #display: left narrow
+
+        :fig: [Image:/images/nodes/sop/fibergroom_isolationviz.jpg]
+            #display: right half
+
+    :video:
+        #src: /videos/musclestissue_paintingfiberdirection.mp4
+        #loop: true
+        """Example: Painting the fiber direction"""
+
+
+@attributes
+
+::`materialW`:
+    #type: point
+
+    Sets and stores the local space direction or _vector_ that is used for the fiber groom direction.
+
+@parameters
+
+Group:
+    #id: group
+
+    Restricts the groom to only the specified muscles (`muscle_id`). 
+
+Piece Attribute:
+    #id: pieceid
+
+    Specifies the attribute that identifies your muscle geometry pieces for the fiber groom. By default, __Piece Attribute__ is `muscle_id`.
+
+    If you are using this node for a purpose other than for muscles, you can specify your custom attribute here.
+
+Visualize Fiber Direction Vectors:
+    #id: fiberflow
+
+    When on, the fiber direction vectors for your muscles are represented by _blue lines_ in the viewport state.
+
+    :video:
+        #src: /videos/musclestissue_vizfiberdirectionvectors.mp4
+        #loop: true
+        """Example: Visualize Fiber Direction Vectors on/off"""
+
+Vector Scale:
+    #id: fiberguidescale
+
+    Increases or degrees the length of the fiber direction vector lines in the viewport state.
+
+    :video:
+        #src: /videos/musclestissue_vectorscale.mp4
+        #loop: true
+
+Strokes Ignore Pieces:
+    #id: ignoreid
+
+    Each of your strokes registers itself on the first point you click. When on, you can stroke the fibers across multiple muscles at once. When off, you can only groom the fibers on the individual muscle you began your stroke on. __Strokes Ignore Pieces__ is _off_ by default.
+
+    :video:
+        #src: /videos/musclestissue_strokesignorepieces.mp4
+        #loop: false
+        """Example: Strokes Ignore Pieces on/off"""
+
+External Curves:
+    #id: externalcurveid
+
+    Uses a series of external curves to drive the fiber groom stroke direction for your muscles.
+
+    This parameter is only available when you have external poly lines connected to _input 2_ of the __Fiber Groom SOP__ node. 
+
+    Groom Fibers By Proximity:
+        Muscles use the curves closest to them in proximity to determine their fiber groom stroke directions.
+
+    Groom By Matching MuscleID:
+        Muscles use the curves that match their muscle IDs to determine their fiber groom stroke directions.
+
+== Auto Groom ==
+
+Use Axial Ramp:
+    #id: useaxialramp
+
+    Use an existing axial ramp attribute to calculate the default fiber direction instead of recalculating the axial ramp internally. The default attribute for this is `axialramp` but you can specify your own in the string field.
+
+Axial Ramp Correction:
+    #id: enableaxialcorrection
+
+    When on, the `axialramp` attribute will tend to be more sensible about which way is up. This will affect the initial orientation of the `materialW` attribute which is used as the fiber direction. When off, this orientation can appear somewhat arbitrary. The `axialramp` attribute will only be computed if it doesn't already exist. Therefore, this toggle will only have an effect when the incoming muscle geometry does not have an axialramp.
+    Once strokes have been cached, `materialW` will no longer react to changes to this parameter.    
+
+Legacy Initialization:
+    #id: legacyinitialization
+
+    Only turn on to maintain backwards compatibility with H20.5 setups or earlier. Will reinitialize fiber directions on muscles not specified in __Group__, even if `materialW` already exists.
+
+Override Fiber Direction (materialW) if it exists:
+    #id: overridefibdir
+
+    Calculate a new default fiber direction if one already exists.
+
+== Symmetry ==
+
+Enable Symmetry:
+    #id: usesymmetry
+
+    When on, groom both halves of your character's muscles at the same time if your character is symmetrical.
+    
+Mirror Origin:
+    #id: origin
+
+    XYZ position of the symmetry plane relative to the origin of the muscles.
+ 
+Mirror Distance:
+    #id: dist
+    
+    Distance offset of the symmetry plane from the __Origin__.
+    
+Mirror Direction:
+    #id: dir
+
+    Across which plane (X, Y, or Z) to mirror the muscles. Also determines the normal direction of the symmetry plane.
+
+Clear All Strokes:
+    #id: clearallstrokes
+    
+    Deletes all the unsaved fiber groom strokes from all your muscles.
+    
+@inputs
+
+Input 1:
+    Muscle tetrahedral meshes with `muscle_ids`.
+
+Input 2:
+    Helper curves to direct muscle fiber direction. You can use these poly lines alone or as your first set of strokes. Poly lines that have the same `muscle_id` names as muscles are automatically linked to their like-named corresponding muscles.
+
+@outputs
+
+Output 1:
+
+    `materialW` attributes values.
+
+@related
+- [Node:sop/muscleproperties]
+- [Node:sop/muscleflex]
+- [Node:sop/attribpaint]
+

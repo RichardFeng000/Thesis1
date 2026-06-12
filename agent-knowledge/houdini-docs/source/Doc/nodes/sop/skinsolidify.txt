@@ -1,0 +1,105 @@
+#type: node
+#context: sop
+#internal: skinsolidify
+#icon: SOP/skinsolidify
+#tags: character, rigging, skin, vellum
+#since: 19.0
+
+= Skin Solidify =
+
+"""Converts surface geometry to a solid (tetrahedrons) and prepares the output geometry for solving with a skin solver."""
+
+This node constructs the Skin pass (Skin Surface Layer and Skin Solid Layer) from an input polygonal surface.
+
+:fig: [Image:/images/nodes/sop/musclestissue_skinsolidifylayers.png]
+        #display: left full
+
+:note:Important Note:
+    Applying a Skin pass to your character is _optional_. You can achieve many Muscle & Tissue simulation looks with _only_ the Tissue pass. Adding Skin Layers to your character lets you to create finer wrinkling and folding skin effects.
+
+The first input (Input 1) on this node provides the surface geometry from which to generate the Skin pass's outer polygonal surface (Skin Surface Layer) and its inner tetrahedra (Skin Solid Layer). The surface geometry must be triangulated _before_ tetrahedralization. If the surface isn't already made of triangles, you can use the __Remesh Exterior Surface__ parameters on this node to triangulate it. For more control over how the surface geometry's polygons are triangulated, you can use an external [Icon:/icons/SOP/remesh.svg] [Remesh SOP|Node:sop/remesh] node instead.
+
+:col:
+
+    In most cases, this node's __Skin Thickness__ parameter value should match the value of the __Surface Inset__ parameter on the [Icon:/icons/SOP/tissuesolidify.svg] [Tissue Solidify SOP|Node:sop/tissuesolidify] node upstream. However, this is not a requirement. The innermost boundary of the Skin Solid Layer is constrained to the Tissue Surface Layer. You can affect how strong and how tight the attach constraint is by modifying the __Surface Layer > Attach__-type parameters on the [Icon:/icons/SOP/skinproperties.svg] [Skin Properties SOP|Node:sop/skinproperties] node.
+
+    :tip: 
+        You can use an [Icon:/icons/SOP/attribpaint.svg] [Attrib Paint SOP|Node:sop/attribpaint] node to paint a thickness multiplier attribute to customize and vary the skin's thickness. You can use the __Thickness Multiplier Attribute__ parameter on this node to specify the name of that painted attribute.
+
+:col:
+
+    :fig: [Image:/images/nodes/sop/musclestissue_skinesolidifycrosssection.jpg]
+        #display: left wide
+        """Cross section showing the Skin Layers"""
+
+<!--
+@attributes
+
+::`attrib name`:
+    #type: point
+
+    * Set by X (parm name).
+    * Stores X . 
+-->
+
+@parameters
+
+Skin Thickness:
+    #id: skinthickness
+
+    Specifies how deep the Skin Solid Layer (tetrahedral mesh) should be and determines the distance from the Skin Surface Layer to the Tissue Surface Layer. This parameter is also closely related to the [Surface Offset|Node:sop/tissuesolidify#surfaceoffset] parameter on the [Icon:/icons/SOP/tissuesolidify.svg] [Tissue Solidify SOP|Node:sop/tissuesolidify] node.
+
+    :tip:Tips:
+        * If you want the __Skin Thickness__ parameter's value to be the same as the value of the [Surface Offset|Node:sop/tissuesolidify#surfaceoffset] parameter on the [Icon:/icons/SOP/tissuesolidify.svg] [Tissue Solidfy SOP|Node:sop/tissuesolidify] node, then you can create a _channel reference_ by copying the __Surface Offset__ value and pasting it to the __Skin Thickness__ field as a relative reference ( __((RMB)) > Paste Relative Reference__).
+        * When __Surface Offset__ is larger than the __Skin Thickness__, you can achieve more surface detail and muscle definition as this will cause the skin to seek out all the crevices.
+
+Thickness Multiplier Attribute:
+    #id: thicknessattrib
+
+    When on, specifies the name of the attribute (`skinthickness` by default) you can use to vary the thickness of the skin's tetrahedra. The value of this attribute is a multiplier for the __Skin Thickness__ parameter. You can use an [Icon:/icons/SOP/attribpaint.svg] [Attrib Paint SOP|Node:sop/attribpaint] node to paint this attribute on your character's skin to vary its thickness in the painted areas.
+
+Regular Layers:
+    #id: numlayers
+
+    Determines how many layers of tetrahedrons are packed into the overall skin thickness.
+
+Weight Attribute:
+    #id: blurweightattrib
+
+    This parameter indicates the name of a point attribute that will be used as a blur weight for the interior surface smoothing.  If the arribute is
+    missing or left blank, the smoothing will affect the entirety of the interior surface.    
+    
+Blurring Iterations:
+    #id: blurringiterations
+
+    Averaging point positions on the interior surface ot the skin layer can help smooth out imperfections and anomalies.  This parameter determines the number of smoothing iterations to apply.
+
+Step Size:
+    #id: stepsize
+
+    Size of each iteration when blurring.
+
+~~~ Remesh Surfaces ~~~
+    #id: remeshsurface
+
+    See the [Icon:/icons/SOP/remesh.svg] [Remesh SOP|Node:sop/remesh] node's documentation.
+
+Color Inverted Tets:
+    #id: colorinverted
+
+    These color choosers allow you to highlight inverted tetrahedrons.  Inverted tetrahedrons, ie. tetrahedrons with a negative voulme, are usually caused by aggressive interior blur settings, and should be avoided.
+    
+@inputs
+
+Input 1:
+    The surface polygons from which to generate the Skin pass (Skin Surface Layer and Skin Solid Layer).
+
+@outputs
+
+Output 1:
+    Skin pass, which includes the Skin Surface Layer (polygons) and the Skin Solid Layer (tetrahedra).
+    
+@related
+- [Node:sop/skinproperties]
+- [Node:sop/tissuesolidify]
+

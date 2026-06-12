@@ -1,0 +1,232 @@
+#type: node
+#context: sop
+#internal: volumenoisefog
+#icon: SOP/volumenoisefog
+#since: 19
+
+= Volume Noise Fog =
+
+"""Adds or generates noise in volume/VDB primitives."""
+
+== Overview ==
+
+The Volume Noise Fog SOP provides a simple interface for quickly adding coherent noise to voxel values, reducing the need to create VOP networks or write VEX code. All of the models provided by the [Unified Noise VOP|Node:vop/unifiednoise] and [Cloud Noise VOP|Node:vop/cloudnoise] can be used with this node.
+
+@parameters
+
+~~~ General ~~~
+    #id: linkgeneral
+  
+    Mask:
+        #id: maskweight
+        When turned on, uses the blend between the original input volume (given by __Fog Volume Name__) and the modified volume by this node.
+        
+    Invert Mask:
+        #id: invertmask
+        Reverses the mask that blends between the original input volume (given by __Fog Volume Name__) and the modified volume by this node.
+        
+    Mask Volume Name:
+        #id: maskvolumename
+        The name of the fog volume to mask this node’s effect.
+        
+    Fog Volume Name:
+        #id: vol
+        The name of the volume primitive to modify with noise.
+      
+~~~ Noise Value ~~~
+    #id: linknoisevalue
+
+    Operation:
+        #id: operation
+        Specifies how to combine the generated adjustment value with the incoming volume. If the target primitive does not exist on the input geometry, all operations will have the same effect.
+            
+        Set:
+            Use this operation if you want to overwrite any existing value with the generated adjustment value.
+
+        Add:
+            The generated adjustment value will be added to the existing volume primitive.
+
+        Subtract:
+            The generated adjustment value will be subtracted from the existing volume primitive.
+
+        Multiply:
+            The existing volume primitive value will be multiplied by the generated adjustment value.
+
+        Minimum:
+            Output will be minimum of the existing volume primitive value and the adjustment value.
+            
+        Maximum:
+            Output will be maximum of the existing volume primitive value and the adjustment value.
+
+    Range Values:
+        #id: rangemethod
+        The adjustment value will be generated in the selected range. This parameter governs how this range is specified.
+
+        Positive:
+            From 0 to the __Amplitude__ value.
+
+        Negative:
+            From negative __Amplitude__ to 0 value.
+
+        Zero Centered:
+            From negative __Amplitude__ to positive __Amplitude__.
+
+        Min/Max:        
+            The range contains all values between __Min Value__ and __Max Value__.
+
+            Min Value ||
+                Max Value || 
+                    Custom Range || 
+            0 |            
+                1 |
+                    0 to 1
+            5 |            
+                10 |
+                    5 to 10
+            -5 |            
+                7 |
+                    -5 to 7
+
+        Min + Range Length:
+            The range contains all values between __Min Value__ and __Min Value + Range Length__. For instance, if __Min Value__ is `2` and __Range Length__ is `5`, the minimum and maximum limits of the range will be `2` and `7`, respectively.
+
+            Min Value ||
+                Range Length || 
+                    Custom Range || 
+            0 |            
+                1 |
+                    0 to 1
+            5 |            
+                10 |
+                    5 to 15
+            -5 |            
+                7 |
+                    -5 to 2
+
+        Middle ± Range Length:
+            The range contains all values between __Middle Value - Range Length / 2__ and __Middle Value + Range Length / 2__. For instance, if __Middle Value__ is `8` and __Range Length__ is `4`, the minimum and maximum limits of the range will be `6` and `10`, respectively.
+            
+            Middle Value ||
+                Range Length || 
+                    Custom Range || 
+            0 |            
+                1 |
+                    -0.5 to 0.5
+            5 |            
+                10 |
+                    0 to 10
+            -5 |            
+                7 |
+                    -8.5 to 1.5
+
+    Amplitude:
+        #id: amplitude
+        When __Range Values__ is __Positive__, the generated noise is from 0 to this value. When __Range Values__ is __Negative__, the generated noise is from the negative of this value to 0. When __Range Values__ is __Zero Centered__, the generated noise is from the negative of this value to the positive this value.
+
+    Min Value:
+        #id: rangemin
+        When __Range Values__ is __Min/Max__ or __Min + Range Length__, this is the minimum value of the generated noise.
+
+    Max Value:
+        #id: rangemax
+        When __Range Values__ is __Min/Max__, this is the maximum value of the generated noise.
+
+    Middle Value:
+        #id: midvalue
+        When __Range Values__ is __Middle ± Range Length__, this is the middle value of the custom range.
+
+    Range Length:
+        #id: rangevalue
+        When __Range Values__ is __Min + Range Length__ or __Middle ± Range Length__, this is the length of the custom range.
+
+    Output Raw Value:
+        #id: outputraw
+        When this is on, the distribution of values is non-uniform, being more likely to fall near the center of the range than the edges. When this is off, values have a more uniform distribution across the range.
+
+    Enable Remap Ramp:
+        #id: enableremapramp
+        Turn this on to shape the output of the noise with a ramp.
+
+    Remap Ramp:
+        #id: remapramp
+        When __Enable Remap Ramp__ is on, this ramp lets you control the output of the noise function. The horizontal axis represents the range (minimum on the left, maximum on the right). The vertical axis represents the number to output when the noise function generates that point within the range.
+
+        The default ramp (diagonal from bottom-left to top-right) outputs each number “as itself”.
+
+    ~~~ Value Correction ~~~
+
+        :include /nodes/vop/cloudnoise#bias:
+
+        :include /nodes/vop/cloudnoise#gain:
+        
+        :include /nodes/vop/cloudnoise#gamma:
+        
+        :include /nodes/vop/cloudnoise#contrast:
+        
+        Minimum:
+            #id: noiseclampminvalue
+            If this checkbox is turned on, the generated noise values are clamped to the specified __Minimum__.
+
+        Maximum:
+            #id: noiseclampmaxvalue
+            If this checkbox is turned on, the generated noise values are clamped to the specified __Maximum__.
+        
+        Scale Value:
+            #id: blendweight
+            Scales the adjustment value. A value of `1` will output the adjusted value, ignoring the initial value, while `0` means that no adjustment takes place. Scaling can be done either by uniform value __Constant__ or by value of the __Blend Volume__ (when the menu on the right of this parameter is set to __Use Volume__).
+            
+        Scale Volume Name:
+            #id: blendvol
+            Specifies the volume primitive to use as the scale volume for the adjusted value.
+            
+        Fold:
+            #id: cc_fold
+            #contentfrom: /nodes/vop/cloudnoise#fold
+            
+        Complement:
+            #id: cc_inv
+            #contentfrom: /nodes/vop/cloudnoise#invert
+
+~~~ Noise Pattern ~~~
+    #id: linknoise
+    
+    :include attribnoise#basis:
+     
+    :include attribnoise#elementsize:
+
+    :include attribnoise#elementscale:
+
+    :include attribnoise#offset:
+
+    :include attribnoise#offsetv:
+
+    Shift Offset from Center:
+        #id: shiftoffset
+        Shifts the __Offset__ to avoid the ugly noise pattern at the center of the noise function.
+
+    :include attribnoise#usenoiseexpression:
+
+    :include attribnoise#linkanimation:
+
+    :include attribnoise#linkfractal:
+
+    :include attribnoise#linkwarping:
+    
+    :include attribnoise#linkworleydetails:
+    
+~~~ Post-Process ~~~
+
+    Minimum:
+        #id: clampminvalue
+        If this checkbox is turned on, the final output values are clamped to the specified __Minimum__.
+
+    Maximum:
+        #id: clampmaxvalue
+        If this checkbox is turned on, the final output values are clamped to the specified __Maximum__.
+
+@related
+
+- [Volume Noise Fog|Node:sop/volumeadjustfog]
+- [Volume Noise SDF|Node:sop/volumenoisesdf]
+- [Volume Noise Vector|Node:sop/volumenoisevector]
+- [Attribute Noise|Node:sop/attribnoise]

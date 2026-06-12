@@ -1,0 +1,91 @@
+#type: node
+#context: apex
+#namespace: apex
+#internal: rig::RBFInterpolation
+#icon: APEX/rig-RBFInterpolation
+#tags: apex
+#since: 20.0
+
+= rig::RBFInterpolation =
+
+"""Performs radial basis function (RBF) interpolation."""
+
+Given a set of example values, this node computes weights for a given target value (in the same space of the examples) via radial basis function (RBF) interpolation.
+
+When __target__ is of size 3 or less, [rig::PoseWeightInterpolation|Node:apex/rig--PoseWeightInterpolation] is likely to produce more desirable results.
+
+@inputs
+
+::target: 
+    #type: FloatArray
+    The input value to compute the weights for, given how it resides among the example values.
+
+::examples: 
+    #type: FloatArray
+    Example __target__ values concatenated into a single float array for performing interpolation. The length of __examples__ must be a multiple of __target__'s length.
+
+::clamp: 
+    #type: Bool
+    If set to True, __target__'s values are first clamped within the range of the example target values so that the weights produce an interpolated result that never falls outside the range of the example values.
+
+::hyperplane: 
+    #type: Bool
+    If set to True, a best fit method is used to extrapolate the data outside of the example values.
+
+::kernel: 
+    #type: Int
+    The kernel function used for the radial basis function interpolant. Different kernel functions result in varying fits.
+
+    kernel ||
+        #width: 10%
+        Interpolant ||
+
+    0 |
+        Thin Plate
+
+    1 |
+        Biharmonic
+
+    2 |
+        Cauchy
+
+    3 |
+        Gaussian
+
+    4 |
+        Multiquadric
+
+    5 |
+        Inverse Multiquadric
+
+    6 |
+        Exponential Bump
+
+::exponent: 
+    #type: Float
+    The exponent used for the Thin Plate kernel function (ie. when __kernel__ is set to 0). Larger values give smoother results.
+
+::falloff: 
+    #type: Float
+    The radius distance of influence from the example target values. Larger values give smoother results.
+
+::damping: 
+    #type: Float
+    The damping used for the interpolation solver. This is normally not needed unless the solver is failing. In that case, start with a very small damping value like 0.00001. Then use successively larger values like 0.0001, 0.001, 0.01, etc. until the solver succeeds. This can cause interpolated values at the examples to be slightly off.
+
+::robustsolver: 
+    #type: Bool
+    If set to True, uses the more robust solver at the expense of speed.
+
+::reload: 
+    #type: Bool
+    If set to False, performs internal caching according to the sizes of the __target__ and __examples__ inputs, and does not recompute if only the values within __target__ and __examples__ change. To disable caching, set this to True.
+
+@outputs
+
+::weights: 
+    #type: FloatArray
+    The interpolated weights for __target__ among the examples. These weights should be used for a linear combination (or weighted average) of values for performing scattered interpolation. The values could be blendshape positions (eg. for pose space deformation) or any other set of values corresponding to the examples.
+
+@related
+- [Node:apex/rig--PoseWeightInterpolation]

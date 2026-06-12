@@ -1,0 +1,178 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: motionclipupdate
+#icon: SOP/kinefx-motionclipupdate
+#tags: animation
+#since: 18.5
+#verb_since: 19.0
+
+= MotionClip Update =
+
+"""Update a MotionClip using the given point list."""
+
+This SOP takes a list of points with time attributes, and inserts/removes/updates matching points
+within the MotionClip.
+Each point corresponds to the joint with matching name and time attributes.
+
+If present, the `localtransform` attributes of the points are used when adding to or updating the clip.
+Otherwise they are estimated by substituting the world space transform into
+the clip's evaluation at the given time, and computing the `localtransforms`
+of that skeleton.
+
+The [MotionClip Extract SOP|Node:sop/kinefx--motionclipextract] outputs data in the format appropriate for this node. You can extract a set of points using the MotionClip Extract SOP, perform some manipulations, and use this node to write the changes back into the cache.
+
+@state
+
+This viewport state allows you to visualize a MotionClip or its evaluated poses over time using a color ramp, and is available for every MotionClip SOP node that outputs a MotionClip.
+
+~~~ MotionClip viewport state interaction ~~~
+    :include /nodes/sop/_kinefx_common#motionclipstateinteract/:
+
+~~~ MotionClip viewport state toolbar ~~~
+    :include /nodes/sop/_kinefx_common#motioncliptoolbar/:
+
+@parameters
+
+Overlap Mode:
+    #id: overlapmode
+    
+    Specifies the behavior when a point overlaps with an existing point within the MotionClip.
+
+    Override:
+        Overrides the existing point's attributes with the new point's attributes.
+
+    Remove:
+        Removes the matching point from the MotionClip.
+
+    Keep Existing Value:
+        Leaves the original point values, changing nothing.
+
+    Override Range:
+        Inserts new samples and overrides overlapping samples, as well as deletes any joints in the skeleton between the earliest and latest instances of the corresponding points in the second input. This allows the MotionClip to be updated without needing to exactly match the timing of the points (from the second input) with the poses in the MotionClip.
+
+        TIP:
+            If the [MotionClip Extract SOP|Node:sop/kinefx--motionclipextract] __Output Mode__ is set to __Motion Trails__, then you can use the [Curve SOP|Node:sop/curve] to alter the motion trail before applying those changes to the MotionClip with the MotionClip Update SOP. In this case, the __Override Range__ option allows the MotionClip to be updated by a curve (the output of the Curve SOP) without the exact times of the points on the curve.
+
+New Mode:
+    #id: newmode
+
+    When __Overlap Mode__ is not set to __Override Range__, this specifies the behavior when a point does not already exist within the MotionClip.
+
+    Insert New Sample:
+        Adds the point into the sample at the given time, creating a new sample at that time if none exists.
+
+    Skip:
+        Skips the new point, changing nothing.
+
+Prefer Using Local Transforms:
+    Determines whether to use the local or world space transformations when they are mismatched. When turned on, uses the `localtransform` attribute, if present.
+
+~~~ Attributes ~~~
+
+    These parameters are used to determine the attributes from the input MotionClips that become animated on the updated poses of the output MotionClip.
+
+    For more details on what distinguishes an animated attribute from a rest attribute, see the __Attributes__ section in the [MotionClip Evaluate SOP|kinefx--motionclipevaluate].
+
+    TIP:
+        To maintain the attributes that were previously animated without adding any additional attributes to the poses other than the attributes from the new joints, turn on __Repack Attributes__, clear __Rest Attributes__, and set __Animated Attributes__ to `*`. These are the default parameter values.
+
+    Repack Attributes:
+        #id: repackattribs
+
+        When turned on, the attributes defined by the __Rest Attributes__ and __Animated Attributes__ patterns are evaluated from the input MotionClip, and packed into the output MotionClip's poses.
+        This results in all of these attributes becoming animated attributes on the output MotionClip.
+
+    Rest Attributes:
+        #id: restattribs
+
+        The attributes that are unpacked from the rest pose of the input MotionClip.
+        All attributes that match this pattern become animated attributes on the output MotionClip.
+
+        TIP:
+            When using the __Point Attributes__ parameter to blend additional attributes into the MotionClip, include the same list of attributes from __Point Attributes__ in this parameter. This ensures that the attributes are blended even if they did not exist on the animated poses.
+
+    Animated Attributes:
+        #id: animattribs
+
+        The attributes that are evaluated from the animated poses of the MotionClip.
+        All attributes that match this pattern remain animated on the output MotionClip.
+
+~~~ Blend Joints ~~~
+
+    These parameters define what happens to a joint when it is overridden.
+    The default behaviour is to override the existing joint's attributes with the new joint's attributes.
+    If the joint is defined within a __Joint Group__, the transform attributes, as well as any attributes defined within __Point Attributes__, are blended based on the weight of that __Joint Group__.
+
+    Blend Joints:
+        #id: blendjoints
+
+        The set of joints that undergo blending - the __Overridden Joints__, __New Joints__, or both groups of joints.
+
+    Point Attributes:
+        #id: ptblend
+
+        The point attributes of the joints that are blended, in addition to the `P`, `transform`, and `localtransform` attributes.
+
+    Weight Method:
+        #id: weightmethod
+        
+        The method used to determine the weight of each point.
+
+        By Joint Group:
+            The weight of each point is defined by the __Weight__ parameter in this node.
+
+        By Attribute:
+            The weight is taken from each point. 
+
+    ~~~ By Joint Group ~~~
+    
+        These parameters are visible when __Weight Method__ is set to __By Joint Group__.
+
+        Number of Joint Groups:
+            #id: numgroups
+
+            The number of joint groups to search when a joint is replaced. If a joint belongs to multiple groups, it is blended based on the parameters of the first group to which it belongs.
+
+        Joint Group:
+            #id: jointgroup0
+
+            A group of the reference joints to be blended.
+
+        Weight:
+            #id: weight
+
+            The weight of the joints in this group when blending. A value of `0` weighs toward the original joint, and a value of `1` weighs toward the new joint.
+
+    ~~~ By Attribute ~~~
+
+        These parameters are visible when __Weight Method__ is set to __By Attribute__.
+
+        Weight Source:
+            #id: weightsource
+
+            The set of points that the weight attribute is taken from.
+
+        Weight Attribute:
+            #id: weightattrib
+
+            The name of the weight attribute.
+
+@inputs
+
+    MotionClip:
+        The MotionClip to be adjusted.
+
+    Joint List:
+        The points you wish to update. Each point corresponds to the joint on the skeleton with the matching name and time attributes. 
+
+@outputs
+
+    MotionClip:
+        The MotionClip from the first input with the updated joints from the second input.
+
+@related
+    - [Node:sop/kinefx--motionclipextract]
+    - [Node:sop/kinefx--motionclip]
+    - [Node:sop/kinefx--motionclipposeinsert]
+

@@ -1,0 +1,166 @@
+#type:     node
+#context:  sop
+#internal: muscletransfer
+#icon:     SOP/muscletransfer
+
+= Muscle Transfer =
+
+"""Transfers muscle and bones geometry between characters."""
+
+Given skin surfaces with matching topology, transfers muscle and bone geometry between characters. A mapping of the interior is computed on a tetrahedral volume mesh. This is computed automatically.
+
+You can use [Node:sop/topotransfer] to transfer topology between characters, as a starting point for the muscle transfer.
+
+The surfaces are transferred point to point, so placement of topology on each character is key. Additional tools are available to help with this.
+
+A good first step is usually [Node:sop/edgerelax], used either on the source or target character. Set __Target Mode__ to Scale-Independent Edge Length Distribution and enable Only Shorten Edges as well as Slide on Surface.
+This should result in a smoother transfer with minimized distortion.
+
+One or both of the characters may have volumes that don't contain any muscle, like a big belly for example. You can use [Node:sop/deflate] to flatten these areas beforehand. Additionally, if you add the resulting positions to the target mesh as `targetP` while leaving `P` unmodified, the visualizations on this node will still show the final skin mesh while using targetP as the reference position for transferring.
+
+To make specific adjustments to where muscle outlines end up after the transfer, you can use [Node:sop/topocurveslide].
+
+@parameters
+
+Primitive Group:
+    #id: group
+    The primitives to transfer.
+
+Reference Attribute:
+    #id: refposattrib
+    The position attribute to use for the transfer. When this point attribute exists, it is used for the transfer instead of `P`. This allows you to supply a transfer target that is distinct from the skin mesh. For example, you may input a character with a big belly where the reference attribute (`targetP` by default) stores a deflated belly to specify where abdominal muscles go). Visualizations on this node (like the "Blend Transfer" mode) will then show the original skin mesh with the muscles transferred to the Reference Attribute position. This makes it easy to inspect the transfer result relative to the correct skin mesh.
+
+== Remesh ==
+
+Remesh:
+    #id: remesh
+    Remesh the input meshes. This is done on one of the meshes and then transferred over to the other, see __Remesh Reference__.
+
+Remesh Reference:
+    #id: remeshref
+
+    Source Skin:
+        Remesh the source skin and transfer the remesh to the destination skin.
+
+    Destination Skin:
+        Remesh the destination skin and transfer the remesh to the source skin.
+
+
+Iterations:
+    #id: iterations
+
+    The number of remesh iterations. Higher iterations result in higher quality. Typically no more than 3 or 4 iterations are needed.
+
+Thin Density:
+    #id: thindensity
+    The relative density of thin parts of the mesh.
+
+    Remeshing is done with the minimum resolution that still maintains the overall shape of the mesh. A low resolution is usually desirable as this results in a smoother transfer.
+
+Thick Density:
+    #id: thickdensity
+    The relative density of thick parts of the mesh.
+
+    Remeshing is done with the minimum resolution that still maintains the overall shape of the mesh. A low resolution is usually desirable as this results in a smoother transfer.
+
+Minimum Size:
+    #id: minsize
+
+    The minimum length of triangles produced by remeshing.
+
+=== Preprocess as VDB ===
+
+Preprocess as VDB:
+    #id: vdbpreprocess
+
+    Convert the mesh to a VDB and back to mesh before remeshing. This can solve a lot of problems with self intersections as well as remove excessive detail.
+
+Voxel Resolution:
+    #id: voxelres
+    The resolution of the VDB along the longest axis.
+
+Smooth Iterations:
+    #id: smoothiters
+    Smooth iterations to perform on the VDB. Some smoothing is usually desirable as it helps prevent small surface details influencing the transfer.
+
+== Transfer ==
+
+Use Interior Geometry:
+    #id: useinteriorgeo
+    Use interior geometry connected to the 2nd and 3rd inputs to control the transfer. When enabled, additional tetrahedra may be created around interior geometry. During the transfer, the points of tetrahedra close to interior geometry are constrained to the interior geometry.
+
+Interior Group:
+    #id: interiorgroup
+    A subset of the interior geometry to use in the transfer.
+
+Rigid Transform:
+    #id: rigidxform
+    Transfer geometry using a best fit transform instead of deforming.
+
+Rigid Group:
+    #id: rigidgroup
+    A group of geometries to transform rigidly. This may be useful for transferring bones.
+
+Use Mask Attribute:
+    #id: userigidmaskattrib
+    A mask attribute specifying how rigidly each point in the first input should be transferred. See __Rigid Transform__.
+
+Mask Attribute:
+    #id: rigidmask
+
+    The name of the rigid mask attribute. See __Rigid Transform__.
+
+Blur Iterations:
+    #id: blur_volpreservingiters
+
+    Number of blur iterations to perform after the transfer. This can be used to smooth the result of the transfer.
+
+Deform Mode:
+    #id: deformmode
+
+    Specifies how input geometry is deformed using the computed tetrahedral volume mesh.
+
+    Point Capture & Deform (Fast):
+        Uses [Node:sop/pointdeform] internally to deform input geometry by the computed tetrahedral mesh.
+
+    Solid Volume Capture & Deform (Smooth):
+        Performs a higher quality (but slower) deformation, usually a good mix of smooth transfer and detail preservation.
+
+Minimum Points:
+    #id: pointcapture_minpoints
+    Minimum number of points to use with __Deform Mode__:`Point Capture & Deform (Fast)`.
+
+== Guides ==
+
+Visualization:
+    #id: visualization
+
+    Source Skin:
+        Show the source skin. This can be used to tweak remesh settings with fast feedback.
+
+    Destination Skin:
+        Show the destination skin. This can be used to tweak remesh settings with fast feedback.
+
+    Both Skins Side by Side:
+        Show the source and destination skin. This can be used to tweak remesh settings with fast feedback.
+
+    Blend Skins:
+        Blends between both remeshed skins. This can be used to check how points shift during the transfer.
+
+    Blend Transfer:
+        Blend the final result of the transfer, with the skin drawn transparently.
+
+Match Source Mesh Size to Destination:
+    #id: matchdestsize
+    Match the sizes of each input for easier comparison when characters have vastly different sizes.
+
+Blend:
+    #id: visblend
+    Blend visualizations between source and destination character.
+
+
+@related
+- [Node:sop/edgerelax]
+- [Node:sop/deflate]
+- [Node:sop/topocurveslide]
+

@@ -1,0 +1,155 @@
+#type:     node
+#context:  cop
+#internal: vdbvisualize
+#icon:     COP/vdbvisualize
+#since:    21.0
+
+= VDB Visualize =
+
+"""Creates multi-volume visualization."""
+
+This operation creates a Geometry output that is configured to visualize multiple VDBs together as a single volume. It corresponds largely with the [Volume Visualization SOP|Node:sop/volumevisualization], but allows working in COPs without switching context.
+
+@parameters
+
+== Density ==
+
+Density Scale:
+    #id: densityscale
+    
+    Fixed multiplier on the density field to control how opaque the volume is.
+    If you are using a larger scene scale, you may need a smaller density scale.
+    
+Mode:
+    #id: densityrampmode
+    
+    How to apply the ramp to the emission amount.  To have unbounded
+    emission values, no ramp should be used. 
+    
+Density Ramp:
+    #id: densityramp
+    
+    A ramp mapping the density color into a final density
+    color.
+    
+== Diffuse Color ==
+
+Input Range:
+    #id: cdrange
+
+    The input diffuse color will be remapped from this range to `0` to `1`.
+    
+Mode:
+    #id: cdrampmode
+
+    How to apply the ramp to the diffuse color.  To have unbounded diffuse colors, such as from light fields, no ramp should be used. 
+    
+Diffuse Ramp:
+    #id: cdramp
+
+    A ramp mapping the remapped diffuse color into a final diffuse color.
+    
+== Emission ==
+
+Emission Scale:
+    #id: emitscale
+    Intensity of the emissive component for smoke visualization. Higher values increase brightness of the internal glow. For example, of the flames in a fire simulation.
+    
+    
+Input Range:
+    #id: emitrange
+    
+    The input emission amount will be remapped from this range to `0` to `1`.
+    
+Mode:
+    #id: emitrampmode
+    
+    How to apply the ramp to the emission amount.  To have unbounded emission values, no ramp should be used. 
+    
+Emission Ramp:
+    #id: emitramp
+    
+    A ramp mapping the remapped emission amount into a final emission amount.
+    
+== Emission Color ==
+
+Input Range:
+    #id: emitcdrange
+    
+    The input emission color will be remapped from this range to `0` to `1`.
+    
+Mode:
+    #id: emitcdrampmode
+    
+    How to apply the ramp to the emission color. To have unbounded emission colors, such as from light fields, no ramp should be used. 
+    
+Emission Color Ramp:
+    #id: emitcdramp
+    
+    A ramp mapping the remapped emission color into a final emission color.
+    
+== Shadows ==
+
+Shadow Scale:
+    #id: shadowscale
+    
+    An additional multiplier on the density field, applied after the __Density Scale__, when the volume is used for lighting. Increase this parameter to get darker self-shadows on low-density volumes.
+    
+Set Ambient Colors:
+    #id: setambientcolors
+    
+    Enable this toggle to control the appearance of smoke volumes lit with ambient light sources (by specifying __Exposed Color__ and __Occluded Color__).
+    
+Exposed Color:
+    #id: ambientexposed
+    Color of smoke that's receiving direct light from an ambient light source.
+    The default white setting indicates that areas exposed to external lights are bright. You can set this darker than __Occluded Color__ to achieve a more cloud-like look, where areas deeper within the cloud experience more light scattering and thus appear brighter. __Set Ambient Colors__ must be enabled to control this parameter.
+    
+Occluded Color:
+    #id: ambientoccluded
+    Color of smoke that's not receiving any light from an ambient light source.
+    The default black setting indicates that areas occluded from light are dark. You can set this brighter than __Exposed Color__ to achieve a more cloud-like appearance, where areas deeper within the cloud (that is, those occluded from outside light) are more luminous due to a greater degree of internal scattering. __Set Ambient Colors__ must be enabled to control this parameter.
+    
+Ambient Shadow Scale:
+    #id: ambientshadows
+    
+    Determines the intensity of self shadows from ambient light sources. The final amount of self-shadowing from these lights is controlled by the product of __Density Scale__, __Shadow Scale__, and __Ambient Shadow Scale__. The video demonstrates the value increasing from 0 to 1.
+
+    :video:
+        #src: /videos/pyro_ambient_occlusion.mp4
+
+    NOTE:
+        Turning off this checkbox does not disable ambient shadowing. Instead, it keeps this property of the geometry unchanged. If no __Ambient Shadow Scale__ is set, __Ambient Occlusion__ on the __Geometry__ tab of the [Display Options|/ref/windows/displayopts_3d] controls the default amount of self-shadowing from ambient lights.
+
+    NOTE:
+        The default headlight is treated as an ambient source by fog volumes.
+
+    
+Shadow Color:
+    #id: shadowcolor
+    Controls the color of shadows cast by the smoke. The complements of these values act like additional density multipliers for light of each color (red, green, or blue).
+    
+    
+@inputs
+    density:
+        A Float VDB providing the density of a fog to visualize.
+
+    Cd:
+        A Float or Vector VDB providing the color of each voxel.
+
+    emit:
+        A Float VDB providing the magnitude of self-emission at each voxel.
+
+    emitcd:
+        A Float or Vector VDB providing the color of emission at each voxel.
+
+@outputs
+    geometry:
+        A Geometry which combines the provided VDBs and sets the correct attributes for them to be visualized in the viewport as a single colored volume.
+
+@related
+- [Node:sop/volumevisualization]
+- [Node:cop/vdbvisualizeslice]
+- [Node:cop/vdbvisualizetree]
+- [Node:cop/vdbvisualizevelocity]
+

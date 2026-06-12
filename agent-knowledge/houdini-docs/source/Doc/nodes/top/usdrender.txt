@@ -1,0 +1,346 @@
+#type: node
+#context: top
+#internal: usdrender
+#icon: COMMON/usd
+#tags: usd, render
+#since: 18.0
+
+= USD Render Files =
+
+"""Creates work items that render a USD file."""
+
+== Overview ==
+
+This node generates work items that render a USD file using Karma (by default). The render executes using the Houdini husk executable. This node has similar options to the [Icon:ROP/usdrender.svg] [USD Render ROP|Node:out/usdrender] node.
+
+Rendering uses the same USD interface (Hydra) as what is used to render Solaris in the viewport, but instead of displaying the generated pixel buffers, the renderer saves them to image files. You can render using any Hydra client registered with USD.
+
+== Configuration == (configuration)
+
+Traditionally in Houdini, the renderer is configured using parameters on the render node. However in USD, render settings are stored in a `RenderSettings` primitive in the scene tree.
+
+For more information about creating USD render settings, see the [Icon:LOP/rendersettings.svg] [Render Settings LOP|Node:lop/rendersettings], [Icon:LOP/renderproduct.svg] [Render Product LOP|Node:lop/renderproduct], and [Icon:LOP/rendervar.svg] [Render Var LOP|Node:lop/rendervar] nodes.
+
+:include /nodes/out/usdrender#list:
+
+@top_attributes
+
+::`complexity`:
+    #type: string
+
+    The complexity of the render as specified by the [Complexity|#complexity] parameter.
+
+::`outputimage`:
+    #type: file
+
+    The path to the output image pattern for the render. This is what is passed to the husk, and it should contain symbols that can be expanded by the husk.
+
+::`outputtag`:
+    #type: string
+
+    If __Output File Tag__ is enabled, this attribute is set to the custom file tag that should be assigned to output files produced by work items in the node.
+
+::`range`:
+    #type: float3
+
+    The start, end, and increment frame range values associated with the work item. If the work item is in a batch, these values refer to the range for the entire batch.
+
+::`usdpath`:
+    #type: string
+
+    The path to the `.usd` file.
+
+::`huskcommand`:
+    #type: string
+
+    The full husk command that is executed by the job. It is created when the [Create Husk Command Attribute|#addhuskcommand] parameter is turned _on_, and it is added after the job cooks.
+
+@parameters
+
+== Render ==
+:include processor_common#pdg_workitemgeneration:
+
+:include processor_common#pdg_cachemode:
+
+:include processor_common#pdg_cooktype:
+
+:include processor_common#pdg_useserviceblock:
+
+:include processor_common#pdg_servicename:
+
+~~~~ Source ~~~~
+
+    USD Path:
+        #id: filesource
+
+        Determines the source of the USD file.
+
+        Upstream Output File:
+	       The output file produced by the upstream work item is used as the path to the USD file.
+
+        Custom File Path:
+	       The custom file path specified by __File Path__ is used as the path to the USD file.
+
+    File Tag:
+        #id: filetag
+
+        This parameter is only available when __USD Path__ is set to __Upstream Output File__.
+
+        Specifies the data tag that is used to select the result from the upstream work item.
+
+    File Path:
+        #id: usdpath
+
+        This parameter is only available when __USD Path__ is set to __Custom File Path__.
+
+        Specifies the path to the USD file to be rendered.
+
+    Override Camera:
+	#id: camera
+
+	When this parameter is enabled, it can be used to specify the path to the camera in the USD file to use for rendering.
+
+    Override Resolution:
+	#id: resolution
+
+	Determines the image resolution of the render.
+
+	None (USD Settings):
+	    The resolution is determined by the settings in the .usd file.
+
+	Percentange of Resolution:
+	    The resolution is determined by the settings in the .usd file, and then scaled by the percentage value specified using the __Resolution Scale__ parameter.
+
+	Specified Resolution:
+	    Override the resolution using the x/y valus specified in the __Resolution__ parameter
+
+    Resolution Scale:
+	#id: resolutionscale
+
+	When __Override Resolution__ is set to __Percentage of Resolution__, this parameter determines the resolution scale factor as a percentage.
+
+    Resolution:
+	#idP: resolutionspecific
+
+	When __Override Resolution__ is set to __Specified Resolution__, this parameter determines the exact resolution to use when rendering.
+
+~~~~ Operation ~~~~
+
+    Render Delegate:
+	#id: renderer
+
+	The Hydra client to use to render your images. By default, the Hydra client is Karma. You must register any alternate Hydra clients with Houdini's USD libraries. For more information, see how the node gets the [list of available renderers|#configuration] above.
+
+    :include processor_common#framegeneration:
+
+    :include processor_common#frameoverride:
+
+    :include processor_common#range:
+
+    :include processor_common#batchall:
+
+    :include processor_common#framesperbatch:
+
+~~~~ Output ~~~~
+
+    Create Intermediate Directories:
+	#id: createdirs
+
+	   When on, the node will ensure that intermediate directories are created before writing output images to disk. If this parameter is disabled then work items will throw an error if they try to write to a directory that doesn't exist.
+
+	   Enabling this parameter is equivalent to adding `--make-output-path` to the list of __Extra Arguments__.
+
+    Override Output:
+        #id: outputimage
+
+        When on, the render is sent to the specified file path instead of the output location specified in the `RenderSettings` prim.
+
+        Variables are expanded in the string can be represented in various ways. See the list below.
+        * Current frame number: `\$F`, `\$FF`, `\$F4`. (Must be escaped with a backslash)
+        * The N'th frame in the sequence: `\$N`. (Must be escaped with a backslash)  
+        * Frame (<UDIM> style): `<F>`, `<FF>`, `<F4>`.  
+        * Frame (printf style): `%d`, `%g`, `%04d`.  
+
+        NOTE:
+            If you are rendering using a batch, do _not_ use `@pdg_frame` or any other per-frame attributes in this file path. This is because husk has no way of evaluating the attributes when rendering multiple frames. Instead, you should use the symbols that husk understands, like `<N>` and `%03d`.
+
+        When off, the output files will _not_ be added to the work item until the images are rendered. That is because this node has no way of knowing what the generated file paths will be. If you want to generate static items downstream from your output files, you should add them using an `attributecreate`.
+
+    Output File Tag:
+	   #id: outputtag
+
+	   When on, this parameter specifies a custom [file tag|/tops/filetags] for outputs produced by work items from this node.
+
+    Expected Output From:
+        #id: expectedoutputsmenu
+
+        Determines how the expected output file paths are added.
+
+        Since this node may _not_ have access to the USD file during the generation phases of the PDG cook, you must supply the expected output file paths to the node if you want to make use of these paths downstream in other TOP nodes during generation.
+
+        These expected file outputs correspond to the `RenderProduct` prims that are resolved by USD. For more information, see the [Icon:LOP/renderproduct.svg] [Node:lop/renderproduct] node.
+
+        None:
+            No expected outputs are added.
+
+        Attribute:
+            The given attribute name is evaluated and added as expected outputs. This can be a file or string array attribute.
+
+        File List:
+            The given output file paths are added.
+
+    Attribute Name:
+	#id: expectedoutputattr
+
+	When __Expected Output From__ is set to __Attribute__, this parameter specifies the name of the attribute that contains the expected output file(s).
+
+    Index Attribute by Frame:
+	#id: expectedoutputindexing
+
+	When __Expected Output From__ is set to __Attribute__, this parameter can be used to treat the attribute as an array that should be expanded across the range of work items in this node. Otherwise, if this toggle is disabled, then the list of files from the attribute will be added to each work item directly.
+
+== Husk Options ==
+
+Purpose:
+    #id: purpose
+
+    Specifies the purpose for rendering.
+
+    This is a comma separated list of purposes (from {'geometry', 'guide', 'proxy', 'render'}).
+
+Render Settings Prim:
+    #id: settings
+
+    Specifies the scene graph path to the `RenderSettings` prim with which you want to render. You can specify a path relative to `/Render`. 
+
+    If this parameter field is empty, the node looks for default render settings on the root prim. If the root prim has no render settings, the node uses default settings.
+
+Complexity:
+    #id: complexity
+
+    Specifies the geometric complexity ({'low', 'medium', 'high', 'veryhigh'}).
+
+Rendering Threads:
+    #id: threadsmenu
+
+    Specifies which rendering threads this node should use.
+
+    Use All Processors:
+        Use as many rendering threads as there are processors.
+
+    All Processors Except One:
+        Use one less thread than the processor count.
+
+    Custom Thread Count:
+        Use the specified custom number of rendering threads.
+
+Checkpoint Interval:
+    #id: checkpoint
+
+    When on, specifies the interval (in seconds) at which the renderer writes out a checkpoint file and partial image.
+
+Override Type:
+    #id: overridetype
+
+    Determines how the __Command Override__ value affects the exectuable in the Husk command line string. By default the __Command Override__ is appended to the start of the command line as a prefix, but if this parameter is set to __Replace Executable__ it'll replace the default Husk exectuable path instead.
+
+Command Override:
+    #id: commandprefix
+
+    Specifies a command to be executed instead of the husk executable.  This command will be passed the full generated husk command line.  To function properly this wrapper program should pass through the stdout from husk.
+
+Extra Husk Arguments:
+    #id: extraarguments
+
+    Specifies any extra arguments to pass to the husk executable along with those determined by the parameters.
+
+Create Husk Command Attribute:
+    #id: addhuskcommand
+
+    When on, creates a work item attribute with the value of the full husk command that is executed by the job. This attribute is created after the job cooks.
+
+~~~~ Time Limit ~~~~
+
+    Seconds:
+        #id: timelimit
+
+        When on, specifies the rendering time limit (in seconds).
+
+    Time Limit Is Per Frame:
+        #id: timelimitimage
+
+        This parameter is only available when __Seconds__ is _on_.
+
+        When on, the __Seconds__ time limit applies to images rather than your whole sequence.
+
+    No Partial Results on Timeout:
+        #id: timelimitnosavepartial
+
+        This parameter is only available when __Seconds__ is _on_.
+
+        When on, partial results are not saved when the __Seconds__ time limit is exceeded.
+
+~~~~ Verbosity ~~~~
+
+    Level:
+        #id: verbosity
+
+        Determines the amount of information to print out while rendering. A higher number means more information is printed during the render.
+
+    VEX Profiling:
+        #id: vexprofiling
+
+        Allows you to use VEX profiling.
+
+        Off:
+            VEX profiling is disabled.
+
+        VEX:
+            VEX profiling is enabled.
+
+        VEX and NAN Checks:
+            VEX profiling with NAN checks is enabled.
+
+        WARNING:
+            This parameter impacts performance.
+
+    Alfred Syle Progress:
+        #id: alfredprogress
+
+        When on, the node writes print percentage complete values as files in the style expected by Pixar's Alfred render queue.
+
+    Message Time Stamps:
+        #id: messagetimestamps
+
+        When on, time stamps are applied to messages.
+
+== Schedulers ==
+
+:include processor_common#topscheduler:
+
+:include processor_common#pdg_schedulewhen:
+
+:include processor_common#pdg_workitemlabel:
+
+:include processor_common#pdg_workitemlabelexpr:
+
+:include processor_common#pdg_workitempriority:
+
+:include processor_common#pdg_workitempriorityexpr:
+
+:include processor_common#pdg_commandtype:
+
+:include processor_common#pdg_command:
+
+~~~~ Local ~~~~
+
+    Single:
+        #id: single
+
+        When on, only one single work item is executed at a time.
+
+@related
+- [Node:top/ropusd]
+- [Node:top/renderifd]
+- [Node:top/ropmantra]
+- [Node:out/usdrender]

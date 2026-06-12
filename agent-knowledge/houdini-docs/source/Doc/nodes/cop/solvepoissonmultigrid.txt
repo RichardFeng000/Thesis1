@@ -1,0 +1,90 @@
+#type:     node
+#context:  cop
+#internal: solvepoissonmultigrid
+#icon:     COP/solvepoissonmultigrid
+
+= Solve Poisson Multigrid =
+
+"""Solves Poisson's equation in a rectangular region using geometric multigrid."""
+
+This operator solves [Poisson's equation|Wp:Poisson%27s_equation] inside a layer
+using geometric multigrid (in a V-cycle). This equation naturally arises in many
+physical and optimization problems. For example, pressure projection in a fluid
+simulation involves solution of Poisson's equation, and the Solve Poisson
+Multigrid node is used for this purpose inside
+[Flow Project Non-Divergent Multgrid|node:cop/flow_projectnondivergentmultigrid]
+and [Flow Block|node:cop/flow_block].
+
+@parameters
+
+Iterations:
+    #id: iterations
+    Number of V-cycle iterations to perform. The solution will be more accurate
+    with a higher number of iterations, but will also take longer to produce.
+    
+Smoothing Method:
+    #id: smoothingmethod
+    The method used for relaxation on up- and down-strokes. Gauss-Seidel offers
+    better asymptotic convergence; it also requires less memory, as the
+    red-black partitioning of cells allows for in-place smoothing. The Jacobi
+    method, on the other hand, works on all pixels at once. This avoids systemic
+    checkerboard patterns in the residuals, but requires an extra copy of the
+    image.
+    
+Up Smoothing Iterations:
+    #id: upsmooth
+    Number of smoothing iterations to perform on the up-stroke (after
+    prolongation of the coarse solution). Higher values will increase cost, but
+    also improve the solution.
+    
+Down Smoothing Iterations:
+    #id: downsmooth
+    Number of smoothing iterations to perform on the down-stroke (before
+    restriction of the fine residual). Higher values will increase cost, but
+    also improve the solution.
+    
+Coarsest Smoothing Iterations:
+    #id: coarseiter
+    Number of smoothing iterations to perform at the final coarsest level (in
+    lieu of an exact solution). Higher values will increase cost, but also
+    improve the solution. Value of this parameter should be on the same order as
+    square of __Target Coarse Dimensions__.
+    
+Target Coarse Dimensions:
+    #id: targetdim
+    The multigrid solver iteratively coarsens the layer to build a hierarchy of
+    grids for rapid convergence at all scales. This parameter controls when the
+    coarsening ceases; namely, coarsening along a dimension will stop once the
+    number of cells falls below Target Coarse Dimensions. While larger values
+    give a leaner hierarchy with fewer levels, they also result in larger number
+    of variables at the coarsest level, which in turn may require more
+    __Coarsest Smoothing Iterations__ for adequate convergence.
+    
+X Borders:
+    #id: borderxneg
+    State of borders on the left and right sides of the layer. __Open__ borders
+    correspond to Dirichlet boundary conditions (prescribing value of 0).
+    __Closed__ borders correspond to Neumann boundary conditions (enforcing
+    normal derivative of 0). When set to __Periodic__, left and right sides of
+    the layer are virtually connected.
+    
+Y Borders:
+    #id: borderyneg
+    State of borders on the bottom and top sides of the image. __Open__ borders
+    correspond to Dirichlet boundary conditions (prescribing value of 0).
+    __Closed__ borders correspond to Neumann boundary conditions (enforcing
+    normal derivative of 0). When set to __Periodic__, bottom and top sides of
+    the layer are virtually connected.
+    
+@inputs
+    rhs:
+        Mono layer containing the residual.
+
+@outputs
+    solution:
+        Mono layer containing the solution.
+
+@related
+- [Node:cop/flow_block]
+- [Node:cop/flow_projectnondivergentmultigrid]
+

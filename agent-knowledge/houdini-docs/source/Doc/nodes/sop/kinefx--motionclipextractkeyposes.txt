@@ -1,0 +1,150 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: motionclip
+#icon:SOP/kinefx-motionclipextractkeyposes
+#tags: animation
+#since: 18.5
+#verb_since: 19.0
+
+= MotionClip Extract Key Poses =
+
+"""Identifies the key poses of an animation"""
+
+This SOP takes as input a [MotionClip|kinefx--motionclip] and outputs a
+MotionClip with only the most important poses for defining the motion of
+the character.
+
+This SOP lets the user specify a number of key poses to output, the maximum
+number of poses in between key poses, and what method to use to measure the
+quality of a sequence of key poses. It then uses these parameters to determine
+an optimal set of key poses for the animation which starts with the first
+pose and ends with the last pose.
+
+@state
+
+This viewport state allows you to visualize a MotionClip or its evaluated poses over time using a color ramp, and it is available for every MotionClip SOP node that outputs a MotionClip.
+
+~~~ MotionClip viewport state interaction ~~~
+    :include /nodes/sop/_kinefx_common#motionclipstateinteract/:
+
+~~~ MotionClip viewport state toolbar ~~~
+    :include /nodes/sop/_kinefx_common#motioncliptoolbar/:
+
+@parameters
+
+== Key Poses ==
+
+    Output Method:
+        #id: outputmethod
+
+        The method used to determine the output of the node.
+
+        Extract Key Poses:
+            The output will be a MotionClip containing only the key poses of the input MotionClip.
+
+        Identify Key Poses:
+            The output will be a copy of the input MotionClip with an additional 'keypose' primitive attribute. For each pose, this primitive attribute will have a value of 1 on each key pose and 0 on every other pose.
+        
+    Repack Attributes:
+        #id: repackattribs
+
+        When enabled, the attributes defined by the __Rest Attributes__ and __Animated Attributes__ patterns will be evaluated from the input MotionClip and packed into the output MotionClip in the extracted key poses.
+        This will result in all of these attributes becoming animated attributes on the output MotionClip.
+
+        For more details on what distinguishes an animated attribute from a rest attribute, see the __Attributes__ folder on the [MotionClip Evaluate SOP|kinefx--motionclipevaluate].
+    
+        This parameter is only available when __Output Method__ is set to __Extract Key Poses__.
+        
+        TIP:
+            To maintain the attributes which were previously animated without adding any additional attributes to the poses, toggle __Repack Attributes__ on, clear __Rest Attributes__, and set __Animated Attributes__ to `*`.
+
+            These are the default values for these parameters.
+
+    Rest Attributes:
+        #id: restattribs
+
+        The attributes that should be unpacked from the rest pose of the input MotionClip.
+        All attributes that match this pattern will become animated attributes on the output MotionClip.
+    
+        This parameter is only available when __Output Method__ is set to __Extract Key Poses__.
+
+    Animated Attributes:
+        #id: animattribs
+
+        The attributes that should be evaluated from the animated poses of the input MotionClip.
+        All attributes that match this pattern will remain animated on the output MotionClip.
+    
+        This parameter is only available when __Output Method__ is set to __Extract Key Poses__.
+
+            Theses are the default values for these parameters.
+
+    Optimization Method:
+        #id: method
+
+        The method used to determine the optimal set of key poses.
+
+        Minimize Worst Pose:
+            The error in the worst pose of the interpolated animation will be minimized.
+
+        Minimize Worst Joint:
+            The error in the worst joint of the interpolated animation will be minimized.
+
+        Minimize Average Pose:
+            The error in the average pose of the animation will be minimized.
+
+    Target:
+        #id: target
+
+        How the node computes the number of key poses to extract: reduce to a percentage of the initial number of poses and reduce to a fixed number of poses.
+
+    Percent to Keep:
+        #id: percentage
+
+        When __Target__ is "Percentage of Input Poses", this specifies what percentage of the original poses to extract as key poses.
+
+    Key Poses:
+        #id: keyposes
+
+        When __Target__ is "Pose Count", this specifies the number of key poses to extract.
+
+    Continue reducing within quality tolerance:
+        #id: reducepasttarget
+
+        When this is on, MotionClip Extract Key Poses will opportunistically reduce the number of key poses _beyond_ the target as long as it can do so while matching the original shape within a certain quality tolerance. Turn this on if the target is your goal but you would be happy to get fewer key poses in the result.
+
+    Tolerance:
+        #id: tolerance
+
+        When __Continue reducing within quality tolerance__ is on, after MotionClip Extract Key Poses reaches the target, it will continue to remove poses as long as the difference in quality measurement is within this tolerance. The quality measurement is determined by __Optimization Method__.
+
+    Max Step:
+        #id: maxstep
+
+        The maximum number of poses of the input animation between key poses of the output animation. Reducing this increases the efficiency of the node. If this is disabled, the maximum number of poses between key poses will not be limited.
+
+== Frame Range ==
+
+    Trim Poses Outside of the Clip Range:
+        #id: trim
+
+        If enabled, the poses which are defined outside of the range defined by the `clipinfo` detail attribute will be trimmed with the exception of the first pose at or before the beginning of the range and the first pose at or after the end of the range.
+
+    Frame Range:
+        #id: range
+
+        The range of the input frames over which to extract key poses. Frames outside of this range will remain unaltered.
+
+@inputs
+
+    MotionClip:
+        The MotionClip from which the key poses are extracted.
+
+@outputs
+
+    MotionClip:
+        A MotionClip containing only the key poses of the input MotionClip.
+
+@related
+    - [Node:sop/kinefx--motionclip]
+

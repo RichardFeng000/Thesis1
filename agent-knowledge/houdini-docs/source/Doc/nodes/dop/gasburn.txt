@@ -1,0 +1,246 @@
+= Gas Burn =
+
+#type:     node
+#context:  dop
+#internal: gasburn
+#icon:     DOP/gasburn
+#since: 21.0
+
+"""A microsolver that burns up the flame field."""
+
+== Overview ==
+
+The Gas Burn DOP is a microsolver used in building larger fluid simulations. The [Fluid Solver|Node:dop/fluidsolver] and [Smoke Solver|Node:dop/smokesolver_sparse] DOPs allow microsolvers to be added before or after the main solver step to extend or tweak the simulation. Alternatively, advanced users may attempt to build an entire new solver out of microsolvers.
+
+The Gas Burn DOP controls the dissipation of the flame field in the [Pyro Solver|Node:dop/pyrosolver_sparse]. It is also able to emit smoke and temperature into the simulation based on the dissipated flame amount. Additionally you can use the flame field to add divergence into the simulation causing expansion.
+
+@parameters
+
+:include smokesolver_sparse#timescale:
+
+== Cooling ==
+
+Enable Cooling:
+    #id: docooling
+    Controls when to dissipate the flame field. When this is turned on, the amount of smoke, temperature, and expansion is scaled by the amount of dissipated flame.
+    
+=== Cool Source ===
+
+:include gasdissipate-2.0#dissipationmode:
+
+:include gasdissipate-2.0#dissipationrate:
+
+:include gasdissipate-2.0#subtractrate:
+
+:include gasdissipate-2.0#lifespan:
+
+:include gasdissipate-2.0#halflife:
+
+:include gasdissipate-2.0#usecontrol:
+
+:include gasdissipate-2.0#controlfield:
+
+:include gasdissipate-2.0#controlrange:
+
+:include gasdissipate-2.0#hremapcontrol:
+
+:include gasdissipate-2.0#controlramp:
+
+:include gasdissipate-2.0#usebound:
+
+:include gasdissipate-2.0#bounddir:
+
+:include gasdissipate-2.0#boundrange:
+
+:include gasdissipate-2.0#boundramp:
+
+== Smoke ==
+
+Smoke Emission:
+    #id: emitsmoke
+    When turned on, density is added to the __Smoke Field__, representing smoke in the simulation.
+
+=== Emit Smoke ===
+
+Operation:
+    #id: smoke_operation
+    Controls how the output of the source field (given by __Source Field__) is mixed with the smoke field (given by __Smoke Field__).
+
+    Max:
+        Larger of the two values is taken. This merge method ensures that smoke does not keep accumulating.
+    Add:
+        Output of the source field (given by __Source Field__) is scaled by the timestep and added to the smoke field (given by __Smoke Field__).
+
+Emission Scale:
+    #id: smoke_amount
+    Amount of density output from the source field (given by __Source Field__). This parameter acts as a multiplier for the remapped source value.
+
+Source Range:
+    #id: smoke_sourcerange
+    The range of values in the source field (given by __Source Field__) that will generate an output. The source field is first fitted from this range to `0-1`. If __Remap Source Range__ is turned on, the __Source Ramp__ is then evaluated at this value. The final output is the product of this remapped source value and __Emission Scale__.
+    
+Remap Source Range:
+    #id: smoke_remapsource
+    When turned on, __Source Ramp__ is evaluated at the refitted source value (from __Source Range__ to `0-1`) to generate the output.
+
+Source Ramp:
+    #id: smoke_sourceramp
+    This ramp controls how the density output values are mapped between the minimum and maximum values of __Source Range__.
+
+Use Control Field:
+    #id: smoke_usecontrol
+    When turned on, the emitted smoke amount is additionally scaled by the control field.
+    
+Control Field:
+    #id: smoke_controlfield
+    The name of the field to use to affect smoke output.
+    
+Control Range:
+    #id: smoke_controlrange
+    The range values in the __Control Field__ that will generate an output.
+    
+Remap Control Field:
+    #id: smoke_remapcontrol
+    Remaps (normalizes) the __Control Field__ values based on the specified minimum and maximum. The output that is used for scaling is always in a range of `0` to `1`.
+    
+Control Field Ramp:
+    #id: smoke_controlramp
+    Allows the __Control Ramp__ to change how the control field should scale density output between the minimum and maximum values of __Control Range__.
+    
+== Temperature ==
+
+Temperature Emission:
+    #id: emittemp
+    When turned on, temperature is added to the __Temperature Field__.
+    
+=== Emit Temperature ===
+
+Operation:
+    #id: temperature_operation
+    Controls how the output of the source field (given by __Source Field__) is mixed with the `temperature` field (given by __Temperature Field__).
+
+    Pull:
+        Wherever output from the source field (given by __Source Field__) exceeds the `temperature` value, `temperature` is pushed towards the output. This merge method ensures that `temperature` does not keep accumulating.
+    Add:
+        Output of the source field (given by __Source Field__) is scaled by the timestep and added to the `temperature` field.
+    
+Strength:
+    #id: temperature_pullstrength
+    How strongly the `temperature` field values are pushed towards the hotter source field, when __Merge Method__ is set to __Pull__.
+    
+Emission Scale:
+    #id: temperature_amount
+    Amount of temperature output from the source field. This parameter acts as a multiplier for the remapped source value.
+    
+Source Range:
+    #id: temperature_sourcerange
+    The range of values in the source field (given by __Source Field__) that will generate an output. The source field is first fitted from this range to `0-1`. If __Remap Source Range__ is turned on, the __Source Ramp__ is then evaluated at this value. The final output is the product of this remapped source value and __Temperature Amount__.
+
+Remap Source Range:
+    #id: temperature_remapsource
+    When turned on, __Source Ramp__ is evaluated at the refitted source value (from __Source Range__ to `0-1`) to generate the output.
+    
+Source Ramp:
+    #id: temperature_sourceramp
+    This ramp controls how the temperature output values are mapped between the minimum and maximum values of __Source Range__.
+    
+Use Control Field:
+    #id: temperature_usecontrol
+    When turned on, the emitted temperature amount is additionally scaled by the control field.
+
+Control Field:
+    #id: temperature_controlfield
+    The name of the field to use to affect temperature output.
+
+Control Range:
+    #id: temperature_controlrange
+    The range values in the __Control Field__ that will generate an output.
+
+Remap Control Field:
+    #id: temperature_remapcontrol
+    Remaps (normalizes) the __Control Field__ values based on the specified minimum and maximum.
+    The output is used for scaling is always in a range of `0` to 1.
+
+Control Field Ramp:
+    #id: temperature_controlramp
+    Enables the __Control Ramp__ to change how the control field should scale temperature output between the minimum and maximum values of __Control Range__.
+    
+    
+== Expansion ==
+
+Enable Expansion:
+    #id: doexpansion
+    When turned on, goal divergence is added to the simulation in the specified __Source Range__, causing expansion.
+    
+=== Expansion ===
+
+Expansion Rate:
+    #id: div_amount
+    Controls the amount of divergence from the source field (given by __Source Field__). Larger values result in a more violent expansion. Negative values cause the gas to be sucked inwards (instead of blown outwards).
+
+    
+Source Range:
+    #id: div_sourcerange
+    The range of values in the source field (given by __Source Field__) that will generate an output. The source field is first fitted from this range to `0-1`. If __Remap Source Range__ is turned on, the __Source Ramp__ is then evaluated at this value. The final output is the product of this remapped source value and __Expansion Rate__.
+
+    
+Remap Source Range:
+    #id: div_remapsource
+    When turned on, __Source Ramp__ is evaluated at the refitted source value (from __Source Range__ to `0-1`) to generate the output.
+    
+Expansion Ramp:
+    #id: div_sourceramp
+    This ramp controls how the expansion is mapped between the minimum and maximum values of __Source Range__.
+
+Use Control Field:
+    #id: div_usecontrol
+    When turned on, the expansion is additionally scaled by the control field.
+
+Control Field:
+    #id: div_controlfield
+    The name of the field to use to affect the expansion.
+
+Control Range:
+    #id: div_controlrange
+    The range values in the __Control Field__ that will generate an output.
+    
+Remap Control Field:
+    #id: div_remapcontrol
+    Remaps (normalizes) the __Control Field__ values based on the specified minimum and maximum.
+    The output is used for scaling is always in a range of `0` to `1`.
+
+Control Field Ramp:
+    #id: div_controlramp
+    Allows the __Control Ramp__ to change how the control field should scale the expansion between the minimum and maximum values of __Control Range__.
+    
+== Bindings ==
+
+Source Field:
+    #id: sourcefield
+    The name of the field that will burn up.
+    
+Smoke Field:
+    #id: smokefield
+    The name of the field into which `density` will be added.
+    
+Temperature Field:
+    #id: tempfield
+    The name of the field into which `temperature` will be added.
+    
+Expansion Field:
+    #id: divfield
+    The name of the field that controls expansion.
+    
+:include standard_gas_stencil:
+    
+    
+== Advanced ==
+
+Use OpenCL:
+    #id: opencl
+    Use the OpenCL device to accelerate computations.
+    
+    
+@related
+- [Pyro Solver|Node:dop/pyrosolver_sparse]
+

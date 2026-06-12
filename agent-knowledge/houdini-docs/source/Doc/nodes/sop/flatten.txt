@@ -1,0 +1,149 @@
+= Flatten =
+
+#type:     node
+#context:  sop
+#internal: flatten
+#icon:     SOP/flatten
+#tags: modeling
+#since: 20.0
+
+"""Flattens 3D geometry onto a plane."""
+
+== Overview ==
+
+Use this SOP to flatten 3D geometry by moving selected points to a 2D plane.
+
+[Image:/images/sop/flatten_default.jpg]
+
+The [Clip|Node:sop/clip] node deletes points on a plane to clip 3D geometry on one side of that plane. If you want to delete instead of flatten points, use the Clip node.
+
+This node was created to flatten the bottom of cloud geometry.
+
+== Tips and tricks ==
+
+* You can use Flatten to "flatten" geometry onto a unit sphere. Set __Direction__ to  __Use Attribute__, set __Direction Attribute__ to `P`, set __Flatten__ to __To Single Plane__, and __Distance__ to `1.0`.
+
+@parameters
+
+Group:
+    #id: group
+    The subset of the input geometry to flatten. If this is blank, the node affects all the input geometry.
+    
+Mask:
+    #id: mask
+    The mask blends any transformation by linearly interpolating the displaced point and the original point by its value.
+
+    When the pop-up menu is set to "Scale by Attribute", use "Mask Attribute" to blend all transformations. 
+    Points where the attribute is `0` are not deformed, points where the attribute is `1` are fully deformed, 
+    with linear interpolation in between.
+
+    You can create useful mask attributes using [Distance Along Geometry|Node:sop/distancealonggeometry], 
+    [Distance From Geometry|Node:sop/distancefromgeometry], and [Distance from Point|Node:sop/distancefromtarget].
+
+    Click the paint icon to the right of the text field to paint the mask attribute directly in the viewport.
+
+== Orientation ==
+
+Orient Using:
+    #id: orient
+    Whether to orient the flattening plane using a vector (the direction perpendicular to the flattening plane) or rotation. 
+    
+Origin:
+    #id: origin
+    The origin of the flattening plane. __Set Uniform__ moves all points to the plane position specified in the parameters. You can set this to __Use Attribute__ to move each point to a plane specified by an attribute on the point.
+
+    The default values are `0, 0, 0` and __Set Uniform__.
+
+Origin Attribute:
+    #id: originattrib
+    When __Origin__ is __Use Attribute__, this is the point attribute to use as the origin value.
+
+    The default value is `pivot`.
+    
+Direction:
+    #id: dir
+    When __Orient Using__ is __Direction__, this is the direction perpendicular to the flattening plane. The origin point and this direction define the plane's location and orientation. You can set this to __Use Attribute__ to orient the plane using an attribute on each point.
+
+    The default values are `0, 1, 0` and __Set Uniform__.
+    
+Direction Attribute:
+    #id: dirattrib
+    When __Direction__ is __Use Attribute__, this is the point attribute to use as the flattening direction.
+    
+    The default value is `N`.
+    
+Rotation:
+    #id: rot
+    When __Orient Using__ is __Rotation__, this is the rotation vector of the flattening plane (from Y-up).
+
+    The default values are `-90, 0, 0` and __Set Uniform__.
+
+Rotation Attribute:
+    #id: rotattrib
+    When __Rotation__ is __Use Attribute__, this is the point attribute to use as the rotation value.
+
+    The default value is `rot`.
+    
+== Flatten ==
+
+Flatten:
+    #id: flattentype
+    Whether to use one or two planes to flatten the 3D geometry.
+
+    Between Planes (default):
+        Flattens 3D geometry on one side of the flattening plane. You can also define two offset planes with the __Distance Min__ and __Distance Max__ parameters, and flatten all points onto those planes.
+
+        [Image:/images/sop/flatten_two_planes.jpg]
+
+    To Single Plane:
+        Flattens 3D geometry on _both sides_ of the plane onto the plane. Use this setting to flatten 3D geometry to a 2D plane.
+
+        [Image:/images/sop/flatten_single_plane_before.jpg]
+        [Image:/images/sop/flatten_single_plane_after.jpg]
+    
+Strength:
+    #id: strength
+    The amount of flattening. The default value of `1` flattens the geometry to the given plane. Lower values blend between the original and the flattened shape to smooth and flatten the shape.
+    
+    Values higher than `1` move the points _beyond_ the plane into an inverse shape.
+
+    [Image:/images/sop/flatten_strength.jpg]
+
+Distance Min:
+    #id: distmin
+    When __Flatten__ is set to __Between Planes__, this is the distance from the origin to the minimum plane. The points below this value will be flattened to this plane.
+
+    The default value is `0`.
+
+Distance Max:
+    #id: distmax
+    When __Flatten__ is set to __Between Planes__, this is the distance from the origin to the maximum plane. The points above this value will be flattened to this plane.
+
+    The default value is `1`.
+
+Distance:
+    #id: dist
+    When __Flatten__ is set to __To Single Plane__, this moves the plane along its normal.
+
+    The default value is `0`.
+
+Thickness Attribute:
+    #id: thicknessattrib
+    If you turn this parameter on and set it to the name of an attribute, the node offsets the flattening plane for each node by the value of this attribute.
+    
+    For example, using the default value of `pscale` on a scattered point cloud that has spheres instanced on it aligns the spheres to sit on a ground plane.
+
+    A point cloud without (left) and with (right) flattening to a ground plane. The instanced sphere primitives aren't aligned on the ground plane because the thickness attribute isn't used:
+
+    :compare_images:
+        #image2: /images/sop/flatten_original.png
+        #image1: /images/sop/flatten_no_thickness.png
+
+    A point cloud flattened without (left) and with (right) using the thickness attribute. The instanced sphere primitives are aligned on the ground plane:
+
+    :compare_images:
+        #image2: /images/sop/flatten_no_thickness.png
+        #image1: /images/sop/flatten_thickness.png
+    
+@related
+- [Clip|Node:sop/clip]

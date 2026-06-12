@@ -1,0 +1,65 @@
+#type: node
+#context: apex
+#namespace: apex
+#internal: rig::SampleSplineTransforms
+#icon: APEX/rig-SampleSplineTransforms-2.0
+#version: 2.0
+#tags: apex
+#since: 20.5
+
+= rig::SampleSplineTransforms =
+
+"""Samples a variable number of transforms from a spline."""
+
+Samples a variable number of transforms from a spline. The point count of the resampled spline geometry matches the number of connected __xforms__ subports. 
+
+The resampled curve is output via the __outgeo__ port, and its corresponding transforms are output on the __xforms__ subports (they are also available as the `transform` point attribute on the __outgeo__ geometry). The `name` attribute of each point in the output geometry is set to the corresponding transform's output name (__xforms__ subport name).
+
+By default, the -Z axis of the output transform points toward the next point in the resampled spline. Users can update the __tangent__ vector to support arbitrary output orientations.
+
+@inputs
+
+::geo: 
+    #type: Geometry
+    Geometry containing splines. The spline primitive must have a `transform` point attribute (which will be resampled), and optionally a `twist` point attribute specifying an additional counterclockwise rotation (in radians) that is applied about the __xforms__' local tangent axis.
+
+::primnum: 
+    #type: Int
+    The primitive number of the spline to sample.
+
+::tangent:
+    #type: Vector3
+    The local space tangent vector of __xforms__ that is aligned to the next point. The default value is the -Z axis (the -Z axis of __xforms__ points toward the next point).
+
+::smooth:
+    #type: Bool
+    If set to True, adds smoothstep smoothing to the output transforms. The default value is False.
+
+@outputs
+
+::outgeo: 
+    #type: Geometry
+    Geometry containing the resampled spline. The output geometry has the following point attributes:
+
+    * `curveu`: The parametric value of the sampled point on the input geometry __geo__.
+
+    * `name`: The name of the __xforms__ subport corresponding to the point's transform.
+
+    * `transform`: A 3x3 matrix with the resampled transform.
+
+    * `tangentu`: A vector that points in the direction of the next point.
+
+::arclength:
+    #type: Float
+    The arc length of the input control spline specified by __geo__ and __primnum__.
+
+::xforms: 
+    #type: VariadicArg<Matrix4>
+    The sampled transforms. The number of connections to this port controls the number of resampled points in the __outgeo__ spline.
+
+@related
+- [Node:apex/rig--ControlSpline-]
+- [Node:apex/rig--ControlSplineFromArray-]
+- [Node:apex/rig--SampleSplineTransformsToArray-2.0]
+- [Node:apex/rig--SplineInterpolateTransforms-2.0]
+- [Node:apex/rig--SplineInterpolateTransformsToArray-2.0]

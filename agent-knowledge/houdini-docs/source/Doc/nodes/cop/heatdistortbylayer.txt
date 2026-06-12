@@ -1,0 +1,126 @@
+#type:     node
+#context:  cop
+#internal: heatdistortbylayer
+#icon:     COP/heatdistortbylayer
+#since:    21.0
+
+= Heat Distort by Layer =
+
+"""Distorts the input layer using another layer to simulate heat around fire and other mirage effects."""
+
+This node distorts the incoming layer using a mono layer (`noise` input) and an optional direction map (`dir` input). The node calculates the distortion's direction based on the `noise` input when you don't wire in a `dir` input.
+
+Use multiple of these nodes to build more complex heat haze effects, such as the [Heat Distort|Node:cop/heatdistort] COP.
+
+TIP:
+    The [Heat Distort|Node:cop/heatdistort] COP is a higher-level node that requires less setup as it has built-in noises you can control.
+
+@parameters
+
+Signature:
+    #id: signature
+    The layer type that the source accepts.
+
+    See [Signatures |/copernicus/glossary#signatures] for more information.
+    
+Mask:
+    #id: mask
+    The amount of the new value to mix in with the original value. Higher values mix in more of the new value. Lower values mix in less of the new value.
+
+    The default value is `1`, which means this node uses only the new value. See [Mask|/copernicus/glossary#mask] for more information.
+    
+== Distortion ==
+
+Scale:
+    #id: scale
+    The overall strength of distortion.
+    
+Angle:
+    #id: angle
+    The angle of distortion. A value of `0` corresponds to the positive X direction in [image space|/copernicus/spaces].
+    
+Accurate Distortion:
+    #id: usecfl
+    #contentfrom: /nodes/cop/distort#cfl
+    
+Streak Blur:
+    #id: streakblur
+    Combines the pixel values along the direction of distortion by averaging the samples together. This smears the image along the distortion direction.
+
+:include /nodes/cop/distort#scalebytimeinc:
+
+== Blur Source ==
+
+Blur Source:
+    #id: dosourceblur
+    Blurs the `source` input relative to the strength of distortion. This increases how realistic the heat haze effect is.
+
+Blur Size:
+    #id: sourceblursize
+    The size of the `source` blur effect's radius in image space. You can turn on the [Smallicon:BUTTONS/decompose_transforms] __Per-Component Controls__ button to adjust this further using the __Scale__ parameter.
+    
+Scale:
+    #id: sourceblurscale
+    When the [Smallicon:BUTTONS/decompose_transforms] __Per-Component Controls__ button is on, this is the per-axis scaling of the blur size.
+
+== Blur Noise ==
+
+Blur Noise:
+    #id: donoiseblur
+    Blurs the `noise` input before it's used to generate the direction map when no `dir` input is wired in.
+    
+Blur Size:
+    #id: noiseblursize
+    The size of the `noise` blur effect's radius in image space. You can turn on the [Smallicon:BUTTONS/decompose_transforms] __Per-Component Controls__ button to adjust this further using the __Scale__ parameter.
+
+Scale:
+    #id: noiseblurscale
+    When the [Smallicon:BUTTONS/decompose_transforms] __Per-Component Controls__ button is on, this is the per-axis scaling of the blur size.
+
+== Chromatic Aberration ==
+
+Chromatic Aberration:
+    #id: doca
+    Distorts the RGB channels of the image separately with different amounts. This creates
+    colorization along the distortion unique to the [chromatic aberration|Wp:Chromatic_aberration] effect.
+
+Scale:
+    #id: cascale
+    The amount (in image space) to scale all three channels.
+    
+Red:
+    #id: carshift
+    The amount (in image space) to scale the red channel. Higher values increase the offset between the channels, making the red channel expand outwards and become more apparent.
+
+    
+Green:
+    #id: cagshift
+   The amount (in image space) to scale the green channel. Higher values increase the offset between the channels, making the green channel expand outwards and become more apparent.
+
+    
+Blue:
+    #id: cabshift
+   The amount (in image space) to scale the blue channel. Higher values increase the offset between the channels, making the blue channel expand outwards and become more apparent.
+
+@inputs
+
+    source:
+        The original layer to distort.
+
+    noise:
+        The noise to control the distortion.
+
+    effect:
+        An optional per-pixel scaling amount of the the distortion.
+
+    dir:
+        An optional per-pixel direction along which to distort. When not wired in, the node calculates the direction from the `noise` input.
+
+    :include /nodes/cop/_input_descriptions#mask/:
+
+@outputs
+    distort:
+        The distorted layer.
+
+@related
+- [Heat Distort|Node:cop/heatdistort]

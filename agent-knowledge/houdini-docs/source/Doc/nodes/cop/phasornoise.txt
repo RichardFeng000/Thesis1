@@ -1,0 +1,247 @@
+#type:     node
+#context:  cop
+#internal: phasornoise
+#icon:     COP/phasornoise
+
+= Phasor Noise =
+
+"""Generates phasor noise, which resembles a wave pattern."""
+
+This node generates various noises defined by phasor kernels. A phasor kernel is a local filter that defines sine and cosine waves in a small neighborhood around a center point. By default, the noise resembles a wave pattern. When the __Signature__ is any channel except `Mono`, the node generates additional phasor noises for each component of the set channel and each phasor noise applies the same parameters. For example, a `UV` channel results in one phasor noise for the U layer and one for the V layer.
+
+NOTE:
+    Patterns that this node generates are procedural rather than simulation-based, so the results may look more artificial than those from real-time simulations.
+
+This noise provides you with more control over its direction and intervals. Though you can use [OpenCL|Node:/cop/opencl] code with sine and cosine functions to generate similar patterns, this node has better performance.
+
+:video:
+    #src: /videos/cop/phasor_noise.mp4
+
+For example, use this node to create the following effects:
+* wood grain
+* ripples on water surfaces
+* windblown textures in deserts
+
+TIP:
+    Wire in other noise types (for example, [Fractal Noise|Node:/cop/fractalnoise] or [Worley Noise|Node:/cop/worleynoise]) to create more intricate and unique patterns.
+
+@parameters
+
+Signature:
+    #id: signature
+
+    The layer type that the source outputs.
+
+    See [Signatures|/copernicus/glossary#signatures] for more information.
+    
+Rotate Channel:
+    #id: rotatechannel
+    
+    When __Signature__ is any channel except `Mono`, this is the amount to rotate the noise in the additional channels. Each layer is rotated by a different angle offset. When set to `0`, the output image is equivalent to when the __Signature__ is `Mono`.
+
+    For example, when __Signature__ is `RGBA`, the node generates four separate phasor noises that each have a unique rotation.
+    
+== Range ==
+
+Amplitude:
+    #id: amp
+
+    The amount by which to multiply the noise, which the node applies before the __Center__ adjustment.
+
+    For example, a value of `0.5` makes a pixel value of `0.5` become `0.25`.
+
+    NOTE:
+        Layers can store negative numbers and values above `1`, so this may result in out-of-bounds values. You can use a [Clamp COP|Node:/cop/clamp] to enforce the range afterwards.
+    
+Center:
+    #id: center
+
+    The center of the output noise range, which offsets the pixel values.
+
+    For example, a value of `0.5` makes a pixel value of `0.5` become `1`.
+    
+Noise Contrast:
+    #id: noisecontrast
+    The amount of contrast to apply to the noise before the __Amplitude__ and __Center__ parameters. You can use this parameter to make the noise more extreme without exceeding the `0` to `1` range.
+    
+== Pattern ==
+
+Type:
+    #id: type
+    Sets the type of noise and, when set to `Phasor Wave`, the periodic function (wave type).
+    
+    Phasor Wave:
+        Consists of the `Sine`, `Rectangle`, and `Saw` profiles. These provide consistent wave patterns across the entire surface.
+        
+    Phasor Noise:
+        Defined by the __Gabor Noise__. It has a sharper shape than the Gabor Noise.
+
+    Gabor Noise:
+        The result of summing the phasor kernel values. This means overlapping kernel regions either amplify or cancel each other out. These overlapping areas create softened gray, ripple patterns.
+        
+    Intensity Field:
+        The set of intensity values that define the __Phasor Wave__ and __Gabor Noise__, which outputs soft ripple patterns with varying wave widths. This type can create more organic, natural-looking forms than the other noise types.
+    
+    When set to `Phasor Wave`, you can choose one of the following periodic functions:
+
+    Sine:
+        Sets the periodic function as the [sine function|Wp:Sine_and_cosine]. This creates smooth contrast transitions between the top and bottom peaks.
+        
+    Rectangle:
+        Sets the periodic function as a [rectangular function|Wp:Rectangular_function]. This creates distinct black-and-white regions, resulting in vivid, cartoon-like wave patterns.
+        
+    Saw:
+        Sets the periodic function as a [sawtooth function|Wp:Sawtooth_wave]. This creates a linear contrast transition from the top to bottom peak, sharply emphasizing both extremes.
+        
+Element Size:
+    #id: element
+    The size of the wave's width in the noise. You can turn on the [Smallicon:BUTTONS/decompose_transforms] __Per-Component Controls__ button to adjust this further using the __Element Scale__ parameter.
+
+    WARNING:
+        This parameter can output undesired results if you use values outside the `0` to `1` range.
+    
+Element Scale:
+    #id: elementscalex, elementscaley
+    When the [Smallicon:BUTTONS/decompose_transforms] __Per-Component Controls__ button is on, this is the per-axis scaling of the element size.
+    
+Offset:
+    #id: offsetx, offsety
+    The amount to offset the entire noise function in [image coordinates|/copernicus/spaces].
+    
+Tile Size:
+    #id: tilesizex, tilesizey
+    The size of a single tile of noise. The noise periodically repeats in this size. The size is in image coordinates, so the default is for the entire default canoncial image. If you have a non-square image, this should match the aspect ratio.
+
+    NOTE:
+        If on, values for parameters like __Element Size__ are rounded or clamped to make them valid. This is because these types of parameters must meet certain conditions for the noise to be tileable.
+    
+Wave Bias:
+    #id: wavebias
+    When __Type__ is `Phasor Wave`, this is the peak position of each periodic function.
+
+    When a `bias` input is wired in, that value is used instead of the __Wave Bias__.
+    
+Blending Radius:
+    #id: blend
+    The radius of the phasor kernels. Higher values increase the radius of the phasor kernels so they overlap more, while lower values decrease their radius so there is more space between each kernel.
+    
+Seed:
+    #id: seed
+    The seed that the random number generator uses. Change this parameter to generate a new position for the kernels.
+    
+Kernels:
+    #id: kernels
+    The number of disk-shaped local regions where the primary sine and cosine waves are defined.
+    
+=== Bias ===
+
+These parameters apply when you wire in a `bias` input and the __Type__ is `Phasor Wave`.
+    
+Blur:
+    #id: biasblur
+    The amount to blur the input image. Blurring results in a softened bias boundary.
+    
+Strength:
+    #id: biasstr
+    The strength of bias blending. When set to `0`, this displays the original noise and doesn't apply bias blending.
+    
+=== Scale ===
+
+These parameters apply when you wire in a `scale` input. This input's value is multiplied by the __Element Size__.
+
+Blur:
+    #id: scaleblur
+    The amount to blur the input image. Blurring results in a softened scale boundary.
+    
+Strength:
+    #id: scalestr
+    The strength of scale blending. When set to `0`, this displays the original noise and doesn't apply scale blending.
+
+== 3D Noise ==
+
+3D Noise:
+    #id: use3d
+
+    Evaluates the noise in a 3D space. Use these parameters to control the third dimension, while the first two dimensions are the location in the image.
+
+Animate:
+    #id: animate
+
+    Implicitly adds time to the third coordinate.
+    
+Pulse Length:
+    #id: pulselength
+
+    The interval length (in seconds) of the noise's pulse in the third dimension. Lower values increase the rate at which the noise switches its appearance, while higher values decrease this rate.
+    
+Time Offset:
+    #id: timeoffset
+
+    The amount of time (in seconds) that's added to the start frame.
+
+Time Scale:
+    #id: timescale
+
+    The amount of time (in seconds) by which to multiply the start frame. Higher values increase the rate at which the noise switches its appearance, while lower values decrease this rate.
+    
+Loop Length (sec):
+    #id: looplength
+
+    This is the time (in seconds) at which to repeat the noise. This clamps other options to enforce periodic behavior. Turn this on to generate animations that seamlessly loop.
+
+    When off, the animation generally doesn't repeat after any amount of time.
+    
+== Rotate ==
+
+Rotate Pattern:
+    #id: firstrotatepattern
+    The amount to rotate the phasor kernels. When `Uniform`, this sets a uniform initial angle for each phasor kernel. When `Set Varying`, this lets you set __Rotation Varying__ to randomize the initial angle of each phasor kernel.
+
+    NOTE:
+        Each phasor kernel has a certain angle. As kernels are rotated, the noise pattern is rotated. Since kernel intersections change depending on the rotation, it behaves differently from a standard image rotation.
+    
+Rotation Varying:
+    #id: firstrotationvarying
+    When __Rotate Pattern__ is `Set Varying`, this is the randomized initial angle of phasor kernels. When set to `0`, the value displays uniformed initial angles.
+    
+Use Secondary Rotation:
+    #id: usesecondrotation
+    Sets secondary phasor kernels at the same location of the initial phasor kernels.
+    
+Rotate Pattern:
+    #id: secondrotatepattern
+    The amount to rotate the additional phasor kernels. When `Uniform`, this sets a uniform initial angle for each secondary phasor kernel. When `Set Varying`, this lets you set __Rotation Varying__ to randomize the initial angle of each secondary phasor kernel.        
+    
+Rotation Varying:
+    #id: secondrotationvarying
+    When __Rotate Pattern__ is `Set Varying`, this is the randomized initial angle of the secondary phasor kernels. When set to `0`, the value displays uniformed initial angles.
+
+== Post Processing ==
+
+:include /nodes/cop/_parameter_descriptions#post_processing/:
+    
+@inputs
+    :include /nodes/cop/_input_descriptions#size_ref/:
+
+    pos:
+        An optional UV layer with a value that's used instead of the pixel's image coordinates for the noise.
+
+    time:
+        An optional layer with a value that each pixel uses for the time.
+
+    bias:
+        An optional layer with a value that's used for the peak position of each periodic function of the `Phasor Wave` noise type. When wired in, this value is used instead of the __Wave Bias__. Use the Bias parameters to blur this value.
+
+    scale:
+        An optional layer with a value that's multiplied by the __Element Size__. Use the Scale parameters to blur this value.
+
+    direction:
+        An optional UV layer to set the initial angle of phasor kernels.
+
+@outputs
+    noise:
+        The computed noise.
+
+@related
+- [Node:cop/fractalnoise]
+- [Node:cop/worleynoise]

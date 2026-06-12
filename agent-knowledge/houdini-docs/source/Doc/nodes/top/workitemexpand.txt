@@ -1,0 +1,151 @@
+#type: node
+#context: top
+#internal: workitemexpand
+#icon: TOP/workitemexpand
+#tags: work items
+#since: 17.5
+
+= Work Item Expand =
+
+"""Expands file lists or partitions into multiple work items"""
+
+This node can be used to expand ether an upstream item's output file list,
+array attribute value, or a partition into multiple work items. Example
+use cases:
+
+A work item has 30 output files associated with it, and you'd like to create a
+new work item for each of those 30 files.
+
+A partition has some number of work items in it, and you'd like to create a
+new work item for each group of 5 items in the partition.
+
+A work item has an attribute with multiple values in it, and you wish to do
+some processing on each value in separate work item.
+
+@top_attributes
+
+::`expandsize`:
+    #type: integer
+
+    The size of the expanded group of work items. For example  if __Expansion Type__
+    is set to a __Fixed Count__ of 3 and there are 12 items in the partition being
+    expanded, `expandsize` will be set to 4 on each work item. If there were only
+    11 items in the partition, then the last set of work items would have an
+    `expandsize` of 2.
+
+::`expandvalue`:
+    When __Apply Expansion To__ is set to __Upstream Attribute__, work items are
+    created for each value in the specified upstream attribute. This attribute
+    will contain the value from that slice of that array associated with each
+    work item in this node. For other expansion types, this attribute is not set.
+
+    Note that the name of this attribute can be changed by setting a custom value
+    using the __Value Attribute__ parameter.
+
+@parameters
+
+:include processor_common#pdg_workitemgeneration:
+
+Apply Expansion To:
+    #id: expand
+
+    Determines what will be expanded.
+
+    Upstream Output Files:
+	For each upstream work item, expands the output files into more work
+	items.
+
+    Items in Upstream Partitions:
+	For each upstream partition, expands the items in the partition into
+	more work items.
+
+    Upstream Attribute:
+	For each upstream work, expands the attribute specified in the __Source Attribute__
+	parameter into more work items. Each work item in this node will have an
+	`expandvalue` attribute that contains a slice of the values from the expanded
+	attribute.
+
+	Note: This also works with iterable Python Object attributes.
+
+Source Attribute:
+    #id: expandattrib
+
+    When __Apply Expansion To__ is set to __Upstream Attribute__, this parameter specifies the name of the attribute that should be used when expanding work items. The attribute should be an array with a length greater than q, since a work item will be created for each value in the attribute.
+
+Value Attribute:
+    #id: expandvalue
+
+    When __Apply Expansion To__ is set to __Upstream Attribute__, this parameter determines the name of the attribute that will be created and set to the expanded value(s) associated with the work item.
+
+Expand as Work Item IDs:
+    #id: expandworkitems
+
+    When on, the integer values in the attribute are interpreted as work item IDs. The list of work item IDs in the attribute are also expanded into this node as real work items.
+
+    This parameter is only available when __Apply Expansion To__ is set to __Upstream Attribute__.
+
+Include Expected Output Files:
+    #id: includeexpected
+
+    When __Apply Expansion To__ is set to __Upstream Output Files__, this toggle controls whether or not the expansion should also include upstream expected outputs in addition to regular output files. By default, expected output files are not included.
+
+
+Expansion Type:
+    #id: expansiontype
+
+    Determines the relationship between the elements being expanded and the
+    new work items.
+
+    One to One:
+	A new work item will be created for each upstream file or for each work
+	item in the upstream partition.
+
+    Fixed Size:
+	The upstream files or partitioned items will be put into fixed size
+	groups based on __Value__, a new work item will be created for each
+	of those groups.
+	
+    Fixed Count:
+	The upstream files or partitioned items will be distributed amongst a
+	fixed number of groups based on __Value__, a new work item will be
+	created for each of those groups.
+
+    First N:
+	The first N upstream files or partitioned items will be expanded back
+	into individual work items. The value of N is determined by the
+	__Value__ parameter.
+
+    Last N:
+	The last N upstream files or partitioned items will be expanded back
+	into individual work items. The value of N is determined by the
+	__Value__ parameter.
+
+Value:
+    #id: value
+
+    When using an expansion type other than __One to One__, this parameter
+    determines the way the upstream elements are grouped.
+
+Preserve Source Index:
+    #id: preserveindex
+
+    When this toggle is enabled the work item index is set to the index of the
+    upstream partition or output file that was used for expansion.
+
+Set Work Item Frame:
+    #id: setframe
+
+    When this toggle is enabled, the expanded work items have their frame set
+    based on their position within the list of expanded items.
+
+Frame Start/Step:
+    #id: framestart
+
+    Determines the starting frame and frame step size, when __Set Work Item Frame__ is enabled. The work item's frame will be set to `step*expansion_index + start`.
+
+@related
+- [Node:top/merge]
+- [Node:top/partitionbyattribute]
+- [Node:top/partitionbyframe]
+- [Node:top/partitionbyindex]
+

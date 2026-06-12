@@ -1,0 +1,236 @@
+= FFmpeg Encode Video =
+
+#type: node
+#context: top
+#internal: ffmpegencodevideo
+#icon: TOP/ffmpeg
+#tags: ffmpeg, video, encode
+#since: 17.5
+
+"""Encodes a sequence of still images as a video file."""
+
+NOTE:
+    For information about the opposite operation of extracting frame images from a video, see the [FFmpeg extract images|Node:top/ffmpegextractimages] node documentation.
+
+NOTE:
+    The encoders that are available can vary with the platform and license type. Care should be taken when submitting jobs to remote machines as they may not have the same encoders available to them.
+
+== Installation == (install)
+
+This node is a wrapper around the `ffmpeg` command line tool. By default, it uses the version of FFmpeg that ships with Houdini as `$HFS/bin/hffmpeg. You can also install your own version of FFmpeg and use that instead.
+
+For the node to find a custom installation of the FFmpeg command line tool, the path to the tool's executable binary must be available via one of the following methods:
+* The system path.
+* Specified in an environment variable `PDG_FFMPEG`.
+* Specified directly in the node by the __FFmpeg Binary Path__ parameter.
+
+TIP:
+    The `$HH/help/files/pdg_examples/top_multishot` and `$HH/help/files/pdg_examples/top_rop` examples show how you can use this node to create a movie from rendered images.
+
+@top_attributes
+
+::`fps`
+    #type: integer
+
+    The frames per second of the output video.
+
+@parameters
+
+== Node ==
+
+:include processor_common#pdg_workitemgeneration:
+
+:include processor_common#pdg_cachemode:
+
+:include processor_common#pdg_cooktype:
+
+:include processor_common#pdg_useserviceblock:
+
+:include processor_common#pdg_servicename:
+
+Tool Presets:
+    #id: toolpresets
+
+    Sets of pre-defined FFmpeg operations (presets) that automatically configure the node's parameters and the FFmpeg command.
+
+    Create Video From Images:
+        Create a video from a set of input images.
+
+    Convert File Format:
+        Perform file format conversion without re-encoding the streams. For example, converting between MKV and MP4.
+
+    Re-Encode Video:
+        Re-encode a video with a different encoder and options. For example, H.264 to AV1.
+
+~~~~ Input ~~~~
+
+    Input Source:
+        #id: inputsource
+
+        Specifies the input source.
+
+        Upstream Output Images:
+            Sets the input as the output files from the upstream work item with the tag specified by the __File Tag__ parameter.
+
+        Upstream Output File:
+            Sets the input as the first output file from the upstream work item with the tag specified by the __File Tag__ parameter.
+
+        Custom File Path:
+            Sets the input as the file path specified by the __File Path__ parameter.
+
+    File Tag:
+        #id: inputfiletag
+
+        Specifies the file tag of the input source.
+
+        This parameter is only available when __Input Source__ is _not_ set to __Custom File Path__.
+
+    File Path:
+        #id: inputfilepath
+
+        Specifies the file path to the input source.
+
+        This parameter is only available when __Input Source__ is set to __Custom File Path__.
+
+    Frame List File:
+        #id: framelistfile
+
+        The file path to the frame list file. The frame list file is a text file that contains an ordered list of all the input images that are used to construct the video.
+
+        FFmpeg requires that the paths of the images in this file are specified as relative paths. On Windows, that is why the frame list file _must_ be placed on the same drive as the input images.
+
+        This parameter is only available when __Input Source__ is set to __Upstream Output Images__.
+
+~~~~ Output ~~~~
+
+    Output File Path:
+        #id: outputfilepath
+
+        Specifies the file path of the output video.
+
+    File Tag:
+        #id: outputfiletag
+
+        Specifies the file tag of the output video.
+
+~~~~ Options ~~~~
+
+    See [FFmpeg Codecs Documentation|https://ffmpeg.org/ffmpeg-codecs.html] and [FFmpeg Formats Documentation|https://ffmpeg.org/ffmpeg-formats.html] for details.
+
+    Frames per Second:
+        #id: fps
+
+        When enabled, specifies the frame rate of the encoded video file.
+
+    Format:
+        #id: format
+
+        When enabled, specifies the format of the encoded video file. When disabled, the format is guessed from the file extension.
+
+    Resolution:
+        #id: size
+
+        When enabled, specifies the resolution of the encoded video file.
+
+    Video Codec:
+        #id: videocodec
+
+        When enabled, specifies the video codec that should be used to encode the video file.
+
+    MOV Muxer Flags:
+        #id: movflags
+
+        When enabled, specifies any additional muxing switches.
+
+    Pixel Format:
+        #id: pixelformat
+
+        When enabled, specifies the pixel format of the encoded video file.
+
+    Additional Arguments:
+        #id: additionalargs
+
+        When enabled, specifies any additional arguments that should be passed to FFmpeg.
+
+~~~~ Colorspace ~~~~
+
+    See [Colorspace support in FFmpeg|https://trac.ffmpeg.org/wiki/colorspace] for details.
+
+    Color Range:
+        #id: colorrange
+
+        When enabled, specifies the range of color values that should be used in the encoded video file.
+
+    Color Space:
+        #id: colorspace
+
+        When enabled, specifies the colorspace of the encoded video file.
+
+    Color Primaries:
+        #id: colorprimaries
+
+        When enabled, specifies the color primaries of the encoded video file.
+
+    Transfer Function:
+        #id: colortrc
+
+        When enabled, specifies the color transfer function of the encoded video file.
+
+    EXR Transfer Func:
+        #id: exrcolortrc
+
+        When enabled, specifies the color transfer function to apply to linear EXR inputs.
+
+~~~~ FFmpeg ~~~~
+
+    FFmpeg Binary:
+        #id: ffmpegbinary
+
+        Determines how FFmpeg is called.
+
+        System Path:
+            Calls FFmpeg from the system path (if available).
+
+        $PDG_FFMPEG:
+            Calls FFmpeg using the path stored in the `PDG_FFMPEG` environment variable. This environment variable must be user-created.
+
+        Custom Path:
+            Calls the FFmpeg binary using the path specified by the __FFmpeg Binary Path__ parameter.
+
+	Houdini FFmpeg:
+	    Uses the copy of FFmpeg that ships with Houdini, i.e. `$HFS/bin/hffmpeg`.
+
+    FFmpeg Binary Path:
+        #id: ffmpegbinarypath
+
+        Specifies the path to the FFmpeg binary.
+
+        This parameter is only available when __FFmpeg Binary__ is set to __Custom Path__.
+
+    FFmpeg Command:
+        #id: ffmpegcommand
+
+        When on, specifies the FFmpeg command that is called when the work item cooks. You can modify this command, but it will _not_ automatically update if the other parameters change.
+
+== Schedulers ==
+
+    :include processor_common#topscheduler:
+
+    :include processor_common#pdg_schedulewhen:
+
+    :include processor_common#addjobparms:
+
+    :include processor_common#pdg_workitemlabel:
+
+    :include processor_common#pdg_workitemlabelexpr:
+
+    :include processor_common#pdg_workitempriority:
+
+    :include processor_common#pdg_workitempriorityexpr:
+
+    :include processor_common#pdg_commandtype:
+
+    :include processor_common#pdg_command:
+
+@related
+- [Node:top/ffmpegextractimages]

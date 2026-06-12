@@ -1,0 +1,45 @@
+= hou.qt.resolveKeyEvent =
+#type: homfunction
+#cppname: HOM_qt::resolveKeyEvent
+#group: ui
+
+"""Resolves a Qt key event to a hotkey symbol representing a command/action."""
+
+:usage: `resolveKeyEvent(qtkeyevent, override_contexts)` -> `str`
+    
+Resolves a Qt key event against either an automatically constructed resolve info
+or a specified list of contexts.  Returns a hotkey symbol or an empty string.  It is meant to be called from a widget's key event handlers.
+
+    `qtkeyevent`:
+        The key event received by the widget.
+
+    `override_contexts`:
+        An optional list of contexts against which to resolve the event instead of using the appropriate resolve info for this widget.  If not specified or empty, the appropriate resolve info for this widget will be used.
+
+NOTE:
+    Unless specifying `override_contexts`, this method should only be called
+    from a widget event handler method.
+
+The following example shows how this method can be used in a widget's key handler:
+
+{{{
+#!python
+
+class MyWidget(QtWidgets.QWidget):
+    def __init__(self):
+        super().__init__()
+        hou.qt.registerKeyResolveInfoCallback(self, self.key_resolve_info_callback)
+    def __del__(self):
+        hou.qt.unregisterKeyResolveInfoCallback(self)
+        super().__del__()
+    def key_resolve_info_callback(self, **kwargs):
+        return {'contexts':['h.my.widget.context']}
+    def keyPressEvent(self, event):
+        symbol = hou.qt.resolveKeyEvent(event)
+        if symbol == "h.my.widget.category.action":
+            # Execute action
+            # ...
+            event.accept()
+}}}
+
+See also [Hom:hou.qt.registerKeyResolveInfoCallback] and [Hom:hou.qt.unregisterKeyResolveInfoCallback].

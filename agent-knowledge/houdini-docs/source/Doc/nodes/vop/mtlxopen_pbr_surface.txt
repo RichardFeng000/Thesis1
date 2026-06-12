@@ -1,0 +1,554 @@
+#type: node
+#context: vop
+#internal: mtlxopen_pbr_surface
+#icon: COMMON/materialx
+#since: 21.0
+
+"""A physically-based uber-shader."""
+
+= MtlX OpenPBR Surface =
+
+[Image:/images/nodes/vop/mtlxopen_pbr_surface/header.jpg]
+
+OpenPBR Surface[Fold:1] is a modern physically-based shading model. It is an evolution from [MaterialX Standard Surface|Node:vop/mtlxstandard_surface], and other recent physically-based shading implementations. OpenPBR Surface is designed for flexibility, and faithful representations of a wide variety of materials. It does so by mixing and layering features, which can be be dialed in creatively by artists using textures and noises.
+
+:box:
+    #fold: 1
+
+    [OpenPBR Surface|https://academysoftwarefoundation.github.io/OpenPBR/]; this version is based on [v1.1 of the spec|https://github.com/AcademySoftwareFoundation/OpenPBR/tree/v1.1].
+
+Materials built using OpenPBR Surface tend to heavily focus on one of these five types of appearances:
+
+*Glossy-Diffuse* |
+    #width: 18%
+    [Image:/images/nodes/vop/mtlxopen_pbr_surface/glossy_diffuse.png] |
+        #width: 12%
+        Generally opaque, non-metal surfaces, largely driven by albedo color and glossiness. These include stone, wood, and even plastics. Non-conductors are referred to as dielectrics.
+
+*Metal* |
+    #width: 18%
+    [Image:/images/nodes/vop/mtlxopen_pbr_surface/metalness.png] |
+        #width: 12%
+        Metallic looks representing alloys and conductors like gold, iron, and bronze. These are conductors, or non-dielectrics.
+
+*Transmission* |
+    #width: 18%
+    [Image:/images/nodes/vop/mtlxopen_pbr_surface/transmission.png] |
+        #width: 12%
+        Clear, usually refractive materials like glass and liquids. These can also be referred to as dielectrics, because they are non-metallic. Transmissive materials marked as thin-walled disable refraction, making it useful for architectural glass.
+
+*Subsurface* |
+    #width: 18%
+    [Image:/images/nodes/vop/mtlxopen_pbr_surface/subsurface.png] |
+        #width: 12%
+        Organic somewhat volumetric materials including candy, skin, and wax. Also considered a dielectric/non-conductor. Subsurface materials marked as thin-walled are useful for translucent objects such as leaves or paper.
+
+*Emission* |
+    #width: 18%
+    [Image:/images/nodes/vop/mtlxopen_pbr_surface/emission.png] |
+        #width: 12%
+        Incandescent or glowing surfaces. Emission can be layered on top of other material properties. Scenes that rely entirely on emissive materials will need to mark these objects as [Geometry Lights|Node:lop/geometrylight].
+
+Two additional properties can be layered on top of any of the previously mentioned slabs:
+
+*Coat (Metal)* |
+    #width: 18%
+    [Image:/images/nodes/vop/mtlxopen_pbr_surface/coat.png] |
+        #width: 12%
+        An additional specular layer, useful to add additional gloss or wetness to a look. OpenPBR Surface also darkens the underlying layers.
+
+*Fuzz (Metal)* |
+    #width: 18%
+    [Image:/images/nodes/vop/mtlxopen_pbr_surface/fuzz.png] |
+        #width: 12%
+        The top-most slab, fuzz adds a layer of micro-fiber reflections like dust, peach fuzz, or strands of clothing.
+
+OpenPBR Surface also has properties that affect geometry, offering more ways to control an object's appearance.
+
+*Opacity* |
+    #width: 18%
+    [Image:/images/nodes/vop/mtlxopen_pbr_surface/opacity.png] |
+        #width: 12%
+        Opacity maps cut-out the geometry. With path-tracers like Karma opacity maps can negatively impact performance, even when the map is a single-value.
+
+*Thin-Walled (Transmission)* |
+    #width: 18%
+    [Image:/images/nodes/vop/mtlxopen_pbr_surface/thin_walled_transmission.png] |
+        #width: 12%
+        Thin-walled transmission produces only specular transmission, without any refraction.
+
+*Thin-Walled (Subsurface)* |
+    #width: 18%
+    [Image:/images/nodes/vop/mtlxopen_pbr_surface/thin_walled_subsurface.png] |
+        #width: 12%
+        Thin-walled subsurface produces only diffuse transmission, without any random-walk scattering.
+
+These elements provide artists with a dizzying number of possible looks and appearances. The OpenPBR Surface spec has more technical details[Fold:2] about the shading model.
+
+:box:
+    #fold: 2
+
+    [https://academysoftwarefoundation.github.io/OpenPBR/index.html#model]
+
+@Tips
+
+* KarmaCPU and KarmaXPU produce nearly identical looks with OpenPBR (as one would expect). However, as usually it's good to remember these engines are *not* intended or expected to produce matching, pixel-for-pixel results.
+
+* [MtlX OpenPBR Surface to Standard Surface|Node:vop/mtlxopen_pbr_surface_to_standard_surface] can be used to adapt parameters from Standard Surface to OpenPBR Surface.
+
+* Houdini VK represents most parameters correctly, except subsurface, some metalness/transmission issues, and thin walled geometry. 
+
+* Rotating specular anisotropy is different from Standard Surface. With OpenPBR Surface you must perturb the *geometry_tangent* directly, to get appearances such as brush metal.
+
+<!--
+
+@Base
+
+:fig: [Image:/images/TEST_IMAGE.jpg]
+    #display: narrow left
+
+    The base layer properties control the mixture between albedo/diffuse and metallic characteristics of an objects appearance. The color is multiplied by the weight, and both can be driven by texture maps or primvars.
+    
+    _Diffuse Roughness_ offers a way to scatter/dim the color, for materials like concrete or plaster.
+
+    @Metalness
+
+    Metalness is also part of the base properties on OpenPBR Surface. The _base_metalness_ control mixes between albedo/diffuse/dielectric and metallic surfaces. The way OpenPBR Surface model is structured means metal supercedes translucent effects.
+    
+    Many specular controls are also key to the appearance of metallic surfaces as well, but it all starts here in the base properties.
+
+@Specular
+
+:fig: [Image:/images/TEST_IMAGE.jpg]
+    #display: narrow left
+
+    Specular controls adjust the glossiness of diffuse surfaces, or the reflectivity of metals.
+
+@Transmission
+
+@Subsurface
+
+@Coat
+
+@Fuzz
+
+@Emission
+
+@Geometry
+
+<h4 class="label section" id="parms-geometry">
+    Geometry
+    <span class="headerlink"><a href="#parms-geometry">¶</a></span>
+</h4>
+
+-->
+
+@parameters
+
+:disclosure: [Smallicon:MISC/shaderball] About the parameter renders...
+
+    table class="box rounded collapsible" style="margin-left:auto;margin-right:auto;">>
+        tr>>
+            td>>
+                [Image:/images/nodes/vop/mtlxopen_pbr_surface/split_sphere_object.jpg]
+
+            td>>
+                * Each sphere is 1.4 meters in diameter.
+
+                * The 3d version has two parts of the sphere are disconnected from one another.
+
+                * For a few parameters a flat shell, the sphere shape is a flat shape with open edges.
+
+                * Texture coordinates are spread across 3 UDIM tiles; though the _Texture_ wedge does not rely on UDIMS.
+
+                * All of the images used in this help care were generated from `/stage/shaders/mtlxopen_pbr_surface`, in the [Karma User Guide|/solaris/kug/index] hip file.
+
+~~~ Base ~~~
+
+    Base Weight:
+        
+        #id: base_weight
+
+        Multiplier on the intensity of the reflection from the diffuse and metallic base.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/base_weight.jpg]
+
+    Base Color:
+            
+        #id: base_color
+
+        Color of the reflection from the diffuse and metallic base.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/base_color.jpg]
+
+    Base Diffuse Roughness:
+            
+        #id: base_diffuse_roughness
+
+        Roughness of the diffuse reflection. Higher values cause the surface to appear flatter.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/base_diffuse_roughness.jpg]
+
+    Base Metalness:
+            
+        #id: base_metalness
+
+        Specifies how metallic the base material appears (dials the base from pure non-metallic to pure metal).
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/base_metalness.jpg]
+
+~~~ Specular ~~~
+
+    Specular Weight:
+            
+        #id: specular_weight
+
+        Multiplies the specular reflectivity.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/specular_weight.jpg]
+            """Glossy-Diffuse Specular Weight"""
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/metalness_specular_weight.jpg]
+            """Metallic Specular Weight"""
+
+    Specular Color:
+            
+        #id: specular_color
+
+        Color of the specular reflection (controls the physical edge-tint for metals, and a non-physical overall tint for non-metallics).
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/specular_color.jpg]
+            """Glossy-Diffuse Specular Color"""
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/metalness_specular_color.jpg]
+            """Metallic Specular Color"""
+
+    Specular Roughness:
+            
+        #id: specular_roughness
+
+        The roughness of the specular reflection. Lower numbers produce sharper reflections, higher numbers produce blurrier reflections.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/specular_roughness.jpg]
+            """Glossy-Diffuse Specular Roughness"""
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/metalness_specular_roughness.jpg]
+            """Metallic Specular Roughness"""
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/transmission_specular_roughness.jpg]
+            """Transmission Specular Roughness"""
+
+    Specular Index of Refraction:
+            
+        #id: specular_ior
+
+        [Index of refraction|Wp:Refractive_index] determines how reflections bounce back to the camera from the non-metallic base. Specular IOR also determines how light bends and refracts through transmissive materials.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/specular_ior.jpg]
+            """Glossy-Diffuse Specular IOR"""
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/metalness_specular_ior.jpg]
+            """Metallic Specular IOR"""
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/transmission_specular_ior.jpg]
+            """Transmission Specular IOR"""
+
+    Specular Anisotropy:
+            
+        #id: specular_roughness_anisotropy
+
+        The directional bias of the roughness of the metal/non-metallic base, resulting in increasingly stretched highlights along the tangent direction.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/specular_roughness_anisotropy.jpg]
+            """Glossy-Diffuse Specular Roughness Anisotropy"""
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/metalness_specular_roughness_anisotropy.jpg]
+            """Metallic Specular Roughness Anisotropy"""
+
+~~~ Transmission ~~~
+
+    Transmission Weight:
+            
+        #id: transmission_weight
+
+        Mixture weight between the transparent and opaque non-metallic base. The greater the value the more transparent the material.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/transmission_weight.jpg]
+
+    Transmission Color:
+
+        #id: transmission_color
+
+        Controls color of the transparent base due to Beer's law volumetric absorption under the surface (reverts to a non-physical tint when transmission_depth is zero).
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/transmission_color.jpg]
+
+    Transmission Depth:
+            
+        #id: transmission_depth
+
+        Specifies the distance light travels inside the transparent base before it becomes exactly the transmission_color according to Beer's law.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/transmission_depth.jpg]
+
+    Transmission Dispersion Scale:
+            
+        #id: transmission_dispersion_scale
+
+        Linearly scales the amount of dispersion.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/transmission_dispersion_scale.jpg]
+
+    Transmission Dispersion Abbe Number:
+            
+        #id: transmission_dispersion_abbe_number
+
+        Physical Abbe number of the non-metallic medium, describing how much the non-metallic index of refraction varies across wavelengths. Scenes may demand much smaller numbers when rendering with Karma, depending on the size of different features.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/transmission_dispersion_abbe_number.jpg]
+
+    Transmission Scatter:
+        #status: ni
+        #id: transmission_scatter
+
+        Controls the color of light volumetrically scattered inside the transparent base. Suitable for materials with visually significant scattering such as honey, fruit juice, murky water, opalescent glass, or milky glass.
+
+        [Icon:DIALOG/warning] _*Not Supported by Karma*_.
+
+    Transmission Anisotropy:
+        #status: ni
+        #id: transmission_scatter_anisotropy
+
+        The amount of directional bias, or anisotropy, of the volumetric scattering in the transparent base.
+
+        [Icon:DIALOG/warning] _*Not Supported by Karma*_.
+
+~~~ Subsurface ~~~
+
+    Subsurface Weight:
+            
+        #id: subsurface_weight
+
+        Mixture weight which dials the opaque non-metallic base between diffuse reflection and subsurface scattering. A value of 1.0 indicates full subsurface scattering and a value 0 for diffuse reflection only.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/subsurface_weight.jpg]
+
+    Subsurface Color:
+            
+        #id: subsurface_color
+
+        The observed reflection color of the subsurface scattering medium.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/subsurface_color.jpg]
+
+    Subsurface Radius:
+            
+        #id: subsurface_radius
+
+        Length scale of the subsurface scattering mean free path.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/subsurface_radius.jpg]
+
+    Subsurface Radius Scale:
+            
+        #id: subsurface_radius_scale
+
+        RGB multiplier to subsurface_radius, giving the per-channel scattering mean-free-paths.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/subsurface_radius_scale.jpg]
+
+    Subsurface Anisotropy:
+            
+        #id: subsurface_scatter_anisotropy
+
+        Controls the phase-function of subsurface scattering, where zero scatters light evenly, positive values scatter forwards, and negative values scatter backwards.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/subsurface_scatter_anisotropy.jpg]
+
+~~~ Fuzz ~~~
+
+    Fuzz Weight:
+            
+        #id: fuzz_weight
+
+        The presence weight of a fuzz layer that can be used to approximate microfibers, for fabrics such as velvet and satin as well as dust grains.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/fuzz_weight.jpg]
+
+    Fuzz Color:
+            
+        #id: fuzz_color
+
+        The color of the fuzz layer.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/fuzz_color.jpg]
+
+    Fuzz Roughness:
+            
+        #id: fuzz_roughness
+
+        The roughness of the fuzz layer.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/fuzz_roughness.jpg]
+
+~~~ Coat ~~~
+
+    Coat Weight:
+            
+        #id: coat_weight
+
+        The presence weight of a reflective clear-coat layer on top of the material. Use for materials such as car paint or an oily layer.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/coat_weight.jpg]
+
+    Coat Color:
+            
+        #id: coat_color
+
+        The color of the clear-coat layer's transparency, due to absorption in the coat.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/coat_color.jpg]
+
+    Coat Roughness:
+            
+        #id: coat_roughness
+
+        The roughness of the clear-coat reflections. The lower the value, the sharper the reflection.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/coat_roughness.jpg]
+
+    Coat Anisotropy:
+            
+        #id: coat_roughness_anisotropy
+
+        The directional bias of the roughness of the clear-coat layer, resulting in increasingly stretched highlights along the coat tangent direction.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/coat_roughness_anisotropy.jpg]
+
+    Coat Index of Refraction:
+            
+        #id: coat_ior
+
+        [Index of refraction|Wp:Refractive_index] determines how reflections bounce back to the camera from the clear-coat layer.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/coat_ior.jpg]
+
+    Coat Darkening:
+            
+        #id: coat_darkening
+
+        Modulates the physical coat darkening effect.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/coat_darkening.jpg]
+            """Glossy-Diffuse Coat Darkening"""
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/metalness_coat_darkening.jpg]
+            """Metallic Coat Darkening"""
+
+~~~ Thin Film ~~~
+
+    Thin Film Weight:
+            
+        #id: thin_film_weight
+
+        Coverage weight of the thin-film. Use for materials such as multi-tone car paint or soap bubbles.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/thin_film_weight.jpg]
+
+    Thin Film Thickness:
+            
+        #id: thin_film_thickness
+
+        The thickness of the thin-film layer on the base (in micrometers).
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/thin_film_thickness.jpg]
+            """Glossy-Diffuse Thin Film Thickness"""
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/metalness_thin_film_thickness.jpg]
+            """Metallic Thin Film Thickness"""
+
+    Thin Film Index of Refraction:
+            
+        #id: thin_film_ior
+
+        Thin Film [Index of refraction|Wp:Refractive_index] determines how light interacts with the thin film layer on a surface, affecting the multi-tone color reflected back to the camera.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/thin_film_ior.jpg]
+
+~~~ Emission ~~~
+
+    Emission Luminance:
+            
+        #id: emission_luminance
+
+        The amount of emitted light, as a luminance in nits.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/emission_luminance.jpg]
+
+    Emission Color:
+            
+        #id: emission_color
+
+        The color of the emitted light.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/emission_color.jpg]
+
+~~~ Geometry ~~~
+
+    Opacity:
+            
+        #id: geometry_opacity
+
+        The opacity of the entire material.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/geometry_opacity.jpg]
+
+    Thin Walled:
+            
+        #id: geometry_thin_walled
+
+        Makes the surface double-sided, representing an infinitesimally thin shell. Suitable for extremely geometrically thin objects such as leaves or paper (with _sub-surface scattering_), or refractionless glass (when combined with _transmission_).
+
+        When combined with __Transmission Weight__, refraction is disabled and only __Transmission Color__ and __Specular Roughness__ affect thin walled transmission.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/geometry_thin_walled_transmission.jpg]
+
+        When combined with __Subsurface Weight__, only __Subsurface Color__ affects thin walled subsurface scattering, and does simpler diffuse transmission instead of random-walk SSS.
+
+        :fig: [Image:/images/nodes/vop/mtlxopen_pbr_surface/geometry_thin_walled_subsurface.jpg]
+
+    Normal:
+            
+        #id: geometry_normal
+
+        Inputs geometric normal. Auto-binds to surface normals in world space.
+
+    Coat Normal:
+            
+        #id: geometry_coat_normal
+
+        Input normal for coat layer. Auto-binds to surface normals in world space.
+
+    Tangent:
+            
+        #id: geometry_tangent
+
+        Input geometric tangent. Auto-binds to surface tangents in world space.
+
+        You can rotate the tangents on rough, anisotropic metals, to get metallic brushed looks.
+
+    Coat Tangent:
+            
+        #id: geometry_coat_tangent
+
+        Input geometric tangent for coat layer. Auto-binds to surface tangents in world space.
+
+        You can rotate the tangents on rough, anisotropic metals, to get metallic brushed looks.
+
+@related
+
+* [MaterialX Standard Surface|Node:vop/mtlxstandard_surface]
+
+* [Karma Tangent Rotate|Node:vop/kma_tangentrotate]
+
+* [MtlX OpenPBR Surface to Standard Surface|Node:vop/mtlxopen_pbr_surface_to_standard_surface]

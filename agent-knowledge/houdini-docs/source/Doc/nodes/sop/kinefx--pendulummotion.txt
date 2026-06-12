@@ -1,0 +1,335 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: pendulummotion
+#icon: SOP/kinefx-pendulummotion
+#tags: animation
+#since: 20.0
+
+= Pendulum Motion =
+
+"""Inserts periods of pendulum motion into the middle of character animations."""
+
+This SOP takes as its first input a character skeleton animation, and replaces sections of the character's animation with pendulum motion. The motion path of the character's center of mass can also be provided as a second input, and this is used to inform the timing and placement of the pendulum swings.
+
+When the period of the pendulum motion does not align with the frames to replace in the original animation (__Range to Replace__), the timeline of the original animation is warped to ensure that the animation before and after the pendulum motion is unaltered.
+
+Controls are available to adjust the speed, arc, and position of the pendulum motion, and a set of parameters in the __Transition__ section can be used to smooth out the motion path into and out of the pendulum motion.
+
+@state
+
+The Pendulum Motion viewport state allows you to visualize and adjust a pendulum motion path.
+
+~~~ Pendulum Motion viewport state toolbar ~~~
+
+    Pendulum:
+        The active pendulum motion section.
+
+    Pendulum Type:
+        Simple:
+            The pendulum follows a circular arc beginning at the start position and passing as close to the target position as possible while maintaining a constant distance from the pivot.
+
+        Conical:
+            The pendulum rotates about the pivot perpendicular to gravity at the speed required to avoid falling due to gravity.
+
+    Motion Path:
+        None:
+            Displays the motion path as a white line that cannot be selected or manipulated.
+
+            :fig: [Image:/images/nodes/sop/pendulummotion_motionpathnone.jpg]
+                #display: left full
+                """Non-interactive motion path displayed"""
+
+        Show:
+            Displays an interactive motion path (vibrant line with ticks on each frame) for the entire animation.
+
+            :fig: [Image:/images/nodes/sop/pendulummotion_motionpathshow.jpg]
+                #display: left full
+                """Interactive motion path displayed for entire animation"""
+
+        Trajectory:
+            Displays an interactive motion path (vibrant line with ticks on each frame) for the current pendulum motion section.
+
+            :fig: [Image:/images/nodes/sop/pendulummotion_motionpathtrajectory.jpg]
+                #display: left full
+                """Interactive motion path displayed for current pendulum motion section"""
+
+@parameters
+
+:include kinefx--projectilemotion#jointnames:
+
+Pre Behavior:
+    #id: prebehavior
+
+    Determines where the skeleton is moved if the time on the playbar precedes the motion path's timeline.
+
+    Free:
+        Moves the skeleton to the start position of the original animation if there is no animation before the pendulum motion begins.
+
+        If there is animation before the pendulum motion, the skeleton moves along the motion path of the animation before the pendulum motion begins.
+
+    Hold:
+        Keeps the skeleton at the start position of the pendulum motion path.
+
+Trim Motion Path Before First Section:
+    #id: trimbefore
+
+    When turned on, the portion of the motion path that preceeds the first pendulum motion section is trimmed.
+    When __Pre Behavior__ is set to __Hold__, this causes the skeleton to be held at the start position of the first pendulum motion section.
+
+    This parameter is available when __Pre Behavior__ is set to __Hold__.
+
+Post Behavior:
+    #id: postbehavior
+
+    Determines where the skeleton is moved if the time on the playbar exceeds the end of the motion path's timeline.
+
+    Free:
+        Moves the skeleton to the end position of the original animation if there is no animation after the pendulum motion ends.
+
+        If there is animation after the pendulum motion ends (for example, if __Clip Range__ is set to __Custom Frame Range__, and __Frame Range__ is set to a more restrictive range), the skeleton continues to move along the motion path of the animation after the pendulum motion ends.
+    
+    Hold:
+        Keeps the skeleton at the end position of the pendulum motion path.
+
+Trim Motion Path After Final Section:
+    #id: trimafter
+
+    When turned on, the portion of the motion path that follows the final pendulum motion section is trimmed.
+    When __Post Behavior__ is set to __Hold__, this causes the animation to be held at the end position of the final pendulum motion section.
+
+    This parameter is available when __Post Behavior__ is set to __Hold__.
+
+Source Time Attribute:
+    #id: sourcetimeattrib
+
+    When turned on, adds the specified point attribute to the Motion Path _output_. The point attribute defines the time in the original animation that corresponds to each point on the pendulum motion path.
+
+    When physics is added to an animation, the timeline of the original animation is compressed or extended during the period of pendulum motion. This is to ensure that the animation following the pendulum motion is the same as what it would be without pendulum motion. This compression/extension is reflected in the source time attribute. If the Motion Path _input_ has a source time attribute, that source time attribute is warped instead of the timeline of the original animation.
+
+    Additionally, the source time attribute is used with the __Range to Replace__ parameter to determine the periods of animation to replace.
+
+~~~ Motion Path ~~~
+
+    These parameters manage the creation of the initial motion path, and are available if nothing is connected to the Motion Path input.
+
+    :include kinefx--projectilemotion#createmotionpath:
+
+    :include kinefx--projectilemotion#cliprangemode:
+
+    :include kinefx--projectilemotion#framerange:
+
+~~~ Physical Properties ~~~
+
+    These parameters manage the physical properties of the skeleton such as mass, drag, and gravity.
+
+    :include kinefx--projectilemotion#configattrib:
+
+    Mass:
+        #id: mass
+
+        The total mass of the skeleton. This reduces the effect of __Drag__ on the pendulum motion.
+        If the __Configuration Attribute__ defines the mass of the points, that mass is used instead of this parameter.
+
+    Drag:
+        #id: drag
+
+        Sets the air resistance for the pendulum motion. Higher values result in a faster loss of energy and a shorter travel distance.
+
+    Gravity:
+        #id: gravity
+
+        Sets the force that attracts the skeleton toward the ground.
+
+Bake:
+    #id: bake
+
+    Creates a default setup of pendulum motion paths between each key. Opens a Pendulum Motion Baking window with the following fields:
+
+    Bake To:
+        The pendulum motion sections are created in this Pendulum Motion SOP. Defaults to the current Pendulum Motion SOP.
+
+    Bake From:
+        The node with the keyed positions.
+
+    Use Frame Range from Playbar:
+        When turned on, uses the frame range in the playbar to determine the frame range to look for keys. The pendulum motion sections are created between these keys.
+
+    Frame Start/End:
+        The start and end frames to look for keys. The pendulum motion sections are created between these keys.
+
+        These fields are available when __Use Frame Range from Playbar__ is turned off.
+
+    Bake All:
+        Creates pendulum motion sections for the entire specified frame range. The frame range is determined by either __Use Frame Range from Playbar__ or the __Frame Start__ and __Frame End__ values.
+
+    Bake Current Section:
+        Creates pendulum motion for the section of animation you are currently at. For example, if you are at frame 18, and the animation has keys at frames 10 and 20, then __Bake Current Section__ will create a pendulum motion section between frames 10 and 20.
+
+~~~ Pendulum Sections ~~~
+
+    The number of pendulum motion sections added to the animation.
+    
+    Create Pendulum Motion:
+        #id: createblock
+
+        When turned on, creates the pendulum motion defined by this section.
+
+    Range to Replace:
+        #id: rangetoreplace
+
+        The period of the input animation that is replaced with pendulum motion.
+        If the __Source Time Attribute__ is defined on the Motion Path input, __Range to Replace__ is defined by the timeline of that source time attribute.
+
+        NOTE:
+            The timeline of the original animation is compressed or extended during this period to ensure that the animation following the pendulum motion is the same as what it would be without pendulum motion. This compression/extension is reflected in the __Source Time Attribute__.
+
+        NOTE:
+            The __Start Position__ and __Target Position__ of the pendulum motion defaults to the start and end points on the pendulum motion path corresponding to the __Range to Replace__.
+
+    Shift Animation Before Pendulum:
+        #id: shiftanimbefore
+
+        When turned on, the animation before the pendulum motion is shifted so that it is followed naturally by the start of the pendulum motion.
+
+    Shift Animation After Pendulum:
+        #id: shiftanimafter
+
+        When turned on, the animation after the pendulum motion is shifted so that it follows naturally from the end of the pendulum motion.
+
+    Pendulum Type:
+        #id: pendtype
+
+        The type of pendulum motion that the skeleton follows.
+
+        Simple Pendulum:
+            The pendulum follows a circular arc beginning at the start position and passing as close to the target position as possible while maintaining a constant distance from the pivot.
+
+            The default arc rotates in the same plane as the pivot, but the __Tilt__ parameter can be used to tilt the arc so that the pendulum does not swing along the same plane as the pivot.
+
+        Conical Pendulum:
+            The pendulum rotates about the pivot perpendicular to gravity at the speed required to avoid falling due to gravity.
+            The arc of this circle can be tilted using the __Tilt__ parameter.
+
+    End at Target:
+        #id: endattarget
+
+        When turned on, ends the pendulum motion when the skeleton reaches the target position. When turned off, the pendulum swing continues after reaching the target.
+
+    Life:
+        #id: lifetarget
+
+        The number of frames the skeleton is swinging.
+
+        If __End at Target__ is turned off (which makes this parameter available) _and_ __Life__ is turned off, then the number of frames the skeleton is swinging is equal to the __Range to Replace__.
+
+        This parameter is available when __End at Target__ is turned off.
+
+    Maintain Input Speed:
+        #id: maintainspeed
+
+        When turned on, the pendulum motion starts with the same speed that the motion path had prior to the pendulum motion.
+
+        NOTE:
+            If a period of pendulum motion precedes this section, the final speed of the preceding section is used to inform the start speed of this section.
+
+        This parameter is available when __Pendulum Type__ is set to __Simple Pendulum__.
+
+    Speed:
+        #id: speed
+
+        The initial speed of the pendulum.
+        A positive value corresponds to the direction along the arc opposite gravity. If the pendulum's arc is perpendicular to gravity, a positive value corresponds to the counterclockwise direction.
+
+        If the speed is too low to reach the target position, it will be increased to the minimum speed required to reach the target.
+
+        This parameter is available when __Pendulum Type__ is set to __Simple Pendulum__, and __Maintain Input Speed__ is turned off.
+
+    Tilt:
+        #id: tilt
+
+        Degrees to tilt the circular arc that the pendulum follows.
+        The arc of the circle passes through the __Start Position__ and as close to the __Target Position__ as possible.
+
+    Reverse Direction:
+        #id: reversedir
+
+        When turned on, reverses the initial direction of the pendulum swing. This is equivalent to inverting the __Speed__.
+
+    Pivot:
+        #id: pivot
+
+        The world space position of the pivot of the pendulum motion.
+
+    Pivot Group:
+        #id: pivotgroup
+
+        The group of joints on the skeleton that are closest to the pivot of the pendulum motion.
+
+    ~~~ Positions ~~~
+
+        These parameters are used to set custom values for the start and end positions of the pendulum motion rather than relying on the path of the input animation.
+
+        Start Position:
+            #id: startposition
+
+            The initial position of the pendulum motion.
+
+        Target Position:
+            #id: targetposition
+
+            The final position of the pendulum motion.
+
+    ~~~ Transition ~~~
+
+        These parameters are used to create smooth transition regions into and out of the pendulum motion path.
+
+        Interpolate:
+            #id: interp
+
+            The function type used to interpolate during the transition regions.
+
+            Linear:
+                The transition regions are a linear blend between the incoming/outgoing motion path and the pendulum motion path.
+
+            Constant:
+                The skeleton position is held for the duration of the transition region.
+
+            Hermite:
+                A smooth Hermite spline is used to transition between the incoming/outgoing motion path and the pendulum motion path.
+
+        Transition In:
+            #id: transitionin
+
+            The number of frames to remove from the motion path before/after the start of the pendulum motion before creating a smooth transition region.
+
+        Transition Out:
+            #id: transitionout
+
+            The number of frames to remove from the motion path before/after the end of the pendulum motion before creating a smooth transition region.
+
+        Components:
+            #id: transitioncomponents
+
+            The components of motion that are transitioned in the transition region.
+
+@inputs
+
+    Skeleton:
+        The animated skeleton to undergo pendulum motion.
+
+    Motion Path:
+        The path that the skeleton's center of mass follows through time.
+
+@outputs
+
+    Skeleton:
+        The animated skeleton with periods of pendulum motion.
+
+    Motion Path:
+        The new path of the skeleton's center of mass.
+
+@related
+    - [Node:sop/kinefx--projectilemotion]
+    - [Node:sop/kinefx--motionclipextract]
+

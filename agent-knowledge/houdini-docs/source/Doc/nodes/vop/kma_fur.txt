@@ -1,0 +1,141 @@
+= Karma Fur =
+
+#type: node
+#context: vop
+#internal: kma_fur
+#icon: VOP/kma_fur
+#version: 2.0
+#since: 20.0
+
+"""A physically-based hair and fur material with medulla support"""
+
+
+== Overview ==
+
+The Karma Fur shader is an extension of the [Chiang model - Karma Hair|Node:vop/kma_hair]. This model considers a structural feature of fur and thick hair: the so-called medulla. Hair and fur have three main components:
+
+* Cuticle: the hair's outermost layer. The cuticle consists of 5-10 overlapping layers and is covered by nested series of scales. The scales protrude slightly from the surface of the hair.
+* Cortex: the hair's mid-layer. The cortex generally accounts for 80-90% of a hair's volume, but less for fur. The cortex carries the light-absorbing pigments responsible for hair color.
+* Medulla: the inner core inside the cortex. The medulla is also pigmented, but not present in every hair, but mainly in normal to thick hair. Scattering from the medulla is much more significant than scattering from the cortex.
+
+The main goal of this extension to Chiang model is not just to reproduce fur strands properties on micro-level, but to achieve a photorealistic and controllable light scattering of fur on macro-level. You can control the radius of the medulla with __Medulla Radius__. When set to `0`, the shader matches exactly the Chiang model. Taking the medulla's geometry into account has several advantages over the original Chiang model
+
+* Precise and controllable light attenuation due to the analytical refraction of the medulla through the cortex medium, based on cortex IOR and cortex absorption coefficient.
+
+* Control light scattering of grooms through __Medulla Radius__, __Medulla Phase__ (Henyey-Greenstain scattering function), and __Medulla Diffuse__ to localize scattering. Hair and fur behave very similar to volumetrics. With the medulla extension you can control light scattering in the same way as volumetrics.
+
+[Image: /images/nodes/vop/kma_fur_medulla_photo_1_examples.jpg]
+
+NOTE:
+     To get full scattering between Chiang lobes and medulla lobes, __Caustic__ paths should be turned on for the fur geometry. Without caustics you'll experience a loss of energy resulting in darker hair.
+
+TIP:
+    The shader comes with several presets for different types of fur and hair. You can find the presets in the node's Paramater Editor when you click the [Smallicon:BUTTONS/gear] __Parameter Edit Menu__ button. There, open __Legacy Presets__ and choose a preset, e.g. __Dog__ or __Red Fox__.
+
+== Cortex ==
+
+In conjunction with Karma Fur, the Chiang model mimics the cortex along with several advanced parameters. You can find more information about cortex parameters on the [Karma Hair|Node:vop/kma_hair] page. This chapter only describes the extension's custom parameters.
+
+Cuticle Reflectance:
+    #id: cuticle_reflectance
+
+    A human hair shaft has cuticle scales similar to roof shingles. However, cuticles on fur can have complex shapes. The outer surface of animal fur fibers is usually rougher than that of human hair. We account for roughness of both longitudinal and azimuthal sections of a fur fiber in our model, assuming they have the same level of simplicity.
+
+    [Image: /images/nodes/vop/kma_fur_cuticles_comparison.jpg]
+
+    You can also create an extra primary (R) specular lobe with its own __Longitudinal__ and __Azimuthal__ roughness and color input. This lobe is mixed with the main R-specular RGB components of __Extra R Color__.
+
+    NOTE:
+        The index of refraction (IOR) contributes significantly to the hair's final look. Basically this is a cortex IOR. The IOR affects how the cortex material refracts the medulla and how big the medulla appears in the render.
+
+        [Image: /images/nodes/vop/kma_fur_cortex_ior_comparison.jpg]
+
+
+== Medulla ==
+
+Medulla allows for a fluffy and diffusive look with controlled back scattering and rim effects. In the Chiang model, those effects are difficult to achieve. Certain looks are even impossible with basic Chiang. The extended medulla model lets create more complex setups with coat and thermal insulation layers, for example undercoat. You also have more control over the fur's look to get a more volume-like and realistic appearance.
+
+The advanced medulla model is mainly used for fur, but it can also be applied to human hair. Thick human hair also has a medulla, but typically it's thinner than animal medulla.
+
+Medulla Radius:
+    #id: medulla_radius
+
+    The parameter which controls radius of medulla inside cortex.
+
+    [Image: /images/nodes/vop/kma_fur_medulla_radius_comparison.jpg]
+
+Medulla Phase:
+    #id: medulla_phase
+
+    Here you control the light's scattering behavior. For natural strands, this parameter is always positive. Light that scatters through the groom is always forward scattering.
+
+    [Image: /images/nodes/vop/kma_fur_medulla_phase_comparison.jpg]
+
+
+Medulla Diffuse:
+    #id: medulla_diffuse
+
+    This parameter doesn't have a physical background and is meant for artistic control. You can increase __Medulla Diffuse__ to make the material more diffuse. As a consequence, light is reflected from the medulla, not scattered.
+
+    [Image: /images/nodes/vop/kma_fur_medulla_diffuse_comparison.jpg]
+
+Medulla Pigment:
+    #id: medulla_pigment
+
+    Controls the amount of light that is absorbed by the medulla.
+
+    [Image: /images/nodes/vop/kma_fur_medulla_pigment_comparison.jpg]
+
+Medulla Opacity:
+    #id: medulla_opacity
+
+    This parameter doesn't have a physical background and is meant for artistic control. __Medulla Opacity__ creates more transparent medulla lobes that can be mixed with main Chiang lobes.
+
+    [Image: /images/nodes/vop/kma_fur_medulla_opacity_comparison.jpg]
+
+
+
+== Wetness ==
+
+Wetness:
+    #id: wetness
+
+    Adds specular (GGX) lobe a top of all other lobes including diffuse to simulated wet look. It also could be used to simulate such effects as iridescence.
+
+Wetness IOR:
+    #id: wetness_ior
+
+    Index of refraction of wetness layer.
+
+Wetness Roughness:
+    #id: wetness_roughness
+
+    Extra roughness parameter to simulate more complicated effects than just liquid substances a top of fur/hair lobes.
+
+Wetness Color:
+    #id: wetness_color
+
+    Extra color parameter to simulate more complicated effects than just liquid substances a top of fur/hair lobes. Could be used to connect iridescence color.
+
+
+
+== Advanced ==
+
+Cortex Blend Normals:
+    #id: cortex_blendN
+
+    Blend between surface normal and custom normal, connected to the node's __Ncortex__ input, to randomize surface normal.
+
+Medulla Blend Normals:
+    #id: medulla_blendN
+
+    Blend between surface normal and custom normal, connected to the node's __Nmedulla__ input, to randomize surface normal.
+
+
+== References ==
+
+* The Implementation of a Hair Scattering Model. Physically Based Rendering: From Theory to Implementation. Pharr, Matt
+* A Practical and Controllable Hair and Fur Model for Production Path Tracing. Chiang, Matt Jen-Yuan, Benedikt Bitterli, Chuck Tappan, Brent Burley.
+* Physically-AccurAate Fur Reflectance: Modeling, Measurement and Rendering. Ling-Qi Yan, Chi-Wei Tseng, Henrik Wann Jensen, Ravi Ramamoorthi.
+* An Efficient and Practical Near and Far Field Fur Reflectance Model. Ling-Qi Yan, Henrik Wann Jensen, Ravi Ramamoorthi.
+* Dual Scattering Approximation for Fast Multiple Scattering in Hair. Arno Zinke, Cem Yuksel, Andreas Weber, John Keyser.

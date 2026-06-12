@@ -1,0 +1,175 @@
+#type: node
+#context:sop
+#internal: musclepreroll
+#icon: SOP/musclepreroll
+#tags: character, rigging, muscles, tissue, skin, vellum
+#since: 19.0
+
+= Muscle Preroll =
+
+"""Transitions input bone, muscle, tissue, or skin geometry from their static t-poses into the start frame of their animated sequence."""
+
+This node allows you to create a bridge between your character's rest position or _t-pose_ (defined by the [tpose|/nodes/sop/extracttpose#tposeattrib] attribute) and the first frame of its shot animation.
+
+Since bones, muscles, tissue, and skin all need to start at coincident world space locations for their simulations to be successful, you can use this node to move your character to the location where its action shot begins and then position blend between its t-pose and the beginning of its shot animation.
+
+NOTE:
+    If you already have preroll baked into your animated geometry, you do _not_ need to use the __Muscle Preroll SOP__ in your Muscles & Tissue network.
+
+@state
+
+~~~ Muscle Preroll viewport handle ~~~
+
+    You can use the local transform handle or _[viewport handle|#viewporthandle]_ to move the rest position geometry so that it more accurately lines up with its animated geometry counterpart.
+
+    :fig: [Image:/images/nodes/sop/musclepreroll_viewporthandle.jpg]
+        #display: left half
+        """Example: Viewport handle and input geometry"""
+
+    TIP:
+        For best results, select the __Muscle Preroll SOP__ and turn on its Display flag, turn on the Template flag for the node immediately upstream from the __Muscle Preroll SOP__, and then try to line up the positions of the feet and the orientation of the pelvis of the two visible geometries.
+
+        For example, in the image above and the video below, the right foot of the rest position bones overlaps with that of the animated bones, and the orientation of the rest position bones' pelvis matches that of the animated bones. 
+
+    :video:
+        #src: /videos/musclestissue_muscleprerollviewporthandle.mp4
+        #loop: true
+        """Example: Muscle Pre-roll position blend between the rest position bones and the animated bones"""
+
+@attributes
+
+:: `preroll_orient`:
+    #type: detail
+
+    Stores a snapshot of the _rotation_ motion (interpolation) between your geometry's t-pose and the beginning of its shot animation.
+
+:: `preroll_pivot`:
+    #type: detail
+
+    Stores a snapshot of the _pivot point_ motion (interpolation) between your geometry's t-pose and the beginning of its shot animation.
+
+:: `preroll_position`:
+    #type: detail
+
+    Stores a snapshot of the _translation_ motion (interpolation) between your geometry's t-pose and the beginning of its shot animation.
+
+TIP:
+    These attributes are useful when you want to reference the transformations stored in one __Muscle Preroll SOP__ node from a another __Muscle Preroll SOP__ node located somewhere else in your network.
+
+@parameters
+
+Mode:
+    #id: deformationtype
+
+    Determines how the transformation (interpolation) from the t-pose to the first frame of the shot animation is handled.
+
+    Hold:
+        Transforms the t-pose over to where the shot animation begins and then freezes it at the specified  __Initialization Frame__. This parameter setting is useful when you do _not_ want your character's animation to bleed into or affect the preroll.
+
+    Blend Into Sequence:
+        Initializes the t-pose's transformation at the __Initialization Frame__, freezes it at the __Initial Hold__ frame, and then morphs the t-pose into the first frame of the shot animation over the __Pre-Roll Duration__ number of frames. For example, if __Init Frame__ is 1, __Initial Hold__ is 5 , and __Pre-Roll Duration__ is 10, then frame 16 is the frame 1 (first frame) for the shot animation. With this parameter setting, you always want to offset by the number of frames you need to accommodate a hold and a preroll.
+    
+== Pre-Roll ==
+
+Initialization Frame:
+    #id: initframe
+    
+    Sets the frame number at which to initialize the transformation (interpolation) calculation for the preroll.
+    
+Initial Hold:
+    #id: holdframes
+    
+    Sets the frame number at which to freeze the preroll.
+    
+Pre-Roll Duration:
+    #id: prerollframes
+    
+    Specifies the number of frames over which to morph from the t-pose to the first frame of the shot animation.
+    
+== Local Transform ==
+
+Match Untransformed T-Pose:
+    #id: matchuntransformed
+    
+    When on, local transform parameters are bypassed and the T-Pose position is used explicitly as the initial position.
+
+Match Reference:
+    #id: matchreference
+    
+    When on, all local transform parameter settings are bypassed and the node instead uses the `preroll` attributes from the specified __Muscle Preroll SOP__ node. This is useful when you want one __Muscle Preroll SOP__ node to reuse the data from another __Muscle Preroll SOP__ since it has already performed the necessary calculations upstream.
+    
+Invert:
+    #id: invertxform
+
+    Takes the computed transformation of going from the t-pose to the start position of the animated geometry and then puts it into reverse.
+
+    For example, if you have geometry already at the start position that is not part of the t-pose (like teeth or eyeballs) and you want to transform that geometry to the same t-pose position as your muscles, then you could use __Invert__ to automatically apply the same offset transformation but inverted to that geometry.
+    <!--it takes the computed transformation of going from the TPose to the Start Position of the animated geoemtry, and puts it into reverse.
+    For example, if you had something already in position of your Start Position -but it didn't have a tpose, say, maybe teeth, or eyeballs, or something like that,  and you wanted to transform it to the same TPose position as your muscles.  You could use the invert toggle to automatically apply the same offset transformation inverted.
+    ...this probably won't get used much.  but it is there.-->
+
+    This parameter is only available when [Mode|#deformationtype] is set to __Hold__.
+    
+Translate:
+    #id: t
+
+    Sets the local translation offsets for the t-pose. Use this parameter or the __Viewport Handle__ to adjust the position offsets.
+    
+Rotate:
+    #id: r
+
+    Sets the local rotation offsets for the t-pose. Use this parameter or the __Viewport Handle__ to adjust the orientation offsets.
+    
+#id:viewporthandle
+    
+~~~ Viewport Handle ~~~
+
+    Display:
+        #id: showhandle
+
+        When on, displays the local transform handle or _viewport handle_ for creating and adjusting the preroll offsets in the viewport.
+    
+    Pivot Translate:
+    
+        Read-only. Displays the viewport handle's translation offsets from t-pose to the first frame of the shot animation. 
+    
+    Pivot Rotate:
+    
+        Read-only. Displays the viewport handle's rotation offsets from t-pose to the first frame of the shot animation.
+
+== T-Pose ==
+
+T-Pose:
+    #id: tposeswitch
+
+    Specifies from where to get the rest position or _t-pose_ for the geometry.
+
+    From Attribute:
+
+        Use the t-pose defined by the `tpose` attribute.
+
+    Use Init Frame:
+    
+        Use the pose at the specified __Init Frame__ as the t-pose.
+
+T-Pose Attribute:
+    #id: tposeattrib
+    
+    Specifies the name of the attribute to use for the t-pose. By default, the t-pose attribute is named `tpose`.
+
+    This parameter is only available when __T-Pose__ is set to __From Attribute__.
+    
+@inputs
+
+Input 1:
+    Animated geometry with a defined `tpose` attribute.
+
+@outputs
+
+Output 1:
+    `preroll_position`, `preroll_orient`, and `preroll_pivot` attributes that store the transformation information for the position blend between your geometry's t-pose and the beginning of its shot animation.
+    
+@related
+- [Set T-Pose SOP|Node:sop/settpose]
+- [Extract T-Pose SOP|Node:sop/extracttpose]
+- [What’s new Muscles & Tissue|/news/19/muscles]

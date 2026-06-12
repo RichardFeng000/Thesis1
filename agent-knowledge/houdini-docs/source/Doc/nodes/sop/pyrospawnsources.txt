@@ -1,0 +1,128 @@
+#type:      node
+#context:   sop
+#icon:      SOP/pyrospawnsources
+#internal:  pyrospawnsources
+#since:     19.5
+
+= Pyro Spawn Sources =
+
+""" Creates spawn points for sourcing pyro simulations with packed sets. """
+
+The Pyro Spawn Sources SOP creates spawn points for sourcing pyro simulations using packed source sets. These points identify the relevant packed sets and store some basic animation data, such as when the source is to engage, how quickly it should play back, and how frequently it should repeat. Additionally, this operator facilitates some basic source rule overrides to adjust rules that come with the packed set.
+
+The spawn points can be modified downstream to adjust (or randomize) their properties, which are stored on point attributes; for example, you can use [Attribute Adjust Float|Node:sop/attribadjustfloat] to randomize the `startframe` values, causing the different sources to engage on different frames. Key point attributes of spawn points are listed below.
+
+`name`:
+    Name of the packed source set that we want to instance.
+`P`:
+    Location of the instance in world space.
+`orient`:
+    Orientation of the instance in world space.
+`pivot`:
+    The local pivot point for this instance.
+`startframe`:
+    The instance is activated on this playbar frame.
+`endframe`:
+    If greater than `startframe`, the instance will not be active beyond this
+    playbar frame.
+`looplength`:
+    If this value is no smaller than `1`, then the source sequence will loop.
+    The looping sequence starts at `startframe` and is `looplength` frames in
+    length.
+`startoffset`:
+    When the instance first engages (on `startframe`), it starts sourcing at
+    this offset within the packed source set's frame range.
+`offsetlength`:
+    Length of the subsequence to use from the packed set's full frame range.
+    For example, if `startoffset` is `0` and `offsetlength` is `5`, then only
+    offsets `0-5` will be used for sourcing. If `offsetlength` is smaller than
+    `0`, then all frames from the packed set can be used.
+`sourcespeed`:
+    Playback speed of the source once it engages. For instance, if `startoffset`
+    is `1` and `sourcespeed` is `2`, then offset `1` of the packed set will be
+    sourced when it first engages, followed by offsets `3, 5, ...` on subsequent
+    frames. This speed can be negative.
+
+NOTE:
+    The [Pyro Source Instance|Node:sop/pyrosourceinstance] operator can take
+    spawn points and generate instance points from them when they activate. The
+    instance points are injected by the [Pyro Solver|Node:sop/pyrosolver] to
+    source the packed sets into a simulation.
+
+@inputs
+
+Input Points:
+    Input points to turn into spawn points. If no input is provided, a spawn
+    point will be generated at the origin.y
+
+@outputs
+
+Spawn Points:
+    Spawn points that can be turned into instance points for the [Pyro Solver|Node:sop/pyrosolver] by the [Pyro Source Instance SOP|Node:sop/pyrosourceinstance].
+
+@parameters
+
+Group:
+    #id: group
+    When specified, only the subset of the input geometry corresponding to this
+    group is modified.
+
+Source Name:
+    #id: name
+    Spawn points will be for the packed source set of this name. This string is
+    put into the `name` attribute.
+
+Start Frame:
+    #id: startframe
+    The source is first engaged on this frame. This value is stored on the
+    `startframe` attribute.
+
+Stop Frame:
+    #id: stopframe
+    If turned on, the source will not be active after this frame. This value is
+    stored on the `endframe` attribute.
+
+Start Offset:
+    #id: startoffset
+    When the instance first engages, it starts sourcing at this offset within
+    the packed source set's frame range. This value is stored on the
+    `startoffset` attribute.
+
+End Offset:
+    #id: endoffset
+    When turned on, only offsets of the packed source set in the range between
+    __Start Offset__ and __End Offset__ will be sourced. This value affects the
+    `offsetlength` attribute.
+
+Source Speed:
+    #id: sourcespeed
+    Playback speed of the source once it engages. __Source Speed__ can be set
+    negative, in which case the packed set will animate in reverse. This value
+    is saved in the `sourcespeed` attribute.
+
+Loop Length:
+    #id: looplength
+    If turned on, a sequence of this length will loop starting at __Start Frame__. For example, if you start sourcing on frame `6`, and __Loop Length__ is `4`, then frames `6, 10, 14, ...` will all apply the same sources. This value is
+    saved in the `looplength` attribute.
+
+Rule Overrides:
+    #id: overrides
+    The spawn points can make adjustments to the packed set's merging rules using these __Rule Overrides__. For example, you can turn off a rule by specifying its __Target Field__ and setting the __Activation__ __Multiplier__ to 0.
+
+Target Field:
+    #id: target
+    This parameter is used to identify which rules should be adjusted: any rule that applies to this __Target Field__ will get the override.
+
+Property:
+    #id: property
+    Specifies which property of the rule to override. The value of this property for the relevant rule is scaled by __Multiplier__.
+
+Multiplier:
+    #id: modifier
+    The applied scale factor. The selected __Property__ of any rule that affects the __Target Field__ will be multiplied by the value of this parameter.
+
+@related
+    - [Pyro Solver|Node:sop/pyrosolver]
+    - [Pyro Source Instance|Node:sop/pyrosourceinstance]
+    - [Pyro Source Pack|Node:sop/pyrosourcepack]
+

@@ -1,0 +1,288 @@
+#type: node
+#context: top
+#internal: usdimport
+#icon: LOP/sceneimport
+#tags: usd, lops, import
+#since: 18.0
+
+= USD Import Data =
+
+""" Creates work items from prims found in a USD stage. """
+
+This node reads a USD file or LOP node and creates work items based on search criteria. The search is done on the composed stage of the specified input USD or LOP.
+
+@top_attributes
+
+::`primname`
+    #type: string
+
+    The name of the primitive.
+
+::`primpath`
+    #type: string
+
+    The full path to the primitive.
+
+::`range`
+    #type: float3
+
+    The frame associated with the USD data.
+
+@parameters
+
+~~~ Source ~~~
+
+    :include processor_common#pdg_workitemgeneration:
+
+    The input the node reads to create the work items.
+
+    USD:
+        #id: sourcefilemode
+
+        Determines the source of the USD file or LOP node.
+
+        Custom File Path:
+	       Uses the USD file specified by the custom file path.
+
+        Upstream Output File:
+	       Uses the output file produced by the upstream work item as the path to the USD file.
+
+        LOP Node:
+            Reads the composed stage from the specified LOP node.
+
+    File Tag:
+        #id: filetag
+
+        The data tag that identifies the result from the upstream work item.
+
+        This parameter is only available when __USD__ is set to __Upstream Output File__.
+
+    File Path:
+        #id: sourcefilepath
+
+        The path to the USD file to be read.
+
+        This parameter is only available when __USD__ is set to __Custom File Path__.
+
+    Population Mask:
+	#id: populationmask
+
+	When enabled, this parameter can be set to a space-separated list of primitive paths that should be used as a population mask when loading the .usd file.
+
+	This parameter is only available when __USD__ is set to either __Custom File Path__ or __Upstream Output File__.
+
+    Add File Path to Outputs:
+	#id: addoutput
+
+	When on, this parameter determines whether or not the file path should be added as an output file to work items on this node.
+
+	This parameter is only available when __USD__ is set to either __Custom File Path__ or __Upstream Output File__.
+
+    LOP Path:
+        #id: loppath
+
+        The path to the LOP node from which to read the composed stage.
+
+        This parameter is only available when __USD__ is set to __LOP Node__.
+
+    Evaluate with Work Item Attributes:
+        #id: evaluateattributes
+
+        Turn on when your LOP network uses `@attribute` expressions to [pull|/tops/intro] values from work items (for example, like with wedging). If you use `@attribute` expressions, the node needs to cook the LOP separately for each work item. If you do *not* use `@attribute` expressions, the node only needs to cook the LOP once.
+
+        This parameter is only available when __USD__ is set to __LOP Node__.
+
+~~~ Primitives ~~~
+
+    The primitives and their metadata that the node should import.
+
+    Import Primitives:
+        #id: primpattern
+
+        The [Primitive Matching Pattern|/solaris/pattern] to apply to the specified input stage.
+
+    Encode Imported Names:
+	#id: encodenames
+
+	When on, the names of imported attributes are encoded so that they meet the requirements of PDG attribute names. This uses the same rules as the [Hom:hou.text#encodeAttrib] method.
+
+    Prim Path Attrib:
+        #id: pathattrib
+
+        When on, adds the specified string attribute containing the primitive path to each work item.
+
+    Prim Name Attrib:
+        #id: nameattrib
+
+        When on, adds the specified string attribute containing the primitive name to each work item.
+
+    Frame Range Attrib:
+	#id: rangeattrib
+
+	When on, adds the specified float attribute containing the USD frame range to each work item.
+
+    Set Item Index To:
+        #id: indextype
+
+        Determines what the work item index is set to.
+
+        Primitive Index:
+	    The index of generated work items is set to the index of the primitive for that work item within the overall list of imported primitives.
+
+        Upstream Item Index:
+            Sets each work item's `index` to the upstream item's `index`.            
+
+            For settings that generate _multiple_ work items for each incoming work item, this creates duplicate `index` values.
+
+    Flatten Indices:
+	#id: indexflatten
+
+	When __Set Item Index To__ is __Primitive Index__, this parameter determines whether or not work item indices created from element numbers should be flattened. If this parameter is enabled, the indices in the node are guaranteed to be unique across all work items. Otherwise, it's possible for work items to have the same index if the node is importing USD data from multiple upstream work items.
+
+	For example, this parameter is useful when using a [Node:top/wedge] to import the same LOP network with different attribute variations, or when importing multiple .usd files found on disk using a [Node:top/filepattern].
+
+    Evaluation Time:
+        #id: usetime
+
+        Determines how attribute keyframe values from the input stage are interpolated.
+
+        Work Item Frame:
+            Uses the frame on the generated work item.
+
+        Custom Time:
+            Uses the given time in seconds.
+
+        Houdini Time:
+            Uses the Houdini playbar time.
+
+	Custom Frame:
+	    Uses the given frame value.
+
+	Custom Range:
+	    Uses the given frame range. If the __USD__ parameter is set to __LOP Node__, the LOP node is cooked once for each frame in the range.
+
+    Custom Frame/Time:
+	#id: time
+
+	The value of the Custom Time or Frame to use when sampling the USD stage.
+
+    Custom Range:
+	#id: framerange
+
+	When __Evaluation Time__ is set to __Custom Range__, this parameter determines the frame range to use when evaluating the target LOP node or input .usd file.
+
+    Strip Layers Preceding Layer Break:
+        #id: striplayers
+
+        When on, any layers preceding a [Icon:LOP/layerbreak.svg] [Layer Break|Node:lop/layerbreak] LOP node connected directly or indirectly to the requested LOP node will be stripped from the USD stage before importing the stage.
+
+        This parameter is only applicable when the input is a LOP node.
+
+~~~ Attributes ~~~
+    
+    Controls which attributes are imported from the primitives that matched using __Import Primitives__.
+
+    Import Attributes:
+        #id: attribpattern
+
+        Specifies the [attribute pattern|/tops/attributes#pattern] to use when identifying which USD attributes to extract and then extracts those attributes.
+
+        NOTE:
+            The `:<<type>>` syntax is _not_ supported.
+
+    Attribute Names:
+	   #id: attributenames
+
+	   When on, this parameter specifies the name of the work item attribute that should contain the list of all imported USD attribute names.
+
+    Import Samples:
+	#id: attribsamples
+
+	Determines how the node should import attributes with multiple samples. When importing multipole samples for an attribute the values are stored on the work item as an array. If the attribute data itself is already in an array or vector format, then the values are flattened. For example, a `vector3f` attribute with five samples would resolve to a float array attribute with fifteen entries on the work item.
+
+	Current:
+	    Only imports the current sample for the attribute, based on the evaluation time.
+
+	Custom Range:
+	    Imports samples over a custom range.
+
+	All:
+	    Imports all samples for the attribute.
+
+    Sample Range:
+	#id: attribsamplerange
+
+	When __Import Samples__ is set to __Custom Range__ this parameter determines the sample range. The end points of the range are both inclusive.
+
+    Sample Constant Attributes:
+	#id: attribsampleconstants
+
+	When __Import Samples__ is set to __Custom Range__, this parameter determines whether sampling should be applied to all attributes. If the toggle is off then the sample range is only applied to attributes that actually have multiple samples.
+
+    Namespace Cutoff:
+	   #id: attribcutoff
+
+	   By default, this node imports USD attributes using their full names, including any namespace(s). To trim namespaces from the imported attribute names, set this parameter to a non-zero value. A positive value indicates the number of namespace levels that should be removed, beginning from the left side of the attribute name. A negative value indicates that the cutoff point should be determined starting from the right side of the attribute name. The right-most segment of the name (the actual attribute name) is _never_ removed.
+
+	   For example, for a USD attribute named `primvars:karma:pixelsamples` the following table shows the possible work item attribute names based on the cutoff index:
+
+	   Namespace Cutoff ||
+	    Attribute Name ||
+
+	   `0` |
+	       `primvars:karma:pixelsamples`
+
+	   `1` |
+	       `karma:pixelsamples`
+
+	   `2` |
+	       `pixelsamples`
+
+	   `5` |
+	       `pixelsamples`
+
+	   `-1` |
+	       `pixelsamples`
+
+	   `-2` |
+	       `karma::pixelsmaples`
+
+~~~ Relationships and Variants ~~~
+
+    Controls which relationships and variants are imported from the primitives that matched using __Import Primitives__.
+
+    Import Relationships:
+	#id: relationshippattern
+
+	Specifies the [attribute pattern|/tops/attributes#pattern] to use when identifying which USD relationships should be copied to work item attributes.
+
+        NOTE:
+            The `:<<type>>` syntax is _not_ supported.
+
+    Relationship Names:
+	#id: relationshipnames
+
+	When on, this parameter specifies the name of the work item attribute that should contain the list of all imported USD relationship names.
+
+    Import Variants:
+	#id: variantpattern
+
+	Specifies the [attribute pattern|/tops/attributes#pattern] to use when identifying which USD variant sets should be imported into work item attributes
+
+        NOTE:
+            The `:<<type>>` syntax is _not_ supported.
+
+    Order of Results:	
+	#id: variantorder
+
+	Specifies the order of the variant names in the string array attribute create for each imported variant set.
+
+    Variant Names:
+	#id: variantnames
+
+	When on, this parameter specifies the name of the work item attribute that should contain the list of all imported USD variant set names.
+
+@related
+- [Node:top/ropusd]
+- [Node:out/usdrender]
+- [Node:top/geometryimport]

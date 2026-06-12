@@ -1,0 +1,123 @@
+#type:     node
+#context:  dop
+#internal: gasparticlefluidforcescl
+#tags: vellum
+#since: 19.0
+
+= Particle Fluid Forces CL =
+
+"""A microsolver for particle fluid forces"""
+
+
+The Particle Fluid Forces CL DOP solves for fluid forces and updates the particles' `v` attribute. This DOP requires several point attributes present to work correctly:
+
+Type ||
+    Name ||
+        Description ||
+
+`float` |
+    `pscale` |
+        The size of the particle.
+
+`integer` |
+    `phase` |
+        Any value greater than zero indicates that a particle should be treated as fluid, but each different value indicates a separate "phase" of fluid that will ignore particles of other phases. 
+
+`float` |
+    `mass` |
+        The mass of the particle.
+
+`integer array` |
+    `neighbors` |
+        An array of any neighbor particles within the __Kernel Width__.
+
+There are additional per-particle point attributes that can be used to control this solver's behavior:
+
+Type ||
+    Name ||
+        Description ||
+
+`float` |
+    `viscosity` |
+        Scales the __Viscosity__ parameter for each particle.
+
+`float` |
+    `surfacetension` |
+        Scales the __Surface Tension__ parameter for each particle.
+
+`vector` |
+    `dvisc` |
+        Stores the change in velocity from the last viscosity solve, used to warmstart the solver.
+
+`float` |
+    `hitvol` |
+        The amount of the particle radius is obscured by a collision.
+
+`vector` |
+    `hitpos` |
+        The location of the closest collision.
+
+The [Vellum Configure Grain|Node:sop/vellumconstraints_grain] SOP can be used to create particles in the proper initial configuration when set to __Fluid__ mode.
+
+@parameters
+
+Geometry:
+    #id: geo
+
+    The name of the data holding the geometry upon which to operate.
+
+Kernel Width:
+    #id: kernelwidth
+
+    The size of the neighborhood around each particle to use when estimating the SPH density. This value is a scale on the particles' `pscale` attribute.
+
+Volume Scale:
+    #id: volumescale
+
+    A scale on the amount of volume of the fluid each particle represents.
+
+Viscosity:
+    #id: viscosity
+
+    The viscosity of the fluid.  The `viscosity` point attribute can be used to scale this per-particle.
+
+Collision Viscosity:
+    #id: collisionviscosity
+
+    The viscosity of the fluid against collisions.  Requires the `hitvol` and `hitpos` attributes to identify collisions.
+
+
+Viscosity Solver:
+    #id: viscositysolver
+
+    The method used for solving viscosity.  __Explicit__ is faster but can be unstable for significant amounts of viscosity or low substeps.
+    __Implicit__ is stable in all cases but more expensive to solve.
+
+Viscosity Tolerance:
+    #id: tol
+
+    The amount of error allowed in the viscosity solve when set to __Implicit__.
+
+Max Viscosity Iterations:
+    #id: iterations
+
+    The maximum number of iterations to use in the viscosity solve when set to __Implicit__.
+
+Surface Tension:
+    #id: surfacetension
+
+    The surface tension of the fluid.  The `surfacetension` point attribute can be used to scale this per-particle.
+
+Adhesion:
+    #id: adhesion
+
+    The adhesion of the fluid around collisions if `hitpos` and `hitvol` are provided. 
+
+:include standard_gas_timestep:
+
+@related
+    - [Node:dop/vellumsolver]
+    - [Node:dop/vellumsource]
+    - [Node:sop/vellumconstraints_grain]
+    - [Node:dop/gasparticlefluiddensitycl]
+

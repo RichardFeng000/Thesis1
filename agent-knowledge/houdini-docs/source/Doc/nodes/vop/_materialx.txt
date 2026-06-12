@@ -1,0 +1,205 @@
+= MaterialX =
+#type: node
+#context: vop
+#icon: COMMON/materialx
+#index: no
+
+"""MaterialX VOP nodes let you build MaterialX shaders for use with the Karma renderer."""
+
+For help with individual MaterialX nodes, see the official MaterialX documentation.
+
+* [Specification (PDF)|https://www.materialx.org/assets/MaterialX.v1.38.Spec.pdf]
+    #glyph: fa-file-pdf-o
+
+* [Physically Based Shading Nodes (PDF)|http://www.materialx.org/assets/MaterialX.v1.38.PBRSpec.pdf]
+    #glyph: fa-file-pdf-o
+
+* [Supplemental Notes (PDF)|http://www.materialx.org/assets/MaterialX.v1.38.Supplement.pdf]
+    #glyph: fa-file-pdf-o
+
+
+@related
+
+* [MaterialX in Houdini|/solaris/materialx]
+
+
+@karma_unsupported_disney_brdf
+WARNING:
+    Not implemented by Karma. Use the [Principled Shader|Node:vop/principledshader] if you wish to use a Disney BRDF/BSDF and Karma.
+
+
+@karma_unsupported
+WARNING:
+    Not supported by Karma.
+
+
+@lama_unsupported
+WARNING:
+    <div style="position: relative;">
+    <div style="float: left; width: 5em;">
+        [Image:/images/beta.svg]
+    </div>
+    <div style="margin-left: 5em; padding-left: 1em; min-height: 4em;">
+        Lama MaterialX has begun to appear in MaterialX, but the open source implementation is not complete. The nodes have been hidden, to avoid confusion about expectations and workflow. Once the definitions are more complete, Lama support will be announced.
+    </div>
+    </div>
+
+    
+@mtlx_color4_merge
+MaterialX Merge nodes take two Color4 inputs and use their built-in alpha channel(s) to control how the `fg` and `bg` inputs are combined. These merge nodes only apply to Color4 input types. They optionally support a `mix` input Float. This allows for blending the original `bg` (where `mix` is 0) with the result of the operation (where `mix` is 1).
+
+Merge Operator ||
+    RGB Result ||
+        Alpha Result ||
+MtlX Disjointover |
+    `F+B` if `f+b<=1`, and
+    `F+B(1-f)/b` if `f+b>1` |
+            `min(f+b,1)`
+MtlX In |
+    `Fb` |
+        `fb`
+MtlX Mask |
+    `Bf` |
+        `bf`
+MtlX Matte |
+    `Ff+B(1-f)` |
+        `f+b(1-f)`
+MtlX Out |
+    `F(1-b) ` |
+        `f(1-b)`
+MtlX Over |
+    `F+B(1-f)` |
+        `f+b(1-f)`
+        
+        
+@mtlx_blends
+MaterialX Blend nodes take two 1-4 Channel inputs and apply the same operation to all channels. The math for Alpha is the same as for R or RGB.
+
+In the Blend Operator tabel, "F" and "B" refer to any individual channel of the `fg` and `bg` inputs respectively. They optionally support a `mix` input Float. This allows for blending the original `bg` (where `mix` is 0) with the result of the operation (where `mix` is 1).
+
+
+Blend Operator ||
+    Result per Channel ||
+MtlX Plus |
+    `B+F `
+MtlX Minus |
+    `B-F `
+MtlX Difference |
+    `abs(B-F)`
+MtlX Burn |
+    `1-(1-B)/F`
+MtlX Dodge |
+    `B/(1-F) `
+MtlX Screen |
+    `1-(1-F)(1-B) `
+MtlX Overlay |
+    `2FB` if `F<0.5`, and `1-(1-F)(1-B)` if `F>=0.5`
+
+@mtlx_common_image_parms
+File Name:
+    #id: file
+
+    The URI or path of an image file.
+
+    WARNING:
+        UsdMaterialX does not currently support the filename substitution tokens that MaterialX provides.
+
+Default:
+    #id: default
+
+    A default value to use if the given __file__ can not be resolved, or if the specified __layer__ does not exist in the file. The default value must be the same type as the _image_ element itself, and must be a constant color (i.e. it cannot be a varying primvar or some other pattern or image).
+
+    If default is not defined, the default color value will be 0.0 in all channels.
+
+Texture Coordinate:
+    #id: texcoord
+    
+    The name of a vector2-type node specifying the 2D texture coordinate at which the image data is read. Default is to use the current u,v coordinate.
+
+UV Address Mode:
+    #id: uvaddressmode
+
+    Determines how UV coordinates outside the 0-1 range are processed before sampling the image. Each UV component can be set independently to one of these modes:
+
+    [Image:/images/nodes/vop/mtlx_uvaddress_modes.jpg]
+
+    _Constant_ |
+        Texture coordinates outside the 0-1 range return the value of the node's _default_ color or float parameter.
+    _Clamp_ |
+        Texture coordinates are clamped to the 0-1 range before sampling the image.
+    _Periodic_ |
+        Texture coordinates outside the 0-1 range "wrap around", effectively being processed by a modulo 1 operation before sampling the image.
+    _Mirror_ |
+        Texture coordinates outside the 0-1 range will be mirrored back into the 0-1 range, e.g. u=-0.01 will return the u=0.01 texture coordinate value, and u=1.01 will return the u=0.99 texture coordinate value.
+
+    U Address Mode:
+        #id: uaddressmode
+
+        Determines how U coordinates outside the 0-1 range are processed before sampling the image. Default is _periodic_.
+
+    V Address Mode:
+        #id: vaddressmode
+
+        Determines how V coordinates outside the 0-1 range are processed before sampling the image. Default is _periodic_.
+
+Filter Type:
+    #id: filtertype
+    
+    The type of texture filtering to use; standard values include 'closest' (nearest-neighbor single-sample), 'linear', and 'cubic'.  If not specified, an application may use its own default texture filtering method.
+
+Frame Range:
+    #id: framerange
+    
+    A string 'minframe-maxframe', e.g. '10-99', to specify the range of frames that the image file is allowed to have, usually the range of image files on disk.  Default is unbounded
+
+Frame Offset:
+    #id: frameoffset
+    
+    A number that is added to the current frame number to get the image file frame number.  E.g. if frameoffset is 25, then processing frame 100 will result in reading frame 125 from the imagefile sequence.  Default is no frame offset.
+
+Frame End Action:
+    #id: frameendaction
+    
+    What to do when the resolved image frame number is outside the framerange range.
+
+@mtlx_common_2dpattern_parms
+Texcoord:
+    #id: texcoord
+
+    Input Texture Coordinates.
+
+Uvtiling:
+    #id: uvtiling
+
+    Frequency of the pattern in texture space.
+
+Uvoffset:
+    #id: uvoffset
+
+    Offset the pattern in texture space.
+
+Size:
+    #id: size
+
+    The size of the shape being repeated.
+
+Staggered:
+    #id: staggered
+
+    Shifts alternating rows of the pattern.
+
+@mtlx_common_2dshape_parms
+Texcoord:
+    #id: texcoord
+
+    Input Texture Coordinates.
+
+Center:
+    #id: center
+
+    Shape center in the texture coordinates.
+
+Radius:
+    #id: radius
+
+    The size of the shape in texture space.

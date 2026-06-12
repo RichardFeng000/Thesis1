@@ -1,0 +1,220 @@
+#type:     node
+#context:  sop
+#internal: muscletensionlinesactivate
+#icon:     SOP/muscletensionlinesactivate
+#tags: character, rigging, muscles, vellum
+#since: 21.0
+
+= Muscle Tension Lines Activate =
+
+"""Calculates activation values for tension lines based on the position of the animated bones and the settings specified on the node."""
+
+This node sets the activation value for the incoming muscle tension lines. The default attribute is `muscletension`. With the multi parameter interface, you can set different activation settings for different lines or group of lines. When connected to the third input of the [Icon:/icons/SOP/muscleflex.svg] [Muscle Flex SOP|Node:sop/muscleflex], it removes the need to set Activation Ratios on the __Muscle Flex SOP__. 
+
+TIP:
+    This node gives you more control over muscle activation than the [Icon:/icons/SOP/muscleflex.svg] [Muscle Flex SOP|Node:sop/muscleflex] as there are multiple parameters to set instead of one per tension line on __Muscle Flex__. It is also simpler than the __Muscle Flex__ Activation Ratio interface, as activation settings for multiple lines can be set at once instead of having one parameter per tension line. Furthermore, using lines instead of muscles to preview the activation values is faster to cook.
+
+@state
+
+~~~ Muscle Tension Lines Activate state hotkeys ~~~
+    #id: hotkeys
+    In the viewport, the __Muscle Tension Lines Activate SOP__ state is similar to a _selection_ state. Select one or multiple tension lines and then press ((Enter)) to make them your current selection. Scrub the timeline slider in the playback bar to any frame and then perform an action on your current selection.
+
+    Hotkeys||
+        #width: 35%
+        Action ||
+    Press ((A)) |
+        *Add New:* Adds a new [Activation|#activation] multi parameter for the currently selected tension line(s) in the viewport state.
+    Press ((I)) |
+        *Invert Activation:* Toggles the __Activate when Extended (Invert Activation)__ parameter for the currently selected tension line(s).
+    Press ((N)) |
+        *Set Min from Current:* Sets the value of __Active Length Min__ to the current (for that frame) length ratio of the first currently selected line.
+    Press ((M)) |
+        *Set Max from Current:* Sets the value of __Max__ to the current (for that frame) length ratio of the first currently selected line.
+    Press ((Shift + N)) |
+        *Set Min if Min:* Sets the value of __Active Length Min__ to the current (for that frame) length ratio of the first currently selected line _if it's smaller than the current value_.
+    Press ((Shift + M)) |
+        *Set Max if Max:* Sets the value of __Max__ to the current (for that frame) length ratio of the first currently selected line _if it's larger than the current value_.
+
+    TIP:
+        If you select a line and press ((Enter)), the multi parameter tab containing that line will be selected, if it already exists.
+
+@parameters
+
+Activation Attribute Name:
+    #id: attribname
+
+    Specifies the name of the attribute that stores all the muscle activation settings, `muscletension` is the attribute expected by the [Icon:/icons/SOP/muscleflex.svg] [Muscle Flex SOP|Node:sop/muscleflex].
+    
+== Activation ==
+    #id: activation
+
+Number of Groups:
+    #id: numgrps
+
+    The number of groups of tensionlines to apply unique activation settings to.
+   
+Enable:
+    #id: enable#
+    
+    Turn off to bypass this multi parameter instance without having to delete it.
+    
+Group:
+    #id: group#
+    
+    The lines to apply the activation settings for this instance. Using the `autoflex_id` attribute will ensure that settings remain applied to the correct lines if the line count or order changes.
+    
+Group Label:
+    #id: grouplabel#
+    
+    When specified, used as the label for the multi parameter tab. This is useful to stay organized in the node and has no downstream effect. 
+    
+Active Length Min:
+    #id: minactive#
+    
+    The length ratio for the specified line(s), below which the line will be considered fully active or fully inactive if [Activate when Extended (Invert Activation)|#mapping] is on. Activation for length values between __Active Length Min__ and __Active Length Max__ will be fit between fully active and fully inactive with the falloff determined by the __Falloff Bias__ or __Inactive to Active Falloff__.
+    
+Set Min From Current Length:
+    #id: setmin#
+    
+    Sets the value of __Active Length Min__ to the current (for that frame) length ratio of the first selected line for that tab. Pressing ((N)) in the viewport has the same effect.
+
+Max:
+    #id: maxactive#
+    
+    The length ratio for the specified line(s), above which the line will be considered fully inactive or fully active if [Activate when Extended (Invert Activation)|#mapping] is on. Activation for length values between __Active Length Min__ and __Active Length Max__ will be fit between fully active and fully inactive with the falloff determined by the __Falloff Bias__ or __Inactive to Active Falloff__.
+    
+Set Max From Current Length:
+    #id: setmax#
+    
+    Sets the value of __Max__ to the current (for that frame) length ratio of the first selected line for that tab. Pressing ((M)) in the viewport has the same effect.
+    
+=== Mapping ===
+    #id: mapping
+
+Activate when Extended (Invert Activation):
+    #id: activateextended#
+
+    When on, lines will be fully active when longer than __Max__, and fully inactive when shorter than __Active Length Min__. Between __Active Length Min__ and __Max__, the activation value will increase as the line gets longer. This is off by default and has the opposite effect as described above. Press ((I)) in the viewport to toggle this on or off.
+    
+Use Ramp for Falloff:
+    #id: useramp#
+    
+    Use a ramp to control the falloff from inactive to active instead of with a single __Falloff Bias__ parameter.
+    
+Falloff Bias:
+    #id: falloffbias#
+    
+    The exponent of the function that maps the transition in length between __Active Length Min__ and __Max__ from active `1` to inactive `0`. The higher the value, the snappier the activation will appear.
+    
+Inactive to Active Falloff:
+    #id: activationfalloff#
+    
+    Gives more control over the transition from inactive (left side) to active (right side). The default setting of __Activate when Extended__ is off, the inactive side corresponds to the __Max__ while the active side corresponds to __Active Length Min__.
+    
+    NOTE:
+        If the leftmost point at position `0` has a non-zero value, then the line will never be fully inactive. If the rightmost point at position `1` has a value less than one, then the line will never be fully active.
+        
+Strip Prefix from Tab Labels:
+    #id: strip_prefix
+    
+    Removes anything preceding the first `_` in the `autoflex_id` name in the __Group__ field from the multi parameter tab label to save space.
+
+
+== Symmetry ==
+
+
+Mirror Activation Settings:
+    #id: mirroractivation
+    
+    Apply the same settings for activation to the corresponding named line on the mirrored side. The output activation values of the two lines are independent, but the criteria for activation are the same.
+    
+Allow Bidirectional Mirror:
+    #id: allowbidirectional
+    
+    Mirror the settings to the opposite of the specified line, regardless of if the line is on the __from_ _side or __to__ side.
+    
+From Prefix:
+    #id: from_prefix
+    
+    Specifies the name prefix for your `autoflex_id` values. For example, a value of `L_` if your `autoflex_id` values are `L_gastro`, or `L_extensor`, and so on.
+    
+To Prefix:
+    #id: to_prefix
+    
+    Specifies the name prefix that will indicate the opposite side of the __From Prefix__ in all of the  `autoflex_id` values for the mirrored tension lines. For example, if the parameter value for __From Prefix__ is `L_`, then your __To Prefix__ parameter value should be `R_` for `R_gastro`, or `R_extensor`, and so on.
+    
+== Deformation ==
+
+Deform Lines if Second Input Connected:
+    #id: deformlines
+    
+    Deform the lines with the animated bones from the second input, if connected.
+    
+Bone Rest Attribute:
+    #id: bone_rest
+    
+    The name of the attribute that contains the rest position values of the bones, typically `tpose`.
+    
+== Display ==
+
+Isolate Current Tab Selection:
+    #id: isolatecurrent
+
+    Only display the thick activation lines for the currently selected multiparm tab.
+
+
+Display Bone Geometry:
+    #id: display_bones
+    
+    Display the Bone Geometry from the second input in the viewport.
+    
+Bone Geometry Color:
+    #id: bone_color
+    
+    The red, green, blue, and alpha (opacity) of the bones displayed in the viewport.
+    
+Display Activation Attribute:
+    #id: display_activation
+    
+    Display the activation attribute specified in __Activation Attribute Name__ as a color on the thick lines. Grey is fully inactive and red is fully active.
+
+Copy Activation Colour to Selection Lines:
+    #id: copycoltosellines
+
+    Copy the activation visualization colour from the thick activation lines to the thin selection lines.
+
+
+Hide Mirrored Side:
+    #id: hidemirrored
+
+    Hide the thick activation lines with a name starting with __To Prefix__.
+    
+      
+Display Width:
+    #id: display_width
+    
+    Sets the width of the tension lines in the viewport.
+
+Random ID Seed:
+    #id: seed
+    
+    The seed for the random colour used on the selection lines and their corresponding text labels.
+
+@inputs
+Input 1: 
+    Muscle tension lines (`autoflex_id`).
+
+Input 2:
+    Animation bone geometry.
+
+@outputs
+
+Output 1:
+    Mucle tension lines with animated `muscletension` or specified __Activation Attribute Name__.     
+    
+@related
+- [Node:sop/muscleflex]
+- [Node:sop/muscletensionlines]
+- [Node:sop/muscleautotensionlines]
+

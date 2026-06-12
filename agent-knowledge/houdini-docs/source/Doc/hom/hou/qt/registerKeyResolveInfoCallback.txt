@@ -1,0 +1,45 @@
+= hou.qt.registerKeyResolveInfoCallback =
+#type: homfunction
+#cppname: HOM_qt::registerKeyResolveInfoCallback
+#group: ui
+
+"""Registers a Python callback that Houdini will call for the given widget when building the key resolve info against which key events are resolved."""
+
+:usage: `registerKeyResolveInfoCallback(widget, callback)`
+
+    `widget`:
+        The widget for which to register the callback.  Each widget can only have one such callback registered.
+
+    `callback`:
+        A callable Python object, such as a function or bound method. Houdini will call this function when it needs to build the key resolve info for a hierarchy that includes this widget.
+
+        The callback should return a dictionary containing a list of contexts under the symbol `contexts`.
+
+        You can add `**kwargs` to the argument list to accept all keyword arguments to be safe from future changes:
+
+        {{{
+        #!python
+        def key_resolve_info_callback(**kwargs):
+            return {'contexts':['foo','bar']}
+        }}}
+
+Raises [Hom:hou.OperationFailed] if the `widget` already has a callback
+registered.
+
+The following example shows to set up the callback for a widget subclass:
+
+{{{
+#!python
+
+class MyWidget(QtWidgets.QWidget):
+    def __init__(self):
+        super().__init__()
+        hou.qt.registerKeyResolveInfoCallback(self, self.key_resolve_info_callback)
+    def __del__(self):
+        hou.qt.unregisterKeyResolveInfoCallback(self)
+        super().__del__()
+    def key_resolve_info_callback(self, **kwargs):
+        return {'contexts':['foo', 'bar']}
+}}}
+
+See also [Hom:hou.qt.unregisterKeyResolveInfoCallback] and [Hom:hou.qt.resolveKeyEvent].

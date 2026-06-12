@@ -1,0 +1,247 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: rigmatchpose
+#icon: SOP/kinefx-rigmatchpose
+#tags: 
+#since: 18.5
+
+= Rig Match Pose =
+
+"""Conforms the rest poses of two skeletons in preparation for retargeting."""
+
+This node allows you to create a pose on both of the input skeletons. The poses are stored in the matrix point attribute specified in the __Attribute Name__ parameter. Typically, this is part of the [animation retargeting process|/character/kinefx/retargeting] where offsets are computed between two skeletons.
+
+The __First Output__ and __Second Output__ parameters allow you to specify whether the pose is written directly to the geometry or attached as an attribute without modifying the input transforms.
+
+@state
+
+~~~ Rig Match Pose state toolbar ~~~
+    #id: toolbar
+    
+    Translate:
+        If a joint is selected and you change this setting, the new option is applied to the joint. If a joint is not selected, the current option is applied to the next joint you click.
+
+        Enable: 
+            Lets you translate the joint.
+
+        Lock: 
+            Locks the __Translate__ parameter for the joint and hides its transform handle in the viewport.
+
+        Lock and Hide:
+            Locks and hides the __Translate__ parameter for the joint in the parameter editor, and hides its transform handle in the viewport.
+
+    Rotate:
+        If a joint is selected and you change this setting, the new option is applied to the joint. If a joint is not selected, the current option is applied to the next joint you click.
+
+        Enable: 
+            Lets you rotate the joint.
+
+        Lock: 
+            Locks the __Rotate__ parameter for the joint and hides its transform handle in the viewport.
+
+        Lock and Hide:
+            Locks and hides the __Rotate__ parameter for the joint in the parameter editor, and hides its transform handle in the viewport.
+
+    Scale:
+        If a joint is selected and you change this setting, the new option is applied to the joint. If a joint is not selected, the current option is applied to the next joint you click.
+
+        Enable: 
+            Lets you scale the joint.
+
+        Lock: 
+            Locks the __Scale__ parameter for the joint and hides its transform handle in the viewport.
+
+        Lock and Hide:
+            Locks and hides the __Scale__ parameter for the joint in the parameter editor, and hides its transform handle in the viewport.
+
+    Mode:
+        If a joint is selected, this lets you switch between the different transformation modes. If a joint is not selected, this sets the mode for the next joint you select.
+
+        :include /nodes/sop/_kinefx_common#premultiply:
+
+        :include /nodes/sop/_kinefx_common#postmultiply:
+
+        :include /nodes/sop/_kinefx_common#override:
+
+        :include /nodes/sop/_kinefx_common#fromrestpose:
+
+    Tweak Rotate Links:
+        When turned on, you can drag the links in your skeleton:
+
+        :video:
+            #src: /videos/kinefx_rigposenode_tweakrotatelinks.mp4
+            #loop: false
+            """Posing a character with Tweak Rotate Links turned on"""
+
+~~~ Rig Match Pose state context menu ~~~
+
+    Bring up the context menu by ((RMB)) clicking in the Rig Match Pose viewer state.
+
+    Post Multiply:
+        When turned on, sets the current point's __[Mode|#toolbar]__ to Post-Multiply. When turned off, sets the current point's __Mode__ to Pre-Multiply.
+
+    Hide Rig Whilst Posing:
+        When turned on, the skeleton and any controls are hidden when you actively manipulate a point.
+
+    Focus Selected in Parameter Editor:
+        When turned on, centers the __Transformations__ multiparm entry for the currently selected point in the parameter editor.
+
+    Filter Selected in Parameter Editor:
+        When turned on, the list of __Transformations__ multiparms in the parameter editor is automatically filtered so that only the multiparm for the selected joints appear.
+
+    Display Joints:
+        When turned on, all the joints are shown in the viewport.
+
+    Display Joint Axes:
+        When turned on, all the x, y, and z axes for each point are shown.
+
+    Display Links:
+        When turned on, the visual representations of the parent-child relationships between joints are shown. The links appear transparent.
+
+    Solid Links:
+        When turned on, links appear shaded. When turned off, links appear as wireframes.
+
+    Show Geometry:
+        When turned on, shows the poly lines that connect the joints in the skeleton hierarchy.
+
+    Show Joint Data:
+        When turned on, displays the world and local transformation data for the selected joint in the viewport.
+
+@parameters
+
+~~~ Pose Destination ~~~
+
+    Attribute Name:
+        #id: attrname
+        The name of the point attribute to store the pose. This pose is stored on both outputs.
+
+    First Output:
+        #id: firstoutput
+        Specifies whether to write the pose directly to the first output geometry or attach the pose as an attribute without modifying the input transforms.
+
+        Matched Pose:
+            Stores the pose set by the __Transformations__ multiparm on the point attribute in __Attribute Name__. This also sets the pose as the current pose on the first output.
+
+        Pass Through:
+            Stores the pose set by the __Transformations__ multiparm on the point attribute in __Attribute Name__, but maintains the first input's current pose or animation.
+
+    Second Output:
+        #id: secondoutput
+        Specifies whether to write the pose directly to the second output geometry or attach the pose as an attribute without modifying the input transforms.
+
+        Matched Pose:
+            Stores the pose set by the __Transformations__ multiparm on the point attribute in __Attribute Name__. This also sets the pose as the current pose on the second output.
+
+        Pass Through:
+            Stores the pose set by the __Transformations__ multiparm on the point attribute in __Attribute Name__, but maintains the second input's current pose or animation.
+
+~~~ Match Size ~~~
+
+    Apply Transform To:
+        #id: globalxformskel
+        The input to apply the global scaling to. Depending on the topology of your network, you may want to match the __Source Skeleton__ to the __Target Skeleton__ or vice versa. 
+
+    Transform Delta Attribute:
+        #id: stashattrib
+        The detail attribute that stores the global transform applied to the first input. Typically, this is reversed after the retarget is performed in order to return the character to its original "space". The [Transform By Attribute SOP|Node:sop/xformbyattrib] can be used to do this.
+    
+    Enable Match Bounds:
+        #id: bboxmatch
+        When turned on, performs an initial bounding box match for the two inputs, modifying the first input to match the second.
+
+    Set Pivot from Bounds:
+        #id: setpivotfrombbox
+        When turned on, sets the pivot (used to transform the skeleton globally) from the bounding box. You can further adjust the pivot translation using the __Scene Pivot__ parameter. __Set Pivot from Bounds__ is available when __Enable Match Bounds__ is turned on.
+    
+    Target Group:
+        #id: targetgroup
+        When __Enable Match Bounds__ is turned on, this is the point group on the first input that is used to perform the match. This can be useful if you want to exclude root points or points for props that protrude from the main skin of the character.
+
+    Reference Group:
+        #id: refgroup
+        When __Enable Match Bounds__ is turned on, this is the point group on the second input that is used to perform the match. This can be useful if you want to exclude root points or points for props that protrude from the main skin of the character.
+
+    Rest Frame for Target:
+        #id: restframetarget
+        Reads the reference frame from the `clipinfo` detail attribute on the first input geometry, or sets a custom range.
+    
+    Target Reference Frame:
+        #id: refframe
+        When __Rest Frame for Target__ is set to __Custom Frame__, this is the frame of the target skeleton at which to perform the bounding box match. This is useful if the Target Skeleton input is animated.
+
+    Rest Frame for Source:
+        #id: restframesource
+        Reads the reference frame from the `clipinfo` detail attribute on the second input geometry, or sets a custom range.
+    
+    Source Reference Frame:
+        #id: refframesource
+        When __Rest Frame for Source__ is set to __Custom Frame__, this is the frame of the source skeleton at which to perform the bounding box match. This is useful if the Source Skeleton input is animated.
+
+~~~
+
+    In addition to, or instead of, the initial bounding box matching, you can globally transform the skeleton using the below __Scene*__ parameters or the transform handle in the viewport.
+
+    Scene Translate:
+        Translation along the x, y, and z axes.
+
+    Scene Rotate:
+        Degrees rotation about x, y, and z axes.
+
+    Scene Pivot:
+        Pivot translation along x, y, and z axes.
+
+    Scene Uniform Scale:
+        The scale factor.
+
+~~~ Interaction ~~~
+
+    Enable Target:
+        When turned on, allows you to edit the target skeleton in the viewer state.
+
+    Enable Source:
+        When turned on, allows you to edit the source skeleton in the viewer state.
+
+~~~ Tweak Pose ~~~
+
+    The two sets of multiparms (__Transformations__ and __Ref Transformations__) store the changes to the poses of the two input skeletons. These multiparms provide the same options as found on the [Rig Pose SOP|Node:sop/kinefx--rigpose].
+
+    ~~~ Destination Geometry ~~~
+
+        Transformations:
+            #id: desttransformations
+            This multiparm stores the pose for the skeleton on the left-hand input (see the [Rig Pose SOP|Node:sop/kinefx--rigpose] for details). In a typical retargeting workflow, this is the skeleton whose motion we want to match to the right-hand input.
+
+        :include /nodes/sop/_kinefx_common#transformations/:
+
+    ~~~ Source Geometry ~~~
+
+        Ref Transformations:
+            #id: reftransformations
+            This multiparm stores the pose for the skeleton on the right-hand input (see the [Rig Pose SOP|Node:sop/kinefx--rigpose] for details). In a typical retargeting workflow, this is the animated skeleton whose motion we want to apply to the left-hand input's skeleton.
+
+        :include /nodes/sop/_kinefx_common#transformations/:
+
+@inputs
+
+Target Skeleton:
+    In a typical retargeting workflow, the skeleton that the animation is transferred onto.
+
+Source Skeleton:
+    In a typical retargeting workflow, the animated skeleton whose motion to transfer to the skeleton on the first input.
+
+@outputs
+
+Target Skeleton:
+    The skeleton on the first input with the pose stored. The output pose depends on the setting in the first input.
+
+Source Skeleton:
+    The skeleton on the second input with the pose stored. The output pose depends on the setting in the second input.
+
+@related
+- [Animation retargeting|/character/kinefx/retargeting]
+- [Node:sop/kinefx--computerigpose]
+- [Node:sop/kinefx--rigpose]
+- [Node:sop/kinefx--mappoints]
+- [Node:sop/kinefx--fullbodyik]
+- [Node:sop/kinefx--fktransfer]

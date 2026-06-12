@@ -1,0 +1,193 @@
+#type: node
+#context: out
+#internal: agent
+#icon: CROWDS/agent
+#since: 14.0
+
+= Agent =
+
+"""Writes agent definition files."""
+
+This output operator is used to write files that define an agent. The created
+files can then be loaded in by the [Agent SOP|Node:sop/agent] to create
+agent primitives for crowds.
+
+NOTE:
+    Agent primitives currently only support deforming point normals and not
+    vertex normals. When the deforming geometry is written out, vertex normals
+    are automatically promoted to point normals as a result.
+
+@parameters
+
+:include standard#execute:
+
+:include standard#renderdialog:
+
+Valid Frame Range:
+    The frames to render.
+
+    Render Current Frame:
+        Allow baking any and all frames.
+        
+    Render Frame Range:
+        Only bake the frames in the __Start/End/Inc__ frame range, but allow baking other frames if they are referenced by in-range frames.
+        
+    Render Frame Range Only (Strict):
+        Only bake the frames in the __Start/End/Inc__ frame range, and don't allow baking of other frames, even if they are referenced by in-range frames.
+
+Start/End/Inc:
+    The range of frames for the clip (start frame, end frame, and
+    increment), inclusive. All the values may be decimal (for example, start on frame 1.5).
+
+:include standard#take:
+
+~~~ Source ~~~
+
+    Source:
+        The source of the agent definition that is written to disk. See [agent definition sources|#agentdefinitionsources] for details on the parameters of the sources:
+
+        Character Rig:
+            Generates an agent definition from a character rig in the scene.
+
+        Agent Primitive:
+            Uses the agent definition from an existing agent primitive.
+
+        FBX:
+        	Generates an agent definition from an FBX file containing a character.
+
+~~~ Output ~~~
+
+    Agent Name:
+        #id: agentname
+        The name of the agent. This parameter is provided for convenience
+        so that it can be referenced via the `$AGENT` local variable in other
+        parameter values.
+
+    :include /nodes/sop/agent#cachedir:
+
+    Rig:
+        #id: rig
+        The filename for the agent rig.
+        The [rig file|/crowds/agents#rig] is a JSON file describing the transform hierarchy of the agent.
+
+    Agent Layers:
+        #id: layers
+        The filename pattern for [agent layer files|/crowds/agents#layer].
+        The `${LAYER}` local variable can be used to include the name of the layer in the filename.
+
+    Shape Library:
+        #id: shapelib
+        The filename for the [agent shape library|/crowds/agents#shapelib].
+
+    Clips:
+        #id: clips
+        The filename pattern for [agent clip files|/crowds/agents#clip].
+        The `${CLIP}` local variable can be used to include the name of the clip in the filename.
+
+    Transform Groups:
+        #id: transformgroups
+        The filename pattern for [agent transform group files|/crowds/agents#xformgroups].
+        The `${TRANSFORM_GROUP}` local variable can be used to include the name of the transform group in the filename.
+
+    Metadata:
+        #id: metadata
+        The filename pattern for the agent definition's [metadata|/crowds/agents#metadata], which is a JSON file containing additional custom data.
+
+    :include standard#mkpath:
+
+~~~ ~~~
+
+    Pre-Render Script:
+        Executes this script before any baking.
+        
+    Post-Render Script:
+        Executes this script after all baking.
+
+
+== Agent definition sources == (agentdefinitionsources)
+
+=== Character Rig === (characterrigsource)
+
+:include /nodes/sop/agent#objsubnet:
+
+:include /nodes/sop/agent#traverseoutputs:
+
+:include /nodes/sop/agent#objpattern:
+
+:include /nodes/sop/agent#objtype:
+
+:include /nodes/sop/agent#minimalnodes:
+
+:include /nodes/sop/agent#keepdeformingshapexforms:
+
+~~~ Shape Library ~~~
+
+    :include /nodes/sop/agent#converttopolysoups:
+
+~~~ Layers ~~~
+
+    :include /nodes/sop/agent#layername:
+
+    :include /nodes/sop/agent#layerboundsscale:
+
+    :include /nodes/sop/agent#generatecollision:
+
+    :include /nodes/sop/agent#collisionname:
+
+~~~ Clip ~~~
+
+    :include /nodes/sop/agent#clipname:
+
+    :include /nodes/sop/agent#choppath:
+
+    :include /nodes/sop/agent#shiftstart:
+
+~~~ Locomotion ~~~
+
+    :include /nodes/sop/agent#createlocomotionjoint:
+
+    :include /nodes/sop/agent#inplace:
+
+    :include /nodes/sop/agent#locomotionnode:
+
+    :include /nodes/sop/agent#locomotionlookat:
+
+    :include /nodes/sop/agent#projectondominantaxis:
+
+    :include /nodes/sop/agent#firstframepivot:
+
+=== Agent Primitive === (agentprimitivesource)
+
+    SOP Path:
+        Specifies a SOP network that contains an agent primitive.
+
+:include /nodes/sop/agent#fbxinput:
+
+@locals
+
+AGENT:
+    The name of agent. The value either comes from the `agentname` string
+    attribute on the input points when __Allow Attributes to Override__ is
+    turned on, or from the value of the __Agent Name__ parameter.
+
+CACHEDIR:
+    A local variable provided for convenience so that the value of the __Cache
+    Directory__ parameter can be easily referenced.
+
+LAYER:
+    Contains the name of the current layer when evaluating the __Agent Layers__ parameter.
+
+CLIP:
+    Contains the name of the current clip when evaluating the __Clips__ parameter.
+
+TRANSFORM_GROUP:
+    Contains the name of the current transform group when evaluating the __Transform Groups__ filename parameter.
+
+FBX_TAKE_NAME:
+    Contains the name of the current take in the FBX file when evaluating the __Clip Name__ parameter, and __Source__ is set to __FBX__.
+
+FBX_TAKE_INDEX:
+    Contains the index of the current take in the FBX file when evaluating the __Clip Name__ parameter, and __Source__ is set to __FBX__.
+
+@related
+- [Node:sop/agent]

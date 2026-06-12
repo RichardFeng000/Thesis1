@@ -1,0 +1,66 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: agentfromrig
+#icon: SOP/kinefx-agentfromrig
+#tags: agent, character, animation, retargeting
+#since: 18.5
+
+= Agent from Rig =
+
+"""Creates an agent primitive from a geometry skeleton."""
+
+This SOP creates a new [agent primitive|/crowds/agents] from the input geometry skeleton.
+The agent's [rig|/crowds/agents#rig] is built from the skeleton's hierarchy, and [transform groups|Node:sop/agenttransformgroup] can optionally be created from point groups or attributes on the skeleton geometry.
+
+To add geometry or animation clips to the agent, [Agent Layer|Node:sop/agentlayer] and [Agent Clip|Node:sop/agentclip] can be used.
+To transfer animated poses from a skeleton to the agent, use [Agent Pose from Rig|Node:sop/kinefx--agentposefromrig].
+
+@parameters
+
+Agent Name:
+    #id: agentname
+    When turned on, creates an `agentname` point attribute with the specified name for the agent definition (e.g. `male_soldier`).
+    This name is typically used by other crowds tools to identify different agent types.
+
+Rest Frame:
+    #id: restframe
+    When turned on, builds the agent primitive from the input skeleton at the specified the frame (the output of this node will not be time-dependent).
+    When the input skeleton is time-dependent, rebuilding the agent primitive's rig on each frame can cause performance issues downstream.
+
+Rest Pose Attribute:
+    #id: restposeattribute
+    When turned on, uses a point rest transform attribute to set the [agent rig's rest pose|/crowds/agents#rig]. Specify the name of the rest transform point attribute.
+
+Create Locomotion Joint:
+    #id: createlocomotionjoint
+    When turned on, adds a joint named `__locomotion__` to the agent's rig if the input skeleton does not already have a joint with that name.
+    The locomotion joint is required for using [locomotive clips|Node:sop/agentclip] with the agent.
+
+~~~ Import Transform Groups ~~~
+
+Point Groups:
+    #id: pointgroups
+    For each of the specified point groups on the input skeleton, a [transform group|Node:sop/agenttransformgroup] is added to the agent definition.
+    The transform group is populated based on the joints contained in the point group.
+
+Point Attributes:
+    #id: pointattribs
+    For each of the specified point attributes on the input skeleton, a [transform group|Node:sop/agenttransformgroup] is added to the agent definition.
+    The point attributes are required to be `float` attributes with a tuple size of 1.
+    The transform group is populated based on the joints that have a non-zero attribute value, and the attribute value is also interpreted as the `weight` of the transform group member.
+
+@inputs
+
+Skeleton:
+    The skeleton geometry to import the hierarchy from.
+
+@outputs
+
+Agent:
+    The new agent primitive.
+
+@related
+- [Node:sop/kinefx--agentcharacterunpack]
+- [Node:sop/kinefx--agentposefromrig]
+- [Node:sop/agent]

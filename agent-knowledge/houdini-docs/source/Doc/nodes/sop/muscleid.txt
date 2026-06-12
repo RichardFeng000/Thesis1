@@ -1,0 +1,258 @@
+#type: node
+#context: sop
+#internal: muscleid
+#icon: SOP/muscleid
+#tags: character, rigging, muscles, vellum
+#since: 19.0
+
+= Muscle ID =
+
+"""Creates and assigns Muscle IDs to each connected cluster of primitives on the input geometry."""
+
+This node creates Muscle IDs and assigns them to each connected cluster of primitives on the input geometry. If `muscle_id` attributes already exists on the input geometry, then this node also allows you to change the name of the `muscle_id` attribute and modify its string values.
+
+:fig: [Image:/images/nodes/sop/muscleid_groupattributelist.jpg]
+    #display: right narrow
+    """Example: Group and Attribute List with default Muscle ID values"""
+
+    Muscle IDs are used by downstream Muscle & Tissue nodes to identify each _distinct muscle_  on the input geometry.
+
+    By default, each connected cluster of primitives on your input geometry is assigned an initial temporary Muscle ID value. For example, `__piece_0`, `__piece_1`, `__piece_02`, and so on. You can update your geometry's Muscle ID values with the [Renamings|#renamings] multi parameters.
+
+    If you already have another attribute that you wish to use directly, or as a starting point for your Muscle IDs, then you can use the [Initialize from Input Attribute|#initializefromattrib] feature.
+
+<h3> How-to </h3>
+
+:task: Rename a muscle from the viewport state:
+    # ((LMB))-click on the muscle in the viewport and then press ((Enter)).
+    # The renaming pop-up dialog appears.
+    # In the dialog window, type a new name for the current selected muscle and then click __Accept__.
+        :fig: [Image:/images/nodes/sop/muscleid_namedialogwin.jpg]
+            #display: left wide
+            """Example: Muscle ID renaming pop-up dialog"""
+
+        A new __Renaming__ multi parameter appears in __Parameter Editor__ for the muscle you selected. Its [Group|#group] parameter field contains the muscle's `@muscle_id` to default muscle name mapping and its ([Name|#name] value) parameter field contains the new name you entered in the renaming pop-up dialog.
+
+        :fig: [Image:/images/nodes/sop/muscleid_renamingmulti parameter.jpg]
+            #display: left wide
+            """Example: New muscle ID in a new Renaming multi parameter"""
+
+:task: Rename a muscle from the Parameter Editor:
+    # In the __Parameter Editor__, create a new __Renaming__ multi parameter.
+    # In the new multi parameter, click the arrow icon next to the [Group|#group] parameter.
+    # Do one of the following:
+        * In the viewport state, turn on __Select Groups or Connect Geometry Selection__ selection mode (((9)) or numpad ((9))), ((LMB))-click on the muscle, and then press ((Enter)).
+        * In the viewport state, show the __Display Group and Attribute List__ pane. 
+            * In the list pane, click the cog icon and then select `@muscle_id *` from the menu list that appears.
+            * In the list pane, select the Muscle ID that corresponds to the muscle you want to rename and then press ((Enter)).
+        The `@muscle_id` to default muscle name mapping for the muscle you selected appears in the __Group__ field.
+
+        :fig: [Image:/images/nodes/sop/muscleid_muscleidmapping.jpg]
+            #display: left wide
+            """Example: @muscle_id to default muscle name mapping"""
+
+    # In the multi parameter, type a new name for the muscle in the ([Name|#name] value) parameter field and then press ((Enter)).
+
+        :fig: [Image:/images/nodes/sop/muscleid_newname.jpg]
+            #display: left wide
+            """Example: @muscle_id to default muscle name mapping"""
+
+@state
+
+~~~ Muscle ID state hotkeys ~~~
+    #id: hotkeys
+
+    Hotkey or Interaction ||
+        #width: 20%
+        Action ||
+    ((=)) |
+        Sets the Muscle ID value for the selected muscle.
+    ((-)) |
+        Clears the current Muscle ID value for the selected muscle.
+    ((0)) |
+        Clears all the Muscle ID values for the input muscle geometry.
+    ((9)) |
+        Turns on __Select Groups or Connected Geometry__ selection mode and shows the __Group and Attribute List__ in the viewport.
+
+~~~ Muscle ID state visualizers ~~~
+    #id: visualguides
+
+    Visual Feedback ||
+        #width: 20%
+        Meaning ||
+    Gray muscle|
+        Muscle with a default Muscle ID value.
+    Gold muscle|
+        Current selected muscle geometry.
+    Red muscle |
+        Muscle with a renamed Muscle ID value.
+        :fig: [Image:/images/nodes/sop/muscleid_vizcolors.jpg]
+            #display: left narrow
+            """Example: Muscle colors in the Muscle ID state"""
+
+@attributes
+
+::`muscle_id`:
+    #type: string
+
+    * Defines a unique string value for a connected cluster of primitives that represents a muscle in the system. This attribute prevents conflicts with any other assignments of the `name` attribute in your network.
+    * Used by the Muscle & Tissue system to identify individual muscles. 
+    * You can customize the name of this attribute with the __Attribute Name__ parameter.
+
+@parameters
+
+Attribute Name:
+    #id: idstring
+
+    The name of the Muscle ID attribute the node creates. If you want to define a different name for the Muscle ID attribute, you can use this parameter to specify a new name. For example, you could change `muscle_id` to `muscle_name`.
+
+Default Name:
+    #id: defaultname
+
+    The initial prefix string that is given to each connected piece of the input geometry. The default name then has a sequential number appended, and it is assigned to the Muscle ID attribute.
+  
+== Initialize from Input Attribute == (initializefromattrib)
+Often your muscle geometry will already have an attribute containing a useful ID, such as `name` or `path`. These options allow you to use these attributes to create your Muscle IDs, which saves a lot of time manually selecting and typing. If you then wish to change certain Muscle IDs after this, you can still use the [Renamings|#renamings] section to override selected muscles.
+
+Initialize from Input Attribute:
+    #id: useinputattr
+
+    Copy an existing string primitive attribute to initialize your Muscle IDs with.
+
+
+Input Attribute Name:
+    #id: attrinname
+
+    The name of the string primitive attribute to copy to your Muscle ID attribute.
+
+
+Extract Element from Path Attribute:
+    #id: extractpathelem
+
+   If your __Input Attribute__ is made up of elements separated by `/`, as is typical for `path` attributes, only use one of those elements as the value of your Muscle ID.
+
+Element Pos from End:
+    #id: elemposfromend
+
+    The position of the element from the end of the string to extract from your __Input Attribute__. `0` corresponds to the last element, `1` the second to last, and so on. For typical `path` attributes you would use `0`, or `1` if the last element ends in `Shape`.
+
+== Renamings == (renamings)
+
+The __Renamings__ multi parameters allow you to specify the muscle geometry pieces you want to rename and the new Muscle ID values you want to assign to them.
+    
+Number of Namings:
+    #id: numnames
+
+    * The number of muscles. This count does _not_ include the [symmetrical|#symmetryparms] muscle duplicates.
+    * Adds or removes __Renamings__ multi parameters.
+
+        :fig: [Image:/images/nodes/sop/muscleid_multi parameters.jpg]
+            #display: left full
+        *1* - Deletes the currently selected multi parameter tab. <br/>
+        *2* - Inserts a new multi parameter tab to the right of the currently selected multi parameter tab. <br/>
+        *3* - Currently selected mulitparm tab. <br/>
+        *4* - Adds or removes multi parameter tabs from the end of the list. Increasing the number adds tabs and decreasing the number deletes tabs.<br/>
+        *5* - Adds a new multi parameter tab to the end of the list. <br/>
+        *6* - Removes the multi parameter tab from the end of the list. <br/>
+        *7* - Deletes all the current multi parameter tabs. <br/>   
+
+Group:
+    #id: group
+    
+    Determines which primitive, range of primitives, geometry group, or default @muscle_id to assign the specified __Name__ (Muscle ID value) to. For example, `13929`, `13929-13932`, `group_10`, or `@muscleid=__piece_01`.
+
+Name:
+    #id: name
+    
+    Specifies the `muscle_id` string value for the defined __Group__. If the model for your creature or character is _symmetrical_, then also include an appropriate _prefix_ (for the left or right side) with the value. For example, `L_gastronemius` or `l_oblique`.
+
+    :fig: [Image:/images/nodes/sop/muscleid_renaminggroupname.jpg]
+        #display: left wide
+        """Example: Group and Name for an L_rectus_femoris muscle"""
+
+Mirror Group:
+    #id: mirrorgroup
+
+    For a symmetrical model with __Group__ defined using the `@muscle_id` syntax, this field displays the mirror group definition that was automatically determined by the current [Symmetry|#symmetryparms] settings. For a symmetrical model with __Group__ defined using a different method, you can use this field to specify the appropriate mirror group definition.
+
+    __Mirror Group__ is only accessible when [Expose Renaming Parameter|#exposemirrorparms] is turned _on_.
+
+Mirror Name:
+    #id: mirrorname
+
+    For a symmetrical model with __Group__ defined using the `@muscle_id` syntax, this field displays the mirrored Muscle ID value that was automatically generated by the current [Symmetry|#symmetryparms] settings. For a symmetrical model with __Group__ defined using a different method, you can use this field to specify the mirrored Muscle ID value.
+
+    __Mirror Name__ is only accessible when [Expose Renaming Parameter|#exposemirrorparms] is turned _on_.
+
+    :fig: [Image:/images/nodes/sop/musclestissue_muscleidrenamingmirrorgroupname.jpg]
+        #display: left wide
+        """Example: Automatically generated Mirror Group and Mirror Name for the L_rectus_femoris muscle"""
+    
+== Symmetry == (symmetryparms)
+
+The __Symmetry__ parameters automatically determine and generate __Mirror Group__ and __Mirror Name__ values for the second half of a symmetrical model once you have defined the __Group__ and __Name__ values for the first half. 
+
+Automatic symmetry can only occur when you specify your [Group|#group] values using the `@muscle_id` syntax. If you use any other method (like range of primitives or geometry group), then you will need to enter your muscles' __Mirror Group__ and __Mirror Name__ values manually.
+
+Automatic symmetry is only applicable to whole intact symmetrical models. If your input muscle geometry is only _one half_ of a symmetrical model, then you can use the [Icon:/icons/SOP/musclemirror.svg] [Mirror Muscles SOP|Node:sop/musclemirror] downstream in your Muscles & Tissue network to make sure that all your muscles are assigned the appropriate Muscle ID values.
+
+Apply Symmetry:
+    #id: usesymmetry
+
+    When on, if you have a full intact symmetrical model (not just one half a model), then when you use __Group__ and __Name__ to name your muscles, the muscles on the other side of the model will automatically be named using the rules defined by the __Mirror Parameters__ settings.
+
+    Symmetry _does not_ work when the __Group__ parameter contains primitives or a range of primitives. It only works when it contains groups that you set-up upstream using one of the [Icon:/icons/SOP/groupcreate.svg] [Group SOP|Node:sop/group] nodes.
+
+~~~ Mirror Parameters ~~~
+    #id: mirrorparms
+
+    The __Mirror Parameters__ are only available when __Apply Symmetry__ is _on_.
+
+    Expose Renaming Parameter:
+        #id: exposemirrorparms
+
+        When on, the __Mirror Group__ and __Mirror Name__ parameters appear in each __Renamings__ multi parameter.
+
+    From Prefix:
+        #id: mirrorfromprefix
+
+        Specifies the name prefix that is used for the __Name__ value. For example, this parameter value would be `L_` if your __Name__ values are `L_gastronemius`, or `L_oblique`, and so on.
+    
+    To Prefix:
+         #id: mirrortoprefix
+
+        Specifies the name prefix that will replace the __From Prefix__ in all of the automatically generated __Mirror Name__ values. For example, if the parameter value for __From Prefix__ is `L_`, then your __To Prefix__ parameter value should be `R_` for `R_gastronemius`, or `R_oblique`, and so on.
+
+    Origin:
+        #id: mirrororigin
+            
+        XYZ position of the mirror plane relative to the origin of the muscles.
+    
+    Distance:
+        #id: mirrordist
+    
+        Distance offset of the mirror plane from the __Origin__.
+    
+    Direction:
+        #id: mirrordir
+
+        Across which plane (X, Y, or Z) to mirror the muscles. Also determines the normal direction of the mirror plane.
+    
+@inputs
+
+* Ideally non-intersecting polygonal manifold geometry for your muscles. 
+* The muscle geometry data could come from a variety of sources.
+    For example:
+    * Geometry SOP nodes located in the same HIP file as your Muscle & Tissue network.
+    * [Icon:/icons/SOP/stash.svg] [Stash SOP|Node:sop/stash] node containing the muscle geometry data.
+    * [Icon:/icons/SOP/alembic.svg] [Alembic SOP|Node:sop/alembic] node that loads in an `.abc` file that contains the muscle geometry data.
+    * [Icon:/icons/COMMON/file.svg] [File SOP|Node:sop/file] that references a `.bgeo` on disk that contains the muscle geometry data.
+
+@outputs
+
+`muscle_id`s for each connected cluster of primitives that represents a muscle in your Muscle & Tissue network.
+
+@related
+- [Muscle Solidify SOP|Node:sop/musclesolidify]
+- [Muscle Properties SOP|Node:sop/muscleproperties]
+- [What’s new Muscles & Tissue|/news/19/muscles]

@@ -1,0 +1,148 @@
+#type: node
+#context: sop
+#icon: SOP/mpmpostfracture
+#internal: mpmpostfracture
+#tags: MPM
+#since: 21.0
+
+= MPM Post-Fracture =
+
+"""Fractures the renderable geometry represented in a MPM simulation using the final state of the simulation."""
+
+== Overview ==
+
+The [MPM Post-Fracture|Node:sop/mpmpostfracture] fractures the renderable geometry represented in an MPM simulation using the final frame of the simulation. It attempts to fracture the geometry exactly where things are breaking or bending so that the renderable geometry can accurately capture the dynamics of the MPM simulation while preserving all of its original attributes.
+
+For more information, see the [Destruction|/mpm/destruction] help page in the MPM Chapter.
+
+WARNING:
+    The deformation gradient `F` needs to be cached for the destruction workflow. It is not by default. You must turn on the __Deformation Gradient (F)__ checkbox on the __Output__ tab of the [MPM Solver|Node:sop/mpmsolver#exportf].
+
+@inputs
+
+Geometry to Fracture
+    The renderable geometry used by the [MPM Source|Node:sop/mpmsource].
+
+MPM Particles
+    The output of the [MPM Solver|Node:sop/mpmsolver].
+
+@parameters
+    
+Start Frame:
+    #id: startframe
+    Manually define the start frame of the MPM simulation. The start frame usually comes as a detail attribute on the MPM particles.
+    
+End Frame:
+    #id: endframe
+    Define the end frame of the MPM simulation.
+
+Fracture Namespace:
+    #id: fracturenamespace
+    Adds a prefix to the name of each input piece. This can be useful for avoiding duplicate piece names or grouping the new pieces that are created.
+
+Cutter Method:
+    #id: cutteralgo
+    The algorithm to use to perform the fracturing step.
+    
+    Boolean:
+        Supports detailed cutting geometry to add interior and edge details to the fractures. Can be less robust in the presence of bad geometry. 
+    Voronoi:
+        Only supports clean voronoi cells with no interior or edge details. Can be more robust in the presence of bad geometry. 
+    
+Perform Fracture:
+    #id: dofracture
+    Disables the fracturing step. This allows you to interactively play with the parameters of the node while looking at the guide geometries to estimate how things are going to be fractured. When the parameters are roughly in the right spot, this toggle can be turned back on to fine tune the fractures.
+
+    TIP:
+        If you forget this toggle off, the [MPM Deform Pieces|Node:sop/mpmdeformpieces] will throw an error and complain about the geometry not being fractured.
+    
+Output Input Geometry:
+    #id: showinputgeo
+    Outputs the input geometry to see the guides in context.
+    
+Geometry Type:
+    #id: geotype
+    The type of geometry to fracture.
+    
+    Solid:
+        Closed geometry where interior faces will be generated.
+
+    Surface:
+        Single sided geometry where no interior faces will be generated.
+    
+Global Scale:
+    #id: globalscale
+    Scales all scene scale dependent parameters in one go. This allows you to quickly adjust the node to a different scene scale without having to touch multiple parameters.
+    
+== Pieces Selection ==
+
+Show Guides:
+    #id: showguidespieces
+    Display the pieces that will be candidates for fracturing. The pieces that will be fractured are green while the others are red.
+    
+Min Length:
+    #id: minlength
+    The minimum length for a piece to be considered as a candidate for fracturing.
+    
+== Fracture Points ==
+
+Show Guides:
+    #id: showguidespoints
+    Display the points that will be used as fracture centroids.
+    
+
+Fuse Distance:
+    #id: snapdist
+    The minimum point separation of the centroids used for fracturing. This prevents tiny pieces from being created.
+
+=== MPM Points ===
+
+Min Stretching:
+    #id: minjp
+    The minimum stretching amount for the point to be considered breaking.
+
+Align Fractures to Stretch Points:
+    #id: alignfractures
+    Use the points that are immediate neighbors to the points selected by stretch thresholding as piece centroid. This improves the alignment between the geometry fractures and the MPM fractures.
+
+=== Filler Points ===
+
+Point Separation:
+    #id: particlesep
+    The point separation of the filler points. These points are only there to allow the geometry to bend gracefully and prevent very elongated pieces from being generated, which could cause artifacts when transformed rigidly.
+
+Max Distance:
+    #id: maxdistmpmpts
+    Only create filler points within this distance of the selected __MPM Points__.
+    
+== Cutter Geometry ==
+
+Show Guides:
+    #id: showguidesdetails
+    Display the cutting geometry that will be used for fracturing. This is useful to inspect the interior and edge details. 
+
+=== Add Interior Details ===
+
+Add Interior Details:
+    #id: enableintdetails
+    Enables interior and edges details to be generated. This operation can be time consuming and should only be enabled when you are satisfied with the rest of the parameters.
+
+Mesh Target Size:
+    #id: targetsize
+    Determines the target edge length of the triangle mesh.
+    
+Noise Element Size:
+    #id: elementsize
+    The size of the noise pattern.
+    
+Noise Amplitude:
+    #id: amplitude
+    The amplitude of the noise pattern.
+
+TIP:
+    This node has a dive target that allows you to edit the cutting geometry before performing the fracturing step. This gives you more control over the interior details of the fractured geometry.
+    
+@related
+- [MPM Deform Pieces|Node:sop/mpmdeformpieces]
+- [MPM Solver|Node:sop/mpmsolver]
+- [MPM Source|Node:sop/mpmsource]

@@ -1,0 +1,289 @@
+= Whitewater Post-Process =
+
+#type:     node
+#context:  sop
+#internal: whitewaterpostprocess
+#icon:     SOP/whitewaterpostprocess
+
+"""Prepares the whitewater simulation for rendering."""
+
+== Overview ==
+
+This node allows you to transform the output of the [Whitewater Solver|Node:sop/whitewatersolver] after the simulation. More specifically, redefining the `pscale` and `density` attributes is possible based on other attributes such as `age`, `depth` and `distance` to the container. You can also flatten the edges of the simulation to smoothly transition outside of the region of interest area. This node can output the modified particles, a fog volume along with a velocity field, or a mesh representation of the whitewater simulation which can be rendered as a uniform volume.
+
+For more information, see the [SOP Whitewater|/fluid/sopwhitewater] page.
+
+@inputs
+
+    Whitewater Simulation:
+        The particle simulation from the [Whitewater Solver|Node:sop/whitewatersolver].
+
+    Container:
+        The container geometry from the [Whitewater Solver|Node:sop/whitewatersolver] as a surface field or geometry hull.
+
+    Collisions:
+        All collision objects from the [Whitewater Solver|Node:sop/whitewatersolver] as surface and velocity fields.
+
+@outputs
+
+    Whitewater:
+        The whitewater representation chosen for rendering (particles, volume, or mesh).
+
+@parameters
+
+Output:
+    #id: output
+    The desired output from this node.
+
+    Particles:
+        A modified particle representation of the whitewater simulation.
+
+    Fog Volume:
+        A fog volume representation of the whitewater simulation with velocity field.
+
+    Mesh:
+        A mesh representation of the whitewater simulation with transferred velocity.
+
+Display Particles as Spheres:
+    #id: displayassphere
+    Render the particle as spheres in the viewport.
+
+Set Alpha Equal to Density:
+    #id: setalphafromdensity
+    Set the alpha attribute to the normalized density.
+
+Voxel Size:
+    #id: voxelsize
+    The size of voxels in the generated VDB.
+    Points smaller than this will not be correctly resolved by the VDB and can lead to visual artifacts.
+
+Vel Voxel Size Multiplier:
+    #id: velmultiplier
+    A multiplier of the __Voxel Size__ applied to the voxel size of the velocity (`vel`) field only.
+
+Add Gradient Field:
+    #id: addgradient
+    Compute a `gradient` field to be used as surface normals to render specular highlights.
+
+Write 16-Bit Floats:
+    #id: vdbhalf
+    A flag to specify that all volumes (`density`, `vel`, and `gradient`) will be down-converted to 16 bits when written to disk.  This does not affect how they are stored in memory.
+
+Close Hole Scale:
+    #id: voxeloffset
+    Amount of voxels to move the surface out and then in. This operation will close small holes in the surface by connecting nearby particles to the same blob.
+
+Smoothing Iterations:
+    #id: iterations
+    Number of times to repeat the smoothing operation.
+
+Meshing Adaptivity:
+    #id: adaptivity
+    How closely to match the surface when converting to polygons.
+    Higher adaptivity will allow more variation in polygon size,
+    using fewer polygons to express the surface.
+
+== Density ==
+
+Set Density Attribute:
+    #id: density_set
+    Replace the density attribute using the user-specified attributes below.
+    
+Density Range:
+    #id: density_range
+    Remap the `(0,1)` density range to new min and max values.
+    
+=== From Age ===
+
+Set Density by Age:
+    #id: density_byage
+    Scale the density using the age attribute.
+    
+Age Range:
+    #id: density_agerange
+    Define the range of age values to be remapped to the `(0,1)` range.
+    
+Age Ramp:
+    #id: density_ageramp
+    Remap the transition of the __Age Range__ using a custom curve.
+    
+    
+=== From Normalized Age ===
+
+Set Density by Normalized Age:
+    #id: density_bynage
+    Scale the density using the normalized age attribute.
+    
+    
+Normalized Age Range:
+    #id: density_nagerange
+    Define the range of normalized age values to be remapped to the `(0,1)` range.
+    
+    
+Normalized Age Ramp:
+    #id: density_nageramp
+    Remap the transition of the __Normalized Age Range__ using a custom curve.
+    
+    
+=== From Depth ===
+
+Set Density by Depth:
+    #id: density_bydepth
+    Scale the density using the depth attribute.
+    
+Depth Range:
+    #id: density_depthrange
+    Define the range of depth values to be remapped to the `(0,1)` range.
+    
+Depth Ramp:
+    #id: density_depthramp
+    Remap the transition of the __Depth Range__ using a custom curve.
+    
+=== From Domain ===
+
+Set Density by Proximity to Domain Boundaries:
+    #id: density_bydomain
+    Scale the density using the proximity to the domain.
+    
+Distance Range:
+    #id: density_distancerange
+    Define the range of distance values to be remapped to the `(0,1)` range.
+    
+Distance Ramp:
+    #id: density_distanceramp
+    Remap the transition of the __Distance Range__ using a custom curve.
+    
+== Particle Scale ==
+    
+Set Particle Scale Attribute:
+    #id: pscale_set
+    Replace the particle scale attribute using the user-specified attributes below.
+    
+Particle Scale Range:
+    #id: pscale_range
+    Remap the `(0,1)` particle scale's range to new min and max values.
+    
+=== From Age ===
+
+Set Particle Scale by Age:
+    #id: pscale_byage
+    Scale the particle scale using the age attribute.
+    
+Age Range:
+    #id: pscale_agerange
+    Define the range of age values to be remapped to the `(0,1)` range.
+    
+Age Ramp:
+    #id: pscale_ageramp
+    Remap the transition of the __Age Range__ using a custom curve.
+    
+=== From Normalized Age ===
+
+Set Particle Scale by Normalized Age:
+    #id: pscale_bynage
+    Scale the particle scale using the normalized age attribute.
+    
+Normalized Age Range:
+    #id: pscale_nagerange
+    Define the range of normalized age values to be remapped to the `(0,1)` range.
+    
+Normalized Age Ramp:
+    #id: pscale_nageramp
+    Remap the transition of the __Normalized Age Range__ using a custom curve.
+    
+=== From Depth ===
+
+Set Particle Scale by Depth:
+    #id: pscale_bydepth
+    Scale the particle scale using the depth attribute.
+    
+Depth Range:
+    #id: pscale_depthrange
+    Define the range of depth values to be remapped to the `(0,1)` range.
+    
+Depth Ramp:
+    #id: pscale_depthramp
+    Remap the transition of the __Depth Range__ using a custom curve.
+    
+=== From Domain ===
+
+Set Particle Scale by Proximity to Domain Boundaries:
+    #id: pscale_bydomain
+    Scale the particle scale using the proximity to the domain.
+    
+Distance Range:
+    #id: pscale_distancerange
+    Define the range of distance values to be remapped to the `(0,1)` range.
+    
+Distance Ramp:
+    #id: pscale_distanceramp
+    Remap the transition of the __Distance Range__ using a custom curve.
+    
+== Domain ==
+
+Size:
+    #id: size
+    The size of the bounding box to use for container clipping and whitewater flattening.
+    
+Center:
+    #id: t
+    The position of the bounding box to use for container clipping and whitewater flattening.
+    
+    
+Clip Container Against Bounding Box:
+    #id: clipcontainer
+    Enable container clipping against the bounding box.
+    
+=== Flatten outside Bounding Box ===
+
+Flatten outside Bounding Box:
+    #id: flattengeo
+    Flatten the whitewater particles to the water level offset by their depth attribute.
+    
+Output Flattened Attribute:
+    #id: flattenattrib
+    Output the flatten attribute used to drive the flattening of the whitewater particles.
+    
+    
+Suppress Near Collisions:
+    #id: flattendocolsuppress
+    Disable flattening inside colliders.
+    
+Collision Bandwidth:
+    #id: flattencolsuppress
+    Multiplier on the whitewater scale to activate the __Suppress Near Collisions__. Any particles this close or closer to a collider will not be flattened.
+    
+Plane:
+    #id: flattenplane
+    The orientation of the plane for flattening.
+
+    XY Plane:
+        The plane defined by the x and y axis.
+
+    YZ Plane:
+        The plane defined by the y and z axis.
+        
+    ZX Plane:
+        The plane defined by the z and x axis.
+    
+Shape:
+    #id: flattenshape
+    The 2D shape to use as a mask to apply flattening.
+    
+    Rectangle:
+        A rectangle on the user-defined plane extending to infinity both above and below the plane.
+        
+    Circle:
+       A circle on the user-defined plane extending to infinity both above and below the plane. 
+    
+Water Level:
+    #id: waterlevel
+    Defined the water level to flatten the particles to.
+    
+Flatten Distance:
+    #id: flattendist
+    A distance going inside of the mask to allow a smooth transition into flattening.
+    
+@related
+    - [Whitewater Source|Node:sop/whitewatersource]
+    - [Whitewater Solver|Node:sop/whitewatersolver]

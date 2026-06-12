@@ -1,0 +1,78 @@
+= Create LOD =
+#type: node
+#context: lop
+#internal: createlod
+#icon: LOP/createlod
+#since: 18.0
+
+"""Uses the PolyReduce SOP to automatically generate multiple levels of detail from a high-res model, and stores them as USD variants."""
+
+
+You can use this node in combination with the [Auto Select LOD LOP|Node:lop/autoselectlod] to automatically select one of the generated LOD variants based on the primitive's distance from the camera.
+
+
+== How to ==
+
+# Set up the geometry object in the USD scene tree.
+
+    For example, you could use a [SOP Import LOP|Node:lop/sopimport] to import a model from a SOP network as a USD geometry prim at `/my_model`.
+
+# Add a [Create LOD LOP|Node:lop/createlod].
+
+# In the Create LOD node's parameters, set the __Primitive Path__ to the path of the prim you want to create LOD versions of (for example, `/my_model`).
+
+# Set the __Variant Set__ name to something meaningful, like `levels`.
+
+# Set the __Number of LODs__ to the number of variants you want to create (including the original).
+
+# Set the first __Keep Percent__ value to `100` (this is to show the original model close-up). Then set each subsequent __Keep Percent__ value to lower percentages.
+
+    For example, if you have 4 levels, you might set the keep percentages to `100, 75, 50, 25`.
+
+# Later in the network, you can add an Auto Select LOD to automatically select a level of detail based on distance to the camera.
+
+
+@parameters
+
+:include addvariant#primpath:
+
+:include addvariant#sourceprimpath:
+
+:include addvariant#checkopinions:
+
+:include addvariant#primkind:
+
+:include addvariant#parentprimtype:
+
+:include addvariant#variantset:
+
+:include addvariant#variantprimpath:
+
+Variant Name Root:
+	The base name to be used for the variants being created. The node creates variant names by appending numbers to this string, starting with __ID Offset__. For example, the default `LOD_` produces variants named `LOD_0`, `LOD_1`, `LOD_2`, and so on.
+
+ID Offset:
+	The initial number to add to the __Variant Name Root__ for the first generated variant. For example, if you change this to `2`, this node would generate variants named `LOD_2`, `LOD_3`, `LOD_4`, and so on. This may be useful to combine the results of two different Create LOD nodes as a single variant set.
+
+Display Variant:
+	When this is on, the node sets the variant name in __Variant Name__ as the current variant. This is useful for visually checking what the different levels looks like.
+
+Variant Name:
+    When __Display Variant__ is on, the node will set the variant with this name as the current variant in the output. For example, if the node is set to produce three variants `LOD_0`, `LOD_1`, and `LOD_2`, you can turn on __Display Variant__ and set this to `LOD_1` to view the middle level of detail.
+
+Number of LODs:
+	The number of level of detail variants to create.
+
+Keep percent:
+	What percentage of the original polygons to keep. Setting this to `100` to pass through the original model. Usually you should set the __Keep Percent__ for each level to decreasing values starting with `100`.
+
+Preserve Quads:
+	If the input geometry has quads, the [PolyReduce SOP|Node:sop/polyreduce] will remember which polygons were quads (even though the internal algorithm works on triangles) and output corresponding quads on the reduced model. An all-quad input should produce an all-quad output.
+
+
+@related
+
+:: [Node:lop/autoselectlod]
+:: [Node:lop/addvariant]
+:: [Node:lop/setvariant]
+:: [Node:sop/polyreduce]

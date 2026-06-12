@@ -1,0 +1,564 @@
+#type:     node
+#context:  sop
+#internal: attribadjustvector
+#icon:     SOP/attribadjustvector
+#since: 18.5
+
+= Attribute Adjust Vector =
+
+"""Modifies values for a vector-type attribute on the incoming geometry."""
+
+The Attribute Adjust Vector SOP provides an interface to vary `vector` type attribute values, reducing the need to create VOP networks or write VEX code. It allows modification to the direction, length or both of these components by a uniform value or a varying value for each element. The varying values can be generated fully randomly or sampled from a spatially-coherent noise pattern.
+
+This node can also initialize a vector value if the attribute does not exists (specified by __Attribute Name__). Additionally, this node can post-process the values, for example by blending them with another attribute or limiting them to the specified length.
+
+The following graph provides a basic schematic view of the processes behind Attribute Adjust Float.
+
+[Image:/images/sop/aa_graph.svg]
+
+@parameters
+
+~~ General ~~
+
+:include attribadjustfloat#group:
+
+:include attribadjustfloat#attrib:
+
+:include attribadjustfloat#class:
+    
+Component Scope:
+    #id: componentscope
+    Specifies which vector components will be changed by this node. This filter applies as the last step, when the adjustment value is combined with the incoming attribute.
+    
+~~~ Pre-Process ~~~
+
+Enable Pre-Process:
+    #id: enable_preprocess
+    Enables a set of controls to fine tune the incoming attribute value. All pre-process modifications will take place before adjustment is applied to the attribute. Pre-Process also allows you to initialize the attribute if it does not exists. 
+    
+Overwrite Initial Value:
+    #id: doinitvalue
+    Sets the value for the attribute. Use it to initialize a new attribute or to overwrite any existing attribute value.
+
+Initial Value From:
+    #id: initvaluefrom
+    Controls how the initial value will be generated. __Constant Value__ will be the same for all elements in the geometry. __Normal Attribute__ will auto-compute the normals from the geometry, while vector attribute will copy the given attribute's values into the destination attribute.
+ 
+Initial Vector:
+    #id: initvalue
+    This value will be set for all elements in the geometry.
+    
+Vector Attribute:
+    #id: initvecattrib
+    The values of this attribute will be copied into the destination attribute (specified by __Attribute Name__).
+    
+Reverse Direction:
+    #id: reverse
+    Reverses the direction of vector while keeping the vector length the same.
+    
+Make Vectors Unit Length:
+    #id: prenormalize
+    Normalizes the vector, setting its length to `1` while keeping the direction unchanged.
+       
+Length Scale:
+    #id: prescale
+    Scales the length of the vector while keeping the vector direction the same.
+    
+~~~ Adjustment Value ~~~
+
+:include attribadjustfloat#adjustvalue:
+    
+Adjustment for:
+    #id: adjustquantity
+    Vectors have both length and direction. This allows you to select which of these vector properties to adjust.
+
+    NOTE:
+        If the incoming vector is zero-valued, both __Direction Only__ and __Length Only__ will leave it at zero.
+
+    Direction & Length:
+        Modifies the vector as a whole. This is the only mode that can adjust zero-valued vectors.
+        
+    Direction Only:
+        Modifies the vector's direction, keeping its length unchanged. For example, this mode will change the direction of motion without affecting the speed, when working with a velocity attribute.
+        
+    Length Only:
+        Modifies the vector's length, keeping its direction the same. For example, this mode will change the speed without affecting the direction of motion, when working with a velocity attribute.
+
+Operation:
+    #id: dirlen_operation
+    Specifies how to combine the generated adjustment value with the incoming attribute. If the attribute does not exist on the input (and the pre-processing has not set an initial value) all operations will act as __Set Always__ when __Adjustment for__ is set to __Direction & Length__. If __Adjustment for__ is set to one of the other options in the same situation, result will be the zero vector.
+
+    Set Initial:
+        Use this operation if you want to ensure the attribute is created, but don't want to overwrite any existing value. If the target attribute is already present, its values will be left untouched. This operation is only available when __Adjustment for__ is set to __Direction & Length__.
+        
+    Set Always:
+        Use this operation if you want to overwrite any existing value with the generated adjustment value. This operation is only available when __Adjustment for__ is set to __Direction & Length__.
+
+    Set:
+        Use this operation if you want to overwrite any existing value with the generated adjustment value. This operation is only available when __Adjustment for__ is set to __Length Only__.
+
+    Add:
+        The generated adjustment value will be added to the existing attribute value.
+
+    Subtract:
+        The generated adjustment value will be subtracted from the existing attribute value.
+
+    Multiply:
+        The existing attribute value will be multiplied by the generated adjustment value. This operation is not available when __Adjustment for__ is set to __Direction Only__.
+
+    Minimum:
+        Output will be minimum of the existing attribute value and the adjustment value. This operation is not available when __Adjustment for__ is set to __Direction Only__.
+        
+    Maximum:
+        Output will be maximum of the existing attribute value and the adjustment value. This operation is not available when __Adjustment for__ is set to __Direction Only__.
+
+    Rotate:
+        The generated adjustment value will be used to rotate the existing attribute value around a given axis. This operation is only available when __Adjustment for__ is set to __Direction Only__.
+
+    Spread:
+        The generated adjustment value controls the angle between the output vector and the existing attribute value. In other words, the output vector will be on the cone around the existing attribute value, with adjustment value controlling the size of the opening for this cone. This operation is only available when __Adjustment for__ is set to __Direction Only__.
+
+    Interpolate:
+        The generated adjustment value will be used to spherically interpolate the direction between the existing attribute value and a given goal direction. This operation is only available when __Adjustment for__ is set to __Direction Only__.
+
+Adjust With:
+    #id: dirlen_valuetype
+    Specifies how the adjustment value is generated. __Constant Value__ will use the same __Value__ for every element. __Random__ and __Noise__ will generate varying values across each element of the geometry, in which case varying values will be inside a well defined range or selected from a list of specific values.
+
+    The meaning of the adjustment value depends on other parameters, namely __Adjustment for__ and __Operation__. When __Adjustment for__ is set to __Length & Direction__, the adjustment value will be a vector that is combined with the existing attribute. If adjusting for __Length Only__, the adjustment value will be a single number that is combined with the incoming vector length. When adjusting __Direction Only__, the adjustment value is a vector if the __Operation__ is set to __Add__ or __Subtract__; otherwise, it is a single number. With __Rotate__ and __Spread__, this single number represents the angle that's used for the respective operation. Lastly, the adjustment value holds an interpolation bias that controls the blending weights between the __Goal Direction__ and the incoming direction when __Interpolate__ is used.
+
+    Constant:
+        The adjustment value will be the same for all elements in the geometry.
+        This option is useful for applying the exact same operation to all
+        elements, such as rotating all vectors by the same amount about an axis.
+
+    Random:
+        The adjustment values will be sampled fully randomly. Adjustment values can be inside a well defined range or selected from a list of specific values.
+
+    Noise:
+        The adjustment values will be sampled based on a coherent noise field using the [Attribute Noise SOP|Node:sop/attribnoise]. Adjustment values can be inside a well defined range or selected from a list of specific values.
+
+    Attribute:
+        Value of the attribute specified by __Attribute Name__ will be used as the adjustment value. This option is only available when __Adjustment for__ is set to __Length Only__.
+    
+Range Values:
+    #id: dirlen_noiserange
+    The adjustment value will be generated in the selected range. This parameter controls how this range is specified. You can also provide a list of exact values by selecting __Specific Values__.
+
+    Positive:
+        Every component of the adjustment value will fall between `0` and
+        __Amplitude__. This option is available when the adjustment value is a vector.
+
+    Zero Centered:
+        Every component of the adjustment value will fall between negative half
+        of __Amplitude__ and its positive counterpart. For example, if
+        __Amplitude__ is `2`, component values will be between `-1` and `1`.
+        This option is available when the adjustment value is a vector.
+
+    Min/Max:
+        The adjustment value will fall between the specified minimum and maximum
+        values. If the adjustment value is a vector, range limits apply to each
+        component.
+        
+    Specific Values:
+        The adjustment value will be one of the discrete listed values. The
+        probability of selecting each value is proportional to its __Weight__.
+        __Pattern Type__ controls how the adjustment value is sampled for each
+        element.
+
+    Min + Range Length:
+        The range contains all values between __Min Value__ and __Min Value + Range Length__. For example, if __Min Value__ is `2` and __Range Length__ is `5`, the minimum and maximum limits of the range will be `2` and `7`, respectively. This option is only available when __Adjustment for__ is set to __Length Only__.
+
+    Middle ± Range Length:
+        The range contains all values between __Middle Value - Range Length / 2__ and __Middle Value + Range Length / 2__. For example, if __Middle Value__ is `8` and __Range Length__ is `4`, the minimum and maximum limits of the range will be `6` and `10`, respectively. This option is only available when __Adjustment for__ is set to __Length Only__.
+
+Constant Value:
+    #id: dirlen_singlevalue
+    Sets the adjustment to this value for every element in the geometry.
+
+Rotate Angle:
+    #id: dir_singlerot
+    Sets the adjustment to this value for every element in the geometry.
+
+    This parameter replaces __Constant Value__ when __Operation__ is set to __Rotate__.
+
+Spread Angle:
+    #id: dir_singlespread
+    Sets the adjustment to this value for every element in the geometry.
+
+    This parameter replaces __Constant Value__ when __Operation__ is set to
+    __Spread__.
+
+Bias:
+    #id: dir_singlebias
+    Sets the adjustment to this value for every element in the geometry.
+
+    This parameter replaces __Constant Value__ when __Operation__ is set to
+    __Interpolate__.
+
+Amplitude:
+    #id: dirlen_amplitude
+    When using __Positive Values__, the generated `0 `to `1` vector will be multiplied by this amplitude. With __Zero Centered Values__, the vector will be shifted to a new `-0.5` to `0.5` range before it is multiplied by this amplitude value.
+    
+    Click the [Smallicon:BUTTONS/decompose_transforms] button to access per axis control.
+    
+Amplitude Scale:
+    #id: dirlen_amplitudescale
+    The amplitude along each axis is governed by the multiplication of __Amplitude__ with the applicable component of this parameter.
+    
+Min Value:
+    #id: dirlen_rangemin
+    Sets the minimum limit of the range.
+
+    When the adjustment value is a vector, you can click the [Smallicon:BUTTONS/decompose_transforms] button to access per axis control.
+    
+Min Value Scale:
+    #id: dirlen_rangeminscale
+    The minimum range along each axis is governed by the multiplication of __Min Value__ with the applicable component of this parameter. This is only available when the adjustment value is a vector.
+    
+Max Value:
+    #id: dirlen_rangemax
+    Sets the maximum limit of the range.
+
+    When the adjustment value is a vector, you can click the [Smallicon:BUTTONS/decompose_transforms] button to access per axis control.  
+    
+Max Value Scale:
+    #id: dirlen_rangemaxscale
+    
+    The maximum range along each axis is governed by the multiplication of __Max Value__ with the applicable component of this parameter. This is only available when the adjustment value is a vector.
+
+Rotate Angle Min:
+    #id: dir_rotmin
+    Sets the minimum limit of the range.
+    
+    This parameter replaces __Min Value__ when __Operation__ is set to __Rotate__.
+
+Rotate Angle Max:
+    #id: dir_rotmax
+    Sets the maximum limit of the range.
+
+    This parameter replaces __Max Value__ when __Operation__ is set to __Rotate__.
+
+Spread Angle Min:
+    #id: dir_spreadmin
+    Sets the minimum limit of the range.
+    
+    This parameter replaces __Min Value__ when __Operation__ is set to __Spread__.
+
+Spread Angle Max:
+    #id: dir_spreadmax
+    Sets the maximum limit of the range.
+
+    This parameter replaces __Max Value__ when __Operation__ is set to __Spread__.
+
+Bias Min:
+    #id: dir_biasmin
+    Sets the minimum limit of the range.
+
+    This parameter replaces __Min Value__ when __Operation__ is set to __Interpolate__.
+
+Bias Max:
+    #id: dir_biasmax
+    Sets the maximum limit of the range.
+
+    This parameter replaces __Max Value__ when __Operation__ is set to __Interpolate__.
+
+Number of Values:
+    #id: dirlen_nvalues
+    Controls the number of sets of possible adjustment values. The probability of selecting each value is proportional to its __Weight__. This parameter is applicable when __Range Values__ is set to __Specific Values__.
+
+    If the adjustment value is a vector, each set corresponds to a single vector value. Otherwise, each set can be a single value or a list of numbers.
+
+Value:
+    #id: dirlen_value#
+    Sets an exact adjustment value.
+    
+    This parameter is replaced by __Rotate Angle__, __Spread Angle__, and
+    __Bias__ when __Adjustment for__ is set to __Direction Only__ and
+    __Operation__ is __Rotate__, __Spread__, or __Interpolate__, respectively.
+
+Rotate Angle:
+    #id: dir_rotvalues
+    Sets an exact adjustment value. This parameter is available when
+    __Adjustment for__ is set to __Direction Only__ and __Operation__ is
+    __Rotate__.
+
+Spread Angle:
+    #id: dir_spreadvalue#
+    Sets an exact adjustment value. This parameter is available when
+    __Adjustment for__ is set to __Direction Only__ and __Operation__ is
+    __Spread__.
+
+Bias:
+    #id: dir_biasvalue#
+    Sets an exact adjustment value. This parameter is available when
+    __Adjustment for__ is set to __Direction Only__ and __Operation__ is
+    __Interpolate__.
+
+Value Type:
+    #id: len_valuetype#
+    In __Constant__ mode, the set will only contain the single value. In
+    __List of Values__ mode, the set consists of multiple values, as declared by
+    the subsequent list parameter. These options are unavailable when the
+    adjustment value is a vector.
+    
+Weight:
+    #id: dirlen_weight#
+    Samples the given adjustment value with the specified weight. Values with lower __Weight__ will be selected less frequently. Each adjustment value has the same probability when all weights are the same.
+
+Value List:
+    #id: len_values#
+    Sets adjustment values by a list of independent range sequences or numbers.
+    The listings can be separated by whitespace, commas, and semi-colons. Use the
+    syntax `min-max:stepsize`, which expands to values between `min` and `max`,
+    separated by `stepsize`. When `stepsize` is not provided, the default value
+    of `1` is used.
+
+    This parameter is only available when the adjustment value is not a vector.
+    When __Adjustment for__ is set to __Direction Only__ and __Operation__ is
+    __Rotate__, __Spread__, or __Interpolate__, this parameter is replaced by
+    __Rotate Angle List__, __Spread Angle List__, or __Bias List__,
+    respectively.
+
+    NOTE:
+        Each expanded values will be assigned the same __Weight__.
+
+    Value List ||
+        Expanded Values || 
+
+    5 |            
+        5.0 
+
+    3;5 7 |            
+        3.0, 5.0, 7.0
+
+    1-3 |        
+        1.0, 2.0, 3.0
+    
+    0-1:0.25 |
+        0.0, 0.25, 0.5, 0.75, 1.0
+
+    0-1:0.25 5; 8-12:2 |
+        0.0, 0.25, 0.5, 0.75, 1.0, 5.0, 8.0, 10.0, 12.0
+
+Rotate Angle List:
+    #id: dir_rotvalues#
+    Sets adjustment values by a list of independent range sequences or numbers.
+    This parameter replaces __Value List__ when __Operation__ is set to
+    __Rotate__; see the description of __Value List__ for more information.
+
+Spread Angle List:
+    #id: dir_spreadvalues#
+    Sets adjustment values by a list of independent range sequences or numbers.
+    This parameter replaces __Value List__ when __Operation__ is set to
+    __Spread__; see the description of __Value List__ for more information.
+
+Bias List:
+    #id: dir_biasvalues#
+    Sets adjustment values by a list of independent range sequences or numbers.
+    This parameter replaces __Value List__ when __Operation__ is set to
+    __Interpolate__; see the description of __Value List__ for more information.
+
+Axis of Rotation:
+    #id: dir_singlerotaxis
+    The incoming vector will be rotated about this axis. When __Constant Value__
+    is used for this parameter, all elements in the geometry will rotate around
+    the same axis. Set the menu to __From Attribute__ to use a different axis
+    per element. This parameter is only available when __Operation__ is set to
+    __Rotate__.
+   
+Axis Attribute:
+    #id: dir_singlerotaxisattrib
+    A vector attribute to use as the axis of rotation. This attribute must be
+    present on the appropriate elements (as set by __Attribute Class__). This
+    parameter is only available when __Operation__ is set to __Rotate__.
+
+Goal Direction:
+    #id: dir_goaldir
+    The desired direction the incoming attribute value will blend towards. All elements in the geometry will use the same goal direction, when __Constant Value__ is used for this parameter. Set the menu to __From Attribute__ to use a different goal direction per element. This parameter is only available when __Operation__ is set to __Interpolate__.
+   
+Axis Attribute:
+    #id: dir_goaldirattrib
+    A vector attribute to use as the goal direction. This attribute must be
+    present on the appropriate elements (as set by __Attribute Class__). This
+    parameter is only available when __Operation__ is set to __Interpolate__.
+ 
+Value Distribution:
+    #id: len_distribinrange
+    Provides a way to control distribution of the generated adjustment values.
+    This parameter is only available when modifying __Length Only__ with
+    __Noise__ or __Random__ adjustments.
+
+    Uniform:
+        Generated adjustment values will be uniformly distributed within the custom range.
+
+        Elements are distributed in `-1` to `1` range using different pattern types:
+        
+        [Image:/images/sop/aaf_pattern_type.jpg]
+
+    Uniform with Remapping:
+        The generated value will be fed through the __Remap Ramp__ to produce the final adjustment value. You can use this option to shift the values or create gaps in the given range.
+
+        Elements are distributed in `-1` to `1` range using different pattern types, while shifting values towards the minimum limit of the range:
+        
+        [Image:/images/sop/aaf_remapping.jpg]
+
+    Uniform with Outliers:
+        Allows for a percentage of elements to extend beyond the given range.
+        Use the outlier visualizer button next to __Outlier Attribute__ to see
+        which elements are selected as outliers. It is possible to extend the
+        range beyond the minimum and/or maximum limits, either by adding or
+        multiplying the selected limits with __Outlier Range__. For example, you
+        can set __Outlier Percent__ to `15` and __Outlier Range__ to `2`,
+        forcing 15% of elements to get an adjustment value that is up to 2
+        larger (in __Additive__ mode) or twice as large (in __Multiplicative__
+        mode). This will produce vector lengths that are controllably larger for
+        15% of the elements.
+
+        Using outliers to extend both minimum and maximum range limit:
+        
+        [Image:/images/sop/aaf_use_outliers.jpg] 
+
+        NOTE:
+            It is possible to achieve similar value manipulation by using
+            __Uniform with Remapping__. However, __Uniform with Outliers__
+            lets you precisely control the proportion of points that fall
+            outside of the proper range.
+
+Remap Ramp:
+    #id: len_remapramp
+    The intermediate uniformly-distributed value will be fed through this ramp
+    to obtain the adjustment value. The vertical axis of this ramp spans the custom range.
+    
+Outlier Percent:
+    #id: len_outlierpercent
+    Controls the number of outliers. A value of `15` means that the adjustment value for 15% of all elements will fall outside the original range.
+     
+Outlier Range:
+    #id: len_outlierrange
+    Controls how much the outlier range extends beyond the original. You can extend the maximum range, minimum range, or both either by multiplication or addition.
+   
+    Additive:
+        __Outlier Range__ will be added to the maximum and/or minimum of the original range.
+
+        Elements are distributed in `-2` to `2` range with __Outlier Range__ set to `3`:
+        
+        [Image:/images/sop/aaf_outlier_additive.jpg] 
+
+
+    Multiplicative:
+        __Outlier Range__ will multiply the maximum and/or minimum of the original range.
+
+        Elements are distributed in `-2` to `2` range with __Outlier Range__ set to `3`:
+
+        [Image:/images/sop/aaf_outlier_additiveabove.jpg] 
+        
+    Below Min Value:
+        Only extend the minimum limit of the range.
+
+        Elements are distributed in `-2` to `2` range with __Outlier Range__ set to `3`:
+
+        [Image:/images/sop/aaf_outlier_additivebelow.jpg] 
+
+    Both:        
+        Extend both the minimum and maximum limit of the range.
+
+        Elements are distributed in `-2` to `2` range with __Outlier Range__ set to `3`:
+
+        [Image:/images/sop/aaf_outlier_additiveboth.jpg] 
+        
+Seed:
+    #id: len_outlierseed
+    Controls random selection of outliers. Change the value of the __Seed__ if outlier selection is undesirable. 
+
+Outlier Attribute:
+    #id: len_outlierattrib
+    Integer attribute to store whether an element is outlier (indicated by `1`) or not (signaled with `0`).
+     
+Step Size:
+    #id: len_enablestepping
+    If this checkbox is turned on, possible adjustment values will be quantized to the __Step Size__. For example, if minimum and maximum of the range are `0.1` and `3`, and __Step Size__ is set to `1`, then the possible adjustment values are `0.1, 1.1, 2.1`.
+  
+    [Image:/images/sop/aaf_stepping.jpg] 
+
+Adjustment Attribute:
+    #id: len_adjustmentattrib
+    Specifies the attribute storing the adjustment value to use. This parameter is only available when __Adjustment for__ is set to __Length Only__ and __Adjust With__ is __Attribute__.
+
+~~~ Random ~~~
+
+Randomization By:
+    #id: randmethod
+    Specifies how the pseudo-random number generator is seeded for each element
+    to produce the adjustment value. __Element Number__ will use the point,
+    primitive, or vertex number depending on __Attribute Class__. Topology
+    changes on the input geometry can shift element numbers, causing different
+    adjustment values to be used. __Custom Attribute__ lets you provide an
+    integer attribute to make sure the random value is not dependent on element order.
+
+Custom Attribute:
+    #id: randattrib
+    The attribute to use for seeding random number generation.
+    
+Seed:
+    #id: randomseed    
+    All generated values depend randomly on this value. Choose a different value
+    if the current seed produces undesirable samples.
+
+:include attribadjustfloat#linknoise:
+
+~~~ Post-Process ~~~
+
+Enable Post-Process:
+    #id: enable_postprocess
+    Enables a set of controls to further fine tune the output attribute value. Unless set otherwise, all post-process modifications will take place after adjustment is applied to the attribute.
+    
+:include attribnoise#blendweight:
+
+:include attribnoise#blendattrib:
+ 
+Length Scale:
+    #id: postscale
+    If this checkbox is turned on, the output vector's length will be scaled by
+    this amount.
+        
+Minimum Length:
+    #id: clampminvalue
+    If this checkbox is turned on, the output attribute's lengths are clamped
+    against the specified __Minimum Length__.
+
+Maximum Length:
+    #id: clampmaxvalue
+    If this checkbox is turned on, the output attribute's lengths are clamped
+    against the specified __Maximum Length__.
+    
+Make Vectors Unit Length:
+    #id: postnormalize
+    If this checkbox is turned on, the final attribute values will be rescaled to have length 1.
+
+~~~ Output Attributes ~~~
+ 
+Length:
+    #id: lengthattrib
+    If this checkbox is turned on, an attribute of the given name will be created on the same
+    elements to store the length of the final vector.
+
+~~~ Attribute Properties ~~~
+ 
+Default Value:
+    #id: default
+    If this checkbox is turned on, it overwrites the default value property for
+    the target attribute. Merging the output of this node with another geometry
+    that is missing the attribute guarantees that new values will be initialized
+    to this __Default Value__.
+    
+Type Qualifier:
+    #id: typeinfo
+    If this checkbox is turned on, the qualifier property for the target attribute is set to the selected type. The qualifier controls how the values are modified when its geometry is transformed. 
+       
+@related
+
+- [Attribute Adjust Float|Node:sop/attribadjustfloat]
+- [Attribute Adjust Integer|Node:sop/attribadjustinteger]
+- [Attribute Noise|Node:sop/attribnoise]
+

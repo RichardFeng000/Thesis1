@@ -1,0 +1,163 @@
+= Revolve =
+
+#type: node
+#context: sop
+#internal: revolve
+#icon: SOP/revolve
+#tags: model, grid, tube, curveup, curves, core
+#version: 2.0
+#since: 18.0
+
+"""Revolves a curve around a center axis to sweep out a surface."""
+
+:include /shelf/revolve#includeme:
+
+@parameters
+
+Primitive Group:
+    #id: group
+
+    Subset of primitives to revolve around the axis specified by __Origin__ and __Direction__.
+
+Origin:
+    #id: origin
+
+    Origin of the axis around which to revolve.
+
+Axis Direction:
+    #id: dir
+
+    Direction of the axis around which to revolve.
+
+Divisions:
+    #id: divs
+
+    Number of edges to create around the circle of revolution.
+
+Revolve Type:
+    #id: type
+
+    When this is __Closed__, the input curves will be revolved in a full, closed circle around the axis.  When this is __Open Arc__ or __Closed Arc__, the input curves will be revolved in a circular arc between the two angles given by __Start End Angle__, with an extra point on the axis to close the loop in the case of __Closed Arc__.
+
+Start End Angles:
+    #id: beginangle
+
+    When __Revolve Type__ is __Open Arc__ or __Closed Arc__, this specifies the angles between which the circular arc should pass.  When __Revolve Type__ is __Closed__, the start angle alone is used to determine an overall rotation around the axis.
+    
+Surface Type:
+    #id: surftype
+
+    The surface topology to create for each curve's grid.  See the descriptions and image below.
+
+    Points:
+        Don't create any primitives, only points.
+    Rows:
+        Create a curve for each vertex in the input curves.
+    Columns:
+        Create a curve for each division, plus one or two if __Revolve Type__ is __Open Arc__ or __Closed Arc__.
+    Rows and Columns:
+        Create curves corresponding with both the __Rows__ option and the __Columns__ option.
+    Triangles:
+        Create triangles splitting the grid quads in a single direction.
+    Quadrilaterals:
+        Create the grid quads as is.
+    Alternating Triangles:
+        Create triangles splitting the grid quads in alternating directions.
+    Reverse Triangles:
+        Create triangles splitting the grid quads in a single direction opposite that of the __Triangles__ option.
+
+    [Image:/images/nodes/sop/sweep2/surface_type.jpg]
+
+Primitive Type:
+    #id: primtype
+
+    The type of primitive to output if __Surface Type__ is not __Points__.  When this is __Automatic__, polygons, NURBS surfaces, or Bezier surfaces are output, depending on whether the curves and cross sections are polygons, NURBS curves, or Bezier curves.
+
+Ensure Unique Seam Vertices:
+    #id: unrollclosedrowcol
+
+    If __Surface Type__ is __Rows__, __Columns__, or __Rows and Columns__, and __Revolve Type__ is __Closed__ or __Closed Arc__ or an input curve is closed, this option will add an extra vertex as needed to each curve to ensure that there are separate vertices for parametric curve u or v coordinate values 0 and 1.  If any output primitives are polygon soups, NURBS surfaces, Bezier surfaces, or bilinear mesh primitives, this option similarly also adds any extra vertices that would be needed to ensure that all uv seams can be generated correctly.  See the image below.
+
+    [Image:/images/nodes/sop/sweep2/unique_seam_vertices.jpg]
+
+Swap Rows and Columns:
+    #id: swaprowcol
+
+    When enabled, the order of the points and primitives in the grids will be adjusted to be column-major, having all points/primitives of one column before those of the next column, instead of the default row-major, having all point/primitives of one row before those of the next row.  Toggling this also reverses normals, so __Reverse Cross Sections__ may be useful to separately reverse normals.
+
+Reverse Cross Sections:
+    #id: reversecrosssections
+
+    Toggle this on to reverse normals.  When enabled, input curves primitives will be treated as if they were reversed, which has the effect of reversing normals on the surface.
+
+    [Image:/images/nodes/sop/sweep2/reverse_cross_sections.jpg]
+
+End Caps:
+    #id: cap
+
+    When enabled and any input curves are open, this adds end cap polygons, NURBS curves, or Bezier curves to close the tube.
+
+End Caps Group:
+    #id: endcapsgroup
+
+    When enabled, a primitive group with this name will be created, containing any primitives created by the __End Caps__ option.
+
+== UV Coordinates ==
+
+Compute UVs:
+    #id: computeuvs
+
+    When enabled, a vertex `uv` attribute will be generated for the output surfaces, based on the parameters below, if one isn't already on the input.  U corresponds with the input curve parametric coordinate, and V corresponds with the parametric coordinate around the axis.  When __Surface Type__ is __Points__, this will be a point `uv` attribute.
+
+Override Any Existing UVs:
+    #id: overrideexistinguvs
+
+    When enabled, a vertex `uv` attribute will be generated from scratch for the output surfaces, based on the parameters below, even if one is already on the input, instead of copying the UVs from the input.
+
+Length-Weighted UVs:
+    #id: lengthweighteduvs
+
+    When enabled, the individual U and V coordinate distances will be scaled, relative to other edges, by the corresponding edge lengths.  When __Normalize Computed Us__ and __Normalize Computed Vs__ are on, U and V coordinates will still be scaled to be within the 0 to 1 range, but along the curves or cross sections, the relative lengths in UV space will be proportional to their lengths in physical space.  See the image below.
+
+    [Image:/images/nodes/sop/sweep2/length_weighted_uvs.jpg]
+
+Normalize Computed Us:
+    #id: normalizeu
+
+    When enabled, the U coordinate will be scaled to go from 0 to 1, (before __UV Scale__ is applied).  Otherwise, U will correspond with the average distance around the cross sections on the mesh, ignoring any stretch applied by __Stretch Around Turns__.  Either way, U can be scaled by the first component of __UV Scale__.  When this is enabled and __Normalize Computed Vs__ is disabled, V will be scaled such that U and V appear scaled similarly in space, though depending on the __Use Max Cross Section Length per Curve for Proportional Scale__ option.  This is especially useful for things like applying repeating rope textures, where the texture should be applied isotropically.  See the image below.
+
+Normalize Computed Vs:
+    #id: normalizev
+
+    When enabled, the V coordinate will be scaled to go from 0 to 1, (before __UV Scale__ is applied).  Otherwise V will correspond with either the average distance along the mesh in the V direction or the distance along the backbone curve, depending on the __Use Mesh Edge Lengths instead of Curve Edge Lengths__.  When this is enabled and __Normalize Computed Us__ is disabled, U will be scaled such that U and V appear scaled similarly in space.  See the image below.
+
+Make Computed Us Wrap Seamlessly:
+    #id: wrapu
+
+    When __Normalize Computed Us__ is disabled and this is enabled, the range of U is rounded to the nearest positive integer, in order for textures to wrap correctly in the U direction.  This rounding is applied after the corresponding component of __UV Scale__ is applied, so that __UV Scale__ can still be approximately a scale per length unit for small geometry when both __Normalize Computed Us__ and __Normalize Computed Vs__ are both disabled.  See the image below.
+
+Make Computed Vs Wrap Seamlessly:
+    #id: wrapv
+
+    When __Normalize Computed Vs__ is disabled and this is enabled, the range of V is rounded to the nearest positive integer, in order for textures to wrap correctly in the V direction.  This rounding is applied after the corresponding component of __UV Scale__ is applied, so that __UV Scale__ can still be approximately a scale per length unit for small geometry when both __Normalize Computed Us__ and __Normalize Computed Vs__ are both disabled.  See the image below.
+
+    [Image:/images/nodes/sop/sweep2/uv_normalization.jpg]
+
+Flip Computed Us:
+    #id: flipu
+
+    When this is enabled, any computed U values will be replaced with `maxu-u`, (e.g. `1-u` if __Normalize U__ is enabled and __UV Scale__ has 1 for the first component), to avoid textures appearing backward.  This should be on for textures to appear correct on surfaces viewed from the front, (i.e. normals pointing toward the camera), and should be off for textures to appear correct on surfaces viewed from the back, (i.e. normals pointing away from the camera).  See the image below.
+
+    [Image:/images/nodes/sop/sweep2/flip_u.jpg]
+
+UV Scale:
+    #id: uvscale
+
+    An additional scale on the generated UV coordinates.  When __Normalize U__ or __Normalize V__ is on, the corresponding scale is applied after normalization.  Otherwise, this scale is a scale per length unit, e.g. 0.5 would correspond with a period of 2 length units.  If __Make Computed Us Wrap Seamlessly__ or __Make Computed Vs Wrap Seamlessly__ is enabled, the corresponding scale is applied before rounding to a positive integer number of repetitions of the U or V space, so that textures will still wrap correctly.
+
+
+@related
+
+- [Node:sop/sweep]
+- [Node:sop/rails]
+- [Node:sop/skin]

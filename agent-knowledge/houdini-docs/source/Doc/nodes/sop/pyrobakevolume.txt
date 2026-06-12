@@ -1,0 +1,538 @@
+#type:     node
+#context:  sop
+#internal: pyrobakevolume
+#icon:     SOP/pyrobakevolume
+#since: 18.5
+
+= Pyro Bake Volume =
+
+"""Helps develop the volume look both for viewport display and rendering after the pyro solve."""
+
+== Overview ==
+
+Pyro Bake Volume provides controls to enhance the look of a pyro solve in the viewport. It also handles automatic material assignment to best match the rendering results to the viewport display, and is designed to provide a similar interface to the [Pyro Shader|Node:vop/pyroadvancedshader]. When scattering is turned on, it bakes out a `scatter` volume that is used by the [Pyro Shader|Node:vop/pyroadvancedshader] to approximate the look of light scattering inside the explosions.
+
+NOTE:
+    [Pyro Post-Process|Node:sop/pyropostprocess] serves a similar purpose and is designed to work with [Pyro Shader - Classic|Node:vop/pyroshader]. You can use those operators if you don't need the extra emissive elements of the [Pyro Shader|Node:vop/pyroadvancedshader].
+
+== Using Pyro Bake Volume with the Pyro Shader ==(bakeshader)
+
+The [Pyro Bake Volume|Node:sop/pyrobakevolume] node contains a [Pyro Shader|Node:vop/pyroadvancedshader], which is automatically assigned to the processed volumes. The embedded shader references parameters on Pyro Bake Volume to ensure that the render matches the viewport. Therefore, you can create copies of the Pyro Bake Volume node and render different variants without adjusting material assignments at the object level. 
+
+TIP:
+    You can dive inside the Pyro Bake Volume node to access the Pyro Shader and its controls.
+
+Although most of the Pyro Shader's features are available on the Pyro Bake Volume node, there are a few extra parameters on the shader that are not available in the viewport. To see the effect of these parameters, you need to render the volumes. 
+
+The following are additional things you can control with the [Pyro Shader|Node:vop/pyroadvancedshader].
+
+* Clamp or remap the smoke density, or scale it by another volume (such as `temperature`) with the __Use Control Volume__ parameter.
+* Set the __Smoke Brightness__.
+* Change the color of the smoke using absorption with the __Absorption Color__ parameter.
+* Change the color of the shadows with the __Shadow Color__ parameter.
+* Set the __Scattering Phase__.
+
+NOTE:
+    When __Auto Update__ [Smallicon:IMAGE/auto_update] is enabled on the __Render View__, the render update can be slower with heavier volumes, since the underlying geometry has to recook on every parameter change to update viewport visualization attributes.
+    
+    When you break material references using the __Quick Setups__ menu, the assigned material becomes independent of the Pyro Bake Volume's parameters. This lets you adjust material parameters without recooking the SOP geometry, speeding up renders. However, render and viewport looks will be different, since shader parameter changes aren't propagated to the Pyro Bake Volume node.
+
+NOTE:
+    Certain combinations of settings (for example, multiple emissive elements) cannot be directly visualized in the viewport given the functionality of [Volume Visualization|Node:sop/volumevisualization]. In these cases, a combined __Emission Volume__ (`Ce` by default) is created internally to help with visualization. When this happens, the node will display a message that a different output is visualized, and displaying the geometry downstream will produce a different look in the viewport.
+
+== Scatter ==
+
+When __Enable Scatter__ is on, Pyro Bake Volume will generate a special _scatter volume_ for the shader. The scatter volume aims to imitate internal scattering of emitted light. You can use the parameters on the __Scatter__ tab to control the primary emission and scattering. To compute the scatter field, the __Source Volume__ is first converted to emission colors; this intermediate field is then blurred to spread out the emission.
+
+WARNING:
+    Since scatter has to be calculated before rendering, its color (set by parameters in the __Color__ section) and softness (set by settings in the __Blur__ section) are controlled from this node and not from the [Pyro Shader|Node:vop/pyroadvancedshader].
+
+=== Setting up scattering === (scatter)
+    
+# Turn on __Enable Scatter__ on the __Scatter__ tab.
+
+# Turn off __Enable Mask__ to visualize the full extent of the scatter without masking.
+
+# Know your maximum `temperature` values on the frames you are testing, and adjust __Source Range__ accordingly.
+
+    * By increasing the minimum value of __Source Range__, you will cut off the low temperature values so they will not contribute to the scattered emission.
+    
+    * First set the maximum value of the __Source Range__. To find an appropriate setting, you can begin by calculating the maximum `temperature` value over a few sample frames. The average of these
+    values can serve as a starting value, and you can tweak it further to fine-tune the look.
+    
+# Adjust __Scale__ and __Hot Core Scale__ for the intensity of the scatter.
+
+# Change the amount of blurring based on the size of your simulation. Turn on __Use Blur Steps__ to further smooth out the scatter area.
+
+# Examine frames from the beginning, middle, and end of your simulation while refining the aforementioned parameters.
+
+# Turn on __Enable Mask__ and find values for __Mask Center__ and __Mask Width__ that produce the desired results in the viewport. Alternatively, you can break the material reference and examine renders as you tweak parameters on the assigned shader.
+
+TIP:
+    #id: range_tip
+    All range settings should consider the range of values in their respective bound volumes. The [Pyro Solver|Node:sop/pyrosolver] will write the minimum and maximum values for each exported volumes into primitive attributes when __Compute Min/Max Values__ is enabled on the __Export__ tab.
+
+@parameters
+
+== General ==
+
+Quick Setups:
+    #id: quicksetup   
+    This menu lets you run some simple scripted setups to help with the most common tasks.
+
+    Create Material:
+        Creates a [Pyro Shader|Node:vop/pyroadvancedshader] material at the selected location with parameters referencing this node. This will update the __Assign Material__ field with the newly created shader. 
+
+    Break Material References:
+        Breaks all references to this node on the material set by __Assign Material__.
+
+    Create Lights:
+        Creates an Environment and a Directional Light at the object-level with a selected preset. This is useful to quickly create lights to improve the look of the pyro simulation in the viewport.
+
+    Create Lights/Cameras:
+        Creates all necessary nodes to quickly get you started with rendering in Mantra. This includes environment and volume lights, as well as a mantra render node. It also enables motion blur on the render target (__Geometry Velocity Blur__ in the __Render__ -> __Sampling__ tab of the object-level node).
+
+    Create Render Stage:
+        Creates all necessary nodes to quickly get you started with rendering. This includes environment and volume lights in LOPs with Karma. When looking through a camera upon selecting this entry, the selected camera will be imported to LOPs. Otherwise, a new camera will be created based on the viewer's position.
+        
+    Sharpen Volume:
+        Creates a subnetwork that will allow you to spatially sharpen values of a volume.
+
+    Cache Simulation:
+        Creates a [File Cache|Node:sop/filecache] node that is setup to cache a pyro simulation.
+
+Initialize:
+    #id: initsetup
+    Edge Scattering:
+        Sets the parameters on this node with a more artistic preset by using color ramps to map `temperature` to emission and enable scattering. 
+        
+    Blackbody Flame:
+        Creates a more traditional setup that uses blackbody curves to derive a physical emission
+    color from `temperature`.
+
+Assign Material:
+    #id: shop_materialpath
+    The path to the shader that is assigned to the volumes. The `shop_materialpath` primitive attribute will point to the specified material, ensuring that it is used for renders. This will take precedence over any assigned material at the object level. Turn this off if you do not want to assign a material at the SOP level.
+
+Max Vis Resolution:
+    #id: maxres
+    When turned on, it ensures reasonably fast shading times for lighting and avoids running into texture memory problems in the viewport. Use this for faster pre-visualization.
+
+== Smoke ==
+
+~~ Smoke ~~
+
+Enable Smoke:
+    #id: enablesmoke
+    Enables the smoke aspect of the volume. Smoke absorbs and attenuates light traveling through it. Use __Smoke Volume__ to identify the volume storing the smoke's density.
+
+    [Image:/images/sop/smoke.jpg]
+   
+Density Scale:
+    #id: densityscale
+    Controls the overall density of the smoke. Increasing this value will give the smoke a thicker appearance. Reducing it will make the smoke less opaque.
+
+Smoke Color:
+    #id: smokecolor
+    Controls the overall color of the smoke. To get more natural looking smoke, change the menu on the right side of this parameter from __Constant__ to __Use Ramp__. This will allow you to vary the smoke's color with its density.
+   
+Density Range:
+    #id: smokecolorrange
+    The minimum and maximum density values to map to the left and right endpoints of the __Smoke Color Ramp__.
+
+Compute Range:
+    #id: smokecolorrange_computerange
+    Computes the minimum and maximum range values of the selected volume on the current frame. Use this to get an idea of your maximum field value.    
+    
+Smoke Color Ramp:
+    #id: smokecolorramp
+    This ramp controls how the smoke's density values are mapped to its color. The horizontal axis of the __Smoke Color Ramp__ spans the __Density Range__. For example, you can use this ramp to make the smoke have a darker color where it is more dense.
+    
+:include volumevisualization#shadowcolor:
+
+Shadow Density:
+    #id: shadowint
+    This multiplier applies on top of __Density Scale__ when the volumes are lit. Increasing this value will result in less light penetrating the volume, without affecting the smoke's opacity to the viewer. Decreasing this value reduces the light's absorption, without changing how opaque the smoke appears.
+   
+:include volumevisualization#ambientshadows:
+
+== Scatter == (linkscatter)
+
+~~ Scatter ~~
+
+Enable Scatter:
+    #id: enablescatter
+    Enables the scattered emission aspect of the volume. Use this for shading explosions. This will generate the __Scatter Volume__, which is also used for rendering. Use __Source Volume__ to identify the volume that controls this emission.
+
+    Explosion viewed with and without scatter enabled (__Enable Mask__ is turned off).
+
+    :compare_images:
+        #image1: /images/sop/smoke.jpg
+        #image2: /images/sop/scatter_nomask.jpg
+
+Intensity Scale:
+    #id: kscatter
+    Sets the emission intensity for the scatter. Increase this value to make the scatter brighter.
+    
+Hot Core Scale:
+    #id: khotcore
+    Scales the emission intensity for the scatter where the luminance of the scatter is bright. As the explosion fades off over time, you will see the effect of this parameter less and less even with very large values because over time the luminance of the scatter value is getting less and less. It is good to boost your explosion brightness at the beginning of the explosion. Increasing the value of __Hot Core Scale__ brightens the explosions fissures.
+
+    :video:
+        #src: /videos/scatter_hot_core_scale.mp4
+    
+Color Mode:
+    #id: scattercolormode
+    Sets how the color is calculated for the scatter. __Color Ramp__ will map the colors using __Scatter Color Ramp__ from the given __Source Range__. Choose __Physical Blackbody__ or __Planck Backbody__ to compute color based on the temperature of an incandescent blackbody.
+
+    NOTE:
+        __Planck Blackbody__ incorporates emission power into the calculated color. The power scales rapidly at high temperatures, so you might need to reduce emission intensity to compensate. To use the pure physical blackbody color, set emission intensity to `1` and the intensity ramp to constant `1`.
+    
+Source Range:
+    #id: scattersourcerange
+    The minimum and maximum source values to map to the left and right endpoints of the __Scatter Color Ramp__. Increase the minimum source value to prevent low-temperature areas from emitting light. Pull the maximum closer to the minimum value to make the scatter brighter.
+
+    Increasing the minimum value shrinks the emitting regions (__Enable Mask__ is turned off).
+    :video:
+        #src: /videos/scatter_source_range_min.mp4
+
+    Pulling the maximum value closer to the minimum of the range increases intensity of emission (__Enable Mask__ is turned off).
+    :video:
+        #src: /videos/scatter_source_range_max.mp4
+
+Compute Range:
+    #id: scattersourcerange_computerange
+    Computes the minimum and maximum range values of the selected volume on the current frame. Use this to get an idea of your maximum field value. 
+
+Scatter Color Ramp:
+    #id: scattercolorramp
+    Controls how the __Source Volume__ values are mapped to emission color. The horizontal axis of this ramp spans __Source Range__.
+    
+Temperature Scale:
+    #id: scattertempscale
+    Scale applied to the __Source Volume__ values before they are mapped to blackbody color.
+    
+Temperature at 0 (K):
+    #id: scattertemp0
+    The temperature corresponding to an input value of `0.0`. This value is in Kelvin.
+    
+Temperature at 1 (K):
+    #id: scattertemp1
+    The temperature corresponding to an input value of `1.0`. This value is in Kelvin.
+    
+Enable Tone Mapping:
+    #id: scatterdotm
+    When turned on, the computed __Physical Blackbody__ curves are remapped using the __Adaptation__ and __Burn__ parameters.
+    
+Adaptation:
+    #id: scatteradapt
+    Squashes or stretches the low end of the generated intensity, similar to exposing a photograph for shadows.
+    
+Burn:
+    #id: scatterburn
+    Manipulates the high end of the generated intensity.
+    
+~~ Blur ~~
+
+Blur Scatter:
+    #id: enableblur
+    When this option is turned on, blurring is applied to the computed scatter volume. The blurring spreads out the emission and mimics internal scattering of the emitted light.
+
+    Scatter with and without blur (__Enable Mask__ is turned off).
+
+    :compare_images:
+        #image1: /images/sop/scatter_noblur.jpg
+        #image2: /images/sop/scatter_doblur.jpg
+    
+Use Blur Steps:
+    #id: blurstepping
+    When turned on, the intermediate scatter volume is blurred at several different scales, and these results are combined to obtain the final scatter field. Use a value of 2 or 3 to smooth out the scatter area further.
+
+    Scatter with blur and with additional blur stepping (__Enable Mask__ is turned off).
+
+    :compare_images:
+        #image1: /images/sop/scatter_doblur.jpg
+        #image2: /images/sop/scatter_doblursteps.jpg
+    
+Number of Blur Steps:
+    #id: nblursteps
+    Sets the number of individual blurs to combine together. The first blur step will use the specified __Filter Radius__, with each subsequent step doubling the previous filter size. A higher number of steps will produce a softer scatter volume.
+    
+Blur Step Falloff:
+    #id: blurstepfalloff
+    Controls the contribution of each blur step to the final result. This value equals the ratio of weights between a subsequent step and its previous one. Higher values will increase the contribution of steps that are blurred with a larger filter radius.
+    
+Use World Space Radius Units:
+    #id: worldunits
+    When turned off, __Filter Voxel Radius__ controls the blur radius. Turn this option on to specify the radius in world units. This means the blurring results are much less dependent on resolution of the scatter volume, which is also influenced by the __Downsample__ parameter.
+    
+Filter Voxel Radius:
+    #id: radius
+    The number of voxels to run the smooth operation over. Higher values will produce a more blurred, softer scatter field. This is measured in voxels.
+    
+Filter Radius:
+    #id: worldradius
+    Controls the number of voxels to run the smooth operation over. Higher values will produce a more blurred, softer scatter field. This is measured in world units.
+
+Blur Iterations:
+    #id: bluriterations
+    Number of times to repeat the smoothing operation. Higher values will produce a more blurred, softer scatter field.
+    
+Downsample:
+    #id: downsample
+    Downsamples the __Source Volume__ before converting it to the __Scatter Field__. Downsampling can speed up cook times, at the cost of losing some of the sharper details. However, this downside to downsampling is often not significant, since blurring will also dampen these sharper features.
+
+~~ Masking ~~
+
+Enable Mask:
+    #id: enablescattermask
+    Masks the emission based on the __Mask Volume__ using a threshold range. __Mask Center__ and __Mask Width__ control the masking range. By default, where the mask volume is at the minimum and maximum of this range, the additional emission multiplier is `1` and `0`, respectively. Emission is reduced in areas where the mask value is larger. Masking is useful for bringing out crunchy details for an explosion.
+
+    Scatter with and without masking.
+
+    :compare_images:
+        #image1: /images/sop/scatter_nomask.jpg
+        #image2: /images/sop/scatter_mask.jpg
+    
+Mask Center:
+    #id: scattermask_center
+    In conjunction with __Mask Width__, this parameter controls the range of values used for masking emission. The effective range of mask values is from `Mask Center - Mask Width * 0.5` to `Mask Center + Mask Width * 0.5`. When set to a lower value, more of the emission will be masked and the explosion will glow less brightly. When set to a higher value, the volume will appear to glow internally, with this glow peeking through cracks in the smoke.
+
+    The video shows the effect of increasing this parameter while keeping __Mask Width__ fixed.
+    :video:
+        #src: /videos/scatter_mask_center.mp4
+    
+Mask Width:
+    #id: scattermask_width
+    Controls the range of values used for masking emission, in conjunction with __Mask Center__. The effective range of mask values is from `Mask Center - Mask Width * 0.5` to `Mask Center + Mask Width * 0.5`.
+
+Use Mask Ramp:
+    #id: usescattermaskramp
+    Use a ramp to set how the emission changes between the minimum and maximum mask threshold (as set by __Mask Center__ and __Mask Width__). 
+
+Masking Ramp:
+    #id: scattermaskramp
+    Sets how the emission changes between the minimum and maximum mask values (as set by __Mask Center__ and __Mask Width__). White means full emission and black means no emission.
+    
+    NOTE:
+        The default white to black ramp will produce the exact same results as having __Use Mask Ramp__ turned off.
+
+    When the ramp is set white to black from left to right:
+
+    [Image:/images/sop/scatter_white_to_black_ramp.jpg]
+
+    When the ramp is set black to white from left to right:
+
+    [Image:/images/sop/scatter_black_to_white_ramp.jpg]
+    
+== Fire == (linkfire)
+
+~~ Fire ~~
+
+Enable Fire:
+    #id: enablefire
+    Enables a secondary emission component. Fire is mainly used for fire and flame type simulations.
+
+    This component is very similar to scatter. The only differences are that scatter has to use the same field for emission intensity and color, and scatter offers blurring to spread out the emission.
+
+    Fire simulation viewed with and without fire enabled (__Enable Mask__ is turned off).
+
+    :compare_images:
+        #image1: /images/sop/fire_smoke.jpg
+        #image2: /images/sop/fire_dofire.jpg
+
+    Fire simulation viewed with fire enabled and with scatter enabled on top.
+
+    :compare_images:
+        #image1: /images/sop/fire_dofire.jpg
+        #image2: /images/sop/fire_dofirewithscatter.jpg    
+
+Intensity Scale:
+    #id: kfire
+    Sets the emission intensity for the fire. Increase this value to make the fire brighter. Set the menu on the right side of this parameter to __Use Ramp__ to remap the intensity.
+    
+Source Range:
+    #id: firekrange
+    The minimum and maximum source values to map to the left and right endpoints of the __Fire Intensity Ramp__. Increase the minimum source value to reduce the emissive parts of the volume.
+
+    By increasing the minimum value from zero, the area of the fire will shrink (__Enable Mask__ is turned off).
+    :video:
+        #src: /videos/fire_source_range_min.mp4
+
+Compute Range:
+    #id: firekrange_computerange
+    Computes the minimum and maximum range values of the selected volume on the current frame. Use this to get an idea of your maximum field value. 
+
+Fire Intensity Ramp:
+    #id: firekramp
+    Controls how the raw __Intensity Volume__ values are mapped to effective intensity. The horizontal axis of this ramp spans __Source Range__.
+    
+Color Mode:
+    #id: firecolormode
+    Sets how the color is calculated for the fire. __Color Ramp__ will map the colors using __Fire Color Ramp__ from the given __Source Range__. Choose __Physical Blackbody__ or __Planck Backbody__ to compute color based on the temperature of an incandescent blackbody.
+    
+    NOTE:
+        __Planck Blackbody__ incorporates emission power into the calculated color. The power scales rapidly at high temperatures, so you might need to reduce emission intensity to compensate. To use the pure physical blackbody color, set emission intensity to constant `1`.
+    
+Source Range:
+    #id: firecolorrange
+    The minimum and maximum source values to map to the left and right endpoints of the __Fire Color Ramp__.
+
+Compute Range:
+    #id: firecolorrange_computerange
+    Computes the minimum and maximum range values of the selected volume on the current frame. Use this to get an idea of your maximum field value. 
+ 
+Fire Color Ramp:
+    #id: firecolorramp
+    Controls how the __Color Volume__ values are mapped to emission color. The horizontal axis of this ramp spans __Source Range__.
+    
+Temperature Scale:
+    #id: firetempscale
+    Scale applied to the __Color Volume__ values before they are mapped to blackbody color.
+    
+Temperature at 0 (K):
+    #id: firetemp0
+    The temperature corresponding to an input value of `0.0`. This value is in Kelvin.
+    
+Temperature at 1 (K):
+    #id: firetemp1
+    The temperature corresponding to an input value of `1.0`. This value is in Kelvin.
+
+Enable Tone Mapping:
+    #id: firedotm
+    When turned on, the computed __Physical Blackbody__ curves are remapped using __Adaptation__ and __Burn__.
+
+Adaptation:
+    #id: fireadapt
+    Squashes or stretches the low end of the generated intensity, similar to exposing a photograph for shadows.
+    
+Burn:
+    #id: fireburn
+    Manipulates the high end of the generated intensity.
+
+~~ Masking ~~
+
+Enable Mask:
+    #id: enablefiremask
+    Masks the emission based on the __Mask Volume__ using a threshold range. __Mask Center__ and __Mask Width__ control the masking range. By default, where the mask volume is at the minimum and maximum of this range, the additional emission multiplier is `1` and `0`, respectively. Emission is reduced in areas where mask value is larger. Masking is useful for bringing out crunchy details for an explosion.
+    
+    Fire with and without masking.
+
+    :compare_images:
+        #image1: /images/sop/fire_dofire.jpg
+        #image2: /images/sop/fire_domask.jpg
+ 
+Mask Center:
+    #id: firemask_center
+    Controls the range of values used for masking emission, in conjunction with __Mask Width__. The effective range of mask values is from `Mask Center - Mask Width * 0.5` to `Mask Center + Mask Width * 0.5`. When this value is lower, more of the emission will be masked and the fire will glow less brightly.
+    
+Mask Width:
+    #id: firemask_width
+    Controls the range of values used for masking emission, in conjunction with __Mask Center__. The effective range of mask values is from `Mask Center - Mask Width * 0.5` to `Mask Center + Mask Width * 0.5`.
+
+Use Mask Ramp:
+    #id: usefiremaskramp
+    Use a ramp to set how the emission changes between the minimum and maximum mask threshold (as set by __Mask Center__ and __Mask Width__). 
+
+Masking Ramp:
+    #id: firemaskramp
+    Sets how the emission changes between the minimum and maximum mask values (as set by __Mask Center__ and __Mask Width__). White means full emission and black means no emission.
+    
+    NOTE:
+        The default white to black ramp will produce the exact same results as having __Use Mask Ramp__ turned off.
+
+== Secondary Fire == (linksecondfire)
+
+~~ Fire ~~
+
+Enable Second Fire:
+    #id: enablesecfire
+    Enables a tertiary emission component. Second fire is useful for setting up glowing trails for explosions.
+
+    This component is conceptually very similar to primary fire. The only difference is that secondary fire does not support masking. As such, this tab is identical to __Fire__, aside from absence of the __Masking__ section.
+
+    Explosion viewed with and without second fire enabled for the trails.
+
+    :compare_images:
+        #image1: /images/sop/trails_smoke.jpg
+        #image2: /images/sop/trails_dofire.jpg    
+    
+== Bindings == (linkbindings)
+
+~~ Smoke ~~
+
+Smoke Volume:
+    #id: smoke_volumename
+    The name of the volume to be used as smoke. Usually you should leave this as `density`.
+
+Diffuse Volume:
+    #id: diffuse_volumename
+    The name of the volume used to color the smoke. You have to set the menu
+    next to __Smoke Color__ to __Constant__ for the __Diffuse Volume__ to be
+    used. When this menu is set to __Use Ramp__ instead, smoke will be colored
+    using the __Smoke Volume__ (`density` by default).
+    
+~~ Scatter ~~
+
+Source Volume:
+    #id: sourcevolume
+    The name of the volume to use to generate the scatter volume. Use `temperature` or `flame`.
+    
+Scatter Volume:
+    #id: scatter_volumename
+    The name of the generated scatter volume by this node. This volume will be used by the [Pyro Shader|Node:vop/pyroadvancedshader] for the scatter emission.
+    
+Mask Volume:
+    #id: mask_volumename
+    Name of the volume to be used for masking emission for the scatter element.
+    
+~~ Fire ~~
+
+Intensity Volume:
+    #id: firek_volumename
+    The name of the volume to be used for the intensity of the fire emission.
+    
+Color Volume:
+    #id: firecolor_volumename
+    The name of the volume to be used for the color of the fire emission.
+
+Mask Volume:
+    #id: firemask_volumename
+    The name of the volume to be used for masking emission for the primary fire element.
+    
+~~ Second Fire ~~
+
+Intensity Volume:
+    #id: secfirek_volumename
+    The name of the volume to be used for the intensity of the second fire emission.
+    
+Color Volume:
+    #id: secfirecolor_volumename
+    The name of the volume to be used for the color of the second fire emission.
+    
+~~ Bake Emission Volume ~~
+
+Bake Emission Volume:
+    #id: baketoce
+    Bakes all emission into a single volume. This volume stores emission colors premultiplied by intensity. You can use the emission volume with [Pyro Shader - Classic|Node:vop/pyroshader].
+
+    NOTE:
+        You can use this volume as the __Emission Color Field__ for rendering or viewport visualization. Since the emission intensity is already baked into this volume, you should ensure that the emission intensity is constant `1`.
+
+Emission Volume:
+    #id: ce_volumename
+    The name of the generated baked emission volume.
+
+~~ Bake Fire Density ~~
+
+Bake Fire Density:
+    #id: bakefiredensity
+    When turned on, the calculated flame emission is also added to the smoke volume (as set by __Smoke Volume__) with a `maximum` operation. This is useful since emissive fire without density does not render with alpha.
+
+Fire Density Scale:
+     #id: firedensityscale
+     Controls the strength of the emission that is combined with the smoke volume (as set by __Smoke Volume__).
+
+@related
+- [Pyro Shader|Node:vop/pyroadvancedshader]
+

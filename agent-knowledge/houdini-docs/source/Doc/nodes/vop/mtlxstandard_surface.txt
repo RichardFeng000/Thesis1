@@ -1,0 +1,346 @@
+#type: node
+#context: vop
+#internal: mtlxstandard_surface
+#icon: COMMON/materialx
+#since: 19.0
+
+"""A physically-based shader."""
+
+= MtlX Standard Surface =
+
+[Image:/images/nodes/vop/mtlxstandard_surface_examples.jpg]
+
+The MaterialX Standard Surface[Fold:1] is a physically-based shader, useful for representing a wide variety of materials. You can blend up to 16 MtlX Standard Surface shaders through [MtlX Mix VOPs|Node:vop/mtlxmix].
+
+:box:
+    #fold: 1
+
+    The MaterialX implementation is based on the [Autodesk Standard Surface|https://autodesk.github.io/standard-surface/] by Georgiev et al.
+
+== Tips ==
+
+* Feed normal maps through [MtlX Normalmap|Node:vop/mtlxnormalmap], to transform them to -1 to 1 range.
+
+* When rendering glass:
+
+    * Use [Render Geometry Settings|Node:lop/rendergeometrysettings] to __Enable Caustics__ on specific objects.
+
+* Emissive materials should enable __Efficient Emissive Sampling__ via [Render Geometry Settings|Node:lop/rendergeometrysettings], to render more efficiently with Karma.
+
+@parameters
+
+~~~~ Base ~~~~
+
+Base:
+
+    #id: base
+    Multiplier on the intensity of the diffuse reflection.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_base.jpg]
+
+Base Color:
+
+    #id: base_color
+    Color of the diffuse reflection.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_base_color.jpg]
+
+
+Diffuse Roughness:
+
+    #id: diffuse_roughness
+    Roughness of the diffuse reflection. Higher values cause the surface to appear flatter and darker.
+
+Metalness:
+
+    #id: metalness
+    Specifies how metallic the material appears. At its maximum, the surface behaves like a metal, using fully specular reflection and complex fresnel.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_metalness.jpg]
+
+~~~~ Metalness ~~~~
+
+Specular:
+
+    #id: specular
+    Multiplier on the intensity of the specular reflection.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_specular.jpg]
+        #display: full left
+        0, 0.25, 0.5, 0.75, 1.0
+
+Specular Color:
+
+    #id: specular_color
+    Color tint on the specular reflection.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_specular_color.jpg]
+
+Specular Roughness:
+
+    #id: specular_roughness
+    The roughness of the specular reflection. Lower numbers produce sharper reflections, higher numbers produce blurrier reflections.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_specular_roughness.jpg]
+
+Index of Refraction:
+
+    #id: specular_IOR
+    
+    [Index of refraction|Wp:Refractive_index] determines how specular reflections bounce back to the camera. For transmissive materials, it set amount that light bends when bouncing through a surface to the camera.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_specular_IOR.jpg]
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_transmission_IOR.jpg]
+
+Specular Anisotropy:
+
+    #id: specular_anisotropy
+    The directional bias of reflected and transmitted light resulting in materials appearing rougher or glossier in certain directions.
+
+Specular Rotation:
+
+    #id: specular_rotation
+    Rotation of the axis of specular anisotropy around the surface normal.
+
+~~~~ Transmission ~~~~
+
+Transmission:
+
+    #id: transmission
+    Transmission of light through the surface for materials such as glass or water. The greater the value the more transparent the material.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_transmission.jpg]
+
+Transmission Color:
+
+    #id: transmission_color
+    Color tint on the transmitted light.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_transmission_color.jpg]
+
+Transmission Depth:
+
+    #id: transmission_depth
+    Specifies the distance light travels inside the material before its becomes exactly the transmission color according to Beer's law.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_transmission_depth.jpg]
+
+Transmission Scatter:
+    #status: ni
+    #id: transmission_scatter
+
+    [Icon:DIALOG/warning] _*Not Supported by Karma*_.
+
+    Scattering coefficient of the interior medium. Suitable for a large body of liquid or one that is fairly thick, such as an ocean, honey, ice, or frosted glass.
+
+Transmission Anisotropy:
+    #status: ni
+    #id: transmission_scatter_anisotropy
+
+    [Icon:DIALOG/warning] _*Not Supported by Karma*_.
+
+    The amount of directional bias, or anisotropy, of the scattering.
+
+Transmission Dispersion:
+
+    #id: transmission_dispersion
+
+    Dispersion amount, describing how much the index of refraction varies across wavelengths.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_transmission_dispersion.jpg]
+
+Transmission Roughness:
+
+    #id: transmission_extra_roughness
+
+    Additional roughness on top of specular roughness. Positive values blur refractions more than reflections, and negative values blur refractions less.
+
+~~~~ Subsurface ~~~~
+
+Subsurface:
+
+    #id: subsurface
+    The blend between diffuse reflection and subsurface scattering. A value of 1.0 indicates full subsurface scattering and a value 0 for diffuse reflection only.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_subsurface.jpg]
+
+Subsurface Color:
+
+    #id: subsurface_color
+    The color of the subsurface scattering effect.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_subsurface_color.jpg]
+
+Subsurface Radius:
+
+    #id: subsurface_radius
+    The mean free path. The distance which light can travel before being scattered inside the surface. A vector value is used to specify the radius for each color component separately.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_subsurface_radius.jpg]
+
+Subsurface Scale:
+
+    #id: subsurface_scale
+    Scalar weight for the subsurface radius value.
+
+Subsurface Anisotropy:
+
+    #id: subsurface_anisotropy
+    The direction of subsurface scattering. 0 scatters light evenly, positive values scatter forward and negative values scatter backward.
+
+~~~~ Sheen ~~~~
+
+Sheen:
+
+    #id: sheen
+    The weight of a sheen layer that can be used to approximate microfibers or fabrics such as velvet and satin.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_sheen.jpg]
+
+Sheen Color:
+
+    #id: sheen_color
+    The color of the sheen layer.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_sheen_color.jpg]
+
+Sheen Roughness:
+
+    #id: sheen_roughness
+    The roughness of the sheen layer.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_sheen_roughness.jpg]
+
+~~~~ Coat ~~~~
+
+Coat:
+
+    #id: coat
+    The weight of a reflective clear-coat layer on top of the material. Use for materials such as car paint or an oily layer.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_coat.jpg]
+
+Coat Color:
+
+    #id: coat_color
+    The color of the clear-coat layer's transparency.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_coat_color.jpg]
+
+Coat Roughness:
+
+    #id: coat_roughness
+    The roughness of the clear-coat reflections. The lower the value, the sharper the reflection.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_coat_roughness.jpg]
+
+Coat Anisotropy:
+
+    #id: coat_anisotropy
+    The amount of directional bias, or anisotropy, of the clear-coat layer.
+
+Coat Rotation:
+
+    #id: coat_rotation
+    The rotation of the anisotropic effect of the clear-coat layer.
+
+Coat Index of Refraction:
+
+    #id: coat_IOR
+    
+    [Index of refraction|Wp:Refractive_index] determines how specular reflections bounce back to the camera from the clear-coat layer.
+
+Coat Normal:
+
+    #id: coat_normal
+    Input normal for clear-coat layer
+
+Coat Affect Color:
+
+    #id: coat_affect_color
+    Controls the saturation of diffuse reflection and subsurface scattering below the clear-coat.
+
+Coat Affect Roughness:
+
+    #id: coat_affect_roughness
+    Controls the roughness of the specular reflection in the layers below the clear-coat.
+
+~~~~ Thin Film ~~~~
+
+Thin Film Thickness:
+
+    #id: thin_film_thickness
+    The thickness of the thin film layer on a surface. Use for materials such as multitone car paint or soap bubbles.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_thin_film_thickness.jpg]
+
+Thin Film Index of Refraction:
+
+    #id: thin_film_IOR
+    
+    
+    Thin Film [Index of refraction|Wp:Refractive_index] determines how light interacts with the thin film layer on a surface, affecting the multitone color reflected back to the camera.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_thin_film_IOR.jpg]
+
+~~~~ Emission ~~~~
+
+Emission:
+
+    #id: emission
+    The amount of emitted incandescent light.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_emission.jpg]
+
+Emission Color:
+
+    #id: emission_color
+    The color of the emitted light.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_emission_color.jpg]
+
+~~~~ Geometry ~~~~
+
+Opacity:
+
+    #id: opacity
+    The opacity of the entire material.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_opacity.jpg]
+
+Thin Walled:
+
+    #id: thin_walled
+    If true, the surface is double-sided and represents an infinitely thin shell, suitable for thin objects such as windows, leaves, or paper. Limited __Transmission__ and __Subsurface__ parameters take effect when thin walled geometry is enabled. Thin walled transmission disables refraction.
+
+    Only __Transmission Color__ and __Transmission Roughness__ affect thin walled transmission.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_thin_walled_transmission.jpg]
+
+    Only __Subsurface Color__ affects thin walled subsurface scattering.
+
+    :fig: [Image:/images/nodes/vop/mtlxstandard_surface_thin_walled_subsurface.jpg]
+
+
+
+@inputs
+
+Normal:
+    Input geometric normal. A worldspace vector in -1->1 range  (defaults to current world-space normal).
+
+Tangent:
+    Input geometric tangent. A worldspace vector in -1->1 range  (defaults to current world-space tangent).
+
+
+@outputs
+
+The output values can be connected to the output variables in the
+surface context of the same name.
+
+out:
+    surface
+
+@related
+
+* [MaterialX in Houdini|/solaris/materialx]

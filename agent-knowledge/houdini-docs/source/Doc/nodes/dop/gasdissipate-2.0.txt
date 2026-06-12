@@ -1,0 +1,169 @@
+#type: node
+#context: dop
+#internal: gasdissipate
+#icon: DOP/gas
+#since: 21.0
+
+= Gas Dissipate =
+
+"""A microsolver that dissipates a field."""
+
+== Overview ==
+
+The Gas Dissipate DOP is a microsolver used in building larger fluid simulations. The [Fluid Solver|Node:dop/fluidsolver] and [Smoke Solver|Node:dop/smokesolver] DOPs allow microsolvers to be added before or after the main solver step to extend or tweak the simulation. Alternatively, advanced users may attempt to build an entire new solver out of microsolvers.
+
+The Gas Dissipate DOP performs several types of dissipation on the specified field.  This will drive the fields value to the goal value (usually zero), causing the smoke to disappear over time.  An optional control field can be used to affect when the dissipation occurs.  Using the heat field for a control will allow having dissipation be dependent on how long since the smoke was added to the simulation, if the solver is set to add the heat field.
+
+@parameters
+
+:include smokesolver_sparse#timescale:
+
+== Dissipate ==
+
+Enable Dissipation:
+    #id: dodissipation
+    Sets whenever to dissipate the field given by __Source Field__.
+
+=== Dissipation ===
+
+Mode:
+    #id: dissipationmode
+    Controls the rate by which to dissipate the field.
+
+    Dissipation Rate:
+        The percentage of the current amount lost per fixed interval (per second).
+
+    Subtraction Rate:
+        Specific amount lost per fixed interval (per second).
+
+    Lifespan:
+        The interval (per second) in which a fixed amount (1 unit) is lost.
+
+    Half-Life:
+        The interval (per second) in which half the amount is lost (half-life).
+
+Dissipation Rate:
+    #id: dissipationrate
+    The percentage of the current amount lost per fixed interval (per second).
+
+Subtraction Rate:
+    #id: subtractrate
+    Specific amount lost per fixed interval (per second).
+
+Lifespan:
+    #id: lifespan
+    The interval (per second) in which a fixed amount (1 unit) is lost.
+
+Half Life:
+    #id: halflife
+    The interval (per second) in which half the amount is lost (half-life).
+
+Goal Value:
+    #id: goalvalue
+    When turned on, controls the reference value to which the field will cool too.
+
+Goal Tolerance:
+    #id: goaltolerance
+    When this is turned on and the field's value cools below __Goal Value__ + __Goal Tolerance__, the field value will be driven down all the way to the __Goal Value__.
+
+Dissipate Color:
+    #id: docolordissipation
+    When this is turned on, the additional color field (given by __Color Field__) is also dissipated.
+
+Goal Color:
+    #id: goalcolor
+    When __Dissipate Color__ is turned on, this controls the reference color to which the color field (given by __Color Field__) will change too.
+
+Use Control Field:
+    #id: usecontrol
+    When turned on, the dissipation is scaled by the control field.
+
+Control Field:
+    #id: controlfield
+    The name of the field to use to affect dissipation.
+
+Control Range:
+    #id: controlrange
+    Remaps (normalizes) the __Control Field__ values based on the specified minimum and maximum.
+    The output is used for scaling is always in a range of `0` to `1`.
+
+Remap Control Field:
+    #id: remapcontrol
+    Allows the __Control Ramp__ to change how the control field should scale dissipation between the minimum and maximum values of __Control Range__.
+
+    The following video shows the effect of having the __Remap Control Field__ turned off, remap with an increasing control ramp, and remap with a decreasing control ramp.
+
+    :video:
+        #src: /videos/pyro/pyro_dissipation_control_field_remap_control_field.mp4
+
+Control Field Ramp:
+    #id: controlramp
+    This ramp controls how the dissipation scale values are mapped between the minimum and maximum values of __Control Range__.
+
+Use Bound Control:
+    #id: usebound
+    When turned on, the dissipation is scaled along one of the following directions.
+
+Direction:
+    #id: bounddir
+    Sets the direction along which to dissipate the field.
+
+Bound Range:
+    #id: boundrange
+    The minimum and maximum bounds along the set axis, in which the scale will remap to the range of `0` to `1`.
+
+Bound Control Ramp:
+    #id: boundramp
+    This ramp controls how the dissipation scale values are mapped between the minimum and maximum values of __Bound Range__.
+
+=== Diffusion ===
+
+Enable Diffusion:
+    #id: dodiffusion
+    Allows a fixed diffusion of the field in all directions. This is a time based blurring effect.
+
+Radius:
+    #id: radius
+    Controls the size of the diffusion in all directions. Larger values will make the field more blurred.
+
+:include gasblur#filter:
+
+=== Limit Volume ===
+
+Minimum Limit:
+    #id: minlimit
+    When turned on, limits the minimum value of the field.
+
+Maximum Limit:
+    #id: maxlimit
+    When turned on, limits the maximum value of the field.
+
+== Bindings ==
+
+Source Field:
+    #id: sourcefield
+    The name of the field to dissipate. This is a single scalar field.
+
+Color Field:
+    #id: colorfield
+    The name of the color field to dissipate when __Dissipate Color__ is enabled.
+
+:include standard_gas_stencil:
+
+== Advanced ==
+
+Use OpenCL:
+    #id: opencl
+    Use the OpenCL device to accelerate computations.
+
+
+@inputs
+
+:include standard_microsolver_inputs:
+
+@outputs
+
+:include standard_data_outputs:
+
+@related
+- [Pyro Solver|Node:dop/pyrosolver_sparse]

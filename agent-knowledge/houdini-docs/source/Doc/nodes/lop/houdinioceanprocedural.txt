@@ -1,0 +1,255 @@
+#type: node
+#context: lop
+#internal: houdinioceanprocedural
+#icon: LOP/houdinioceanprocedural
+#since: 20.0
+
+"""Houdini Ocean Procedural for Solaris."""
+
+= Houdini Procedural: Ocean =
+
+This node configures Houdini Procedural: Ocean primitives, which provide a render-time ocean solution that saves disk-space and avoids texture baking. The procedural takes low-resolution input geometry and generates high-resolution  geometry at render time by dicing and displacing the input to the specified resolution.
+
+This dicing and displacement was previously performed in VEX, and was therefore only available in Karma, limiting render-time ocean displacement to this renderer, with other renderers limited to baking per-frame textures. However, because the procedural now handles the dicing and displacement aspects of the ocean rendering process, any Solaris-compatible renderer can render fully displaced oceans without per-frame texture baking.
+
+The basis of this procedural is the [Remesh to Camera SOP|Node:sop/remeshtocamera] followed by optional foam particle splatting, then displacing the geometry with the [Ocean Sample Layers VOP|Node:vop/oceansamplelayers].
+
+TIP:
+    Follow the link for a basic introduction to the [Houdini Procedural: Ocean|/solaris/houdini_ocean_procedural].
+
+== Tips == (tips)
+
+* When using the [Small:/shelf/smallocean] or [Small:/shelf/largeocean] Ocean shelf tools inside the Solaris `/stage` context, the ocean proxy and render geometry will be created within the Houdini Procedural: Ocean LOP itself, keeping all components within Solaris.
+
+* After changing the parameters on the [Ocean Spectrum SOP(s)|Node:sop/oceanspectrum] that generate the ocean spectrum, you will need to re-save the spectra to a file for the renderer to pick up the changes, then press the __Reload Geometry__ button.
+
+* The __Preview Quality__ parameter controls the resolution of the ocean when previewed in the Solaris viewport with a [Preview Houdini Procedurals LOP|Node:lop/houdinipreviewprocedurals].  The __Dicing Quality__ parameter controls the resolution for a full-quality render via husk or the [USD Render ROP|Node:lop/usdrender_rop].
+
+@parameters
+
+Primitive Path:
+    #id: primpath
+
+    The scene graph path at which to create the ocean procedural prim.
+
+~~~ Spectrum ~~~
+
+Spectrum File:
+    #id: spectrumfile
+
+    The location of the ocean spectrum file, containing one or more ocean spectra as created by the [Ocean Spectrum SOP|Node:sop/oceanspectrum].
+
+Mask File:
+    #id: maskfile
+
+    An optional animated file sequence of mask geometry that can be used to mask the ocean displacement, often created by the [Particle Fluid Mask SOP|Node:sop/particlefluidmask] SOP and set up by the [Ocean Flat Tank|/shelf/oceanflattank] or [Guided Ocean Layer|/shelf/guidedoceanlayer] shelf tools.
+
+Time:
+    #id: time
+
+    The time at which the ocean surface should be evaluated.
+
+Reload Geometry:
+    #id: reload
+
+    Force a reload of the __Spectrum File__ geometry, which will refresh any previews of the ocean after a change to the spectrum file on disk,
+
+~~~ Geometry ~~~
+
+Render Geometry:
+    #id: rendergeo
+
+    The path to the geometry that will be diced and displaced by the procedural.
+
+Group:
+    #id: rendergroup
+
+    The primitive group on the __Render Geometry__ that should be diced and displaced.
+
+Reference Render Geometry as Interior:
+    #id: enableinterior
+
+    Create a second USD reference to the __Render Geometry__ that will be rendered as the ocean interior, usually using a uniform volume material to give the appearance of depth falloff within the ocean volume.
+
+Viewport Quality:
+    #id: previewquality
+
+    The dicing resolution for the procedural when previewing the ocean in the Solaris viewport with a [Preview Houdini Procedurals LOP|Node:lop/houdinipreviewprocedurals]. 
+
+    NOTE:
+        The full render quality is controlled by the main __Dicing Quality__ parameter.
+
+~~~ Dicing ~~~
+
+Dicing Quality:
+    #id: dicingquality
+
+    The dicing resolution of the procedural. A setting of `1` generally gives full resolution, but can be increased for more detail. If you only require more detail at the horizon, consider increasing __Z Importance__ instead.
+
+Geometry Z Measure:
+    #id: zspace
+
+    The space in which the diced ocean geometry's z-coordinate should be projected before measuring if it meets the __Dicing Quality__ criterion.  The X and Y coordinates are always in pixel space, but the Z coordinate along the camera direction can be in a different space.
+
+    Camera Space:
+        The Z coordinate is mapped to camera space, and its value will range `0` to `(camera_far - camera_near)`.  This mapping works well for most small to medium-scale  scenes, and retains good detail at the horizon.  However, for very large camera distances, it can lead to excessive dicing and memory usage as the geometry becomes very stretched at the horizon.
+
+    Pixel Space:
+        The Z coordinate is mapped to pixel space, and its value will range from `0` to `max(xres, yres)`. This mapping gives more consistent dicing across widely varying scales, but might require increasing __Z Importance__ for long camera views to keep sufficient horizon detail.
+
+Z Importance:
+    #id: zscale
+
+    A scale on the mapping specified in the __Geometry Z Measure__ parameter.  Increasing this value will increase detail at distance along the horizon, generally with lower memory usage than increasing the overall __Dicing Quality__.
+
+Resolution:
+    #id: res
+
+    The resolution of the image to be rendered by the __Camera__.
+
+Screen Window Size:
+    #id: winsize
+
+    The size of the screen window. Increasing this value will extend the subdivision to the offscreen area, which is especially useful if the resulting geometry might be displaced horizontally into view.
+
+Downsample:
+    #id: downsample
+
+    Downsample the incoming ocean spectra before evaluating any ocean values.  This parameter specifies the number of powers of two to remove from the resolution of the incoming ocean spectrum. For example, if the spectrum was originally specified at resolution `10` to generate a 1024 x 1024 volume, downsampling by `2` will evaluate ocean volumes at resolution `8`, a 256 x 256 volume.
+
+Anti-Alias Blur:
+    #id: aablur
+
+    A scale on the polygon size before measuring against wavelength for anti-aliasing.  Decrease its value to reduce the amount of downsampling done, or set to zero to disable completely.
+
+Verbose:
+    #id: Verbose
+
+    Output statistics to the console about ocean dicing, displacement, and foam splatting.
+
+~~~ Shading ~~~
+
+Surface Material:
+    #id: surfacematerial
+    
+    The material applied to the surface render geometry.  The default material is a MaterialX shader that will work with many renderers that support MaterialX.
+
+Interior Material:
+    #id: interiormaterial
+
+    The material applied to the interior ocean volume, usually rendered as a uniform volume to emulate depth falloff beneath the surface of the water.  The default material will work with Karma CPU and XPU.
+
+Proxy Material:
+    #id: proxymaterial
+
+    The material used for viewport display of the ocean surface, with some features like refraction disabled.
+
+Point Velocity:
+    #id: pointvel
+
+    Generate a `velocities` primvar that can be used for shading or motion blur.
+
+Cusp Min/Max:
+    #id: cusprange
+
+    When enabled, the procedural will generate a `cusp` primvar that can be used for shading and/or displacement of the procedural surface.  The __Cusp Min/Max__ parameter remaps the specified cusp range to 0-1.
+
+Cusp Gamma:
+    #id: cuspgamma
+
+    Applies a gamma curve to the cusp value after remapping according to __Cusp Min/Max__.
+
+Cusp Intensity:
+    #id: cuspint
+
+    A multiplier applied to the cusp value after remapping and gamma scaling.
+
+Foam Particles:
+    #id: foamfile
+
+    An optional animated file sequence of foam particles that can be used to create a `foam` primvar on the ocean for shading and/or displacement of the procedural surface.
+
+== Foam Pattern ==
+
+If the __Foam Particles__ parameter is set, these parameters control generation of a `foam` primvar from the foam particles that can be used in shading and displacement.  These foam particles are typically created using the [Ocean Foam SOP|Node:sop/oceanfoam].
+
+Radius Scale:
+    #id: foamradscale
+    
+    A scale on the particle radius applied before looking up foam particles around a shading point. Increase this value and decrease __Alpha__ to smooth out the look of the foam.
+
+Alpha:
+    #id: foamalpha
+
+    The amount of opacity each particle will contribute. Increase this value for a thicker foam layer.
+
+Filter Width:
+    #id: foamfilterwidth
+
+    How much to filter the streak pattern to avoid aliasing artifacts when viewed from a distance.
+
+Foam Min/Max:
+    #id: foamrange
+
+    When enabled, the procedural will generate a `foam` primvar that can be used for shading and/or displacement of the procedural surface.  The __Foam Min/Max__ parameter remaps the specified foam range to 0-1.
+
+Foam Gamma:
+    #id: foamgamma
+
+    Applies a gamma curve to the foam value after remapping according to __Foam Min/Max__.
+
+Foam Intensity:
+    #id: foamint
+
+    A multiplier applied to the foam value after remapping and gamma scaling.
+
+== Streaks ==
+
+Direction:
+    #id: streakdir
+    
+    The direction in which to stretch the __Frequency__ to stretch out the foam in that direction. Setting this to the prevailing wind direction or wind direction plus `90` degrees can give interesting effects.
+
+Bias:
+    #id: streakbias
+
+    The amount of __Frequency__ stretching to do along the streak __Direction__.
+
+Sharpness:
+    #id: streaksharpness
+
+    How sharp the edges of the foam are. High values will create a sharper more web-like pattern, low values will create a softer, rounder pattern.
+
+Frequency:
+    #id: streakfreq
+
+    The frequency of the streak pattern.
+
+Offset:
+    #id: streakoffset
+
+    How much to offset the streak pattern.
+
+== Bubbles ==
+
+Frequency:
+    #id: bubblefreq
+
+    The frequency of the bubble pattern.
+
+Offset:
+    #id: bubbleoffset
+
+    How much to offset the bubble pattern.
+
+== Displacement ==
+
+Cusp Displacement:
+    #id: cuspdisplace
+
+    The diced ocean surface will be displaced in the normal direction by the output `cusp` primvar scaled by this amount.
+
+Foam Displacement:
+    #id: foamdisplace
+
+    The diced ocean surface will be displaced in the normal direction by the output `foam` primvar scaled by this parameter.

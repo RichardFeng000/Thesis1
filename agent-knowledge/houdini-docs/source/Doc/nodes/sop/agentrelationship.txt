@@ -1,0 +1,122 @@
+= Agent Relationship =
+
+#type: node
+#context: sop
+#internal: agentrelationship
+#icon: SOP/agentrelationship
+#since: 16.0
+
+"""Creates parent-child relationships between agents."""
+
+This node creates parent-child relationships between agents, where one agent follows the transforms of another agent.
+This is useful for scenarios such as attaching riders to horse or car agents.
+Agents can have multiple children attached to them, and the parent-child hierarchy can be arbitrarily deep.
+
+By default, the agents in the second input are attached sequentially to the agents in the __Parent Group__, looping around if necessary.
+For custom setups, the `agentrel_parentid` point attribute can be used to specify the parent agent to attach to. See [agent relationships|/crowds/relationships] for more information.
+
+@parameters
+
+~~~ Attach Child Agents ~~~
+    These parameters are only available if the Child Agents input (2nd input) is connected.
+
+    Parent Group:
+        The parent agents to attach the child agents to.
+
+    Match Parent Agent Scale:
+        #id: matchparentscale
+        When turned on, modifies the child agent's scale to match the parent agent's scale.
+        This is useful if the parent agents have varying scales and you want the child agents to be scaled by the same amount as their parents.
+
+    Parent Joint:
+        When turned on, the child agent (or one of its joints) can be attached to a particular joint of the parent agent, in addition to inheriting the parent agent's transform. This parameter specifies the joint to attach the child agent to.
+
+    Child Joint:
+        (Optional) When __Parent Joint__ is turned on, this is the joint of the child agent (such as the hip) to align with the __Parent Joint__.
+
+    Constraint Type:
+        When __Parent Joint__ is turned on, this specifies whether to constrain the child agent to the position of the __Parent Joint__, the rotation, or both.
+
+    Translate:
+        An additional translation to adjust the child's transform.
+
+    Rotate:
+        An additional rotation to adjust the child's transform.
+
+~~~ Transform Child Agents ~~~
+
+    When turned on, updates the child agents' transforms to attach to their parents.
+    This is done automatically by the [crowd solver|Node:dop/crowdsolver] at each timestep, but can be applied here to immediately visualize the attachment or to attach agents to existing crowd motion.
+
+    Group:
+        #id: transformgroup
+        When __Transform Child Agents__ is turned on, this specifies the root agents of the parent-child hierarchies to update.
+
+@attributes
+
+This node creates the following point attributes.
+If any of these attributes are already present on the input agents, they will override the corresponding parameters.
+
+table>>
+    tr>>
+        th>> Name
+        th>> Class
+        th>> Type
+        th>> Description
+    tr>>
+        td>> `agentrel_parentid`
+        td>> Point
+        td>> Integer
+        td>>
+            Identifies the parent agent. This uses the `id` point attribute if present. Otherwise, it uses point numbers.
+            A value less than 0 indicates that the agent does not have a parent.
+    tr>>
+        td>> `agentrel_type`
+        td>> Point
+        td>> Integer
+        td>>
+            Indicates whether to match the parent joint's position, rotation, or both.
+            The specifications for the values are found in `$HFS/houdini/vex/include/crowd_relationships.h`.
+    tr>>
+        td>> `agentrel_parentjoint`
+        td>> Point
+        td>> String
+        td>>
+            A joint of the parent agent that the child agent attaches to.
+    tr>>
+        td>> `agentrel_childjoint`
+        td>> Point
+        td>> String
+        td>>
+            A joint of the child agent that is aligned with the parent agent's joint.
+    tr>>
+        td>> `agentrel_P`
+        td>> Point
+        td>> Vector
+        td>>
+            An additional translation for the child agent.
+    tr>>
+        td>> `agentrel_orient`
+        td>> Point
+        td>> Quaternion
+        td>>
+            An additional rotation for the child agent.
+
+@inputs
+
+Agents:
+    A crowd of agents. This input could already contain parent/child agent pairs.
+
+Child Agents:
+    (Optional) The new agents to attach to agents in the Agents input. 
+
+@outputs
+
+Agents:
+    The input agents with the Child Agents merged in.
+
+@related
+- [Agent relationships|/crowds/relationships]
+- [SOP motion paths|/crowds/sopcrowds]
+- [Node:sop/crowdsource]
+- [Node:dop/crowdsolver]

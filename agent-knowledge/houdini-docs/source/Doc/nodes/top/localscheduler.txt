@@ -1,0 +1,314 @@
+#type:     node
+#context:  top
+#internal: localscheduler
+#icon:     TOP/scheduler
+#since: 17.5
+
+= Local Scheduler =
+
+"""Schedules work items on the local machine."""
+
+This node is the default scheduler that executes work items on your local
+machine. This node also runs its scheduled work items in parallel.
+
+This node lets you:
+
+* Specify the total number of work items running at once with the [Total Slots|#maxprocsmenu] and [Slots Per Work Item|#local_CPUs_to_use] parameters.
+* Specify the total resources of the scheduler with the __Total Slots__ parameter.
+* Set how many work items should run at once with the __Slots Per Work Item__ parameter.
+
+These parameters are _not_ related to the multi-threading of individual processes. To control the multi-threading of Houdini work items, use the [Houdini Max Threads|#local_houdinimaxthreads] parameter.
+
+TIP:
+    To execute work items on a farm or on remote machines, use a different scheduler like the [HQueue Scheduler|Node:top/hqueuescheduler].
+
+@parameters
+
+== Scheduler ==
+
+Global parameters for all work items using this scheduler.
+
+~~~ Scheduling ~~~
+
+    Total Slots:
+        #id: maxprocsmenu
+
+        Specifies the number of available slots for this scheduler to use when executing work items. This also provides some default slot counts based on the detected CPU. A higher slot count means more work items can run at once.
+
+        For more information, see [limiting resource usage|/tops/schedulers#limits].
+
+        Equal to 1/4 of Total CPU Count:
+            Use the number of logical cores divided by four.
+
+        Equal to CPU Count Less One:
+            Use the number of logical cores less 1.
+
+        Custom Slot Count:
+            Use the number specified in the __Custom Slot Count__ field.
+
+        Custom Slot Count:
+            #id: maxprocs
+
+            The number of slots available to execute work items. A positive number sets the slot count. A negative number sets the slot count as the total logical CPU cores minus the number specified in this field.
+
+    Verbose Logging:
+        #id: verbose
+
+        Print extra debugging information in job output logs.
+
+    :include _scheduler_common#pdg_maxtasks:
+
+    :include _scheduler_common#pdg_waitforfailures:
+
+~~~ Paths ~~~
+
+    :include _scheduler_common#pdg_workingdir:
+
+    :include _scheduler_common#pdg_hythonbin:
+
+    :include _scheduler_common#pdg_hythonbincustomuniversal:
+
+    :include _scheduler_common#pdg_workitemdatasource:
+
+    :include _scheduler_common#pdg_compressworkitemdata:
+
+    :include _scheduler_common#pdg_mapmode:
+
+    :include _scheduler_common#pdg_mapzone:
+
+    :include _scheduler_common#pdg_validateoutputs:
+
+    :include _scheduler_common#pdg_checkexpectedoutputs:
+
+    Log File Name:
+	#id: logfilename
+
+	When enabled, specifies the name for log files created by the scheduler. By default PDG names the log file after the work item's name with a `.log` extension, however it's possible to use a custom file naming scheme by setting this parameter. The scheduler doesn't make any attempt to ensure that the file name is unique -- the expression in this parameter needs to uniquely identify the work item. One simple way to ensure that the file name is always distinct is to include the `@pdg_id` expression somewhere in the path, which resolves to the work item's global ID value.
+
+    ~~~ Temp Directory ~~~
+
+        Location:
+            #id: tempdirmenu
+
+            Determines where the local temporary files are written to. Files that are written to this location are needed for the PDG cook, but are _not_ typically the end product and can be removed when the cook completes. 
+
+            For example, log files and python scripts are some of the files that are usually written during the cook.
+
+            Working Directory:
+                Use `pdgtemp` subdirectory specified in the __Working Directory__ field.
+
+            Houdini Temp:
+                Use `pdgtemp` subdirectory of `$HOUDINI_TEMP_DIR`.
+
+            Custom:
+                Use the custom directory specified by in the __Custom__ field.
+
+        Append PID:
+            #id: tempdirappendpid
+
+            When on, a subdirectory is added to the location specified by the __Location__ parameter and is named after the value of your Houdini session's PID (Process Identifier). The PID is typically a 3-5 digit number.
+
+            This is necessary when multiple sessions of Houdini are cooking TOP graphs at the same time.
+
+        Custom:
+            #id: tempdircustom
+
+            The full path to the custom temporary directory.
+
+            This parameter is only available when __Directory Location__ is set to __Custom__.
+
+
+	:include _scheduler_common#pdg_deletetempdir:
+
+== RPC Server ==
+
+Parameters for configuring the behavior of RPC connections from out of process jobs back to a scheduler instance.
+
+:include _scheduler_common#pdg_rpcignoreerrors:
+
+:include _scheduler_common#pdg_rpcmaxerrors:
+
+:include _scheduler_common#pdg_rpctimeout:
+
+:include _scheduler_common#pdg_rpcretries:
+
+:include _scheduler_common#pdg_rpcbackoff:
+
+:include _scheduler_common#pdg_rpcbatch:
+
+:include _scheduler_common#pdg_rpcrelease:
+
+== Job Parms ==
+
+Job-specific parameters.
+
+TIP:
+    You can override these parameters per node with the __Edit Parameter Interface__. For more information, see [Scheduler Job Parms / Properties|/tops/schedulers#jobparms].
+
+~~~ Scheduling ~~~
+    
+    Single:
+        #id: local_single
+
+        When on, only one single work item is executed at a time.
+
+    Slots Per Work Item:
+        #id: local_CPUs_to_use
+
+        When on, sets the number of slots consumed by each work item. Work items are only run by the scheduler if at least this number of slots are available.
+
+        NOTE:
+            The total number of slots that are available to the scheduler is determined by the __Total Slots__ parameter setting.
+
+        If some of your tasks consume a lot of computational or memory resources, you can use the __Slots Per Work Item__ parameter to change the maximum number of processes that are run in parallel. For example, if there are 8 slots available as determined by __Total Slots__, then a maximum of 8 processes will be executed in parallel. However, if __Slots Per Work Item__ is set to 2 on the processor node, then a maximum of 4 processes will be executed in parallel with each task consuming 2 slots worth of resources in the scheduler.
+
+    ~~~ Minimum Available Memory ~~~
+        #id: minimumavailmemory
+
+        Specifies the amount of available memory that is _required_ to start a job. This allows you to delay a job from starting until a specific amount of memory is available.
+
+        Rule:
+            #id: local_useminfreemem
+
+            No Minimum:
+                No check is performed for available memory.
+
+            MB Available:
+                Check for the specified __Minimum MB__.
+        
+            Percent Available:
+                Check for the specified __Minimum Percent__.
+    
+        Minimum MB:
+            #id: local_minfreemem
+
+            Sets the minimum amount of available memory in Megabytes (MBs). Available memory is the amount of memory that can be used by a process without going into swap.
+
+            The parameter is only available when __Rule__ is set to __MB Available__.
+
+        Minimum Percent:
+            #id: local_minfreemempct:
+
+            Sets the minimum amount of available memory as a percentage of the system's total memory. Available memory is the amount of memory that can be used by a process without going into swap.
+
+            The parameter is only available when __Rule__ is set to __Percent Available__.
+
+~~~ Tasks ~~~
+
+    When a work item process terminates with a non-zero exit code, it is marked as failed by default. These parameters change that behavior.
+
+    On Task Failure:
+        #id: local_echandleby
+
+        Determines what happens when a work item fails.
+
+        Report Error:
+            The work item fails and an error message is added to the node.
+
+        Report Warning:
+            The work item succeeds and a warning message is added to the node.
+
+        Retry Task:
+            The work item restarts immediately, according to the __Maximum Retries__ and __Retry Count Attribute__ parameter settings.
+
+        Ignore:
+            The work item succeeds and no message is issued.
+
+    Handle All Non Zero:
+        #id: local_echandleall
+
+        When off, lets you specify a particular exit code with the __Exit Code__ field. All other non-zero exit codes are regarded as failures.
+
+    Exit Code:
+        #id: local_eccustomcode
+
+        Specifies the exit code that is handled by the __On Task Failure__ parameter setting. All other non-zero exit codes are treated as failures.
+
+        This parameter is only available when __Handle All Non Zero__ is _off_.
+
+    Maximum Retries:
+        #id: local_maximumretries
+
+        Sets the maximum number of times the work item will be restarted.
+
+    Retry Count Attribute:
+        #id: local_failcountattr
+
+        When on, adds an `int` attribute set to the number of times the task was restarted.
+
+    Maximum Run Time:
+	#id: local_maxtime
+
+        When on, this parameter determines the maximum time in seconds that a work item can run. When the time limit is exceeded, the work item's process is terminated.
+
+    On Task Timeout:
+	#id: local_handletimeout
+
+        Determines what status to set on the work items that timed out.
+
+        This parameter is only available when __Maximum Run Time__ is enabled.
+
+        Mark as Failed:
+
+            Sets the work item's status to _Failed_.
+
+        Mark as Succeeded:
+
+            Sets the work item's status to _Succeeded_, and writes a message to the work item's log indicating that it was killed due to the time limit.
+
+    Maximum Memory:
+	#id: local_maxmemory
+
+        When on, this parameter determines the maximum memory in megabytes that a work item can use before its process is terminated.
+
+    On Memory Exceeded:
+	#id: local_handlememory
+
+        Determines what status to set on the work items that exceed the __Maximum Memory__ limit.
+
+        Mark as Failed:
+
+            Sets the work item's status to _Failed_.
+
+        Mark as Succeeded:
+
+            Sets the work item's status to _Succeeded_, and writes a message to the work item's log indicating that it was killed due to the memory limit.
+
+~~~ Task Environment ~~~
+
+    Houdini Max Threads:
+        #id: local_houdinimaxthreads
+
+        When on, sets the maximum number of threads each work item can use. This also sets the `HOUDINI_MAXTHREADS` environment value which is used by Houdini-based programs like Mantra, Karma, Hython, and HBatch.
+
+    Requires GUI Window:
+        #id: local_requireswindow
+
+        Normally, processes are started such that they do _not_ pop up command windows on the desktop when they run. However, some *Windows* applications require a GUI window.
+
+        :platform:Windows
+            When on, your work items can run GUI Applications in pop-up windows.
+
+    Skip Loading Packages:
+	   #id: local_skippackages
+
+	   When on, packages are not loaded into processes created by the local scheduler. Processes spawned by the local scheduler inherit the environment of the main Houdini session and usually do not need to load in Houdini packages again.
+
+    Unset Variables:
+        #id: local_envunset
+
+        Specifies a space-separated list of environment variables that should be unset in or removed from the scheduler's task environment.
+
+    Environment File:
+        #id: local_env_file
+
+        :include /nodes/top/_scheduler_task_env_common:pdg_env_file_txt:
+
+    :include /nodes/top/_scheduler_task_env_common:pdg_env_vars:
+
+@related
+- [Node:top/pythonscheduler]
+- [Node:top/hqueuescheduler]
+- [Node:top/tractorscheduler]
+- [Node:top/deadlinescheduler]
+

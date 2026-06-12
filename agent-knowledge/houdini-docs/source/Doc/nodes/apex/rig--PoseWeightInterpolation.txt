@@ -1,0 +1,119 @@
+#type: node
+#context: apex
+#namespace: apex
+#internal: rig::PoseWeightInterpolation
+#icon: APEX/rig-PoseWeightInterpolation
+#tags: apex
+#since: 20.0
+
+= rig::PoseWeightInterpolation =
+
+"""Performs pose-weight interpolation."""
+
+Given a set of example values, this node computes weights for a given target value (in the same space of the examples) via pose-weight interpolation.
+
+This method is similar to [rig::RBFInterpolation|Node:apex/rig--RBFInterpolation] but gives more controllable results that are less likely to produce overshoots, while using fewer examples. However, this method can be very slow when the size of __target__ is greater than 3 or if there are a large number of examples.
+
+There are two stages for performing pose-weight interpolation:
+
+# A lattice "mesh" (with given maximum grid spacing) that is constrained to the examples is first smoothed to provide an approximation.
+
+# The target weights are then computed by looking up the closest cell in the lattice mesh using a local interpolation method from the corners of the cell.
+
+@inputs
+
+::target: 
+    #type: FloatArray
+    The input value to compute the weights for, given how it resides among the example values.
+
+::examples: 
+    #type: FloatArray
+    The example __target__ values concatenated into a single float array for performing interpolation. The length of __examples__ must be a multiple of __target__'s length.
+
+::maxcellsize: 
+    #type: Float
+    The maximum cell size of the lattice mesh. Decreasing this value may improve the quality of the solution but increase the time required to solve.
+
+::smoothingmode:
+    #type: Int
+    The smoothing mode used for the first stage of computing the weights.
+    
+    smoothingmode ||
+        #width: 10%
+        Meaning ||
+            #width: 20%
+            Description ||
+    0 |
+        Taubin |
+            An iterative mesh smoothing implementation based on Taubin 95. This method does not support Laplacian constraints and always enforces box constraints.
+
+    1 |
+        Quadratic Program |
+            Formulates the mesh energy minimization as a quadratic program. This method supports optional box and Laplacian constraints.
+
+    2 |
+        Sparse Solve |
+            Uses optimality conditions to reduce the mesh smoothing to a sparse linear system. This method supports Laplacian but not box constraints.
+
+::passband: 
+    #type: Float
+    If __smoothingmode__ is set to __Taubin__, this is the noise cutoff frequency when smoothing the lattice mesh points.
+
+::iterations: 
+    #type: Int
+    If __smoothingmode__ is set to __Taubin__, this is the number of smoothing iterations to run on the lattice. If __smoothingmode__ is set to __Quadratic Program__, this is the maximum number of iterations used for solving.
+
+::secondordersmooth: 
+    #type: Bool
+    If set to True, increases the smoothness of the results. This is only recommended for the Taubin __smoothingmode__.
+
+::boxconstraints:
+    #type: Bool
+    If set to True, the output weights are constrained between 0 and 1. This is often desirable so that the interpolation results are never outside the range of example values.
+
+::laplacianconstraints:
+    #type: Bool
+    If set to True, applies constraints that increase the influence of the example points. The amount of influence is set in __influencestrength__.
+
+::influencestrength:
+    #type: Float
+    If __laplacianconstraints__ is set to True, this is the local influence of the examples. Higher scale factors increase the effect the examples have on their local neighborhood.
+
+::interpmode:
+    #type: Int
+    The local interpolation mode used for the second stage of computing the weights.
+    
+    interpmode ||
+        #width: 10%
+        Meaning ||
+            #width: 15%
+            Description ||
+
+    0 |
+        Inverse Weight |
+            Interpolates a point using the surrounding mesh cells with weights inversely proportional to the weight at each vertex. This method is not recommended, as it may introduce wobbles, especially at larger max cell sizes.
+
+    1 |
+        Multi-Linear |
+            Weights are linearly interpolated based on the weights at the surrounding cell vertices.
+
+    2| 
+        Multi-Spline |
+            Same as above, except Catmull-Rom splines are used, giving the smoothest results at the cost of some overshooting.
+
+::distancepow: 
+    #type: Float
+    The exponent used for __Inverse Weight__ interpolation within the lattice cell.
+
+::reload: 
+    #type: Bool
+    If set to False, performs internal caching according to the sizes of the __target__ and __examples__ inputs, and does not recompute if only the values within __target__ and __examples__ change. To disable caching, set this to True.
+
+@outputs
+
+::weights: 
+    #type: FloatArray
+    The interpolated weights for __target__ among the examples. These weights should be used for a linear combination (or weighted average) of values for performing scattered interpolation. The values could be blendshape positions (eg. for pose space deformation) or any other set of values corresponding to the examples.
+
+@related
+- [Node:apex/rig--RBFInterpolation]

@@ -1,0 +1,179 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: jointcapturebiharmonic
+#icon: SOP/kinefx-jointcapturebiharmonic
+#tags: character, joints
+#since: 19.0
+
+= Joint Capture Biharmonic =
+
+"""Captures skin geometry to a SOP skeleton for use with Joint Deform."""
+
+This node creates capture weights on geometry that is to be deformed by the
+[Joint Deform SOP|Node:sop/kinefx--jointdeform]. It provides a high-level setup for using the [Bone Capture Biharmonic SOP|Node:sop/bonecapturebiharmonic] by internally building the required tetrahedral mesh.
+
+:include _mkl_note:
+
+@parameters
+
+Skin Group:
+    Optional point group from the first input for computing capture weights.
+    By default, all points are used.
+
+Skeleton Group:
+    Optional point group from the second input used to compute capture weights.
+    By default, all points are used.
+
+Max Iterations:
+    #id: maxiter
+    #contentfrom: bonecapturebiharmonic#maxiter
+
+Tet Method:
+    Tetrahedralization method. The choices here trade quality and speed
+    depending on the skin geometry.
+
+    Adaptive:
+        Creates a tetrahedral mesh from an adaptively remeshed version of the
+        skin geometry. This method offers a good trade off between performance
+        and accuracy. It will almost always produce a tetrahedralization that
+        faithfully matches the surface of the input, but can give unnecessary
+        detail to certain areas.
+
+    Uniform:
+        Creates a tetrahedral mesh from a uniformly remeshed version of the
+        skin geometry. This method can be faster than __Adaptive__ at the loss
+        of accuracy. More useful when the amount of detail in the skin geometry
+        that you want to capture is fairly even.
+
+    Exact:
+        Creates a tetrahedral mesh whose surface polygons matches the skin
+        geometry exactly. This is the most precise method but is usually the
+        slowest. This method is best for avoiding accidental weight leakage in
+        tight areas like in between fingers.
+
+    Embed:
+        Creates a tetrahedral mesh whose surface polygons only approximately
+        match the skin geometry while giving an even distribution of tet
+        sizes. This uses the [Tet Embed SOP|Node:sop/tetembed] which was the default method used in the Object level [Capture Geometry|/shelf/capturegeometry] shelf tool. While this method is slower than __Uniform__, it can guarantee that the resulting tetrahedral mesh fully encloses the skin geometry when __Enlarge Offset__ is set to 1 or more.  Therefore it can provide higher quality surface capture weights while being slower at generating the tetrahedral mesh. It can also be useful for capturing certain 2D surfaces, like a flat grid, by giving it a thickness.
+
+Scale Attribute:
+    When turned on, uses the specified float point attribute to control the size
+    of tets at particular areas on the skin geometry. This can be created from
+    the [Attribute Paint SOP|Node:sop/attribpaint] for fine control over where capture weights should be computed more precisely.
+
+    This is only available when __Tet Method__ is set to __Adaptive__.
+
+Uniform Scale:
+    Controls the size of the triangles when remeshing the skin geometry.
+    This is only available when __Tet Method__ is set to __Uniform__.
+
+Enlarge Offset:
+    When enabled, this enlarges the tethedral mesh by the given the number of
+    tet layers.
+
+    This is only available when __Tet Method__ is set to __Embed__.
+
+Max Tet Scale:
+    Controls the maximum size of individual generated tets. The higher the
+    value, the larger the tetrahedra in the interior of the tetrahedral mesh
+    are allowed to be (less interior detail).
+
+Max Triangle Scale:
+    Controls the maximum size of the triangles on the surface of the
+    tetrahedral mesh. The higher the value, the larger the triangles on the tet
+    mesh boundary will be (less surface detail).
+
+    This is only available when __Tet Method__ is set to __Adaptive__.
+
+Min Triangle Scale:
+    Controls the minimum size of the triangles on the surface of the
+    tetrahedral mesh. The higher the value, the larger the triangles on the tet
+    mesh boundary will be (less surface detail).
+
+    This is not available when __Tet Method__ is set to __Exact__.
+
+Do Blend:
+    #id: doblend
+    Enable blending of the result with the existing capture weights from the
+    skin geometry input.
+
+Blend Factor:
+    #id: blendfactor
+    When turned on, this is the blend factor used to blend the result with the input capture weights.
+
+~~~ Skeleton Resample Options ~~~
+
+    Resample Segments:
+        #id: resample
+        #contentfrom: bonecapturelines#resample
+
+    Max Axis Fraction:
+        #id: maxaxisfraction
+        #contentfrom: bonecapturelines#maxaxisfraction
+
+    Max Segment Length:
+        #id: maxlength
+        #contentfrom: bonecapturelines#maxlength
+
+    Exclude Short Bones:
+        #id: excludeshortbones
+        #contentfrom: bonecapturelines#excludeshortbones
+
+    Exclude Threshold:
+        #id: excludethreshold
+        #contentfrom: bonecapturelines#excludethreshold
+
+    Fuse Threshold:
+        #id: fusethreshold
+        #contentfrom: bonecapturelines#fusethreshold
+
+~~~ Capture Geo Options ~~~
+
+    Use Capture Geo:
+        #id: usecapturegeo
+        When turned on, the attached joint geometry of the Capture Pose input is used as influence objects for the biharmonic solve. 
+        The points of the geometry attached to a specific joint will strengthen 
+        the influence of the given joint in that region of the geometry to be captured. 
+
+    Capture Geo Role:
+        #id: role 
+        #contentfrom: kinefx--attachjointgeo#role
+
+@inputs
+
+Rest Geometry:
+    The geometry to capture. It must be closed.
+
+Capture Pose:
+    The SOP skeleton to capture the Rest Geometry input to.
+
+Animated Pose:
+    The SOP skeleton intended for deforming the skin geometry. It is provided
+    for wiring convenience since this input is merely passed through to the
+    corresponding output.
+
+@outputs
+
+Rest Geometry:
+    The skin geometry with capture attributes created as the `boneCapture` point
+    attribute.
+
+Capture Pose:
+    Provided for wiring convenience, it is identical to the second input.
+
+Animated Pose:
+    Provided for wiring convenience, it is identical to the third input.
+
+@attributes
+
+boneCapture:
+    Attribute added in the Rest Geometry output that defines the skinning
+    weights for the deformation, ready for use with the [Joint Deform SOP|Node:sop/kinefx--jointdeform].
+
+@related
+- [Capture|/character/kinefx/capture]
+- [Node:sop/kinefx--capturepackedgeo]
+- [Node:sop/kinefx--jointdeform]
+- [Node:sop/kinefx--jointcaptureproximity]
+- [Node:sop/kinefx--skeleton]

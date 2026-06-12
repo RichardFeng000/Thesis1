@@ -1,0 +1,210 @@
+= hou.CompositorViewer =
+#type: homclass
+#cppname: HOM_CompositorViewer
+#superclass: hou.PathBasedPaneTab
+#group: image
+
+"""Class representing a compositing view pane."""
+
+This class provides the essential methods for supporting compositing shelf tools, COP states and handles. It doesn't currently offer programmatic control over most UI-available functions. For that purpose, the functions within the `cop2toolutils` module are more suitable.
+
+@methods
+
+::`currentState(self)` -> `str`:
+    #cppname: HOM_CompositorViewer::currentState
+    
+    Returns the name of the tool currently in use in the view. This is an internal, undocumented designation but usually corresponds to the name of a node. You can change to a different tool using [setCurrentState|#setCurrentState].
+
+::`enterViewState(self, wait_for_exit=False)`:
+    #cppname: HOM_CompositorViewer::enterViewState
+    
+    Switch to the view tool.
+
+::`setCurrentState(self, state, wait_for_exit=False)`:
+    #cppname: HOM_CompositorViewer::setCurrentState
+    
+    Sets the currently active tool in the view. `state` is a string containing an internal, undocumented designation. See [currentState()|#currentState].
+
+::`runStateCommand(self, name, args=None)`:
+    #cppname: HOM_CompositorViewer::runStateCommand
+
+    Executes a command implemented by the active python state. A state command can be invoked by specifying a name identifier along with arguments.
+    
+    An exception is thrown if the state is not a [Python state|/hom/python_states] type or the state is not running.
+
+    `name`:
+        The command name identifier.
+
+    `args`:
+        The command arguments. `args` can be any Python type, including built-in types, containers, sets, or dictionaries. A dictionary is commonly used to pass arguments to a 
+        command, as it simplifies the command's implementation and allows output values to be returned by the command. `args` defaults to None is omitted.
+        
+    An implementation example of a COP state command.
+    {{{
+        #!python
+        import hou
+        import viewerstate.utils as su
+
+        class State(object):
+            def __init__(self, state_name, viewer):
+                self.state_name = state_name
+                self.scene_viewer = viewer    
+        
+            def onCommand( self, kwargs ):        
+                name = kwargs['command']
+                args = kwargs['command_args']
+        
+                if name == "myCOPCommand"':
+                    self.log(f"{name}({args})")
+
+        def createViewerStateTemplate():
+            """ Mandatory entry point to create and return the viewer state 
+                template to register. """
+
+            state_typename = "mycopstate"
+            state_label = "My COP State"
+            state_cat = hou.copNodeTypeCategory()
+
+            template = hou.ViewerStateTemplate(state_typename, state_label, state_cat)
+            template.bindFactory(State)
+            template.bindIcon("MISC_python")
+    
+            return template            
+    }}}
+
+    Here's how to invoke the command.
+    {{{
+        #!python
+        import viewerstate.utils as ut
+    
+        v = ut.findCompositorViewer()       
+        v.runStateCommand("myCOPCommand", {"arg0":0, "arg1":[1,2,3]})    
+
+    }}}
+
+::`curViewport(self)` -> [Hom:hou.Viewport2D]:
+    #cppname: HOM_CompositorViewer::curViewport
+    
+    Returns this viewer's current viewport.  The current viewport is the one
+    containing the mouse cursor.  
+
+::`showHandle(self, name, value)`:
+    #cppname: HOM_CompositorViewer::showHandle
+
+    Shows or hides a display handle linked to the current tool state. This API is typically used with [Python states|/hom/python_states] and can be 
+    called from any python state callbacks. Avoid calling `showHandle` from the python state constructor, because this leads to a runtime error.
+
+    See also [Hom:hou.Handle#show].
+
+    `name`:
+        The name of the handle as specified with [Hom:hou.ViewerStateTemplate#bindHandle] or the name or a built-in Houdini handle.
+
+    `value`:
+        `Bool` value, `True` to show the handle, `False` to hide it.
+
+
+::`bindViewerHandle(self, handle_type, name, settings=None, cache_previous_parms=False, handle_parms=None)`:
+    #cppname: HOM_CompositorViewer::bindViewerHandle
+
+    Binds a dynamic viewer handle to the current viewer state similarly to [Hom:hou.ViewerStateTemplate#bindHandle]. Unlike `bindHandle` though, this method creates and 
+    initializes the handle in a dynamic fashion so there is no need to register in advance the handle with the viewer state. You can call `bindViewerHandle` 
+    from almost anywhere in Houdini (from the viewer state handlers, from a python script, etc...), but it can only be called while the viewer state is running.
+    
+    To remove the viewer handles added with `bindViewerHandle`, use [Hom:hou.SceneViewer#unbindViewerHandle]. Houdini will take care of removing automatically all viewer 
+    handles added with `bindViewerHandle` when the state exits.
+    
+    This method works only with python states, an exception is raised if the state is not a python state. 
+
+    :include ViewerStateTemplate#bind_handle_args:
+
+::`bindViewerHandleStatic(self, handle_type, name, bindings, settings=None)`:
+    #cppname: HOM_CompositorViewer::bindViewerHandleStatic
+
+    Binds a static viewer handle to the current viewer state similarly to [Hom:hou.ViewerStateTemplate#bindHandleStatic]. Unlike `bindHandleStatic` though, this method creates and 
+    initializes the handle in a dynamic fashion so there is no need to register in advance the handle with the viewer state. You can call `bindViewerHandleStatic` 
+    from almost anywhere in Houdini (from the viewer state handlers, from a python script, etc...), but it can only be called while the viewer state is running.
+    
+    To remove the viewer handles added with `bindViewerHandleStatic`, use [Hom:hou.SceneViewer#unbindViewerHandle]. Houdini will take care of removing automatically all viewer 
+    handles added with `bindViewerHandleStatic` when the state exits.
+    
+    This method works only with python states, an exception is raised if the state is not a python state. 
+
+    :include ViewerStateTemplate#bind_handle_static_args:
+
+::`unbindViewerHandle(self, name)`:
+    #cppname: HOM_CompositorViewer::unbindViewerHandle
+
+    Removes a viewer handle from the current python state. `unbindViewerHandle` can only unbind the viewer handles that were dynamically added with [Hom:hou.SceneViewer#bindViewerHandle] or 
+    [Hom:hou.SceneViewer#bindViewerHandleStatic]. An exception is raised if the viewer handle to unbind is a state registered viewer handle.
+    
+    This method works only with python states, an exception is raised if the state is not a python state. 
+
+    `name`:
+        The viewer handle name to unbind. This is the name used when binding the handle with `bindViewerHandle` or `bindViewerHandleStatic`.
+
+::`hudInfo(self, show=-1, state=None, template=None, values=None, panel=hou.hudPanel.ToolInfo, terminate=False, update_hotkey_bindings=False)`:
+    #cppname: HOM_CompositorViewer::hudInfo
+    
+    Not implemented.
+
+::`clearPromptMessage(self)`:
+    #cppname: HOM_CompositorViewer::clearPromptMessage
+    
+    Not implemented.
+
+::`setPromptMessage(self, msg, msg_type = None)`:
+    #cppname: HOM_CompositorViewer::setPromptMessage
+    
+    Not implemented.
+
+::`selectDrawableGeometry(self, drawable_selection, selection_modifier=None)`:
+    #cppname: HOM_CompositorViewer::selectDrawableGeometry
+    
+    Not implemented.
+
+::`beginStateUndo(self, label)`:
+    #cppname: HOM_CompositorViewer::beginStateUndo
+    
+    Not implemented.
+
+::`endStateUndo(self)`:
+    #cppname: HOM_CompositorViewer::endStateUndo
+    
+    Not implemented.
+
+
+== Color Correction ==
+
+    These functions set or query the OpenColorIO settings for the viewer (see [OpenColorIO Support|/io/ocio]).
+
+::`usingOCIO(self)` -> `bool`:
+    #cppname: HOM_CompositorViewer::usingOCIO
+    
+    Query if OpenColorIO is being used for color correction in the viewer.    
+    
+
+::`setUsingOCIO(self, enable)`:
+    #cppname: HOM_CompositorViewer::setUsingOCIO
+    
+    Enable or disable OpenColorIO for color correction in the viewer.    
+    
+
+::`setOCIODisplayView(self, display="", view="")`:
+    #cppname: HOM_CompositorViewer::setOCIODisplayView
+    
+    Set the OpenColorIO display name, view name, or both. The display and view
+    together define the output colorspace for the viewer, and any number of
+    color transforms (Looks) to be performed on the linear viewport image.
+    
+
+::`getOCIODisplay(self)` -> `str`:
+    #cppname: HOM_CompositorViewer::getOCIODisplay
+    
+    Return the current OpenColorIO display used for color correction.
+    
+
+::`getOCIOView(self)` -> `str`:
+    #cppname: HOM_CompositorViewer::getOCIOView
+    
+    Return the current OpenColorIO view used for color correction.
+

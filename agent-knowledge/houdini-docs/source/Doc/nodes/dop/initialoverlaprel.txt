@@ -1,0 +1,108 @@
+#type: node
+#context: dop
+#internal: initialoverlaprel
+#icon: DOP/initialoverlaprel
+#since: 21.0
+
+= Initial Overlap Relationship =
+
+"""Tracks a set of initially overlapping objects in a simulation."""
+
+The initial overlap relationship is a low level tool used by the [Bullet Solver|Node:dop/bulletrbdsolver] to track initially overlapping objects from the set of DOP objects being solved. During the simulation, the solver adjusts the penetration depth of contact points to prevent initially overlapping objects from being pushed apart.
+
+__Geometry__ subdata attached to this relationship stores information about the overlapping pairs. This is considered a relationship because the data that's stored comes from all of the objects in a DOP simulation, and not just one DOP object.
+
+A solver can also be attached to the relationship as `Solver` subdata to manipulate the geometry each frame before objects are solved. This is the primary use case for explicitly adding the Initial Overlap Relationship DOP into a network, since the Bullet solver automatically creates a relationship if necessary. 
+
+* In order for the Bullet solver to use this relationship, the __Initial Overlap Relationship__ parameter on the Bullet solver should be configured to match the __Relationship Name__. 
+* Once you set the name, you can wire in a [SOP Solver|Node:dop/sopsolver] (or any other microsolver) to manipulate the geometry data.
+* Inside the [SOP Solver|Node:dop/sopsolver], you can add an [Attribute Wrangle|Node:sop/attribwrangle] to the `relationship_geometry` to create a custom effect. For example, you can gradually add `0.005` to the `distance` attribute every frame to gradually push the objects apart.
+
+
+@attributes
+
+:col:
+    [Image:/images/bullet/InitialOverlapRelationship.jpg]
+:col:
+    [Image:/images/bullet/InitialOverlapRelationshipPoints.jpg]
+
+Each point in the geometry represents a pair of initially overlapping objects, where the two objects have the most overlap.
+
+table>>
+    tr>>
+        th>> Name
+        th>> Class
+        th>> Type
+        th>> Description
+    tr>>
+        td>> `P`
+        td>> point
+        td>> `vector`
+        td>>
+            The initial contact position where the two objects have maximum overlap.
+    tr>>
+        td>> `distance`
+        td>> point
+        td>> `float`
+        td>>
+			Tracks the overlap distance between the two objects.
+			This value is used by the solver to adjust the penetration depth of contacts between the objects, and is also adjusted over time as the objects move apart so that they cannot be pushed closer together again. 
+    tr>>
+        td>> `currentdistance`
+        td>> point
+        td>> `float`
+        td>>
+			The maximum penetration depth between the objects on the current simulation frame.
+			This is primarily an internal attribute used by the solver to update the `distance` attribute as objects move apart.
+    tr>>
+        td>> `objdopid`
+        td>> point
+        td>> `int`
+        td>>
+			The DOP object ID of the first object.
+    tr>>
+        td>> `objelementid`
+        td>> point
+        td>> `int`
+        td>>
+			The point number or `id` point attribute value of the first object.
+    tr>>
+        td>> `objchildid`
+        td>> point
+        td>> `int`
+        td>>
+			The joint index of the first object if it is a shape within an agent primitive.
+    tr>>
+        td>> `otherobjdopid`
+        td>> point
+        td>> `int`
+        td>>
+			The DOP object ID of the second object.
+    tr>>
+        td>> `otherobjelementid`
+        td>> point
+        td>> `int`
+        td>>
+			The point number or `id` point attribute value of the second object.
+    tr>>
+        td>> `otherobjchildid`
+        td>> point
+        td>> `int`
+        td>>
+			The joint index of the second object if it is a shape within an agent primitive.
+
+@parameters
+:include standard_reldata_parms:
+
+@inputs
+:include standard_reldata_inputs:
+
+@outputs
+:include standard_reldata_outputs:
+
+@locals
+:include standard_locals:
+
+@related
+- [Node:dop/constraintnetworkrelationship]
+- [Node:dop/bulletrbdsolver]

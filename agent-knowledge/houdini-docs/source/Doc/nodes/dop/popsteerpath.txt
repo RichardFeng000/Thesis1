@@ -1,0 +1,111 @@
+= POP Steer Path =
+
+#type: node
+#context: dop
+#internal: popsteerpath
+#icon: CROWDS/popsteerpath
+#tags: crowds behavior
+#since: 14.0
+
+"""Applies forces to agents/particles according to directions from a path curve."""
+
+This is a [crowd behavior|/crowds/states] node, but you can also use it on regular particles (see the __Output Attribute__ parameter).
+
+TIP:
+    Once agents reach the end of the curve, they will continue to alternately move along the direction at the last point and be pulled back by the __Path Variance__, making them bounce around the end of the curve. You can avoid this by using a [bounding box trigger|/crowds/triggers] at the end of the curve to put agents that reach the end into a new state.
+
+@parameters
+
+:include crowd_steer_parms#activate:
+
+:include crowd_steer_parms#partgroup:
+
+:include standard_pop_parms#guideParms/:
+
+:include crowd_steer_parms#output:
+
+:include crowd_steer_parms#weight:
+
+
+== Parameters ==
+
+Source:
+    #id: pathsource
+    Specifies the geometry to use. 
+
+    SOP:
+        Use the SOP specified in the __SOP Path__ parameter.
+
+    DOP Data:
+        Use the DOP specified in the __DOP Object__ parameter.
+
+    First Context Geometry:
+        Use the SOP connected to the DOP network's first input.
+
+    Second Context Geometry:
+        Use the SOP connected to the DOP network's second input.
+
+    Third Context Geometry:
+        Use the SOP connected to the DOP network's third input.
+
+    Fourth Context Geometry:
+        Use the SOP connected to the DOP network's fourth input.
+
+SOP Path:
+	When __Source__ is set to __SOP__, this is the path to an object or geometry node containing the path curve (for example, `/obj/geo1/curve1`).
+
+DOP Object:
+    #id: dopobject
+    When __Source__ is set to __DOP Data__, this is the name of the DOP object.
+
+DOP Data:
+    #id: dopdataname
+    When __Source__ is set to __DOP Data__, this is the data attached to the __DOP Object__.
+
+Method:
+    Specifies how the node uses the curve to influence the agent's movement.
+    
+    Curve Lookup:
+        Each agent finds the closest point on the curve and takes the forward tangent direction at that point. A force is applied to the agent in that direction.
+    
+    Curve Point Walk:
+        When an agent first "locks on" to the path, it finds the closest control point on the curve and remembers the control point's point number in an attribute. From then on, it uses the curve direction at the control point and increases the point number when near the next control point on the curve (for example, it uses the curve tangent direction at point 2 until the agent is closer to point 3). This method allows you to use self-intersecting paths.
+
+Resample Path:
+    When __Method__ is set to __Curve Point Walk__, turning this on uses a set of regularly spaced control points along the curve instead of using the actual control points from the curve geometry. This is usually the best option unless you've specifically placed the control points of the curve with path following in mind.
+
+Segment Length:
+    When __Method__ is set to __Curve Point Walk__, and __Resample Path__ is turned on, this is the spacing of the points along the curve to use.
+
+Reverse Direction:
+	When turned on, acts as if the direction of the curve is reversed when computing directions. (You can "actually" reverse a curve using the [Reverse geometry node|Node:sop/reverse].)
+    
+Force Scale:
+	The strength of the path direction force.
+
+Constraint Force Scale:
+	The amount of force applied to make the agents/particles maintain their initial distance to the curve.
+
+Search Radius:
+	The maximum distance (in meters) that agents look for the path.
+    
+Anticipation:
+	How far ahead to look for path changes. The higher the number, the earlier agents/particles begin turning in response to upcoming bends in the curve.
+
+Path Variance:
+    The maximum distance (in meters) the agents/particles are allowed to be from the initial distance before the node begins to apply the __Constraint Force Scale__ to move them back toward the curve.
+
+:include popCommonParms#massParms/:
+
+Use VEXpressions:
+    When turned on, uses a local expression to override specific parameters. Select from the drop-down menu on the right to see the variables that you can modify.
+
+
+== Bindings ==
+
+:include standard_pop_parms#bindingsParms/:
+
+
+@related
+
+- [/crowds/]

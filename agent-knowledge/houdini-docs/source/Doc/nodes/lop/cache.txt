@@ -1,0 +1,65 @@
+= Cache =
+#type: node
+#context: lop
+#internal: cache
+#version:  2.0
+#icon: LOP/cache
+#group: util
+#since: 19.5
+
+"""Caches the results of cooking the network at different times, increasing playback speed."""
+
+The output of this node is a single stage holding the union of any time samples authored on each individual cook. This speeds up playback by eliminating cooking and minimizing updates sent to the viewport.
+
+This node is also useful to enable motion blur in the viewport for transformation data authored in the LOP network.
+
+A Cache LOP with a time dependent input node can eliminate the time dependency if the entire frame range is cooked.
+
+If USD primitives are added or removed over time, the output of the Cache LOP is the union of all USD primitives created over the cached frame range. This behavior matches the [USD ROP|Node:lop/usd_rop], as both of these nodes combine time samples using USD's built-in layer stitching functionality.
+
+@parameters
+
+Cache Behavior:
+    #id: behavior
+
+    Specifies when and how frames are combined into the cache.
+
+    Always Cache All Frames:
+        As soon as the node is cooked the first time, or whenever the input to the Cache LOP is modified, the node cooks the entire frame range and combines the results into a single stage. 
+
+        This can be very expensive in both time and memory. However, if you are caching the entire frame range, this method provides the lowest average per-frame caching time.
+
+    Cache Cooked Frames:
+        Frames of data are cooked and combined into the cache when that particular frame is requested. 
+
+        This is more expensive per-frame than cooking multiple frames at once, but it provides the best time to first result.
+
+    Cache Up To Cooked Frames:
+        This is a hybrid of the __Always Cache All Frames__ and __Cache Cooked Frames__ options. When a particular frame's data is requested, this LOP cooks and caches all frames from the start of the range up to the requested frame.
+
+        This option is useful when the cooked data is coming from a simulation where it might be very expensive to go back and cook earlier frames.
+
+    Cache Current Frame Only:
+        In this mode, only the current frame is in the cache. This reduces memory usage considerably when scrubbing through the timeline. However, it must recook the time samples every time a frame of data is requested from this node.
+        
+        This mode is typically only used when __Subframe Sampling__ is turned on for motion blur.
+
+        In this mode, the Cache node is always time dependent, even after playing back an entire simulation.
+
+Start/End/Inc:
+    #id: f
+
+    The first frame, last frame, and increment size (in frames) between each cook request made of the input to populate the cache. The first two values control the range of frames over which the Cache should apply. The third value allows the stage to be super-sampled for improved motion blur, or sub-sampled to preserve memory (at the cost of accuracy, as USD simply uses linear interpolation between time sampled values).
+
+Track Primitive Existence to Set Visibility:
+    #id: trackprimexistance
+
+    LOP networks may generate vastly different scene graphs from one frame to the next. When combining these scene graphs over a frame range into a single animated scene graph, the set of primitives in the combined scene graph is the union of the primitives in each frame's hierarchy. However, if a mesh appears at frame 50, this generally means that it is desired for this mesh to not be visible prior to frame 50. Turn on this option to cause this node to track a list of all primitives at each frame, and automatically author animated visibility attributes for any primitives that are added to or removed from the scene graph over time. This gives the appearance of primitives being added and removed over time.
+
+    Only subclasses of `UsdGeomImageable` primitives are tracked this way, since these are the only USD primitive types that respect the visibility attribute.
+
+    This option is not available when __Cache Behavior__ is set to __Cache Cooked Frames__, as it requires all the frames to be cooked in order for the visibility authoring to behave properly.
+
+~~~ Subframe Sampling ~~~
+
+:include _sampling#subframe_sampling_block/:

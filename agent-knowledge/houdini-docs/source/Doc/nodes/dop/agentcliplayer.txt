@@ -1,0 +1,140 @@
+#type: node
+#context: dop
+#internal: agentcliplayer
+#icon: CROWDS/agentedit
+#tags: crowds
+#since: 16.0
+
+= Agent Clip Layer =
+
+"""Layers additional animation clips onto an agent."""
+
+This node layers additional animation clips on top of the agent's base animation clip. The clips can be applied to a subset of the agent's skeleton.
+This is useful for introducing variations into a crowd shot, such as adding clips with upper body motion on top of a walk cycle.
+Multiple [Agent Clip Layer DOPs|Node:dop/agentcliplayer] can be wired together to create several layers.
+
+@parameters
+
+Group:
+    When turned on, only affects the specified group of agents.
+
+== Layer ==
+
+Blend Mode:
+    #id: blendmode
+    Specifies the blend mode to use for the layer.
+
+    Interpolate:
+        Interpolates between the base pose and the clip's pose according to the __Blend Ratio__.
+
+    Additive:
+        Applies a percentage of the clip's rotations and translations to the base pose, as specified by the __Blend Ratio__.
+        Typically the layered clip is a _difference_ clip, where the channels contain the [difference from a reference pose|Node:chop/posedifference] rather than the actual pose.
+        This is useful for adding additional variation while preserving the characteristics of the base animation.
+
+Clips:
+    The number of clips in the layer.
+
+Randomize Clips:
+    When turned on, randomly selects a clip from a custom distribution of clip names and weights.
+
+Random Seed:
+    When __Randomize Clips__ is turned on, this seed is used when randomly selecting clips.
+
+Clip Groups:
+    When __Randomize Clips__ is turned on, this is the number of groups of clips in the custom distribution.
+
+Clip Names:
+    A string pattern that specifies one or more clip names.
+    The pattern follows the same syntax as the [match|Vex:match] VEX function.
+    The __Weight__ value for the group is divided evenly between the matching clips.
+
+Weight:
+    #id: clippatternweight_#_#
+    Specifies how likely the clips are to be selected.
+
+Clip Name:
+    #id: clipname_#
+    The name of an animation clip.
+
+Transform Group:
+    The name of a [transform group|Node:sop/agenttransformgroup], which specifies a subset of the transforms in the agent's rig that the clip is applied to.
+    Transform groups can be created using the [Agent Transform Group SOP|Node:sop/agenttransformgroup].
+
+    NOTE:
+        If this group contains the `__locomotion__` joint, and the agent state's __Type__ is set to __Locomotive__, the [Crowd Solver|Node:dop/crowdsolver] will blend the locomotion data from this clip when driving the agent.
+
+Blend Ratio:
+    #id: blendratio
+    Specifies how to blend between this clip and the base layer.
+    When __Blend Mode__ is set to __Interpolate__, a value of `0` has no effect, and a value of `1` completely overrides the base layer. When __Blend Mode__ is set to __Additive__, __Blend Ratio__ specifies the percentage of the clip's rotations that are added to the base layer.
+
+Weight:
+    #id: weight_#
+    When there are multiple __Clips__ in the layer, this specifies the weight used when blending between each clip.
+
+Activate with Trigger:
+    When turned on, starts playing back the clip when the specified input [crowd trigger|Node:dop/crowdtrigger] becomes active.
+
+Play Once:
+    When turned on, the clip is played through once, instead of repeating until the trigger is released. This parameter is available when __Activate with Trigger__ is turned on.
+
+Blend In Frames:
+    #id: blendinframes
+    When __Activate with Trigger__ is turned on, and the trigger is activated, the clip is blended in over the specified number of frames.
+
+Blend Out Frames:
+    #id: blendoutframes
+    When __Activate with Trigger__ is turned on, and the trigger is released, the clip is blended out over the specified number of frames.
+
+Initial Clip Time:
+    When turned on, overrides the initial clip time for the animation clip, and sets the initial clip time (in seconds) for all agents in this state. When turned off, the initial clip time is inherited from the state's base animation clip.
+
+Random Clip Offset:
+    :include crowdstate#randomclipoffset/:
+
+Random Seed:
+    :include crowdstate#randomclipoffsetseed/:
+
+Clip Speed Multiplier:
+    When turned on, specifies a multiplier for how fast the animation clip is played back. When turned off, the clip speed is inherited from the state's base animation clip.
+
+Locomotion Speed Multiplier:
+    When __Clip Speed Multiplier__ is turned on, this is a multiplier for how fast the locomotion channel of the animation clip is played back.
+
+Variance (%):
+    :include crowdstate#clipspeedvariance/:
+
+Random Seed:
+    :include crowdstate#clipspeedseed/:
+
+Use VEXpressions:
+    #id: uselocal_#
+    When turned on, uses a local expression to override the parameters related to the clip speed multiplier or initial clip time for a specific clip, as well as the blend ratio and weight for the clips. Select __Pass Through__ from the drop-down menu on the right to see the variables that you can modify.
+
+Use VEXpressions:
+    #id: uselocalweight
+    When turned on, uses a local expression to modify the array of blend ratios and weights. Select __Pass Through__ from the drop-down menu on the right to see the variables that you can modify.
+
+== Bindings ==
+
+:include standard_pop_parms#bindingsParms/:
+
+@inputs
+
+Agents:
+    The stream of agents to add the layered animation clips to.
+
+Trigger:
+    The trigger that causes the agents to switch to the layered animation.
+
+@outputs
+
+Output:
+    The agents with the added layered animation.
+
+@related
+- [Layer animation|/crowds/layeranimation]
+- [Node:sop/agenttransformgroup]
+- [Node:dop/crowdstate]
+- [Node:chop/posedifference]

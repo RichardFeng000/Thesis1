@@ -1,0 +1,132 @@
+#type:     node
+#context:  cop
+#internal: colorcorrect
+#icon:     COP/colorcorrect
+#since:    21.0
+
+= Color Correct =
+
+"""Adjusts colors in the image."""
+
+This node applies a variety of color corrections to the image, which you can independently control for the shadow, midtone, and highlight regions of the image. The node first applies the __Shadow__, __Midtone__, and __Highlight__ parameters, combines their results, and then applies the __Master__ parameters.
+
+@parameters
+
+Signature:
+    #id: signature
+    The layer type that the source accepts.
+    
+    See [Signatures|/copernicus/glossary#signatures] for more information.
+    
+:include /nodes/cop/_parameter_descriptions#mask/:
+    
+Treat RGBA as Premultiplied:
+    #id: ispremult
+    Treats RGBA as premultiplied, which multiplies the red, green, and blue channels by the alpha channel.
+    
+== Master ==
+
+Master:
+    #id: do_master
+    Applies the master adjustments to the combined image after the __Shadow__, __Midtone__, and __Highlight__ color corrections.
+
+Master Add:
+    #id: master_addr, master_addg, master_addb
+    The amount to offset the incoming values. Positive values brighten the image and negative values darken the image. This affects the pixels of all values.
+        #id: add
+
+Master Mult:
+    #id: master_multr, master_multg, master_multb
+    The amount to scale the incoming values. Values greater than `1` brighten the image, while values between `0` and `1` darken the image. This also affects pixels at the white point (value of `1`).
+        #id: mult
+
+Master Gamma:
+    #id: master_gammar, master_gammag, master_gammab
+    Take the incoming values to the specified power. Values greater than `1` often darken the image, while values between `0` and `1` brighten the image. This doesn't change pixels at the white or black points (values of `1` and `0`, respectively).
+        #id: gamma
+
+Master Contrast:
+    #id: master_contrastr, master_contrastg, master_contrastb
+    Adjust the pixels depending on how they compare to the middle gray value, which boosts the distance of each pixel from `0.5`. Larger values increase this boosting effect. A value of `1` results in no adjustment and a value of `0` destroys any contrast in the image, producing `0.5` for every pixel.
+        #id: contrast
+
+== Shadow ==
+
+Shadow:
+    #id: do_shadow
+    Adds the shadow component of the image to the final result. This component's weight is calculated as `exp(-7*t^2)`, where `t` is the original color.
+
+Shadow Add:
+    #id: shadow_addr, shadow_addg, shadow_addb
+    :include #add:
+
+Shadow Mult:
+    #id: shadow_multr, shadow_multg, shadow_multb
+    :include #mult:
+
+Shadow Gamma:
+    #id: shadow_gammar, shadow_gammag, shadow_gammab
+    :include #gamma:
+
+Shadow Contrast:
+    #id: shadow_contrastr, shadow_contrastg, shadow_contrastb
+    :include #contrast:
+
+== Midtone ==
+
+Midtone:
+    #id: do_mid
+    Adds the midtone component of the image to the final result. This component's weight is calculated as `exp(-7*(1-t)^2)`, where `t` is the original color.
+
+Mid Add:
+    #id: mid_addr, mid_addg, mid_addb
+    :include #add:
+
+Mid Mult:
+    #id: mid_multr, mid_multg, mid_multb
+    :include #mult:
+
+Mid Gamma:
+    #id: mid_gammar, mid_gammag, mid_gammab
+    :include #gamma:
+
+Mid Contrast:
+    #id: mid_contrastr, mid_contrastg, mid_contrastb
+    :include #contrast:
+    
+== Highlight ==
+
+Highlight:
+    #id: do_highlight
+    Adds the highlight component of the image to the final result. This component's weight is equal to `1-exp(-7*t^2)-exp(-7*(1-t)^2)`, where `t` is the original color.
+
+Highlight Add:
+    #id: highlight_addr, highlight_addg, highlight_addb
+    :include #add:
+
+Highlight Mult:
+    #id: highlight_multr, highlight_multg, highlight_multb
+    :include #mult:
+
+Highlight Gamma:
+    #id: highlight_gammar, highlight_gammag, highlight_gammab
+    :include #gamma:
+
+Highlight Contrast:
+    #id: highlight_contrastr, highlight_contrastg, highlight_contrastb
+    :include #contrast:
+    
+@inputs
+    source:
+        The original layer to color correct.
+
+    :include /nodes/cop/_input_descriptions#mask/:
+
+@outputs
+    correct:
+        The source image with color correction applied.
+
+@related
+- [Node:cop/bright]
+- [Node:cop/contrast]
+- [Node:cop/ociotransform]

@@ -1,0 +1,217 @@
+#type: include
+
+Partition When:
+    #id: pdg_partitionwhen
+
+    Determines when the partitioning step is performed on the input work items.
+
+    Input Items are Generated:
+        Upstream work items are partitioned once all of them have been generated
+
+    Input Items are Cooked:
+        Upstream work items are partitioned once all of them are cooked. This may be required when the partitioning scheme is based on the results of the work items' execution.
+
+        This makes this partitioner behave like a [Wait for All|Node:top/waitforall] node except that it may create multiple partitions.A
+
+Partition Target(s):
+    #id: pdg_partitiontargettype
+
+    Determines which node or nodes(s) should target. Work items in the target nodes are partitioned as soon as they're generated even if the target nodes are not a direct input to this node. The descendants of the target work items are added to the partitions when they become available.
+
+    Direct Input Nodes:
+        The partitioner uses work items from its direct input nodes. This is the default behavior
+
+    Upstream Static Nodes:
+        The partitioner will skip over dynamic input nodes and partition work items from the nearest upstream static nodes.
+
+    Custom Target Node:
+        The partitioner will use the node specified using the __Custom Target Node__ parameter.
+
+Custom Target Node:
+    #id: pdg_partitiontarget
+
+    Specifies the target TOP node for the partition when __Partition Targets__ is set to __Custom Target Node__. The partition scheme is applied to the work items in the target TOP node instead of this node's input work items. The target TOP node must be in the same graph and above this node.
+
+Ignore Failed Work Items:
+    #id: pdg_partitionignorefailures
+
+    When this toggle is enabled, the partitioner node will skip input work items that are failed and create partitions from the subset of upstream work items that succeeded. This option is only meaningful if __Partition When__ is set to __Input Items are Cooked__, or when the partitioner node is wired into a dynamic node that has upstream failures.
+
+Merge Output Files:
+    #id: pdg_partitionmergeoutputs
+
+    Determines how output files from work items in partitions are merged onto the partitions themselves. By default, all output files from the work item are copied into the partition output file list.
+
+    None:
+	Output files are not merged onto partitions
+
+    First File:
+	The output file(s) from the first work item in the partition are copied onto the partition.
+
+    Last File:
+	The output file(s) from the last work item in the partition are copied onto the partition.
+
+    Unique Files:
+	The unique file paths from all of the work items are copied onto the partition. The order of the files may change as this operation requires sorting the file list.
+
+    All Files:
+	The output file(s) from all work items in the partition are copied onto the partition. The order of the files dependends on the order of the work items in the partition.
+
+Merge Operations:
+    #id: pdg_partitionmergeattributes
+
+    Defines the number of attribute merge operations to perform on the partitioner node. The operations are used to merge attributes from work items in the partition onto the partition itself. Operations are performed in descending order. Attributes are merged using the first operation with a pattern that matches the attribute.
+
+Apply Operation:
+    #id: pdg_partitionmergeoperation
+
+    Specifies the operation to perform to merge incoming attributes onto the partition. Each operation only applies only to the subset of attributes matched using the corresponding __To Attributes__ parameter.
+
+    The following operations are available:
+
+    Ignore:
+        Matching attributes are ignored and will not appear on the partition.
+
+    First Value:
+        The value of each matching attribute on the first work item in the partition is kept, and values on subsequent work items are ignored
+
+    Last Value:
+        The value of each matching attribute on the last work item in the partition is kept.
+
+    Unique Values:
+        The unique values for each matching attribute are merged into an array. Duplicate values are discarded.
+
+    Append to Array:
+        The values for each matching attribute are appended to an array for that attribute. All attribute values from all work items are kept.
+
+    Minimum:
+        The minimum value for each matching attribute is kept.
+
+    Maximum:
+        The maximum value for each matching attribute is kept.
+
+    Sum:
+        The sum of the values in each matching attribute is stored on the partition.
+
+    Average:
+        The average value of each matching attribute is stored on the partition.
+
+    Mode:
+        The most common value in each matching attribute is kept.
+
+    Median:
+        The middle value in each matching attribute is kept.
+
+    Sorted:
+        The values for each matching attribute are merged into a sorted array.
+
+    SortedUnique:
+	Attribute values across all work items are merged into a sorted array, and unique values are kept.
+
+To Attributes:
+    #id: pdg_partitionmergepattern
+
+    Specifies which attributes the corresponding __Apply Operation__ parameter should apply to. This field can use the [Attribute Pattern Syntax|/tops/attributes#pattern] to specify multiple attributes.
+
+Preserve Arrays:
+    #id: pdg_partitionmergepreserve
+
+    When on, the merge operation preserves the original array size of the incoming attributes. The merged array size is determined by the first value found across the input work items. When off, the partitioner flattens the incoming array attributes into a single sequence of values (a single scalar value) and performs the merge operation across all values.
+
+Split by Attribute:
+    #id: pdg_partitionsplitattrib
+
+    When on, the node splits input work items by the specified attribute(s) before partitioning them. The partitioning logic is evaluated on the list of work items for each distinct attribute value. Work items with different attribute values are always put into different partitions. Multiple attribute names can be specified as a space-separated list.
+
+Missing Attribute:
+    #id: pdg_partitionsplitmissing
+
+    Determines how the node handles work items that are missing the split attribute.
+
+    This parameter is only available when __Split by Attribute__ is _on_.
+
+    Ignore Work Item:
+        Work items that are missing the split attribute are _not_ put into any of the partitions.
+
+    Add Work Item to All Partitions:
+        Work items that are missing the split attribute are put into _all_ of the partitions.
+
+    Use Default Value:
+        Work items that are missing the split attribute will use the value set by the __Default Value__ parameter.
+
+Default Value:
+    #id: pdg_partitionsplitdefault
+
+    Specifies the value to use for the split attribute for work items that are missing the attribute.
+
+    This parameter is only available when __Missing Attribute__ is set to __Use Default Value__.
+
+Allow Partial Matches:
+    #id: pdg_partitionsplitpartial
+
+    When __Split by Attribute__ is set to a list of attribute names, this parameter determines how work items with only some of the attributes should be processed. If partial matches are enabled then work items will be added to split groups based on the attributes that do exist. Otherwise, work items with only a subset of the attributes will be excluded from the partitioning step.
+
+Sort Contents By:
+    #id: pdg_partitionsort
+
+    Determines the order that work items are sorted in when accessing the partitions on this node. This also affects the sort order of output files on the partition.
+
+    None:
+        No sorting is applied. The work items in the partition are handled in no particular order.
+
+    Work Item Index:
+        Work items in the partition are sorted based on their index.
+
+    Input Node Order:
+        Work items in the partition are sorted based on the order of input nodes wired into this node. If two work items are from the same input, they are then sorted by index.
+
+    Attribute:
+        Work items in the partition are sorted based on the attribute specified in the __Sort Attribute__ field parameter.
+
+Sort Direction:
+    #id: pdg_partitionsortdirection
+
+    Determines whether the work items in this node's partitions are sorted in
+    ascending or descending order.
+
+Sort Attribute:
+    #id: pdg_partitionsortattrib
+
+    Specifies the name of the attribute to sort by.
+
+    This parameter is only available when __Sort Contents By__ is set to __Attribute__.
+
+Prioritize Required Work Items:
+    #id: pdg_partitionsortrequired
+
+    When on, work items that were added to partitions with the `required` flag set to `True` will always be sorted to the front of the partition items list. Within that set of work items, the regular sorting logic is used for relative ordering. For example, if multiple work items are required, then they are sorted using the regular sorting options. This parameter has no effect if __Sort Contents By__ is set to __None__.
+
+Partition From Secondary Input:
+    #id: partitionsecondary
+    
+    When on, the role of the primary and secondary inputs are reversed. A partition is created for each secondary input item, and primary input items that successfully compare against each secondary item are put into those partition(s).
+
+Store Items to Attrib:
+    #id: pdg_partitionidattrib
+
+    When on, the list of IDs corresponding to the work items in the partition are written to the specified attribute. The work item IDs are stored as an integer array. This makes it easier to recover the list of partitioned work items downstream of the partitioner node.
+
+Set Partition Frame To:
+    #id: pdg_partitionframe
+
+    Determines how the partitioner should set the frame value on partitions created by this node. If the partitioner already sets a custom frame value, for example like with a [Python Partitioner SOP|Node:top/pythonpartitioner] or [Partition by Frame SOP|Node:top/partitionbyframe], then this parameter has no effect.
+
+    None:
+        No frame value is set on partitions.
+
+    First Work Item's Frame:
+        The frame value from the _first_ work item based on the current __Sort Contents By__ sort order is copied onto the partition.
+
+    Last Work Item's Frame:
+        The frame value from the _last_ work item based on the current __Sort Contents By__ sort order is copied onto the partition.
+
+    Largest Frame:
+        The largest frame value from all work items in the partition is used for the partition's frame.
+
+    Smallest Frame:
+        The smallest frame value from all work items in the partition is used for the partition's frame.

@@ -1,0 +1,95 @@
+= Denoise AI =
+
+#type: node
+#context: cop2
+#internal: aidenoise
+#icon: COP2/aidenoise
+#since: 18.5
+
+"""Uses machine-learning algorithms to denoise images with high quality and speed."""
+
+:include /composite/_old_cops_deprecated:
+
+== Overview ==
+
+You can install libraries that use various techniques (such as machine learning and GPU computation) to provide very fast and high-quality denoising. This node is a convenient front-end to use those libraries to denoise the image in a compositing network.
+
+:include /ref/utils/idenoise#supported:
+
+Some denoising libraries can use normals and/or albedo to get a better sense of the image, guiding how and where it reduces noise. This node lets you optionally specify the name of a normal plane and the name of an albedo plane to use as input for the denoiser.
+
+
+== Tips ==
+
+* The [idenoise|/ref/utils/idenoise] utility lets you apply the same denoisers as this node uses from the command line.
+
+* Like most COP nodes, this node lets you vary the effect using a grayscale mask image. This can be especially useful for certain denoising workflows since you can concentrate the effect in areas with high noise, while avoiding applying to much smoothing to other areas.
+
+
+@inputs
+
+Image to Denoise:
+    The node applies the chosen denoiser to the image in the first input.
+
+Mask:
+    If you connect a grayscale image to the second input, the node uses it as a mask to vary the strength of the denoising effect.
+
+
+@parameters
+
+== Denoise ==
+
+    Denoiser:
+        #id: denoiser
+
+        The library to use to denoise the image. Currently supports the following options:
+
+        Intel Denoiser:
+            Use the Intel Open Image Denoise library. This library ships with Houdini so it should always be available.
+
+        NVIDIA OptiX:
+            Use the NVIDIA OptiX library. This option is only available if you have an NVIDIA graphics card with the appropriate driver (see the Overview above).
+
+    Normal Plane:
+        #id: normal
+
+        Name of the normal plane in the image file to use as input to the denoiser.
+        If this is blank or the corresponding image plane does not exist, the denoiser will not use a normal plane.
+
+    Albedo Plane:
+        #id: albedo
+
+        Name of the albedo plane in the image file to use as input to the denoiser.
+        If this is blank or the corresponding image plane does not exist, the denoiser will not use an albedo plane.
+
+    Motion Vectors Plane:
+        #id: mvector
+
+        Name of the motion vectors plane in the image file to use for OptiX temporal denoising.
+        This plane is required for OptiX temporal denoising.
+        If this is blank or the corresponding image plane does not exist, the denoiser will not work in Temporal mode.
+
+    Previous Frame Plane:
+        #id: prevfr
+
+        Name of the plane where is stored previous frame beauty. This plane is required for OptiX temporal denoising.
+        The previous frame plane could be created using consequent combination of Shift (to shift the
+        sequence to one frame back) and Rename (to rename beauty plane to "prevframe") COPs,
+        which should merged then with a current frame beauty and then promoted to aidenoise in "OptiX 7 Denoiser" mode.
+        If this is blank or the corresponding image plane does not exist, the denoiser will not work in Temporal mode.
+
+
+:include maskparms#maskparms/:
+
+:include pixelparms#pixelparms/:
+
+
+@locals
+
+:include localvars:
+
+
+@related
+
+:: [idenoise|/ref/utils/idenoise]
+

@@ -1,0 +1,408 @@
+=Karma Physical Lens =
+
+#type: node
+#context: vop
+#internal: kma_physicallens
+#icon: VOP/kma_physicallens
+#since: 18.5
+
+"""A pre-made lens shader implementation with controls for most common lens shader effects, such as bokeh, chromatic aberrations, and tilt/shift."""
+
+
+== Overview ==
+
+This is an "uber lens shader" for the Karma renderer, provided so you can easily add common camera effects without having to [implement your own lens shader|/solaris/karma_lens_shader].
+
+
+== How to ==
+
+:task: Set up a Physical Lens node:
+
+    # In a LOP network (such as `/stage`), set up the camera you want to render from.
+
+    # Next to the camera, create a Material Network node.
+
+    # Dive inside the Material Network and create a [Icon:VOP/kma_physicallens][Karma Physical Lens|Node:vop/kma_physicallens] node.
+
+        Use the parameters on the Physical Lens node to set up effects.
+
+    # Go back up and select the camera node. Click the __Karma__ tab.
+
+        * Set the drop-down menu next to __Use lens shader__ to "Set or create", then turn on __Use lens shader__.
+
+        * Set the drop-down menu next to __Lens shader VOP__ to "Set or create", then click the [Icon:BUTTONS/chooser_node] chooser icon next to the text field and use the chooser window to find and select the Physical Lens node you created.
+
+    # If you switch the scene viewer to look through the camera using Karma, it should render the scene using the Physical Lens shader you configured.
+
+
+== Rolling shutter ==
+
+[Rolling shutter|Wp:Rolling_shutter] is an effect of consumer-grade digital camera sensors. Unlike chemical film which is exposed "all at once", in some digital sensors the controlling circuitry scans across the image (vertically or horizontally) very rapidly. This means different parts of the image are not captured at the exact same instant, which can cause distortion (such as wobble and skew) when capturing extremely fast or extremely brief subjects.
+
+You can use the controls on the __Shutter__ tab to simulate this effect (for example, to match existing digitally captured footage).
+
+
+== About time offset and time scale == (time_offset)
+
+The __Time offset__ and __Time scale__ parameters may be hard to understand.
+
+* In a lens shader, "time" is a value representing the current point in the shutter time (from `0.0`, shutter opening, to `1.0`, shutter closed).
+
+* __Time offset__ is the base time, so if you have a time offset value of 0.5 and a time scale of 0, the image will have no motion blur as it will just display the state of all objects half way through the shutter period.
+
+* __Time scale__ is how much randomness (blurriness) is added to the __Time offset__. In camera terms, time scale is how long the sensor is exposed to light.
+
+* You can use time offset to determine when in the shutter period the virtual camera sensor starts imaging, and time scale to determine how long it images for.
+
+* In terms of a rolling shutter, the time offset is the position of the gap in the shutter, and the time scale is the size of the gap.
+
+
+@parameters
+
+
+== Bokeh ==
+
+:col:
+    :fig: [Image:/images/solaris/kug/lens_material_bokeh_1.jpg]
+        """Circular bokeh, with rotation and anisotropy"""
+
+:col:
+    :fig: [Image:/images/solaris/kug/lens_material_bokeh_2.jpg]
+        """Polygon bokeh with 5 sides"""
+
+:col:
+    :fig: [Image:/images/solaris/kug/lens_material_bokeh_3.jpg]
+        """Butterfly texture map bokeh"""
+
+Bokeh Shape:
+    #id: bokeh_shape
+
+    A choice for what shape the bokeh should be: Circular, Polygonal (see __Number of sides__), or Texture Map (see __Bokeh texture map__).
+    
+Bokeh Texture Map:
+    #id: bokeh_map
+
+    When __Bokeh shape__ is "Texture map", this is the path to the texture to use. The texture should contain a bright bokeh shape on a black background.
+
+    (The shader samples the texture based on its intensity using [Vex:importance_remap], shaping the bokeh to the bright parts of the texture).
+
+Number of Sides:
+    #id: numsides
+
+    When __Bokeh shape__ is "Polygonal", this is the number of sides the bokeh shape has. This value must be greater than 3.
+
+Bokeh Rotation:
+    #id: bokeh_rot
+
+    Rotate the bokeh shape by this number of degrees.
+
+Anisotropy:
+    #id: anisotropy
+
+    This is a value from `-1.0` to `1.0` which controls the aspect ratio of the bokeh shape. Set this to `0` to get square (equal height and width) shapes. Negative fractions make the bokeh shape narrower than it is tall. Positive fractions make the bokeh shape shorter than it is wide.
+
+Anisotropy Texture Map:
+    #id: anisotropy_map
+
+    A texture map to control anisotropy (see the __Anisotropy__ parameter above) for each pixel. In the texture image, black represents `-1.0` and white represents `1.0`.
+
+
+== Lens Distortion ==
+
+:tab: Curvature
+    :col:
+        :fig: [Image:/images/solaris/kug/lens_material_curvature_1.jpg]
+            """Cubic curvature of -0.2"""
+
+    :col:
+        :fig: [Image:/images/solaris/kug/lens_material_curvature_2.jpg]
+            """Quadratic curvature of -0.625"""
+
+    :col:
+        :fig: [Image:/images/solaris/kug/lens_material_curvature_3.jpg]
+            """Quadratic curvature of 0.8"""
+:tab: Chromatic Aberration
+    :col:
+        :fig: [Image:/images/solaris/kug/lens_material_chromaticabberation_1.jpg]
+            """Amount of Aberration: 0.05"""
+
+    :col:
+        :fig: [Image:/images/solaris/kug/lens_material_chromaticabberation_2.jpg]
+            """Amount of Aberration: 0.15"""
+
+    :col:
+        :fig: [Image:/images/solaris/kug/lens_material_chromaticabberation_3.jpg]
+            """Amount of Aberration: 0.3"""
+
+
+Projection:
+    #id: lens_projection
+
+    Change the projection type of the lense.
+
+    __Perspective__ creates a default view of the world in front of the camera. This type can capture the depth of different objects.
+    __Orthographic__ creates a view of the world in front of the camera. This type can`t capture the depth of the different objects.
+    __Polar__ creates a 3-dimensional panoramic view around the camera. You can use the result in a dome-shaped world, for example a sky.
+    __Cylindrical__ creates a 3-dimensional panoramic view similar to the __Polar__ view. Here the shape, that is used to enclose the camera, is a cylinder instead of a sphere.
+    __Polar Stereographic__ projection is used if preserving the shape of small object on image plane is required.
+    __Polar Equidistant__ projection is used if preserving angular sizes of object on image plane is required.
+    __Polar Equisolid__ projection is used if preserving constant ration of solid angles in object and image spaces is required.
+    __Polar Orthographic__ projection is used if evenness of illumination through the entire image plane is required.
+
+
+
+Type of Curvature:
+    #id: curv_type
+
+    A type of curvature to distort the lens with: "None", "Quadratic", "Cubic", or "Texture Map".
+
+Curvature Texture Map:
+    #id: curv_map
+
+    When __Curvature type__ is "Texture map", this is a path to the texture map. Values in the texture image represent the unit "height" of the lens (distance from flat) at a given position across the face of the lens. Black represents `-1.0` and white represents `1.0`.
+
+Lens Curvature:
+    #id: curvature
+
+    When __Curvature type__ is not "None", this is the amount of curvature to apply, from `-1.0` to `1.0`.
+
+Chromatic Aberration:
+    #id: aberration
+
+    The amount of chromatic aberration to add to the lens.
+
+    This value plus one represents the index of refraction applied to blue light. The shader then linearly maps this value down to an index of refraction of 1.0 for red light. For example, a value of `0.2` means the index of refraction is 1.2 for blue light and 1.0 for red light, with a linear gradient in between.
+
+    For more control over the mapping use the __Aberration ramp__.
+
+    [Image:/images/nodes/vop/physicallens_chromatic_aberrations.jpg]
+
+
+Aberration Ramp:
+    #id: aramp
+
+    This ramp controls the mapping of aberrations between blue and red light. The left edge of the ramp represents blue light and the right edge represents red light. The vertical axis represents the index of refraction and goes from `1.0` at the bottom to `1.0` + the value of __Chromatic Aberration__ at the top.
+
+
+== Tint and Exposure ==
+
+:col:
+    :fig: [Image:/images/solaris/kug/lens_material_tint_1.jpg]
+        """Tint color: 1,0,0.5"""
+
+:col:
+    :fig: [Image:/images/solaris/kug/lens_material_tint_2.jpg]
+        """Tint Texture Map"""
+
+:col:
+    :fig: [Image:/images/solaris/kug/lens_material_tint_3.jpg]
+        """Exposure: 1, Vignetting: 5"""
+
+Tint:
+    #id: add_tint
+
+    Adds a color tint to the output. You can use numbers greater than `1.0` to (unrealistically) brighten the image.
+
+Tint Texture Map:
+    #id: tint_map
+
+    Effectively multiplies this texture map over the output image.
+
+Exposure:
+    #id: stop
+
+    An exponential scale for the brightness of the image.
+
+Intensity:
+    #id: lin_scale
+
+    A linear scale for the brightness of the image.
+
+Vignetting:
+    #id: vignetting
+
+    An amount to darken the image around the edges. Because this is physically based, it is relative to the camera's field of view. Alternatively, you can use the __Tint texture map__ to get full control over darkening parts of the image.
+
+
+== Tilt and Shift ==
+
+[Image:/images/render/tilt_lens.jpg]
+
+Tilt X:
+    #id: tiltx
+
+    The number of degrees to tilt the plane of focus by in the X direction (around the camera's Y axis).
+
+Tilt Y:
+    #id: tilty
+
+    The number of degrees to tilt the plane of focus by in the Y direction (around the camera's X axis).
+
+Shift X:
+    #id: shiftx
+
+    The distance (in Houdini world units) to shift the lens in the X direction.
+
+Shift Y:
+    #id: shifty
+
+    The distance (in Houdini world units) to shift the lens in the Y direction.
+
+
+== Focus Mapping ==
+
+F-Stop Texture Map:
+    #id: fstop_map
+
+    The path to a texture map that specifies the f-stop value at each pixel. In the texture image, black represents __F-stop near__ and white represents __F-stop far__.
+
+F-Stop Near:
+    #id: fstop_near
+
+    The lower bound of the __F-stop texture map__.
+
+F-Stop Far:
+    #id: fstop_far
+
+    The upper bound of the __F-stop texture map__.
+
+Focus Texture Map:
+    #id: focus_map
+
+    The path to a texture map that specifies the focus distance at each pixel. In the texture image, black represents __Focus near__ and white represents __Focus far__.
+
+Focus Near:
+    #id: focus_near
+
+    The lower bound of the __Focus Texture Map__.
+
+Focus Far:
+    #id: focus_far
+
+    The upper bound of the __Focus Texture Map__.
+
+
+== OpenCV ==
+
+:include ../lop/_lensdistortion:
+
+Enable OpenCV Distortion:
+    #id: opencv_enabled
+    
+    Turn this on to use the OpenCV defined intrinsic camera parameters for lens distortion.
+
+    Refer to [OpenCV documentation|Link:https://docs.opencv.org/2.4/modules/calib3d/doc/camera_calibration_and_3d_reconstruction.html#camera-calibration-and-3d-reconstruction] for more details on each of the constants in the intrinsic camera parameters.
+ 
+k1:
+    #id: opencv_k1
+    
+    The k<sub>1</sub> radial distortion constant in the intrinsic camera parameters defined by OpenCV.
+
+    Positive values will produce a barrel distortion, and negative values will produce a pincushion distortion.
+
+k2:
+    #id: opencv_k2
+
+    The k<sub>2</sub> radial distortion constant in the intrinsic camera parameters defined by OpenCV.
+
+    Positive values will produce a barrel distortion, and negative values will produce a pincushion distortion.
+
+k3:
+    #id: opencv_k3
+    
+    The k<sub>3</sub> radial distortion constant in the intrinsic camera parameters defined by OpenCV.
+
+    Positive values will produce a barrel distortion, and negative values will produce a pincushion distortion.
+
+k4:
+    #id: opencv_k4
+
+    The k<sub>4</sub> radial distortion constant in the intrinsic camera parameters defined by OpenCV.
+
+    Negative values will produce a barrel distortion, and positive values will produce a pincushion distortion.
+
+k5:
+    #id: opencv_k5
+
+    The k<sub>5</sub> radial distortion constant in the intrinsic camera parameters defined by OpenCV.
+
+    Negative values will produce a barrel distortion, and positive values will produce a pincushion distortion.
+
+k6:
+    #id: opencv_k6
+
+    The k<sub>6</sub> radial distortion constant in the intrinsic camera parameters defined by OpenCV.
+
+    Negative values will produce a barrel distortion, and positive values will produce a pincushion distortion.
+
+p1:
+    #id: opencv_p1
+
+    The p<sub>1</sub> tangential distortion constant in the intrinsic camera parameters defined by OpenCV.
+
+    Positive values will give the effect that the top of the image plane is farther away than the bottom, and negative values will do the opposite.
+
+p2:
+    #id: opencv_p2
+
+    The p<sub>2</sub> tangential distortion constant in the intrinsic camera parameters defined by OpenCV.
+
+    Positive values will give the effect that the right side of the image plane is farther away than the left side, and negative values will do the opposite.
+
+
+== Shutter ==
+
+Rolling Shutter Direction:
+    #id: rollingshutter
+
+    A choice for how to simulate rolling shutter: "None", "Bottom First", "Top First", "Left First", "Right First", or "Custom" (see __Time offset curve__ below).
+
+Time Offset Ramp Rotation:
+    #id: tcurve_rot
+
+    When __Rolling shutter__ is "Custom", the direction of the shutter movement, in degrees. A value of `0` represents straight up (positive Y in camera space).
+
+Time Offset Ramp:
+    #id: toffset_curve
+
+    When __Rolling shutter__ is "Custom", this ramp to control the progression of the shutter across the image. See [understanding time offset and scale|#time_offset] above. The horizontal axis represents shutter time, the vertical axis represents shutter progress, where the bottom is the start position and the top is the end position. So, the default ramp (a line from bottom left to top right) represents a linear progression across the image.
+
+Time Offset Texture Map:
+    #id: toffset_map
+
+    Path to a texture map file to control the time offset. See [understanding time offset and scale|#time_offset] above.
+
+Time Scale:
+    #id: tscale
+
+    A base scale on the shutter time. Basically, this affects how blurry the image is, however see [understanding time offset and scale|#time_offset] above for more information. For rolling shutter effects time scale must be quite small, otherwise the rolling shutter will not be visible.
+
+Time Scale Texture Map:
+    #id: tscale_map
+
+    Path to a texture map file to control the time offset. See [understanding time offset and scale|#time_offset] above.
+
+Use Shutter Curve:
+    #id: scurve_enabled
+
+    Turn this on to get custom control over the amount of light allowed into the camera aperture across the shutter time.
+
+Shutter Curve:
+    #id: scurve
+
+    When __Use Shutter Curve__ is turned on, this ramp represents the weighting of a time sample based on its position in the shutter period. In terms of a camera, this ramp represents the amount of light that gets through to the sensor (vertical axis) at a given moment across the shutter time (horizontal axis). The default distribution is uniform.
+    
+    [Image:/images/nodes/vop/physicallens_blur_before.jpg]
+    [Image:/images/nodes/vop/physicallens_blur_shutter_curve_parm.jpg]
+    [Image:/images/nodes/vop/physicallens_blur_shutter_curve.jpg]
+
+@related
+    - [Node:vop/kma_physicallenscore]
+    - [Node:vop/lens_parameters]
+    - [Node:vop/lens_coordinates]
+    - [Node:vop/lens_bokeh]
+    - [Node:vop/lens_distort]
+    - [Node:vop/lens_chromaticaberration]
+    - [Node:vop/lens_rollingshutter]
+    - [Node:vop/lens_shuttercurve]
+    - [Node:vop/lens_opencv_distort]

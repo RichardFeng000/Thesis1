@@ -1,0 +1,121 @@
+#type: node
+#context: sop
+#internal: crowdmotionpathfollow
+#icon: SOP/crowdmotionpathfollow
+#tags: crowds, agents
+#since: 20.0
+
+= Crowd MotionPath Follow =
+
+"""Deforms motion paths to follow guiding curves."""
+
+This SOP deforms motion paths to follow the orientation of the curves provided in the Curves to Follow (third) input.
+This is useful for procedurally guiding the motion of many agents using a small number of guiding curves.
+
+Agents follow the closest curve to their initial position, and track their current distance along the curve to avoid jumping to another part of a looping curve.
+If closed curves are provided, agents continue to follow the curve again after reaching the end of the curve.
+
+TIP:
+    The curves do not need to be polyline curves. They could also be NURBS or Bezier curves, which are more suitable for representing a smooth path to follow. 
+
+    You can use the [Curve SOP|Node:sop/curve] to draw smooth curves for this node. 
+
+See [SOP motion paths|/crowds/sopcrowds] for more information on the SOP Crowds MotionPath toolset.
+
+@parameters
+
+Group:
+    #id: group
+    The motion paths that are deformed to follow the guiding curves.
+
+~~~ Curves ~~~
+
+    Curve Group:
+        #id: curvegroup
+        The curves from the Curves to Follow input that the agents follow.
+
+    Match by Attribute:
+        #id: matchbyattrib
+        When selecting a curve to follow, only considers curves for which the __Curve Attribute__ matches the value of the __Agent Attribute__ on the motion path or agent primitive.
+        This can be useful for precisely controlling which curve each agent follows.
+
+        If __Curve Attribute__ is turned off, the __Agent Attribute__ is matched against the curves' primitive numbers.
+        If there is no matching curve, the default behavior is used (select the closest curve to the motion path's initial position).
+
+    Agent Attribute:
+        #id: agentattrib
+        When __Match by Attribute__ is turned on, this is the name of an integer or string primitive attribute on the Motion Paths input.
+        This can also be provided as a point or primitive attribute on the agent primitive associated with each path.
+
+    Curve Attribute:
+        #id: curveattrib
+        When __Match by Attribute__ and __Curve Attribute__ are turned on, the specified name is an integer or string primitive attribute on the Curves to Follow input. 
+        If not specified, the curve's primitive number is used.
+
+    Target Up Vector:
+        #id: upvectortype
+        The up vector to use when computing orientations along the guiding curves. This is used to break the tie between all possible rolls around the tangent.
+
+    Reference Direction:
+        #id: refdir
+        The direction to align with the curve's tangent vector. This should be set to the original facing direction of the agent.
+
+    Level of Detail:
+        #id: curvelod
+        The point density to use when converting other curve types to polygon curves.
+
+~~~ Deformation ~~~
+
+    Distance Variance:
+        #id: distancevariance
+        The maximum difference between an agent's original and current distance to the curve.
+        Small values force an agent to maintain its original distance to the curve, but may involve more abrupt changes in the agent's motion.
+
+    ~~~ Smoothing ~~~
+
+        In addition to sampling the curve's closest point to the agent's position, the orientations at other nearby points on the curve are also sampled in order to produce smoother changes in the agent's motion.
+        This is particularly important for agents that are farther from the curve, since the closest point to the agent can shift rapidly as the agent moves, which would produce sudden orientation changes.
+
+        Smoothing Radius:
+            #id: smoothingradius
+            When searching for additional points, the sample radius is extended to be the agent's minimum distance to the curve plus this distance.
+
+        Cone Angle:
+            #id: coneangle
+            Only consider sample points for which the distance along the curve from the agent's closest point is within the arc length described by this angle and the sample radius.
+            This ensures that only nearby points along the curve are considered (ignoring points that are only spatially close, such as from a figure-eight curve), while also increasing the number of samples for agents farther from the curve.
+
+        Max Search Points:
+            #id: maxsearchpoints
+            The maximum number of sample points to consider.
+
+@inputs
+
+Motion Paths:
+    Polyline curves representing the paths of the agents over a time range.
+
+Agents:
+    A crowd of agents whose motion is represented by the Motion Paths.
+
+Curves to Follow:
+    Guiding curves that the motion paths are deformed to follow.
+
+@outputs
+
+Motion Paths:
+    Polyline curves representing the paths of the agents over a time range.
+
+Agents:
+    A crowd of agents whose motion is represented by the Motion Paths.
+
+@related
+- [SOP motion paths|/crowds/sopcrowds]
+- [Node:sop/crowdmotionpath]
+- [Node:sop/crowdmotionpathavoid]
+- [Node:sop/crowdmotionpathedit]
+- [Node:sop/crowdmotionpathevaluate]
+- [Node:sop/crowdmotionpathlayer]
+- [Node:sop/crowdmotionpathretime]
+- [Node:sop/crowdmotionpathtransition]
+- [Node:sop/crowdmotionpathtrigger]
+- [Node:sop/curve]

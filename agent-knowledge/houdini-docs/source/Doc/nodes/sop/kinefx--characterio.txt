@@ -1,0 +1,211 @@
+#type:     node
+#context:  sop
+#namespace: kinefx
+#internal: characterio
+#icon: SOP/kinefx-characterio
+#version: 2.0
+#since: 19.5
+
+= Character I/O =
+
+"""Packs Character mesh, capture pose and animation, saves them to disk, and loads them back again."""
+
+The Character I/O SOP is designed to streamline the common operations of packing a character stream, saving it to disk, and giving an option to use the saved sequence rather than the live sequence.
+
+@parameters
+
+:include filecache#loadfromdisk:
+
+:include file#reload:
+
+File Path:
+    #id: filemethod
+
+    Determines how the file path is constructed.
+
+    Constructed:
+        The node builds up the cache file path(s) from the values of various parameters allowing for features like versioning. 
+
+    Explicit:
+        [Manually write a single expression|/render/expressions] in the [Geometry File|#file] parameter field with all the variables you want in the path.
+
+:include filecache#basename:
+
+:include filecache#basedir:
+
+:include filecache#openbasedir:
+
+:include filecache#version:
+
+Geometry File:
+    #id: file
+    
+    Specifies the expression for [including all the variables|/render/expressions] you want in the path. The node uses this file path expression to generate the cache file path(s).
+
+    This parameter is only available when __File Path__ is set to __Explicit__
+
+~~~
+
+Rest Frame:
+    #id: restframe
+    When the __Rest Geometry__, __Capture Pose__, and __Animated Pose__ are set to __Static__, this specifies the frame at which to save the inputs to disk.
+
+Rest Geometry Storage:
+    #id: restgeo_storage
+    Sets the storage method for the __Rest Geometry__ input.
+
+    None:
+        Do not save the __Rest Geometry__ input to disk.
+
+    Static:
+        Save the __Rest Geometry__ input to disk at a specific __Rest Frame__.
+
+Capture Pose Storage:
+    #id: capturepose_storage
+    Sets the storage method for the __Capture Pose__ input.
+
+    None:
+        Do not save the __Capture Pose__ input to disk.
+
+    Static:
+        Save the __Capture Pose__ input to disk at a specific __Rest Frame__.
+
+Animated Pose Storage:
+    #id: animatedpose_storage
+    Sets the storage method for the __Animated Pose__ input.
+
+    None:
+        Do not save the __Animated Pose__ input to disk.
+
+    Static:
+        Save the __Animated Pose__ input to disk at a specific __Rest Frame__.
+
+    MotionClip:
+        Save the __Animated Pose__ input to disk as a [Node:sop/kinefx--motionclip].
+
+~~~ MotionClip ~~~
+
+    Sample Rate:
+        #id: animatedpose_samplerate
+        Sets the rate at which to sample the input animation.
+
+    Clip Range:
+        #id: animatedpose_motioncliprangemode
+        Determines whether to read the MotionClip frame range from the `clipinfo` detail attribute on the Animated Pose input geometry or set a custom range.
+        
+    Frame Range:
+        #id: animatedpose_motioncliprange
+        Specifies the custom frame range at which to save the Animated Pose MotionClip to disk.
+
+    Pre Behavior:
+        #id: animatedpose_leftendbehavior
+        Sets the left end behavior of the clip. This determines how the animation should behave when it is evaluated before the start of the MotionClip.
+
+        Clamp:
+            The first and last poses will be extended out indefinitely.
+
+        Loop:
+            The animation will repeat from the beginning.
+
+        Mirrored Loop:
+            The animation will repeat in reverse.
+
+    Post Behavior:
+        #id: animatedpose_rightendbehavior
+        Sets the right end behavior of the clip. This determines how the animation should behave when it is evaluated after the end of the MotionClip.
+
+        Clamp:
+            The first and last poses will be extended out indefinitely.
+
+        Loop:
+            The animation will repeat from the beginning.
+
+        Mirrored Loop:
+            The animation will repeat in reverse.
+
+    Attributes to Store:
+        #id: animatedpose_motionclipattribs
+        A string matching the attributes that you wish to be copied from the input into the MotionClip.
+
+== Caching ==
+
+:include /nodes/out/geometry#execute:
+
+:include filecache#cookoutputnode:
+
+:include filecache#dirtyall:
+
+:include filecache#loadfromdiskonsave:
+
+:include filecache#hardenbasename:
+
+== Scheduling ==
+
+:include filecache#topscheduler:
+
+== Save Filters ==
+
+Save filters for the Rest Geometry, Capture Pose, and Animated Pose.
+
+:include filecache#deleteattributes:
+
+:include filecache#deletegroups:
+
+:include filecache#numcasts:
+
+:include filecache#class:
+
+:include filecache#attribs:
+
+:include filecache#precision:
+
+== Advanced ==
+
+~~~ Scripts ~~~
+
+    A script command can be specified for execution at the various execution points. The expression language selected for the parameter determines whether this command are hscript or python statements.
+
+    Prior to execution, this node is automatically set as the global current node.
+
+    To run statements from a file instead, specify the path to the file with either a .cmd extension (when the language is set to Hscript), or .py extension (when the language is set to Python). Additional arguments to the script can also be supplied, they will be parsed in a shell-like manner.
+
+    Pre-Render Script:
+        Run this script before any rendering.
+
+    :include filecache#postwrite:
+
+    Post-Render Script:
+        Run this script after all rendering.
+
+~~~ Path ~~~
+
+    The expressions in these parameters allow an expert user to customize exactly how the node generates a cache file path. However, editing the expressions can easily break the operation of the node. The basic parameters include a lot of room for customization, so we recommend that you do not try to customize these expressions. However, they are available if, for example, they are necessary to conform with studio-wide conventions.
+
+    :include filecache#versionstr:
+
+    :include filecache#cachedir:
+
+    :include filecache#cachename:
+
+    :include filecache#descriptivelabel:
+
+    :include filecache#sopoutput:
+
+@inputs
+
+:include standard_kinefx_importoutputs:
+
+@outputs
+
+:include standard_kinefx_importoutputs:
+
+@related
+- [Node:sop/file]
+- [Node:sop/filecache::2.0]
+- [Node:sop/filemerge]
+- [Node:sop/kinefx--fbxcharacterimport]
+- [Node:sop/kinefx--rop_fbxcharacteroutput]
+- [Node:sop/kinefx--characterpack]
+- [Node:sop/kinefx--characterunpack]
+
+

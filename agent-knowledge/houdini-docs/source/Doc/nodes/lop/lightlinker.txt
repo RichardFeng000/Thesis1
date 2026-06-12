@@ -1,0 +1,138 @@
+= Light Linker =
+#type: node
+#context: lop
+#internal: lightlinker
+#icon: LOP/lightlinker
+#tags: usd, lighting
+#since: 18.0
+
+"""Creates USD light link properties based on rules."""
+
+== Overview ==
+
+By default, a USD lights every prim. However, often you want finer control over what prims are lit by which lights. This node lets you create relationships between lights and individual prims using a custom user interface.
+
+NOTE:
+    Shadow linking is currently only available for Karma CPU.
+
+== How to ==
+
+Light Linker has a custom Qt-based user interface that takes over the parameter editor when this node is selected. You can switch between the custom interface and the regular parameters by clicking the [Icon:BUTTONS/show_parms] Show/hide parameters button in the Parameter editor's toolbar.
+
+* The left side shows a tree with all lights in the scene. The right side shows the tree of model prims. The center shows a list of rules linking lights to prims.
+
+* Existing light/shadow relationships appear as read-only rules at the top of the list.
+
+* You can link light collections and prim collections as well as individual lights and prims.
+
+:task: Create a light rule:
+
+    Drag a light from the left side into the center to create a new rule card for that light.
+
+    A rule has spaces for _included_ prims and _excluded_ prims.
+
+<!---
+:task: Quickly link a light and a prim:
+
+    You can drag a light from the left onto a prim on the right to create a rule for the light with the prim already filled in to the include list.
+--->
+
+:task: Create a prim-centric rule:
+
+    You can drag a prim from the right side into the middle to create a _prim-centric_ rule. This lets you choose which lights do or do not illuminate the prim (and its descendants).
+
+    USD does not actually support prim-centric light rules. The node automatically translates them into light-centric rules that produce the same result when it authors the relationships.
+
+:task: Create a *shadow* rule:
+
+    If you ((Alt))-drag a light into the middle, it creates a *shadow link* rule instead of light link. This controls which prims cast shadows from the light.
+
+:task: Add a model prim (and its descendants) to a card's include or exclude list:
+
+    Drag the prim from the right side and drop it in the include or exclude list on the card.
+
+:task: Edit include and exclude lists:
+
+    Currently, you can't drag prims out of or between included and excluded lists within the cards.
+
+    To edit the included/excluded lists, click the list. This opens a dialog showing all paths in the list. Click __Add__ to add a new path or pattern, or select an existing path/pattern in the list and click __Remove__.
+
+:task: Delete a rule:
+
+    Hover over the rule card and click the [Icon:BUTTONS/list_delete] Delete button.
+
+:task: Temporarily disable/enable a rule:
+
+    Click the checkbox in the top left corner of the rule card.
+
+:task: Create a collection:
+
+    To create a new light collection, select lights on the left side, then click the [Icon:BUTTONS/import_library] Create a new Collection button above the left column.
+
+    To create a new model prim collection, select models on the right side, then click the [Icon:BUTTONS/import_library] Create a new Collection button above the right column.
+
+
+== Tips and notes ==
+
+* This node represents a first try at using custom Python-driven UI for a node. Future versions should be faster, more robust, and have more features.
+
+* While you're editing links, you probably want to turn off __Filter based on selection__ (at the bottom of the Rules column in the middle).
+
+    This option can be useful when inspecting relationships, however since it causes things to disappear when you click items on the left or right, it can be confusing when you're trying to drag things.
+
+    A future version of Houdini should make this option more useful.
+
+* All relationships are authored on the _lights_. If you make a prim-centric rule that involves many lights, that rule will be written onto each light involved.
+
+* Currently collections are always created on `/collection`.
+
+* Collections created here will not have "/" included by default and their expansion rule is `explicitOnly`.
+
+
+@parameters
+
+Number of Collections:
+    The number of USD collections that this node will create. For each collection, a separate set of parameters are used to define the collection's name, USD prim and members.
+
+Collection # Prim:
+    The USD prim where the collection will be authored.
+
+Collection # Name:
+    The name of the new collection. Replaces any existing group of the
+    same name on the same prim.
+
+Collection # Includes:
+    Space separated list of prim patterns that will be included in the collection.
+
+Collection # Excludes:
+    Space separated list of prim patterns that will be excluded from the include list.
+
+~~~
+
+Number of Links:
+    The number of link rules defined. Each rule will define its own source primitive, includes list, excludes list, link type, and enable control.
+
+Rule # Enabled:
+    If false (unchecked) this rule will be ignored completely.
+
+Rule # Prim:
+    The source primitive or collection for this rule.  A standard rule will author the link on this primitive or each primitive in the collection.
+
+Rule # Includes:
+    Space separated list of prim patterns that will be included in the link.
+
+Rule # Excludes:
+    Space separated list of prim patterns that will be excluded from the include list.
+
+Rule # Type:
+    Indicates the type of link that will be created, this could be either __Light Link__ or __Shadow Link__.
+
+Rule # Reversed:
+    If true (checked) indicates that this rule will need to synthesize rules to produce the effect of the rule.
+
+
+@related
+
+- [Node:lop/lightmixer]
+- [Node:lop/materiallinker]
+- [Node:lop/collection]

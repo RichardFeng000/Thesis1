@@ -1,0 +1,110 @@
+= Render Pass =
+#type: node
+#context: lop
+#internal: renderpass
+#icon: LOP/renderpass
+#group: rendering
+#since: 21.0
+
+"""Creates or edits a UsdRenderPass prim, which represents a render pass, with attributes configuring the content of the pass, and how to configure the renderer to generate the pass."""
+
+== Overview ==
+
+A render pass is a way of capturing the LOP's parms (rather than its baked result) in USD. For example, you could have your scene branch at the end through four different [Render Geometry Settings LOPs|Node:lop/rendergeometrysettings] and bake out four different USD files. Then, you choose which one(s) to render. Alternatively, the render pass lets you embed four different "recipes" in a single USD file. At render time, you can tell `husk` which one to apply.
+
+* Specific renderers may support additional render pass settings, such as a set of matte objects, shadow catchers, and so on. These settings would be encoded in attributes following a renderer-specific Schema API applied to this prim.
+
+* Render pass prims must be somewhere under `/Render` in the scene graph tree.
+
+* With the __Solaris__ [desktop|/basics/panes#layouts], you can pick a render pass from the first dropdown menu in the upper right corner of the viewport (set to __Persp__ by default). From the menu, open __Render Pass__ and choose an entry.
+
+* The [USD Render ROP|Node:out/usdrender] provides a __Render Pass__ parameter, where you can add the [Scene Graph Tree|/ref/panes/scenegraphtree] path to a `RenderPass` prim. Note that you can only use one prim at a time!
+
+:include _simple_prims#oview:
+
+@parameters
+
+~~~ Frame Range/Subframes ~~~
+
+:include _sampling#sampling_block/:
+
+:include _sampling#subframe_sampling_block/:
+
+~~~
+
+:include _simple_prims#create_edit_block/:
+
+~~~ Create Primitives ~~~
+
+:include _simple_prims#create_primitives_block/:
+
+
+== Standard ==
+
+Render Visibility Collection:
+    Specifies a USD collection of primitives that should be visible in this render pass. This collection includes all primitives in the scene by default. To have only some prims visible, two options are available. One option is to leave the option to include the root prim on, but then specify prims in the __Exclude__ relationship. Another option is to disable __Include Root__ and provide an explicit list of visible prims in the __Include__ relationship.
+
+Camera Visibility Collection:
+    Specifies a USD collection of primitives that should be visible directly visible to the camera in this render pass. Objects that are not in this collection should still participate in other light paths such as shadowing, reflections, and refraction. This collection includes all primitives in the scene by default. To have only some prims visible, two options are available. One option is to leave the option to include the root prim on, but then specify prims in the __Exclude__ relationship. Another option is to disable __Include Root__ and provide an explicit list of visible prims in the __Include__ relationship.
+
+Prune Collection:
+    Defines a USD collection of primitives that should be completely excluded from the render. For some renderers this may result in a more complete removal of the prim from the scene. This can be more efficient for rendering, but modifying the prune state of a prim is often more expensive than simply changing its render visibility.
+
+Matte Collection:
+    Defines a USD collection of primitives that should render as matte objects. Matte objects render with zero alpha. By default, everything in the scene should render normally, so this collection is empty.
+
+== Collection Options ==
+For each of the above collections, in addition to the primary pattern parameter, the following parameters are available to configure the collection:
+
+:include _primpattern:
+
+Pattern Is USD Path Expression:
+    Authors the collection as a USD path expression instead of a hard coded list of includes and excludes. USD path expressions are evaluated as needed by comparing the expression to the prims on the composed stage. This approach is slower than an explicit list of includes and excludes, but allows for more dynamic collection contents. For example, the path expression `//chair` will find all prims named `chair` in the composed stage, even if the prims didn't exist when the collection was authored.
+
+    When using a path expression, the __Exclude Primitives__ parameter is disabled as it has no effect. USD collection must either use the includes/excludes form, or the path expression form. The equivalent of excludes can be encoded in a path expression using the `-` operator (e.g. `//mountain - /root/mountain` will match all prims named `mountain` except `/root/mountain`).
+
+Add Exclusions:
+    Show another primitive pattern parameter for specifying primitives for the collection's exclusion relationship. During composition, USD removes primitives from the exclude relationship from the list of prims in the include relationship to get the final collection contents. If this option is off, the exclude relationship for the collection is unchanged by this node.
+
+Exclude Primitives:
+    Using the same format as the primary collection parameter, specify a set of primitives that should be explicitly excluded from the collection.
+
+Icon:
+    A path to an icon or image file that should be associated with the collection in the Scene Graph Tree's collections panel. This icon path is stored in a the custom data dictionary of the collection's include relationship.
+
+Expansion Rule:
+    Whether to include descendants of selected prims in the collection.
+
+    No Expansion:
+        Only paths in the includes (and not in the excludes) belong to the collection. (`explicitOnly`)
+
+    Expand Primitives:
+        All the prims at or below the includes (and not under the excludes) belong to the collection. (`expandPrims`)
+
+    Expand Primitives and Properties:
+        Like __Expand Primitives__, but also includes all properties on all matched prims.
+
+        According to the Pixar documentation: "We're still not quite sure what the use cases are for this, but you can use it to capture a whole lot of UsdObjects very concisely."
+
+Allow Instance Proxies in Collection:
+    Instance proxies are prims under [instanceable primitives|/solaris/glossary#instancing]. Some renderers (such as Karma) may support targeting instance proxy primitives in the render pass collections. Other renderers may not support this feature (such as Houdini VK), in which case instance proxy primitives specified in these collections will have no effect on the rendering of this pass.
+
+== Other Parameters ==
+
+Input Passes:
+    A list of Render Pass prims that need to be rendered before this pass. For example, a Pass A may generate a texture, which is then used to render Pass B.
+
+Pass Type:
+    A string that can be used within a custom pipeline to differentiate between categories of render passes.
+
+Command:
+    The command to run to generate renders for this pass. In a custom pipeline, job submission code can use this attribute to launch the renders. This attribute is specified as an array of strings which are the individual command line arguments. The command can contain variables that will be substituted appropriately during submission, such as using `{fileName}` to indicate the value of the __File Name__ attribute.
+
+File Name:
+    The asset that contains the rendering prims or other information needed to render this pass. This field is useful if the USD file that describes the render pass is not the same file that is actually generating the render.
+
+Render Source:
+    The `RenderSettings` prim that should be rendered to generate this pass. If a __File Name__ is set, the render source primitive should be found in that file. Otherwise the render source prim should be on the same stage that defines this `RenderPass` prim.
+
+Denoise:
+    Indicates that this render pass should be denoised.

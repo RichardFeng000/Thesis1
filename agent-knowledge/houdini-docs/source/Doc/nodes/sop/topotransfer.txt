@@ -1,0 +1,722 @@
+= Topo Transfer =
+
+#type:     node
+#context:  sop
+#internal: topotransfer
+#icon: SOP/topotransfer.svg
+#tags: character, topology, retargeting
+#since: 18.5
+#verb_since: 18.0
+
+"""Non-rigidly deforms a surface to match the size and shape of a different surface."""
+
+== Overview ==
+
+:vimeo: Topo Transfer Quick Start
+    #id: 429613605
+
+This node takes a *template* mesh and non-rigidly deforms it to match the size and shape of a *target* mesh. 
+
+:fig: [Image:/images/nodes/sop/topotransfer_SourceTargetResult.jpg]
+    #display: left wide
+
+This deformation is performed iteratively. The *template* mesh is usually more rigid at the beginning of the deformation process, which allows the node to capture the overall size and rough shape of the *target* mesh, and less rigid towards the end, which allows the node to capture small shape details. You can control the rigidity of the *template* mesh throughout the iterations using the [Rigid Weights|#rigidweights] parameter.
+
+To improve the performance and the robustness of the deformation process, the node uses a reduced-to-fine deformation strategy. Internally, the node deforms the reduced version of the _original_ *template* mesh and then propagates the deformation to all points of the *template* mesh.
+
+The node also uses user-defined landmark point correspondences between the *template* and the *target* meshes to help improve the deformation's quality. You can control the influence of the landmarks throughout the iterations using the [Landmark Weights|#landmarkweights] parameter. 
+
+:include _mkl_note:
+
+== Retargeting topology ==
+
+To retarget one topology to another in Houdini, the following is required:
+* Position the *template* and *target* meshes close to each other in world space.
+* The *template* and *target* meshes must have similar scales.
+* The *template* mesh has to be [manifold geometry|#sourcegeo]. If any part of the source is _not_ connected to its mesh (for example, like a separate piece of teeth geometry), then an error will be issued.  For such cases, Topo Transfer supports geometric constraints that require some additional setup.  See the [Tips and tricks|#multigeoscenario] section for more details.  
+
+For best results, position the *template* and *target* meshes on-top of (overlapping) each other and use _landmarks_ to guide the deformation. [Landmarks|#landmarktoolbar] are user-defined point correspondences between the two meshes.
+
+:fig: [Image:/images/nodes/sop/topotransfer_OverlapGeo.jpg]
+    #display: left wide
+
+    """Overlapping template and target geometry"""
+
+=== How to ===
+
+# In the __Network Editor__, create a new [Icon:SOP/topotransfer] `Topo Transfer` SOP node.
+
+# Connect the [template|#sourcegeo] geometry's node to the first input on the `Topo Transfer` node and the [target|#targetgeo] geometry's node to the second input.
+
+# Turn on the __Display__ flag for the [Icon:SOP/topotransfer] `Topo Transfer` node.
+
+    The undeformed *template* geometry appears in the viewport and a warning appears on the `Topo Transfer` node.
+
+    :fig: [Image:/images/nodes/sop/topotransfer_InitialWarning.jpg]
+        #display: left wide
+
+    Before the `Topo Transfer` node can cook, it first needs at least _one_ valid landmark point pair. A landmark point pair is _not_ valid until you set the position of its *target* point.
+
+    NOTE:
+        If you want to cook the `Topo Transfer` node without using landmark points to improve the quality of the deformation, you can disable landmark groups by turning _off_ the __Enable Landmarks__ parameter on the `Topo Transfer` node.
+
+# In the Network Editor, make sure that the `Topo Transfer` node is selected, hover your mouse pointer over the viewport, and then press ((Enter)).
+
+    The following occurs:
+
+    * A new landmark group is automatically created for your `Topo Transfer` node.
+
+    * You are now in the _edit state_ for that landmark group.
+
+    * The [Landmark toolbar|#landmarktoolbar] appears across the top of the viewport, and the new landmark group's name appears in the __Group Name__ toolbar field. 
+
+        This toolbar contains the controls that allow you to create landmark groups and edit landmark group point _correspondences_.
+
+        Since you are in the edit state, the landmark group edit options for the current landmark group appear in the toolbar.
+
+    * The *template* landmark guide mesh appears in the viewport.
+
+    * A new landmark group appears under __Landmarks__ in the `Topo Transfer` node's parameters. Each landmark group contains one or more landmark point pairs.
+
+    TIP:
+        You can also create landmark groups by clicking the __Create Group__ button in the Landmark toolbar or the __Landmarks__ > __Landmark Groups__ > *+* button in the `Topo Transfer` node's parameters.
+    NOTE:
+        If you create a landmark group through the `Topo Transfer` node's parameters instead, then you can only directly enter the edit state for that group by clicking its __Edit Landmark Group__ button.
+
+# Rename the new landmark group.
+
+    In the __Landmark Group__ toolbar, click in the __Group Name__ field, type the new name for the landmark group, and then press ((Enter)).
+
+    :fig: [Image:/images/nodes/sop/topotransfer_LandmarkToolbarGroupName.jpg]
+            #display: left full
+
+            """Group Name field, Landmark toolbar when in the edit state"""
+
+    TIP:
+        You can also rename a landmark group using the __Landmarks__ > __Landmark Groups__ > __Name__ field in the `Topo Transfer` node's parameters.
+
+// Create a landmark point pair:
+
+# In the viewport, ((LMB))-click the locations on the *template* guide mesh where you want to place the landmark point pairs.
+
+    The new landmark point pairs automatically snap to the *template* guide mesh's surface. You can freely ((LMB))-drag the landmark point pairs to any location on the guide mesh, not just its polygonal indices.
+
+    A landmark point pair consists of a *template* point and its corresponding *target* point. Initially, a *target* point has the same location as its corresponding *template* point.
+
+    TIP:
+        * You can _delete_ a *template* point or a *target* point by ((LMB))-clicking on the point in the viewport. Deleting a *template* point deletes its landmark points pair.
+        * You can reposition the *template* guide mesh using the translate handles.
+
+        :fig: [Image:/images/nodes/sop/topotransfer_SourceGuideMeshTransHandles.jpg]
+            #display: left narrow
+
+            """Translate handles"""
+
+// Position the target point:
+
+# Press ((G)) to switch to viewing the *target* guide mesh.
+
+    TIP:
+        You can also use the __Show__ drop-down menu options in the Landmark toolbar to switch between viewing the *template* and *target* guide meshes.
+
+    A green ring appears around the current active *template* point. Your next click on the *target* guide mesh will place the *target* point for that active *template* point.
+
+    :fig: [Image:/images/nodes/sop/topotransfer_GreenRing.jpg]
+        #display: left narrow
+
+        """Green ring around active *template* point"""
+
+    NOTE:
+        The green ring only dictates *target* point placement order when using ((LMB))-clicks to place points. You can place *target* points in _any order_ by ((LMB))-dragging them instead.
+
+# For your landmark point pairs, do the following:
+
+    * Click the locations on the *target* guide mesh you want to move the *target* points to. The *target* points automatically snap to the *target* guide mesh's surface.
+           
+    * ((LMB))-drag the landmark point pair to move its *target* point to the desired location on the *target* guide mesh. The *target* point automatically snaps to the *target* guide mesh's surface.
+
+        NOTE:
+            * When you have multiple landmark point pairs, you can ((LMB))-drag their *target* points in _any_ order. The green ring only dictates placement order when ((LMB))-click placing *target* points.
+            * _Where_ you can move the *target* point to on the *target* guide mesh is determined by the [Target Points Group|#ptargetgroupnum] and [Target Point Coordinates|#targetposnum] parameter settings. By default, you can freely ((LMB))-drag the *target* points to any location on the *target* guide mesh, not just its polygonal indices.
+
+    When in the edit state, *template* points always appear as green _circles_, *target* points always appear as light blue _squares_, and dashed lines appears between the *template* and *target* points to indicate their landmark point pair relationships.
+
+    TIP:
+        * You can change the color of all the landmark point pairs in a landmark group with the __Landmark Group__ > __Color__ parameter. This only specifies the color the points appear as when in the landmark group state, _not_ the color they appear as when in the edit state.
+        * To see a transparent version of the *template* guide mesh while viewing your *target* guide mesh, turn on __Show Source Silhouette__ in the Landmark toolbar.
+
+# When you have finished editing the positions of the *template* and *target* points in the landmark group, click __Done Editing__ in the Landmark toolbar or press ((Enter)) to save your changes and exit the edit state.
+
+# In the Landmark toolbar, click __Solve__ to trigger the cook (solve) for the node.
+
+    The following occurs:
+
+    * The progress of the solve appears at the bottom of the Houdini window.
+    
+    * The output geometry appears in the viewport.
+
+        :fig: [Image:/images/nodes/sop/topotransfer_OutputGeo.jpg]
+            #display: left narrow
+
+            """Example: Output geometry"""
+
+    NOTE:
+        You can also trigger the solve from the edit state.
+
+    Now that you can see the output geometry from the topo transfer operation, you can refine its deformations.
+
+# Repeat steps 4-10 for each landmark group you want to create.
+
+# For areas of the *template* mesh or *target* mesh that have greater detail, add extra landmark point pairs to those areas. 
+
+    This increases the registration in those mesh areas and improves the quality of the output geometry.
+
+    For example, for detailed humanoid models, the areas around the eyes, nose, ears, and mouth require greater attention during the topology transfer process to produce a more accurate deformation result.
+
+    WARNING:
+        Do _not_ apply too many landmark point pairs as this will constrain the solve too much and may produce the opposite effect of what you are trying to achieve.
+
+# For areas of the *template* mesh that you want to _exclude_ from the solve, use the __Rigid Primitives__ parameter to specify which primitives to ignore:
+
+    * Use the __Rigid Primitives__ drop-down list to select existing primitive _groups_. You can select multiple groups.
+
+    * Use the __Rigid Primitives__ select geometry tool (arrow button next to the parameter) to select the primitives in the viewport.
+
+        * ((Shift)) + ((LMB)) to add primitives to the selection.
+
+        * ((Ctrl)) + ((LMB)) to remove primitives from the selection.
+
+        :fig: [Image:/images/nodes/sop/topotransfer_RigidPrimSelection.jpg]
+            #display: left narrow
+
+            """Example: Primitives to exclude"""
+
+    TIP:
+        You can select both rigid primitive groups and individual primitives.
+
+    * Press ((Enter)) to save your selection, exit the rigid primitives edit state, and trigger the cook (solve).
+
+        The improved output geometry appears in the viewport.
+
+        :fig: [Image:/images/nodes/sop/topotransfer_Rigidprim_Compare.jpg]
+            #display: left full
+
+            """Example: Template mesh with rigid primitives and the resulting output geometry.  """
+
+    * Similarly, the __Rigid Mask__ parameter lets you specify a weighted scalar as a percentage of exclusion for each point. Weighted exclusion may be combined with rigid primitives or used independently.
+ 
+       * Select 'MaskOn' from the __Mask Mode__ parameter.
+
+       * Click the attribute paint button to enter attribute paint mode to create a weight map, or specify an existing mask attribute from the drop-down list.
+
+       * The __Mask Tolerance__ parameter lets you specify the amount of precision to use when comparing weights to one which is when a point is fully rigid.  
+
+       :fig: [Image:/images/nodes/sop/topotransfer_Rigidweights_Compare.jpg]
+            #display: left full
+
+            """Example: Template mesh with a rigid weight mask and the resulting output geometry.  """
+
+
+# Adjust the `Topo Transfer` node's [parameter settings|#parameters] as needed.
+
+== Landmark toolbar == (landmarktoolbar)
+
+When in the landmark group state, the __Edit Landmark Group__ toolbar appears across the top of the viewport. This toolbar contains the controls that allow you to create new landmark groups, edit a landmark group's point correspondences, and determine how the landmark guide meshes are visualized in the viewport.
+
+Solve:
+    #id: solve_toolbar
+    
+    Triggers the node's cook (solve). 
+
+Show:
+    #id: show_toolbar
+
+    Switches which landmark guide mesh—*template* or *target*—is shown in the viewport.
+
+    You can also use the hotkey ((G)) to toggle between displaying the *template* or *target* guide meshes.
+
+    Template:
+        Displays the *template* landmark guide mesh in the viewport.
+
+    Target:
+        Displays the *target* landmark guide mesh in the viewport.
+
+Center Camera:
+    #id: centercamera_toolbar
+
+    Centers the current view's camera on the *template* and *target* landmark guide meshes.
+    
+Show Template Silhouette:
+    #id: showsource_toolbar
+
+    When on, displays a transparent version of the *template* landmark guide mesh when you are viewing the *target* landmark guide mesh.
+
+    :fig: [Image:/images/nodes/sop/topotransfer_ShowSourceSilhouette.jpg]
+        #display: left narrow
+
+Show Geometry Colors:
+    #id: geo_color
+
+    When on, displays either the geometry colors or texture data on the *template* and *target* guide mesh.  This feature is useful when placing landmarks relative to annotations in the scan data.  
+
+Landmark Name:
+    #id: landmarkname_toolbar
+    
+    Determines what is displayed next to the landmark points in the viewport.
+
+    none:
+        No labels appear next to the landmark points.
+
+    group:
+        The name of the landmark group to which a point belongs appears next to each landmark point.
+
+        :fig: [Image:/images/nodes/sop/topotransfer_LandmarkNameGroup.jpg]
+            #display: left narrow
+
+    group_#pntid:
+        The point ID for each point appears next to the landmark points.
+
+        :fig: [Image:/images/nodes/sop/topotransfer_LandmarkNameGroupPtId.jpg]
+            #display: left narrow
+
+Group Name:
+    #id: groupname_toolbar
+    
+    Displays the name of the landmark group you are currently editing. You can use this field to change the name of the landmark group.
+
+    This field is only available when in the edit state.
+
+Done Editing:
+    #id: done_toolbar
+
+    Saves any changes you made to the current landmark group's point pairs and exit the edit state.
+
+    This field is only available when in the edit state.
+
+New Group:
+    #id: newgroup_toolbar
+
+    Creates a new landmark group.
+
+    This field is only available when in the landmark group state.
+
+Edit Group:
+    #id: editgroup_toolbar
+
+    Opens the __Edit landmark group__ selection window. You can choose which landmark group to edit with this window.
+
+    This field is only available when in the landmark group state.
+
+#id: landmarkgrouphowto
+
+:task: Create a new landmark group:
+
+    Do one of the following:
+
+    * In the __Edit Landmark Group__ toolbar, click __New Group__.
+    
+    * In the `Topo Transfer` node's parameters, click the __Landmarks__ > __Landmark Groups__ > *+* button.
+
+    NOTE:
+        The first landmark group for a `Topo Transfer` node is automatically created when you enter the landmark state for the first time.
+
+:task: Edit a landmark group:
+
+    Do one of the following:
+
+    * In the __Edit Landmark Group__ toolbar, click __Edit Group__. 
+        
+        * In the __Edit landmark group__ selection window that appears, select the landmark group you want to edit and then click __Done Editing__.
+
+    * In the `Topo Transfer` node's parameters, click the __Landmarks__ > __Landmark Groups__ > __Edit Landmark Group__ button for the landmark group you want to edit.
+
+:task: Create a landmark point pair:
+
+    When editing your landmark group, make sure that you are viewing the *template* guide mesh ((G)) in the viewport.
+
+    Click the location on the *template* where you want to create the landmark point pair.
+
+    Each landmark point pair contains a *template* point and a corresponding *target* point. 
+
+    WARNING:
+        A landmark point pair is _not_ valid until you set the position of its *target* point.
+
+    TIP:
+        You can change the color of all the landmark point pairs in a landmark group with the __Landmark Group__ > __Color__ parameter. This only specifies the color the points appear as when in the landmark group state, _not_ the color they appear as when in the edit state.
+
+:task: Edit a *template* point's location:
+
+    When editing your landmark group, make sure that you are viewing the *template* guide mesh ((G)) in the viewport.
+
+    ((LMB))-drag the *template* landmark point to its new location on the *template* guide mesh.
+
+:task: Edit a *target* point's location:
+
+    When editing your landmark group, make sure that you have already created your landmark point pair.
+
+    In the viewport, switch to viewing the *target* guide mesh ((G)) and then ((LMB))-drag the *target* point to its new location on the *target* guide mesh.
+
+    When in the edit state, the *template* point always appears as a green _circle_, the *target* point always appears as a light blue _square_, and a dashed line also appears between the *template* and *target* points to indicate their link as a landmark point pair.
+
+    NOTE:
+        _Where_ you can move the *target* point to on the *target* guide mesh is determined by the [Target Points Group|#ptargetgroupnum] and [Target Point Coordinates|#targetposnum] parameter settings.
+
+:task: Delete a landmark points pair:
+
+    When editing your landmark group, make sure that you are viewing the *template* guide mesh in the viewport.
+
+    ((LMB))-click the *template* point of the landmark point pair that you want to delete.
+
+:task: Delete a target point:
+
+    When editing your landmark group, make sure that you are viewing the *target* guide mesh in the viewport.
+
+    ((LMB))-click the *target* point that you want to delete.
+
+:task: View landmark group edit results:
+
+    In the Landmark toolbar, click __Solve__ to trigger the node's cook (solve).
+
+    The output geometry automatically updates in the viewport.
+
+== Tips and tricks ==
+
+=== Target mesh with missing or unwanted details ===
+
+:fig: [Image:/images/nodes/sop/topotransfer_MissingDetailsScanPrimsResults.jpg]
+    #display: left full
+
+    """Example: Solve of a *template* mesh heaSd with Rigid Primitives to a 3D head scan target mesh that is missing the back of its head"""
+
+*Scenario*
+
+You have a 3D scan and it is missing areas of its geometry or it has areas that you don't want to capture. For example, the back of the head is missing from your 3D head scan or you don't want to transfer the topology of the subject's hair from your 3D head scan.
+
+*Solution*
+
+Use [Rigid Primitives|#rigidprimitives] to specify which primitives or primitive groups on the *template* mesh you do _not_ want to deform to the *target* mesh.
+
+
+=== Target and Template meshes have a very different pose ===
+
+:fig: [Image:/images/nodes/sop/topotransfer_RotationsNonLinearInputOutput.jpg]
+    #display: left full
+
+    """Example: Non Linear solve of a *template* mesh in T-pose to a 3D full-body scan target mesh with arms at its sides"""
+
+*Scenario*
+
+The _pose_ of your *target* meshes differs greatly from that of your *template* mesh. For example, the *target* body mesh's arms are at its sides and the *template* mesh is in a T-pose. Or your *template* mesh is an open palm but your *target* hand scan is closed in fist.
+
+*Solution*
+
+Set the solver type to [Non Linear|#solvertype] and use [landmark groups|#landmarkgrouphowto].
+
+The __Non Linear__ solver handles deformations that require large rotations much better than the __Linear__ solver.
+
+When the points on the *target* and *template* meshes are very far apart, adding landmark point pairs to the node helps the solver match the points on the *template* mesh to those on the *target* mesh.
+
+=== Template geometry consists of multiple disjoint islands ===
+#id: multigeoscenario
+
+*Scenario*
+
+The *template* contains multiple disjoint islands.  
+
+*Solution*
+
+Toggle on [Enable Geometry Constraints|#enablegeometryconstraints], and optionally specify the main island which should act as a parent for the rest of the islands using the [Manual|#constraintselection] option in the [Constraint Selection|#constraintselection] parameter.   
+
+
+:fig: [Image:/images/nodes/sop/topotransfer_Multigeo_Inner.png]
+    #display: left full
+
+    """Example: Mapping the Tommy model with inner eye and denture geometry to Fianna's head scan using Topo Transfer's geometry constraints."""
+
+:fig: [Image:/images/nodes/sop/topotransfer_Multigeo_Outer.jpg]
+    #display: left full
+
+    """Example: Another example of using Topo Transfer with *template* geometry consisting of multiple islands.  Here the *template* geometry (left) is composed of two seperate meshes, the head and the cloth.  The result (right) is the transfer of the target geometry to the head mesh while deforming the cloth geometry relative to changes on the head mesh."""
+
+    NOTE:
+        When [Enable Geometry Constraints|#enablegeometryconstraints] is active, the [Reduction Factor|#reductionpercentage] allows only an initial percentage for the start of the range because, in this case, no polygonal reduction is used at the end of the range. 
+
+    NOTE:
+        The automatic [Constraint Selection|#constraintselection] will simply assume the island with the largest point count is the main geometry.  When this is not the case, the main geometry must be specified manually.  
+
+=== Using Topo Transfer with externally defined landmarks ===
+#id: externallandmarks
+
+*Scenario*
+
+Landmark information for *template* and *target* geometry already exists in the network outside the Topo Transfer node.  
+
+*Solution*
+
+* Connect the [template landmarks|#templatemeshlandmarks] to the third input on the Topo Transfer node.  
+
+* Connect the [target landmarks|#targetmeshlandmarks] to the fourth input on the Topo Transfer node.  
+
+* If the correspondence between the two sets of landmarks is established by labels stored as string attributes defined on the *template* and *target* landmarks, then toggle on the [Use Landmark Attribute|#landmarkattrib] and specify the attribute that contains the label information. 
+
+    NOTE: 
+        If no attribute labels are provided, Topo Transfer will assume the corresponding landmark pairs are ordered sequentially between the two lists.  
+
+    TIP:
+        For more information about creating externally defined landmarks, see the help page for [Topo Landmark|[Node:sop/topolandmark].
+        
+@parameters
+
+~~~ Geometry Constraints ~~~
+
+    Enable Geometry Constraints:
+        #id: enablegeometryconstraints
+
+        Adds a constraint so secondary geometry is factored into the solve.
+
+    Constraint Selection:
+        #id: constraintselection
+
+	Sets the main geometry component for constraining additional geometry.  This parameter provides a choice of manually specifying the main geometry or letting the node automatically determine the main geometry.  Manually specifying the geometry is conveyed as a set of primitive groups using the drop-down list and/or using the geometry select tool.   
+
+~~~ Iterations ~~~
+
+    Iterations:
+        #id: iterations
+
+        Sets the number of iterations that are performed. At each iteration, the node deforms the reduced *template* mesh using the current __Rigid Weights__ and __Landmark Weights__ parameter settings. 
+
+        The higher the number of __Iterations__, the greater the matching quality and the slower the solution.
+
+    Reduced Levels:
+        #id: reducedlevels
+
+        Sets the number of reduction levels between the first and last __Iteration__. Each level corresponds to the *template* mesh with a reduced number of polygons.
+
+        The number of polygons to keep for each level is determined by the __Reduction Factor__ parameter.
+
+        What __Iterations__ belong to which __Reduced Levels__ is determined by `Iterations / Reduced Levels`. 
+
+        For example, if there are 12 __Iterations__ and 4 __Reduced Levels__, then there would be _3_ __Iterations__ in each __Reduced Level__.
+
+        :fig: [Image:/images/nodes/sop/topotransfer_ReducedLevels01.png]
+            #display: left full
+
+            """Example: Reduced Levels dividing evenly into Iterations"""
+
+        If the __Reduced Levels__ value does _not_ divide evenly into __Iterations__, then the result is rounded up and the last __Reduced Level__ would contain the remaining __Iterations__.
+
+        :fig: [Image:/images/nodes/sop/topotransfer_ReducedLevels02.png]
+            #display: left full
+
+            """Reduced Levels _not_ dividing evenly into Iterations"""
+
+    Reduction Factor:
+        #id: reductionpercentage
+
+        Sets the percentage of the original polygons in the *template* mesh to use for the first and last __Reduced Levels__.
+
+        What __Reduction Factor__ is used for each __Reduced Level__ is determined by `(Reduction Factor(last) - Reduction Factor(first)) / Reduced Levels * Reduced Level #`.
+
+        For example, a __Reduction Factor__ of 0.1 (first) and 0.9 (last) means that the __Reduction Factor__ would be set to 10% for the first few __Reduced Levels__, to 90% for the last few levels, and to values between 10% and 90% for the intermediate __Reduced Levels__.
+
+        Setting the final percentage to 1.0 performs the final iterations on the whole mesh and ensures that the landmark 
+        pairs are aligned as close as possible.
+        
+	:fig: [Image:/images/nodes/sop/topotransfer_ReductionFactorCombined_v1.png]
+            #display: left full
+
+            """Reduction Factor for each Reduced Level when the Reduced Levels evenly divide the number of Iterations"""
+
+	:fig: [Image:/images/nodes/sop/topotransfer_ReductionFactorCombined_v2.png]
+            #display: left full
+
+            """Reduction Factor for each Reduced Level when the Reduced Levels do not evenly divide the number of Iterations"""
+
+    Rigid Weights:
+        #id: rigidweights
+
+        Sets the *template* mesh rigidness for the first and last __Iterations__. This value is linearly interpolated for the intermediate __Iterations__. Higher __Rigid Weights__ force neighboring points to deform in a similar manner. Lower __Rigid Weights__ allow neighboring points to move more independently so that the *template* mesh can deform to capture all the little details of the *target* mesh.
+
+        When setting your __Rigid Weights__, try to start with a higher rigid weight value (first field) and then gradually decrease it (last field). This allows the node to first capture the overall pose or shape of the *target* mesh, and then try to match the *target* mesh details for the final iterations.
+
+        If you keep the __Rigid Weights__ high for all iterations, then the *template* mesh will deform as rigidly as possible and will _not_ try to capture the *target* mesh's details.
+
+    Landmark Weights:
+        #id: landmarkweights
+
+        Determines how strongly the node tries to snap *template* and *target* landmark points to each other for the first and last __Iterations__. This value is linearly interpolated for the intermediate __Iterations__. Higher __Landmark Weights__ force the landmark points to be at the exact same world space location at the final iteration. Lower __Landmark Weights__ decrease the chance that the *template* landmark points will match the *target* landmark points.
+    
+    Rigid Mask:
+        #id: rigidmask
+
+        Specifies the *template* mesh rigid weights for each point as a percentage of exclusion from the shape correspondence component during the deformation process.
+
+    Mask Mode:
+        #id: maskmode
+
+        Enables/disables the rigid mask parameter.
+
+    Mask Tolerance:
+        #id: masktolerance
+
+        An absolute tolerance value applied during numerical comparisons with rgid mask values.
+
+    Rigid Primitives:
+        #id: rigidprimitives
+
+        Specifies the *template* mesh primitive groups that are excluded from the deformation process and are instead deformed as rigidly as possible.
+
+        You can specify multiple existing primitive groups using the drop-down list and/or use the select geometry tool (arrow button) to manually select the primitives.        
+
+~~~ Closest point correspondences ~~~
+
+    For each __Iteration__, the node does the following:
+    * Looks at each *template* point.
+    * Finds a corresponding matching *target* point.
+    * Tries to deform the *template* mesh to reduce the distance between both the matches.
+
+    Distance Tolerance:
+        #id: disttolerance
+    
+        Sets the distance tolerance (in world units). The threshold value for the distance tolerance is calculated by multiplying the __Distance Tolerance__ with the bounding box radius of the *template* mesh. *template* and *target* points whose distances deviate outside the threshold are _not_ matched.
+
+    Norm Tolerance:
+        #id: normtolerance
+
+        Sets the angle tolerance (in degrees). *template* and *target* points whose normals deviate above the angle tolerance are _not_ matched.
+
+~~~ Solver ~~~
+
+    Type:
+        #id: solvertype
+
+        Non Linear:
+            Handles general deformation problems including cases that require large rotations between the *template* and the *target*. 
+
+        Linear:
+            Handles cases where deformations do not require large rotations and has faster performance than __Non Linear__ for large meshes. 
+
+    Iterations:
+        #id: solveriterations
+
+        Maximum number of iterations the solver is allowed to take before stopping if the __Tolerance__ has _not_ been reached. A smaller value increases the performance but may affect the quality of the solution.
+
+    Tolerance:
+        #id: gradtolerance
+
+        Quality tolerance of the solver solution between the first and last *Iteration*. A larger value increases the performance but may affect the quality of the solution.
+
+~~~ Landmarks ~~~
+
+    Use Landmark Attribute:
+        #id: landmarkattrib
+        
+        This parameter is enabled when landmark data is provided as input 
+        through the third and fourth inputs.  
+        Specifying a string attribute name tells Topo Transfer where to look 
+        for labels that connect the pairs of points.  When the attribute 
+        is toggled off, or no string is given, then Topo Transfer will assume 
+        that the input point data corresponds sequentially.  
+        
+    Enable Landmarks:
+        #id: enablegroups
+    
+        When on, landmark groups participate in the node's solve.
+
+    Landmark Groups:
+        #id: landmarkgroups
+
+        Lets you create or remove landmark groups, and it lists the current number of landmark groups for the node.
+
+    Enable:
+        #id: enablegroupnum
+    
+        When on, the individual landmark group is active and its points are used to generate the result of the topology transfer.
+
+    Edit Landmark Group:
+        #id: pstatebuttonnum
+
+        Enables the edit state for the individual landmark group and opens the __Edit Landmark Group__ [toolbar|#landmarktoolbar] above the viewport window.
+
+    Color:
+        #id: pballcolornum
+
+        Specifies the color of all the landmark points that belong to the landmark group. This only specifies the color the points appear as when in the landmark group state, _not_ the color they appear as when in the edit state.
+
+    Name:
+        #id: pnamenum
+
+        Specifies the name of the landmark group.
+
+    Template Points Group:
+        #id: psourcegroupnum
+    
+        Lists the point number locations of the *template* landmark points.
+    
+    Template Point Coordinates:
+        #id: sourceposnum
+
+        When on, you can ((LMB))-drag your *template* points to _any_ location on the *template* guide mesh, not just its polygonal indices. When off, *template* points can _only_ be placed at polygonal indices.
+
+        This field lists the world space coordinates of the *template* points.
+
+    Target Points Group:
+        #id: ptargetgroupnum
+    
+        Lists the point number locations of the *target* points.
+
+        This parameter is only available when __Target Point Coordinates__ is _off_.
+
+    Target Point Coordinates:
+        #id: targetposnum
+
+        When on, you can ((LMB))-drag your *target* points to _any_ location on the *target* guide mesh, not just its polygonal indices. When off, *target* points can _only_ be placed at polygonal indices.
+
+        This field lists the world space coordinates of the *target* points.
+
+@inputs
+
+Template Mesh:
+    #id: templatemesh
+    
+    The mesh that is deformed. 
+
+    The *template* mesh _must_ be manifold geometry. A mesh is a manifold when each edge is incident to only one or two faces, the faces incident to a vertex forming a closed or an open fan, and the mesh is one continuous patch. If your mesh has multiple patches 
+    (for example, teeth, gum, and eye geometries are typically detached from body geometry), then the node will throw an error.
+
+    :fig: [Image:/images/nodes/sop/topotransfer_NoneManiAndManiGeo.jpg]
+        #display: left wide
+    
+    TIP:
+        * You can use the [Icon:/icons/SOP/polydoctor.svg] [Poly Doctor|/nodes/sop/polydoctor] node (with the __Topology__ > __Visualize Maximal Manifold Patches__ parameter _enabled_) to visualize different patches. 
+        * You can use the [Icon:/icons/COMMON/delete.svg] [Delete|/nodes/sop/delete] node to delete unwanted patches.
+
+Target Mesh:
+    #id: targetgeo
+    
+    The __Template Geometry__ is deformed to match the size and shape of this mesh.
+
+Template Mesh Landmarks:
+    #id: sourcepts
+    
+    Optional points to be used as *template* mesh landmarks. 
+        
+    NOTE:
+        When landmarks are given as input they will override any landmarks 
+        specified as parameters on the node.  
+        
+Target Mesh Landmarks:
+    #id: targetpts
+    
+    Optional points to be used as *target* landmarks. 
+        
+    NOTE:
+        When *template* landmarks are given as input, *target* landmarks should be 
+        given as input as well.  
+        
+@related
+- [Node:sop/topolandmark]
+- [Node:sop/topobuild]
+- [Node:sop/remesh]
+- [Node:sop/attribtransfer]

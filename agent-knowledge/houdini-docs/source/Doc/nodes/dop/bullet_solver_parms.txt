@@ -1,0 +1,149 @@
+#type: include
+
+Time Scale:
+    #id: timescale
+    The scale value (multiplier) for the time step used by the solver.
+    This can create bullet time-like effects where the physics of the Bullet solver runs at a different rate than the Houdini playbar.
+    A value of 2 causes objects to fall twice as fast, and a value of 0.1 slows them down to a tenth of the speed.
+    This parameter can be animated.
+
+Number of Substeps:
+    #id: substeps
+    The number of substeps for each simulation step. This is used by Bullet internally. Increasing this number increases the resolution of the simulation.
+
+    :tip:
+        Increasing the number of substeps is one way to fix the problem of collisions not being detected for quickly moving objects.
+
+Sleeping Time:
+    #id: sleepingtime
+    When an object's speed has been below its linear and angular speed thresholds for this amount of time, the object is eligible to be deactivated and put to sleep. This can improve performance for simulations where there are some stationary objects.
+
+    NOTE:
+        An object can only be put to sleep once any nearby objects and objects it is constrained to are also eligible to be put to sleep.
+
+Contact Breaking Threshold:
+    #id: contactbreakingthreshold
+    Distance threshold used by the Bullet engine when determining whether a cached contact point should be discarded.
+    Adjusting this value according to the scene scale may also improve performance, as it influences the margin added to objects' bounding boxes.
+
+Use Implicit Drag:
+    #id: implicitdrag
+    Applies a more accurate damping for the drag described by the `targetv` and `airresist` [point attributes|Node:dop/rbdpackedobject#forceattributes], instead of applying it as an explicit force.
+    This also affects how the `targetw` and `spinresist` attributes are applied for angular drag.
+
+Enable Aging:
+    #id: doage
+    For [packed objects|Node:dop/rbdpackedobject], the `age` point attribute will be updated for each time step and the objects flagged for deletion if they exceed their `life` attribute.
+    For [constraint networks|Node:dop/constraintnetwork], the `age` primitive attribute will be updated for each time step.
+
+Initial Overlap Relationship:
+    #id: initialoverlaprel
+    Specifies the name of the [Initial Overlap Relationship|Node:dop/initialoverlaprel] which the solver should use to store information about initially overlapping objects in the simulation.
+    This is used to adjust the penetration depth of contact points to prevent initially overlapping objects from being pushed apart.
+    This relationship will be created by the solver if it does not exist.
+
+== Constraint Solver ==
+
+    Constraint Solver:
+        #id: constraintsolvertype
+        Specifies which constraint solver Bullet will use to resolve collisions
+        and constraints. Both solvers parallelize the workload, but differ in the
+        strategy they use to do so. __Parallel Gauss-Seidel (Islands)__ will be
+        faster in cases that involve many small "islands" of interacting objects
+        (for example, a large number of small separate book stacks), whereas
+        __Parallel Gauss-Seidel (Graph Coloring)__ should perform better when
+        such "islands" are few and large (such as a huge collapsing building).
+
+        Although results obtained with these solvers will generally not be
+        identical, qualitative differences should be minor.
+
+    Constraint Iterations:
+        #id: numiteration
+        The number of constraint iterations used by the solver.
+        The more iterations, the more accurate the constraint and collision handling.
+
+    Solve Tolerance:
+        #id: constraintsolvertolerance
+        Allows the constraint solver to terminate before performing the full number of __Constraint Iterations__ if it is close enough to the solution.
+        Larger values can increase performance at the cost of accuracy.
+
+    Randomize Constraint Order:
+        #id: randomize_order
+        Specifies that the constraints should be randomly reordered before each
+        of the __Constraint Iterations__. This may improve stability, but
+        incurs a minor performance hit.
+
+    Ensure Islands are Independent:
+        #id: ensureindependentislands
+        Specifies that the solver should ensure that changes to an island of interacting objects (including adding, removing, or repositioning objects) do not cause other islands to produce different simulation results, unless those changes cause the objects to interact.
+        Otherwise, the solver only guarantees that resimulating with the exact same input to the solver will produce the same results.
+        Enabling this option may incur a minor performance hit, and may change the simulation results slightly.
+
+    Contact CFM:
+        #id: globalcfm
+        Increasing the CFM (constraint force mixing) parameter will make
+        contact constraints softer, and may increase the stability of the
+        simulation. Contact constraints may be violated by an amount
+        proportional to this parameter times the force that is needed to
+        enforce the constraint.
+
+    Contact ERP:
+        #id: globalerp
+        Specifies what proportion of the constraint error for contact
+        constraints will be fixed during the next simulation step. If ERP
+        (error reduction parameter) is set to `0`, constrained objects will drift
+        apart as the simulation proceeds. If ERP is set to `1`, the solver will
+        attempt to fix all constraint error during the next simulation step
+        (however, this may result in instability in some situations). A value
+        between 0.1 and 0.8 is recommended for most simulations.
+
+    Split Impulse:
+        #id: splitimpulse
+        Tries to make interpenetrating objects split without adding velocity (to keep objects from explosively flying apart).
+
+	Errors when solving positional and velocity constraints can introduce some extra energy to the system.  Although this option removes most of the extra energy, it degenerates quality a little bit, in particular for stable stacking.
+
+    Penetration Threshold:
+        #id: penetrationthreshold
+        __Split Impulse__ only applies when objects interpenetrate by more than this distance. This number should be negative (representing less than 0 distance between the objects).
+
+    Split Impulse ERP:
+        #id: splitimpulseerp
+        Overrides the __Error Reduction Parameter__ for contact constraints
+        where the penetration distance is within the __Penetration Threshold__
+        and __Split Impulse__ is enabled.
+
+== Sticky Collisions == (stickycoll)
+
+    If [sticky collisions are turned on for an object|/nodes/dop/rbdpackedobject#collisionattributes], the solver creates constraints at the instant that a suitable collision occurs, attaching the objects together for the remainder of the timestep.
+    At the end of the timestep, these new constraints are added into a [constraint network's|Node:dop/constraintnetwork] geometry according to the __External Constraint Network__ and __Use Internal Constraint Network__ parameters.
+
+    TIP:
+        The `newstickycollisions` primitive group identifies the constraints produced by sticky collisions during the last timestep.
+        This group can be used to configure the properties of new constraints, for example, by using [Node:sop/rbdconstraintproperties] in a [SOP solver|Node:dop/sopsolver].
+        By default, the new constraints have a `constraint_name` attribute with a value of `Glue`.
+
+        The `stickycollisions` primitive group identifies all of the constraints produced by sticky collisions during the simulation.
+
+    TIP:
+        The solver creates additional primitive attributes with information about the sticky collision that produced the constraint.
+        The `collision_depth` float primitive attribute indicates the penetration depth of the contact point, and `collision_impulse` float primitive attribute indicates the impulse that would have been applied to resolve the collision.
+
+        The `collision_pos`, `collision_normal` and `collision_relvel` vector primitive attributes contain the contact point's position, normal and relative velocity, respectively.
+        The `collision_vel` vector point attribute contains the velocity at the contact point for each object.
+
+    External Constraint Network:
+        #id: stickyexternalconstraintnetwork
+
+        Specifies the constraint network where constraints produced by sticky collisions should be emitted.
+        If not specified, the first constraint network encountered by the solver will be used.
+        If no constraint networks exist, sticky collisions will be turned off.
+
+        This constraint network must be a [relationship|Node:dop/applyrel] (i.e. __Attach Internal Constraints to Object__ is not turned on), and will receive any constraints not added to an internal constraint network by __Use Internal Constraint Networks__.
+
+    Use Internal Constraint Networks:
+        #id: stickyuseexternalconstraintnetworks
+
+        If turned on, the solver will add constraints into the internal constraint network (`ConstraintGeometry` geometry subdata) for sticky collisions between two objects from the same DOP object.
+        If the DOP object does not have `ConstraintGeometry` subdata, the constraint will be added to the __External Constraint Network__.
+        An internal constraint network (`ConstraintGeometry` subdata) can be added to an object using a [Constraint Network DOP|Node:dop/constraintnetwork] with __Attach Internal Constraints to Object__ turned on.

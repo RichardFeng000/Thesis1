@@ -1,0 +1,189 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: stabilizejoint
+#icon: SOP/kinefx-stabilizejoint
+#tags: character, animation, retargeting
+#since: 18.5
+
+= Stabilize Joint =
+
+"""Removes jitter from the input animation and handles geometry snapping of joints."""
+
+This node stabilizes the input joints by removing position or rotation jitter from their animation. It also handles interaction with custom geometry and allows for geometry proximity detection and snapping.
+
+@parameters
+
+Mode:
+    Choose whether to apply the stabilization on the input joints directly, or export a set of custom point attributes with the stabilization data.
+    For the __Output Stabilization Attributes__ and __Pass Through__ options, the actual transformations of the joints are not modified.
+
+Transforms to Modify:
+    Transforms of the input joints to modify.
+
+Update Children Transforms:
+    When turned on, applies the transformations to the input joints and their children. When turned off, applies the transformations only to the input joints.
+
+Joint Group:
+    Group of joints to stabilize.
+
+Apply Effect Only to Range:
+    #id: applyeffectonlytorange
+    When turned on, applies the effect only in the specified __Frame Range__ instead of on the whole MotionClip from the 2nd input.
+
+    This parameter is only available when the __MotionClip__ input is connected.
+
+:include _kinefx_common#cliprangemode:
+:include _kinefx_common#framerange: 
+
+Position Output Attribute Name:
+    Name of the point attribute containing the position stabilization data.
+
+    This parameter is only available when __Mode__ is set to __Output Stabilization Attributes__, and __Transforms to Modify__ is set to __P and Transform__ or __P only__.
+
+Rotation Output Attribute Name:
+    Name of the point attribute containing the rotation stabilization data.
+
+    This parameter is only available when __Mode__ is set to __Output Stabilization Attributes__, and __Transforms to Modify__ is set to __P and Transform__ or __Transform only__.
+
+Max Position Change:
+    When turned on, sets the distance tolerance before the joint stabilization is unlocked. It has an effect on position only.
+    The distance is calculated between the same joint from two consecutive frames.
+
+Max Angle Change:
+    When turned on, sets the angle tolerance before the joint stabilization is unlocked. It has an effect on rotation only.
+    The angle difference is calculated between the same joint from two consecutive frames.
+
+Distance To Geometry:
+    When turned on, sets the geometry distance tolerance before the joint stabilization is unlocked. It has an effect on position only.
+    The distance to geometry is calculated between the joint and the closest primitive or point on the geometry's surface, at each frame.
+
+Blend In Frames:
+    #id: blendinframes
+    Number of frames to blend in to the stabilization. 
+
+Blend Out Frames:
+    #id: blendoutframes
+    Number of frames to blend out of the stabilization. 
+
+Min Amount of Frames to Lock:
+    When turned on, specifies the minimum number of frames that a joint needs to stay locked for in order to be considered. If a locked segment is shorter than this value, it will be discarded. 
+
+    This parameter only applies to the automatic lock options __Max Position Change__, __Max Angle Change__, and __Distance To Geometry__.
+
+Loosen Effect:
+    Loosens the effect of the stabilization, resulting in a less rigid effect.
+
+Guide Color:
+    For better visualization, color the joints as they are stabilized.
+    The first value of the ramp indicates the color of the joints while not being stabilized. The last value of the ramp indicates the color of the joints while fully stabilized.
+
+Guide Mode:
+    Specifies whether to visualize the position or rotation stabilization values.
+
+== Overrides ==
+
+Joints:
+    Group of joints to override the stabilization of.
+
+Frame Range:
+    Frame range when the override should take effect.
+
+    Lock Option:
+        Choose between stabilizing (locking) the specific joint (__Lock__) or unlocking it (__Unlock__).
+
+    Stabilize Option:
+        Choose whether to stabilize the __Position__, __Rotation__ or both the __Position and Rotation__ of the specified joint.
+
+        Rotation when Position is Locked:
+            This option locks the rotation when the position is locked.
+            The effect is applied on the full animation length instead of a specific frame range.
+
+            TIP:
+                This option is useful for examples like [Reverse Foot|Node:sop/kinefx--reversefoot], where setting the toe marker to __Rotation when Position is Locked__ will keep it from rotating while the foot is planted.
+
+Blend In Frames:
+    Number of frames to blend in to the stabilization of this specific override.
+    If set to `-1`, the global __Blend In Frames__ value will be used.
+
+Blend Out Frames:
+    Number of frames to blend out of the stabilization of this specific override.
+    If set to `-1`, the global __Blend Out Frames__ value will be used.
+
+Unlock Early Frames:
+    Unlock the rotation stabilization faster than the position stabilization by this number of frames.
+    Only relevant if the __Rotation when Position is Locked__ option is selected.
+
+== Target Geometry Options ==
+
+Type:
+    Type of the input target geometry.
+
+Direction:
+    Direction to check for intersection with the target geometry.
+    Useful when, for example, the input character is walking close to a wall, and you want to stabilize the feet joints only when they touch the floor.
+
+Use Distance to Compute Intersections Only:
+    When turned on, this option will disable any stabilization coming from the __Distance To Geometry__ feature and will only keep the intersection data.
+    This can be useful if you want to add manual overrides and have those match the orientation of the geometry. Any __Rotation__ lock that is within the __Distance To Geometry__ threshold will rotate the joint to match the __Orientation Attribute__ of the geometry.
+
+Enable Snapping:
+    When turned on, snaps the joint to the collision geometry's closest primitive or point when within the __Distance To Geometry__ tolerance.
+
+Offset Joint:
+    Offsets the joint from the geometry snap location in world or local space.
+
+    This parameter is only available when __Enable Snapping__ is turned on. 
+
+Match Orientation:
+    When turned on, choose to rotate the joint to match the geometry's __Orientation Attribute__ before or after the contact.
+    Contact is defined as when the joint gets within the __Distance To Geometry__ tolerance.
+
+Orientation Attribute:
+    The attribute that marks the orientation of the primitive or point from the target geometry.
+
+    NOTE:
+        If the __Type__ is set to __Primitives__, the __Orientation Attribute__ has to be a vector. If the __Type__ is set to __Points__, the __Orientation Attribute__ has to be a vector, 3x3 matrix, or 4x4 matrix.
+
+Custom Joint Axis:
+    When turned on, specifies the axis of the stabilized joint to match the target geometry orientation.
+    The axis must be provided in the joint's local space.
+
+Axis Attribute:
+    The vector attribute that defines the __Custom Joint Axis__ of the input joint.
+    Useful when, for example, one input joint is mirrored, and you want to specify different axes for each joint.
+
+    This parameter is only available when __Custom Joint Axis__ is set to __From Attribute__.
+
+Blend In Frames:
+    #id: blendingeonormal
+    Number of frames to rotate the joint to match the geometry's __Orientation Attribute__.
+    
+Blend Out Frames:
+    #id: blendoutgeonormal
+    Number of frames to rotate the joint back to the original input rotation.
+
+@inputs
+
+Target Skeleton:
+    The input skeleton to be processed.
+
+MotionClip:
+    The animated input skeleton, in the form of a [MotionClip|Node:sop/kinefx--motionclip]. 
+    This input can be useful if you want to chain multiple Stabilize Joint nodes together and avoid computing a new MotionClip for each node, or if you want to run the animation through [Adapt to Terrain|Node:sop/kinefx--adapttoterrain].
+
+Target Geometry:
+    The geometry to use to compute the __Distance To Geometry__.
+
+@outputs
+
+Target Skeleton:
+    The input skeleton with stabilized joints.
+
+MotionClip:
+    The animated input skeleton, in the form of a [MotionClip|Node:sop/kinefx--motionclip]. This MotionClip holds the __Output Stabilization Attributes__, as well as the actual modified joint transforms.
+
+@related
+    - [Node:sop/kinefx--reversefoot]
+    - [Node:vop/kinefx--reversefoot]
+    - [Node:vop/kinefx--collidegeometry]        

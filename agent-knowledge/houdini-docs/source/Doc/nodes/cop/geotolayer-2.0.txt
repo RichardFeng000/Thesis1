@@ -1,0 +1,87 @@
+#type:     node
+#context:  cop
+#internal: geotolayer::2.0
+#icon:     COP/geotolayer::2.0
+
+= Geometry to Layer =
+
+"""Converts a volume into a layer."""
+
+This node converts volumes that are inside a geometry into layers. If the volume is 3D, the node takes a slice of the volume along the axis (set by __Slice__), similar to what the [Volume Slice SOP|Node:/sop/volumeslice] does.
+
+NOTE:
+    The __Precision__ and __Border__ parameters override the output's precision and border types. The `8` option for __Precision__ is only possible with integer volumes and ID layers.
+    
+    For more information, see [Default COP Network settings|/copernicus/working_with_cops#default].
+
+@parameters
+
+:include /nodes/cop/_parameter_descriptions#precision/:
+
+:include /nodes/cop/_parameter_descriptions#border/: 
+        
+Slice:
+    #id: slice
+    The plane to slice along when you convert a 3D volume.
+
+    XY Plane:
+        Slice the volume along the X and Y axes.
+
+    YZ Plane:
+        Slice the volume along the Y and Z axes.
+
+    ZX Plane:
+        Slice the volume along the Z and X axes.
+
+Densify VDBs:
+    #id: densifyvdb
+
+    Active regions of VDBs with constant values are collapsed into
+    tiles to use less memory.  However, as the GPU can't just-in-time
+    unpack tiles; if one wants to do random writes the VDB has to be
+    fully converted to leaves.  This option will fully densify the VDB
+    prior to converting.
+
+    NOTE: This will move the VDB back to the CPU, and possibly require
+    a massive amount of memory, so care should be used.
+    
+Set Imports from Geometry:
+    #id: addprims
+    Imports the volumes from the incoming geometry and populates the __Outputs__ with the volumes' names and data types. When a volume doesn't have a name attribute, __Primitive Name__ is set to the volume's primitive number.
+
+Outputs:
+    #id: numprims
+    The number of outputs for the node, which are the number of volumes from the incoming geometry to convert.
+
+    The __Set Imports from Geometry__ parameter creates a node output for each volume.
+
+Primitive Name:
+    #id: primitive#
+    The name of the volume to convert. You can also set this to a primitive index. Use the dropdown menu to set the volume's [data type|/copernicus/glossary#data_type].
+    
+    When blank, it looks for a volume with a primitive number that corresponds to the multiparm index. For example, the first multiparm index looks for primitive `0` by default.
+
+    TIP:
+        Enter `vel.*` in __Primitive Name__ and set its data type to `RGB` to collate volume triples (such as `vel.x`, `vel.y`, and `vel.z`) into a single RGB layer. This also works when slicing 3D volumes.
+    
+Optional:
+    #id: optional#
+    If the specified volume can't be found, fall back to the layer defined by the `size_ref` input and the __Default Value__ parameter.
+
+Default Value:
+    #id: i_def#, f1_def#, f2_def#, f3_def#r, f3_def#g, f3_def#b, f4_def#r, f4_def#g, f4_def#b, f4_def#a
+
+    When __Optional__ is on for an `ID`, `Mono`, `UV`, `RGB`, or `RGBA` type, this is the value to use for the layer.
+    
+@inputs
+    geometry:
+        The geometry with volumes to convert into a layer.
+    
+    :include /nodes/cop/_input_descriptions#size_ref/: 
+
+    NOTE:
+        The node uses `size_ref` only for layers that have the __Optional__ parameter on.
+
+@outputs
+    output#:
+        The layer type that consists of the converted volumes. The amount of node outputs and their details are based on the __Outputs__ information. If the volume has no __Primitive Name__, the output name consists of `output` suffixed by the primitive number (in case the primitive number is `0`, it's incremented by 1).

@@ -1,0 +1,176 @@
+= Proximity =
+
+#type: node
+#context: sop
+#internal: proximity
+#icon: SOP/proximity
+
+"""Finds the nearest points to one or more "target" points."""
+
+
+== Overview ==
+
+You can specify the "target" points in one of two ways:
+
+* If all the points are in one input, connect the first input and
+  specify the selected points in the __Target Group__ field. The node
+  will find the closest points in the input to the points listed in
+  the __Target Group__ field.
+
+    _or_
+
+* You can connect the "candidate" points to the first input, and the
+  "target" points to the second input. The node will find the closest
+  points in the second input to the points in the first input.
+
+
+=== Output attributes ===
+
+This node creates various new attributes on the candidate points to let you work with the nearest points in subsequent nodes, such as a point attribute containing each point's distance to the closest target.
+
+By default, the node only creates a `nearestpoint` point attribute
+(containing the point number of the closest point to each point, or
+`-1` if there are no candidate points within the __Search Radius__).
+You can turn on creation of other useful attributes.
+
+See the [output attributes|#output_attrs] parameters below for more information.
+
+For example, you could create the `nearestdistance` point attribute,
+and then in a later [Copy to Points|Nodes:sop/copytopoints] node, only
+copy geometry onto the points that were within the __Search Radius__
+by using `@nearestdistance>-1` in the __Group__ field of the Copy to
+Points node.
+
+
+=== Target points as spheres ===
+
+Instead of measuring from the point location of the "target" points, you can specify a radius attribute on the points to treat the targets as spheres, and find the nearest points to the virtual surface of the sphere instead of the point.
+
+The conventional name for this attribute is `pscale`. Various nodes, as well as the renderers, can create a `pscale` point attribute or treat it specially (if it exists on a point, in many contexts in Houdini the point is treated like a sphere centered on the point with a radius of the `pscale` attribute value).
+
+If the given attribute does not exist, or you set the radius scale to `0`, the node falls back to comparing as points.
+
+
+@inputs
+
+Input Geometry:
+    If only the first input is connected, the node finds points in
+    this input closest to the points listed in the __Target Group__ field.
+
+    If both inputs are connected, the node finds points in the second
+    input's __Target Group__ closest to the points in this input.
+
+Optional Comparison Geometry:
+    If both inputs are connected, the node uses the second input for
+    the target points.
+
+
+@parameters
+
+Group:
+    #id: group
+
+    The points to compute proximity on. If this is blank, the node
+    writes to all points.
+
+
+Target Group:
+    #id: targetgroup
+
+    The points to test for proximity against.  If blank, all points
+    will be targets for proximity computation.  
+
+    NOTE: A point will not be considered close to itself, even if it
+          is in both groups.
+
+
+Search Radius:
+    #id: searchradius
+
+    The longest distance to search for nearby points. Limiting this can speed up the node.
+
+Maximum Points:
+    #id: maxpoints
+
+    Find a maximum of this number of the closest points. Limiting this can speed up the node.
+
+Treat Points as Spheres:
+    #id: useradius
+
+    Use a point attribute on each "target" point (specified below in __Point Radius Attribute__) as a radius to treat the target points as target spheres, and find the closest points to each target sphere surface.
+
+Point Radius Attribute:
+    #id: radiusattrib
+
+    When __Treat points as spheres__ is on, this is the name of a point attribute on the target points that contains the radius of the sphere centered on each point. The conventional name for this attribute is `pscale`, which may be created or used by various other nodes.
+
+Radius Scale:
+    #id: radiusscale
+
+    When __Treat points as spheres__ is on, the node multiplies the value in the __Point radius attribute__ by this value when measuring distance to the virtual sphere. For example, depending on the application, it may be useful to scale up by a small amount to prevent touching, or down by a small amount to create overlap.
+
+
+=== Output Attributes === (output_attrs)
+
+Nearest Point:
+    #id: nearestpoint
+
+    If this is turned on, the node creates an integer point attribute with this name, containing the _point number_ of the closest point to this point, or `-1` if no point is within the __Maximum distance__
+
+Nearest Distance:
+    #id: nearestdistance
+
+    If this is turned on, the node creates a point attribute with this
+    name, containing the point's distance to the closest target. The
+    value is `-1.0` if the point is outside the __Search Radius__, or
+    if the point is not one of the __Maximum points__ number of
+    closest points, or if the point was a target.
+
+Proximity Count:
+    #id: nearestcount
+
+    If this is turned on, the node creates an integer point attribute
+    with this name, containing (for target points) the number of
+    candidate points within __Search Radius__ of the target. The value
+    will never be more than the number of __Maximum points__.
+ 
+Nearest Points:
+    #id: nearestpointsattrib
+
+    If this is turned on, the node creates an _integer attray
+    attribute_ with this name, containing (for target points) a list
+    of _point numbers_ of points within __Search Radius__ of the
+    target. The points are sorted from nearest to farthest. The length
+    of this array will never be more than the number of __Maximum
+    points__.
+
+Nearest Distances:
+    #id: nearestdistancesattrib
+
+    If this is turned on, the node creates an _float attray attribute_
+    with this name, containing (for target points) a list of the
+    _distances_ of the points within the __Search Radius__ of the
+    target. The distances are sorted from nearest to farthest, so you
+    can get the point number at the corresponding index of the
+    __Nearest neighbor__ array on the same target point. The length of
+    this array will never be more than the number of __Maximum
+    points__.
+
+Nearby Group:
+    #id: nearestgroup
+
+    If this is turned on, this point group is created and any points
+    with at least threshold nearby points will be added to the group.
+    Points without this number will be removed from any existing
+    group.
+
+Group Threshold:
+    #id: nearestgroupthreshold
+
+    How many points need to be nearby to be included in the nearby
+    group.
+
+@related
+
+- [Node:dop/popproximity]
+

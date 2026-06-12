@@ -1,0 +1,177 @@
+#type: node
+#context: sop
+#icon: SOP/attribfill
+#internal: attribfill
+#since: 19.0
+
+= Attribute Fill =
+
+"""A low-level node that can solve combinatorial versions of some partial differential equations on an edge-connected point cloud."""
+
+The Attribute Fill SOP can solve one of several partial differential equations on
+point attributes of the input geometry. Edge connections between points
+facilitate direct data exchange, and length of the edge determines strength of
+this connection. That is, this node actually solves combinatorial analogues of
+the respective equations, using the graph structure of the input mesh to
+discretize the differential operators. The supported equations are listed below.
+- _Eikonal_ mode computes how long it takes to get to every point in the mesh.
+__Boundary Group__ should contain the seed points: arrival at these points is
+fixed to time 0. __Speed Attribute__ specifies how fast travel can take place
+across each point, larger values allowing for quicker travel.
+    NOTE:
+        This mode is essentially running Dijkstra's algorithm to find shortest
+        paths. The weight of each edge is the distance between its points divided
+        by speed at the originating vertex.
+- _Poisson_ mode is useful for smoothly filling in an attribute, given its known
+values at points of the __Boundary Group__. You can optionally provide an
+__Attribute to Match__, and the node will attempt to make the output
+__Attribute__ have similar rates of change across edges. When given an
+__Attribute to Match__, you can further specify the __Weight Attribute__. Where
+this attribute has larger values (close to 1), the __Attribute to Match__ will
+act as a stricter guide, while smaller values (close to 0) indicate to the
+solver to be as smooth as possible.
+- _Diffusion_ mode is useful for capturing the spreading from higher values
+towards lower ones (similar to how heat diffuses). __Speed Attribute__ in this
+mode should store the diffusion rate. If you provide a valid __Boundary Group__,
+its points will have their __Attribute__ values fixed (this can make them act
+like, for example, a constant heat source). The diffusion mode solves a
+time-varying system, so a __Diffusion Time__ must be given, with values
+spreading further when this __Diffusion Time__ is larger.
+- _Extrapolate_ mode is useful for extending an attribute, given its known
+values at points of the _Boundary Group_. It supports both scalar fields and
+vector fields. For vector fields, the extrapolation can either be done using the
+_Parallel Transport_ or _Radial Field_ modes. Parallel transport will minimize
+the rotation of the field along the shortest path back to the source, while the
+_Radial Field_ mode will extend the field radially.
+
+@inputs
+
+Input:
+    A point cloud with edge connectivity to run the solve on.
+    Note that the extrapolate mode requires the input to be a polygonal mesh.
+
+@outputs
+
+Output:
+    Input geometry with updated __Attribute__ values.
+
+@parameters
+
+Mode:
+    #id: mode
+    This menu selects which equation is solved. __Eikonal__ computes how long it
+    takes to reach every point in the mesh from source points. __Poisson__ is
+    useful for smoothly filling in an attribute, given its known value at some
+    points. __Diffusion__ models the spreading of attribute values from higher
+    to lower ones. __Extrapolate__ simulates parallel transport along shortest
+    paths back to the source.
+
+Attribute:
+    #id: attrib
+    Name of the point attribute to modify. Written values depend on the selected
+    __Mode__. In __Eikonal__ mode, the incoming attribute values are ignored. In
+    __Poisson__ and __Extrapolate__ modes, incoming values are only used for
+    points in the __Boundary Group__. In __Diffusion__ mode, incoming values of
+    all points are used.
+
+Speed Attribute:
+    #id: speed
+    Name of the attribute holding "speed" at each point. In __Eikonal__ mode,
+    these values control travel speed when leaving the respective point. In
+    __Diffusion__ mode, this attribute determines diffusion rates. In both
+    cases, larger values allow for more rapid exchange of data.
+
+Attribute to Match:
+    #id: source
+    Name of the attribute for the __Poisson__ solve to try and match. Values in
+    the result will follow the rates of change of the __Attribute to Match__
+    (that is, difference between two adjacent points in the results will be
+    close to the difference in the values of their __Attribute to Match__)--as
+    far as the incoming __Attribute__ values in the __Boundary Group__ permit
+    this.
+
+    If this attribute is not provided, the node will attempt to find the least
+    varying values that satisfy the prescribed values in the __Boundary Group__.
+    That is, if the __Attribute to Match__ has the same constant value for all
+    points, the result will be identical to not providing this at all (assuming
+    there is no __Weight Attribute__).
+
+Weight Attribute:
+    #id: weights
+    Name of the attribute storing the relative importance of following the
+    __Attribute to Match__ at each point. The solver will try harder to enforce
+    the prescribed rates of change at points with larger values for the
+    __Weight Attribute__.
+
+    Valid weight values are between `0` and `1`. The node will internally clamp
+    the weight values to this range. If the effective weight values are all `1`,
+    results will be identical to not supplying a __Weight Attribute__.
+
+Boundary Group:
+    #id: boundary
+    A point group identifying the special source points. In __Eikonal__ mode,
+    points in this group are considered "seeds": arrival time at these points is
+    set to 0. In __Poisson__ mode, __Boundary Group__ contains points that have
+    fixed, known incoming __Attribute__ values. Finally, points in this group
+    act like fixed sources in __Diffusion__ mode. That is, the __Attribute__
+    value is not allowed to change at these points, but these values will still
+    affect the solve.
+
+    NOTE:
+        Points that are disconnected from the __Boundary Group__ by edges get
+        the default value of __Attribute__ in __Poisson__ mode. In __Eikonal__
+        mode, the value of __Unreachable Time__ is written for such points.
+
+Minimum Edge Length:
+    #id: mindist
+    Minimum distance between points as seen by the internal solver. System that
+    must be solved for __Poisson__ and __Diffusion__ modes becomes
+    ill-conditioned when the input geometry contains connected points that are
+    too close. Increase this value if the node is producing incorrect results.
+
+Minimum Speed:
+    #id: minspeed
+    Minimum diffusion rate seen by the internal solver. System that must be
+    solved for __Diffusion__ mode becomes ill-conditioned when the given
+    diffusion rates are too close to 0. Increase this value if the node is
+    producing incorrect results.
+
+Diffusion Time:
+    #id: timestep
+    The interval of time to simulate in __Diffusion__ mode. A larger
+    __Diffusion Time__ will allow the __Attribute__ values to spread further.
+
+    NOTE:
+        The node will take a single implicit step of the requested size. You can
+        "substep" the solve by taking several smaller steps by putting this node
+        in a loop.
+
+Unreachable Time:
+    #id: unreachableval
+    Points of the geometry that are not reachable by following edges from the
+    __Boundary Group__ get this value written for their __Attribute__. This
+    parameter applies when __Mode__ is set to __Eikonal__.
+
+Extrapolation Type:
+    This parameter applies when __Mode__ is set to __Extrapolate__.
+    _Scalar_ extrapolation will copy the values from the nearest point in the
+    __Boundary Group__. _Parallel Transport_ only applies to vector valued
+    attributes, and will additionally incorporate the rotation needed to keep
+    the vector parallel along the path to the nearest point in the
+    __Boundary Group__. _Radial Field_ will instead produce radial vector fields
+    with radial sources at the points in the __Boundary Group__.
+    [Image:/images/paralleltransport/Overview-SingleSource.jpeg]
+    [Image:/images/paralleltransport/Overview-MultipleSource.jpeg]
+
+Tangential Component Only:
+    This parameter applies when __Mode__ is set to __Extrapolate__ and with
+    vector field data. When enabled, the normal component of the transported
+    vector field is removed, keeping the field brushed along the surface.
+    Otherwise, the normal component of the field is also extrapolated using
+    the _Scalar_ extrapolation method.
+
+Global Rotation:
+    This parameter applies when __Mode__ is set to __Extrapolate__ and with
+    vector field data. The final output is rotated around the normal by the
+    specified angle.
+    [Image:/images/paralleltransport/GlobalRotation.jpeg]

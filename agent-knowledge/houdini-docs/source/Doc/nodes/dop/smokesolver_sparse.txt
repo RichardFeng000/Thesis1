@@ -1,0 +1,682 @@
+#type: node
+#context: dop
+#internal: smokesolver_sparse
+#icon: DOP/smokesolver_sparse
+#tags: pyro
+#since: 18.0
+
+= Smoke Solver (Sparse) =
+
+"""Performs a sparse smoke simulation on the given object. This is a slightly
+lower-level solver that is the basis for the sparse pyro solver."""
+
+See [Pyro look development|/pyro/pyro_look] for information on using the
+parameters to achieve different flame and smoke looks. 
+
+The Smoke Solver is able to perform the basic steps required for a smoke
+simulation. [Pyro Solver (Sparse)|Node:dop/pyrosolver_sparse] extends the
+functionality of this solver by adding flame simulation along with extra shaping
+controls.
+
+== Setting Up == (setup)
+
+The essential building blocks of a smoke simulation are the object, solver, and
+sourcing. The [Smoke Object (Sparse)|Node:dop/smokeobject_sparse] node creates
+a dynamic object containing the required fields, which are then evolved by the
+solver as the simulation proceeds. The simplest smoke simulation needs the
+following data:
+* `density` scalar field that contains where and how much smoke is present;
+* `temperature` scalar field that's used for buoyancy calculations;
+* `vel` vector field that captures the instantaneous motion of the smoke.
+
+This solver takes care of ensuring these fields change in a manner consistent
+with smoke, but sourcing is responsible for injecting these quantities through
+the course of the simulation. For example, you may want to continuously add to
+`density` at the soot source or `temperature` to cause hot regions to rise. See
+[pyro sourcing|/dyno/fluid_sourcing] for more information.
+
+NOTE:
+    Tools under the __Sparse Pyro FX__ shelf can be used to create setups
+    involving the pyro solver.
+
+== Sparsity == (sparse)
+
+By default, this solver operates in _sparse_ mode; that is, the needed
+calculations are performed only in the areas of interest, as governed by the
+`active` field. This region is built by looking at the __Reference Fields__
+parameter under the __Resizing__ subtab of the __Advanced__ tab: positive areas
+of the specified fields are flagged as _active_. This intermediate active region
+is then dilated to provide a buffer for smoke to expand into. With the
+__Reference Fields__ set to `density`, for example, the solver will run its
+operations near areas which have some soot, thereby concentrating the
+computational effort to the smoke's visible region.
+
+Inactive areas in sparse mode are treated as vacuum that smoke is free to move
+into. As such, if there are two puffs of smoke blowing at each other, they will
+be completely invisible to one another until they come sufficiently close for
+their disjoint active regions to merge.
+
+When __Enable Sparse Solving__ is disabled under the aforementioned tab, the
+solver will work in _dense_ mode, performing a full global solve everywhere
+within the domain. With the previous example involving two puffs of smoke, they
+will be immediately aware of each other's presence. However, dense mode can be
+substantially slower in some cases.
+
+TIP:
+    You can enable __Active Region__ visualization under the __Guides__ tab of
+    the [smoke object|Node:dop/smokeobject_sparse] to see the active simulation
+    areas.
+
+@inputs
+
+Objects:
+    #id: input0
+    A [smoke object|Node:dop/smokeobject_sparse] to work on.
+
+    NOTE:
+        When working in sparse mode, __Enable Sparse Solving__ must be enabled
+        on the smoke object.
+
+Advection:
+    #id: input1
+    Nodes attached to this input will be able to use the smoke's accurate
+    velocity field. The [Gas Advect|Node:dop/gasadvect] node can be hooked up,
+    for instance, to advect the points of an attached geometry data along with
+    the smoke.
+
+    NOTE:
+        It is not safe to modify the velocity through this input; use the
+        __Sourcing__ or __Forces__ inputs instead.
+
+Sourcing:
+    #id: input2
+    This input should be used to modify the simulation fields, by sourcing with
+    a [Volume Source|Node:dop/volumesource], for example. It is important to
+    perform any sourcing that affects the active region in sparse mode through
+    this input.
+
+    NOTE:
+        The `active` field at this point is not up-to-date; thus, if you want to
+        perform an operation that can be done sparsely, it is best to use the
+        __Forces__ input.
+
+Forces:
+    #id: input3
+    Microsolvers attached to this input will be run before the final pressure
+    projection. At this point, the `active` field can be used as a stencil for
+    DOPs that support it.
+
+    NOTE:
+        Before the nodes attached to this input are executed, the `active` field
+        is updated to account for any operations that were performed in the
+        __Sourcing__ input.
+
+@parameters
+
+== Simulation == (simtab)
+
+Calculate Speed Field:
+    #id: calcspeed
+    When enabled, the `speed` field is computed at each time step. This field
+    stores lengths of the velocity vectors and can be used as the control field
+    to attenuate the strength of attached microsolvers and shape operators. For
+    example, you can weaken the effect of turbulence in areas with less motion
+    by using `speed` as its control field.
+
+    NOTE:
+        Speeds are calculated after advection and before any forces are applied.
+
+Time Scale:
+    #id: timescale
+    A scaling factor for time inside this solver. 1 is normal speed, greater
+    than 1 speeds up the simulation, while less than 1 slows it down.
+    
+    :video:
+        #src: /videos/pyro/pyro_timescale.mp4
+
+Viscosity:
+    #id: viscosity
+    A blur factor on the velocity field. A value of 0 allows adjacent voxels to
+    move in different directions without resistance, creating a more chaotic,
+    turbulent look. Higher values of this parameter result in a more coherent
+    velocity field, creating a more flowing look.
+    
+    :video:
+        #src: /videos/pyro/pyro_viscosity.mp4
+
+Wind:
+    #id: wind
+    Velocity of passive wind. This force is treated separately by advection, so
+    the simulation velocity field will not reflect the presence of __Wind__.
+
+=== Advection-Reflection === (advreflect)
+
+Advection-Reflection:
+    #id: adv_vel_reflect
+    Advection-Reflection attempts to inject energy lost due to pressure
+    projection back into the simulation. Enabling this option may exhibit better
+    vortex retainment in the flow.
+    
+    :video:
+        #src: /videos/pyro/pyro_advection_reflection.mp4
+
+    Disabled:
+        No reflection is performed; this is the recommended setting for
+        simulations that involve non-zero goal `divergence`, such as explosions.
+    Single-Project:
+        Performs a single pressure projection per timestep and adds the removed
+        velocity components back at the next step. This option is marginally
+        slower than __Disabled__, but requires an extra vector field to be
+        carried between timesteps.
+        
+    Double-Project:
+        Performs two pressure projections and velocity advection passes per
+        timestep. This option is a lot slower than __Single-Project__, but may
+        yield better results and stability.
+
+Reflection Amount:
+    #id: adv_vel_reflectamount
+    Fraction of the projected velocities to re-inject when
+    __Advection-Reflection__ is not set to __Disabled__. Values near 1 will do a
+    better job of conserving energy, but may result in instabilities.
+    
+    The following video shows __Single-Project__ mode.
+    :video:
+        #src: /videos/pyro/pyro_single_project.mp4
+    
+    The following video shows __Double-Project__ mode.
+    :video:
+        #src: /videos/pyro/pyro_double_project.mp4                
+        
+=== Temperature ===
+
+Temperature Diffusion:
+    #id: tempdiffusion
+    A blur factor on the temperature field. Higher values diffuse the
+    temperature out further, emulating the spread of heat from hotter to colder
+    areas.
+    
+    :video:
+        #src: /videos/pyro/pyro_temperature_diffusion.mp4
+
+Cooling Rate:
+    #id: tempcooling
+    How fast the temperature field cools to zero.
+
+    :video:
+        #src: /videos/pyro/pyro_cooling_rate.mp4
+
+Ambient Temp (K):
+    #id: temperature0
+    Temperature corresponding to value of 0 in the `temperature` field (in
+    Kelvin). This represents the ambient temperature of the environment.
+
+Reference Temp (K):
+    #id: temperature1
+    Temperature corresponding to value of 1 in the `temperature` field (in
+    Kelvin). The temperature range is used to calculate strength of the buoyancy
+    force.
+
+    NOTE:
+        In general, value of `T` in the `temperature` field corresponds to a
+        temperature of
+        `Ambient Temp (K) + T * (Reference Temp (K) - Ambient Temp (K))`.
+
+Buoyancy Scale:
+    #id: buoyancylift
+    Hot gas expands, causing it to rise due to lowered density. Acceleration due
+    to buoyancy is calculated using values of the ambient and reference
+    temperatures, as well as the __Gravity__ settings. Value of this parameter
+    is used as a multiplier for the buoyancy force.
+    
+    :video:
+        #src: /videos/pyro/pyro_buoyancy.mp4
+
+==== Gravity ==== (grav)
+
+Gravity Acceleration:
+    #id: gravaccel
+    Acceleration due to gravity. Stronger gravity results in stronger buoyancy
+    forces.
+
+Gravity Direction:
+    #id: gravdir
+    The direction in which gravity pulls. Hotter gas will tend to rise in the
+    opposite direction.
+
+== Advanced == (advancedtab)
+
+Minimal Solve:
+    #id: minimalsolve
+    Turns off certain parts of the evaluation network to facilitate fast OpenCL
+    solving that avoids data copying between main and video memory.
+
+    WARNING:
+        This is a utility parameter used by the
+        [Pyro Solver SOP|Node:sop/pyrosolver] to implement
+        __Minimal OpenCL Solve__; however, that feature relies on several moving
+        parts to work correctly. As such, you should not unlock or change value
+        of this parameter on the
+        [Smoke Solver (Sparse)|Node:dop/smokesolver_sparse] or
+        [Pyro Solver (Sparse)|Node:dop/pyrosolver_sparse] operators.
+
+Use OpenCL:
+    #id: opencl
+    Use the OpenCL device to accelerate computations.
+
+    NOTE:
+        OpenCL acceleration is currently only supported in dense mode (when
+        __Enable Sparse Solving__ is disabled).
+
+Min Substeps:
+    #id: minimumsubsteps
+    The solver will take at least this many substeps per frame. If you have
+    unusual forces, you may want to increase this parameter for better
+    stability. Increasing this parameter usually makes the simulation run
+    noticeably slower.
+
+Max Substeps:
+    #id: substeps
+    The solver will take at most this many substeps per frame. 
+
+CFL Condition:
+    #id: cflcond
+    When __Max Substeps__ is greater than 1, the solver uses this parameter to
+    determine the number of substeps. The condition is that no substep can allow
+    objects to interpenetrate by more than this many voxels. Higher values let
+    the solver take larger substeps, possibly letting smoke pass through
+    colliders.
+
+Quantize to Max Substeps:
+    #id: quantize
+    When enabled, all substeps will divide the frame by __Max Substeps__. For
+    example, if __Max Substeps__ is set to 4, but the __CFL Condition__ only
+    requires 3 substeps, the solver will take frame steps 0.25, 0.5, and 0.25.
+    This option can be useful for re-using input geometry that has been cached
+    to file at increments of 1/__Max Substeps__.
+
+Frames Before Solve:
+    #id: framesbeforesolve
+    Delays the actual simulation this many frames after the object creation.
+    Nodes attached to the __Sourcing__ input will still be executed. This may be
+    needed if some solve nodes can't be processed before certain initial
+    conditions have been met.
+
+Single V-Cycle for Pressure Projection:
+    #id: singlevcycle
+    When enabled, pressure projection will be done using a much cheaper (but
+    less accurate) method.
+
+=== Resizing ===
+
+Resize in Full Tiles:
+    #id: resize_fulltiles
+    When enabled, size changes to the fields will be done in increments of 16
+    voxels. This is marginally more efficient, but the resultant fields will be
+    larger than necessary.
+
+    NOTE:
+        Resizing is always done in full tiles when __Enable Sparse Solving__ is
+        turned on.
+
+Reference Fields:
+    #id: resize_fields
+    List of fields that determine size of the simulation container. Resizing is
+    done by first computing the bounding box around all voxels of __Reference
+    Fields__ that have a positive value, then expanding this intermediate region
+    by __Padding__ on all sides. This list of fields is also used to build the
+    active region in sparse mode.
+
+Padding:
+    #id: resize_padding
+    Amount of padding to add to the simulation region around the __Reference
+    Fields__. __Padding__ should be as small as possible, but large enough to
+    ensure that moving smoke does not leave the container within a timestep.
+
+    NOTE:
+        When __Enable Sparse Solving__ is turned on, __Padding__ also controls
+        size of the buffer built into the active region.
+
+Extra Fields:
+    #id: resize_extrafields
+    By default, the smoke solver will resize `density`, `temperature`,
+    `divergence`, `active`, `vel`, `collisionvel`, and `flame` (for pyro
+    only). Additional fields may be resized by specifying them here.
+
+=== Sparsity === 
+
+Enable Sparse Solving:
+    #id: sparse_dosolve
+    Puts the solver in sparse mode, allowing it to perform its computations only
+    in relevant areas.
+
+    NOTE:
+        __Enable Sparse Solving__ must also be enabled on the smoke object for
+        sparse mode to work correctly.
+
+Reset Rule:
+    #id: sparse_resetrule
+    Rule that determines where the fields specified in __Fields to Reset__ are
+    modified.
+
+    Disabled:
+        Fields are not modified anywhere.
+    Newly Occupied:
+        Fields are reset in the areas that were previously inactive but are now
+        active.
+    Newly Deoccupied:
+        Fields are reset in the areas that were previously active but are now
+        inactive.
+    Newly Occupied or Deoccupied:
+        Fields are reset in the areas that changed their activity status in
+        either direction.
+
+Fields to Reset:
+    #id: sparse_resetfields
+    List of fields to reset, based on the __Reset Rule__. In the regions where
+    they are modified, these fields are set to their initial value.
+
+Extrapolate Velocity into New Tiles:
+    #id: sparse_streakvel
+    When this parameter is enabled, newly-activated areas inherit their
+    velocities from nearby active regions. This can help reduce tile artifacts
+    that may appear on the smoke surface if the __Padding__ is not large enough.
+
+    __Falloff__ and __Blendwidth__ parameters determine how new velocities are
+    blended with the background field value (as set by __Wind Tunnel Direction__
+    on the [Smoke Object (Sparse)|Node:dop/smokeobject_sparse] node). You should
+    set __Blendwidth__ to reflect the interpolation band around the active
+    region: valid boundary velocities will be blended with the background value
+    in a band of this thickness. If the __Blendwidth__ is set too small, then
+    extrapolation will not be effective at removing tile artifacts; however, if
+    this value is set too large, then smoke will be accelerated outwards. If
+    this happens, decreasing the __Blendwidth__ or increasing __Falloff__ (to a
+    value on the order of simulation speeds) can help mitigate the problem.
+
+Falloff:
+    #id: sparse_streakfalloff
+    When __Extrapolate Velocity into New Tiles__ is enabled, valid velocity
+    values are extrapolated into newly-activated nearby tiles. This parameter
+    sets a minimum blending rate towards the background field value (as set by
+    the __Wind Tunnel Direction__ on the
+    [Smoke Object (Sparse)|Node:dop/smokeobject_sparse] node). Increase this
+    parameter if the smoke gets pulled outwards at the desired __Blendwidth__.
+
+Blendwidth:
+    #id: sparse_streakwidth
+    Controls the size of the interpolation band around the active region when
+    __Extrapolate Velocity into New Active Tiles__ is enabled. Newly-activated
+    velocities in a band of this size will interpolate valid values towards the
+    background value (as set by __Wind Tunnel Direction__). Increasing this
+    parameter can help reduce tile artifacts that can appear when __Padding__ is
+    small.
+
+    NOTE:
+        The actual blendwidth is equal to the product of this parameter and
+        __Padding__. Thus, if you change __Padding__ by a significant amount,
+        you may need to adjust the value of this parameter as well.
+
+Expand by Velocity:
+    #id: sparse_directional
+    When enabled, the active simulation region will take the motion of the gas
+    into account. This will result in adaptive padding that is larger where the
+    fluid is exiting at a faster rate. If this is disabled, the active region is
+    expanded uniformly in all directions.
+
+Min Padding:
+    #id: sparse_padding
+    The minimum padding around the smoke when __Expand by Velocity__ is turned
+    on.
+
+Max Padding:
+    #id: sparse_maxpadding
+    The maximum padding around the smoke when __Expand by Velocity__ is turned
+    on. You can enable this to limit the amount of internal expansion when using
+    __Expand by Velocity__.
+
+    NOTE:
+        If __Max Padding__ is less than resizing __Padding__, then __Padding__
+        will be internally clamped to __Max Padding__ (when enabled). This is
+        done to avoid having layers of inactive tiles at the boundaries.
+
+Expansion Rate:
+    #id: sparse_dirrate
+    Controls size of the adaptive padding for the sparse active region, when
+    __Expand by Velocity__ is enabled. The active region will include more tiles
+    (and the smoke will have a bugger buffer to move into) when this parameter
+    is set to a larger value.
+
+Tangential Rate:
+    #id: sparse_tangrate
+    This parameter impacts the shape of the sparse active region when using
+    __Expand by Velocity__. Smaller values of this parameter will permit sharper
+    kinks in the active region. This can reduce the number of active simulation
+    tiles, but may also negatively impact the motion of the fluid.
+
+=== External Forces ===
+
+Scaled Forces:
+    #id: forces_scaled
+    A list of forces to scale by the value of the `density` field at each voxel.
+
+Absolute Forces:
+    #id: forces_absolute
+    A list of forces to apply uniformly to all voxels (ignoring their `density`
+    value).
+
+=== Advection ===
+
+==== Field Advection ====
+
+Advection Scheme:
+    #id: adv_scheme
+    The algorithm used to perform advection. __Semi-Lagrangian__ is the most
+    basic: it simply traces trajectories through the __Velocity Field__ once to
+    update the __Field__ values. __Modified MacCormack__ carries out an extra
+    tracing step to approximate and compensate for the introduced error; as a
+    result, sharp features of the original field can be better preserved.
+    __BFECC__ performs yet another trace to predict the motion of the estimated
+    error, producing the best results at the highest computational cost.
+
+Clamp Values:
+    #id: adv_clampvalues
+    The error correction steps of __Modified MacCormack__ and __BFECC__
+    advection may introduce final voxel values that lie outside the range of the
+    original field: this can create negative densities or large velocities, for
+    example. When such values are detected, the final field value depends on the
+    setting of this parameter.
+
+    __None__:
+        No clamping is performed.
+    __Clamp__:
+        Clamps the value to ensure it lies in the range that would have been
+        seen by __Semi-Lagrangian__ advection.
+    __Revert__:
+        Falls back to the value predicted by __Semi-Lagrangian__ advection.
+
+Blend:
+    #id: adv_blendwidth
+    Apply a smooth blend between non-clamped and clamped values as the advected
+    field approaches the clamping limit. Particularly with the __Revert__
+    option, applying a small amount of __Blend__ (0.05-0.1) can reduce grid
+    artifacts in the advected field.
+
+Trace Method:
+    #id: adv_tracemethod
+    Controls how trajectories are traced through the velocity field. Options in
+    this menu are listed in the order of increasing accuracy and computational
+    cost.
+
+    NOTE:
+        With an appropriate value for the __CFL Condition__, __Forward Euler__
+        should be sufficient. Consider using a higher-order __Trace Method__ if
+        you need to use a larger __CFL Condition__ or if you choose to disable
+        that option altogether.
+
+CFL Condition:
+    #id: adv_usecfl
+    When enabled, trajectory tracing will be done in steps to ensure that the
+    calculated path reflects variations in the velocity field. The step size is
+    governed by the value of this parameter. Particularly, the number of field
+    voxels traveled in each step is equal to the __CFL Condition__.
+
+Max Steps:
+    #id: adv_limitsteps
+    Provides a safety limit on the number of steps that can be taken to trace
+    trajectories.
+
+    NOTE:
+        Step limiting will also always apply to velocity advection, even when
+        __Use Field Advection Settings for Velocity__ is disabled.
+
+Max Batch Size:
+    #id: adv_limitbatch
+    To minimize the cost of tracing paths through the __Velocity Field__, the
+    target fields are organized into batches (based on their voxel sampling
+    settings), and each batch is advected simultaneously. Enabling this option
+    allows you to limit the number of fields that can be processed in each
+    batch. This is useful for reducing peak memory usage of the advection step.
+
+    NOTE:
+        The batch settings will also always apply to velocity advection, even
+        when __Use Field Advection Settings for Velocity__ is disabled.
+
+Extra Fields:
+    #id: adv_extras
+    By default, the solver will advect `density`, `temperature`, `vel`, and
+    `flame` (for pyro only). Additional fields may be advected by specifying
+    them here.
+
+==== Velocity Advection ====
+
+Use Field Advection Settings for Velocity:
+    #id: adv_vel_usesame
+    When enabled, __Field Advection__ settings will also be used to advect the
+    velocity field. Turning this option off allows you to change advection
+    settings for velocity.
+
+The remaining settings in this section are the same as the ones listed under
+__Field Advection__.
+
+=== Collisions ===
+
+Build Collision Mask:
+    #id: col_buildmask
+    If this option is enabled, the solver will build the `collision` and
+    `collisionvel` fields, allowing automatic interaction between smoke and
+    collision objects.
+
+Bandwidth:
+    #id: col_bandwidth
+    Controls how far from the collision objects the relevant fields are to be
+    built. This value is measured in voxels. If disabled, the fields will be
+    initialized everywhere.
+
+Use Point Velocity for Collisions:
+    #id: col_usepointvelocity
+    The local velocity of an affector object is a combination of the angular and
+    linear velocity. However, if the object is deforming and points match frame
+    to frame, the local point velocity can be used as well to estimate the
+    deformation effect.
+
+Use Volume Velocity for Collisions:
+    #id: col_usevolumevelocity
+    If an affector object doesn’t have a stable point count, but does have a
+    volume representation, the change in the volume representation can be used
+    as an estimate of deformation velocity.
+
+    NOTE:
+        This does not include any velocity tangential to the volume surface: a
+        conveyor belt will appear to be stationary as the volume remains
+        unchanged frame to frame.
+
+Collide with Non-SDF:
+    #id: col_allownonsdf
+    Normally, the collision relationship uses the signed distance field for each
+    object. However, if the object is a different type you can use other ways of
+    getting its effective signed distance field. If this option is enabled, the
+    object is examined for a `surface` scalarfield, which is treated as a signed
+    distance field. If a `density` field is present, it is treated as a fog
+    volume with a 0.5 cutoff. If a `Geometry` geometry is attached, and it
+    consists of a single volume, that volume will be treated as a fog volume
+    (with cutoff of 0.5). However, if its boundary condition is set to SDF, it
+    will be treated as an SDF.
+
+Correct Collisions:
+    #id: col_correctcollision
+    When enabled, the specified fields will be reset inside the colliders.
+
+Fields to Correct:
+    #id: col_correctionfields
+    These fields will be reset inside the colliders when __Correct Collisions__
+    is turned on.
+
+Feedback Scale:
+    #id: col_feedbackscale
+    The degree to which the colliders are affected by smoke is controlled by the
+    value of this parameter. Higher values will increase the effect of pressure
+    forces on the colliders. A value of 0 will prevent any feedback.
+
+IOP Iterations:
+    #id: col_iterations
+    Colliders are integrated into the system using a weak coupling approach. The
+    number of projection iterations is controlled by this parameter. Larger
+    values will slow down the simulation, but yield better interaction with
+    collision objects.
+
+    NOTE:
+        IOP stands for Iterated Orthogonal Projections. This method works by
+        first making the velocity field compatible with colliders (while
+        ignoring the prescribed divergence), then matching the desired
+        divergence (without considering collision objects). If these steps are
+        repeated enough times, the resulting velocity field will have the
+        desired divergence and respect the colliders.
+
+=== Hourglass Filtering ===
+
+Filter Hourglass Modes:
+    #id: hfilt_dofilter
+    Enables filtering of spurious divergent modes that may survive pressure
+    projection when __Velocity Sampling__ on the smoke object is set to
+    __Center__.
+
+Amount:
+    #id: hfilt_strength
+    #contentfrom: gasfilterhourglassmodes#amount
+
+Scale by Divergence:
+    #id: hfilt_scalebydiv
+    #contentfrom: gasfilterhourglassmodes#scalebydiv
+
+Use Relative Divergence:
+    #id: hfilt_scalebyreldiv
+    #contentfrom: gasfilterhourglassmodes#relativediv
+
+Divergence Scale:
+    #id: hfilt_divscale
+    #contentfrom: gasfilterhourglassmodes#divscale
+
+Visualize Filter Strength:
+    #id: hfilt_visualize
+    When using an adaptive filter (__Scale by Divergence__ turned on), the
+    strength field can be visualized by enabling this option.
+
+Plane Orientation:
+    #id: hfilt_guideplane
+    Orientation of the cutting plane for visualization.
+
+Plane Position:
+    #id: hfilt_guideplaneval
+    Relative position of the cutting plane inside the bounding box.
+
+Visualization Mode:
+    #id: hfilt_guidevismode
+    Determines how strength values (which fall between `0` and `1`) are
+    converted to colors.
+
+@related
+
+- [Pyro Effects|/pyro/pyro]
+- [Smoke Object (Sparse)|Node:dop/smokeobject_sparse]
+- [Pyro Solver (Sparse)|Node:dop/pyrosolver_sparse]
+

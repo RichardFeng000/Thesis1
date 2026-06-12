@@ -1,0 +1,81 @@
+= Collection =
+#type: node
+#context: lop
+#internal: collection
+#version: 2.0
+#icon: LOP/collection
+
+"""Creates/edits collections using primitive patterns."""
+
+== Tips ==
+
+* USD collections can specify their contents with a combination of "includes" and "excludes". The contents of the collection is the prims that match the includes and don't match any excludes. This lets you sometimes write a broad "include", and then "carve out" the prims you don't want with "excludes".
+
+    By default, this node does not show UI for exclude rules. Turn on __Add exclusions__ to show a separate parameter for specifying a set of prims to exclude.
+
+@parameters
+
+Create Primitive If Required:
+    If the primitive at __Primitive Path__ doesn't exist, the node will create it. (The node creates a primitive with no defined Type.)
+
+Default Primitive Path:
+    The default primitive on which to author the collections. This parameter is referenced by default by the individual __Primitive Path__ parameters for each collection. The value of this parameter is automatically set to the value of the Collection __Primitive Path__ preference when this node is created.
+
+Number of Collections:
+    The number of collections to create or modify.
+
+Enable:
+    Turn off this option to turn off an individual collection edit without losing the parameter values that define it.
+
+~~~
+
+Collection Name:
+    The name of the collection to create/edit. This parameter can be left blank, in which case no USD collection will be authored.
+
+~~~ Options ~~~
+
+    Primitive Path:
+        The primitive to author the collection attribute on. This parameter can be left blank, in which case no USD collection will be authored.
+
+    Add to Last Modified Primitives:
+        Turn on this option to have the members of this collection added to this node's set of last modified primitives. This set of primitives is not recorded on the USD stage, but can be accessed by a following LOP node using expression functions or HOM. Even if no USD collection is authored, the last modified primitives can still be affected by these parameters.
+
+    Icon:
+        A path to an icon or image file that should be associated with the collection in the Scene Graph Tree's collections panel. This icon path is stored in a the custom data dictionary of the collection's include relationship.
+
+    Expansion Rule:
+        Whether to include descendants of selected prims in the collection.
+
+        No Expansion:
+            Only paths in the includes (and not in the excludes) belong to the collection. (`explicitOnly`)
+
+        Expand Primitives:
+            All the prims at or below the includes (and not under the excludes) belong to the collection. (`expandPrims`)
+
+        Expand Primitives and Properties:
+            Like __Expand Primitives__, but also includes all properties on all matched prims.
+
+            According to the Pixar documentation: "We're still not quite sure what the use cases are for this, but you can use it to capture a whole lot of UsdObjects very concisely."
+
+    Allow Instance Proxies in Collection:
+        Instance proxies are prims under [instanceable primitives|/solaris/glossary#instancing]. Since they are inside instances, they are not editable, so it _usually_ doesn't make sense to add them to collections.
+
+        However in some cases, such as material binding, it is possible to refer to instance proxy prims. In those limited cases, it may be useful to be able to put instance proxy prims in collections. (Per-instance material bindings are not currently supported by the rendering framework, but they will be at some point.)
+
+TIP:
+    This tip is valid for both __Primitives__ and __Exclude Primitives__.
+
+    In addition to the standard primitive patterns, you can use the special token `%self` in this parameter to specify the current members of this collection (if it already exists). Note that this does take existing exclusions into account, and is therefore slightly different from the use of `%self` in the __Primitives__ parameter. This slightly different definition makes it easy to invert a collection's membership by including `*` and excluding `%self`.
+
+:include _primpattern:
+
+Pattern Is USD Path Expression:
+    Authors the collection as a USD path expression instead of a hard coded list of includes and excludes. USD path expressions are evaluated as needed by comparing the expression to the prims on the composed stage. This approach is slower than an explicit list of includes and excludes, but allows for more dynamic collection contents. For example, the path expression `//chair` will find all prims named `chair` in the composed stage, even if the prims didn't exist when the collection was authored.
+
+    When using a path expression, the __Exclude Primitives__ parameter is disabled as it has no effect. USD collection must either use the includes/excludes form, or the path expression form. The equivalent of excludes can be encoded in a path expression using the `-` operator (e.g. `//mountain - /root/mountain` will match all prims named `mountain` except `/root/mountain`).
+
+Add Exclusions:
+    Show another primitive pattern parameter for specifying primitives for the collection's exclusion relationship. During composition, USD removes primitives from the exclude relationship from the list of prims in the include relationship to get the final collection contents. If this option is off, the exclude relationship for the collection is unchanged by this node.
+
+Exclude Primitives:
+    Using the same format as the __Primitives__ parameter, specify a set of primitives that should be explicitly excluded from the collection.

@@ -1,0 +1,191 @@
+#type: node
+#context: out
+#internal: filmboxfbx
+#icon: ROP/fbx
+
+= Filmbox FBX =
+
+"""Exports entire scenes to FBX files."""
+
+FBX (sometimes called _Filmbox_) is an interchange file format for
+moving 3D animation data between software packages. It can contain entire
+scenes, including geometry, lights, cameras, NURBS, animation, and skinning.
+
+NOTE:
+    The FBX format specification generally does not support animated objects with a changing number of points or changing connectivity,
+    such as Houdini's particle systems or fluids. It is only possible to export these types of objects by breaking them up into
+    individual triangles (although still within one FBX object node).
+    
+    To restore these objects to their original appearance when they are brought into other packages, weld their vertices together and set all appropriate mesh edges to `smooth`.
+
+    To import these types of objects properly into Maya(tm), Maya's FBX importer option __Use FBX Framerate in Maya__ must be turned _on_.    
+    
+@parameters
+
+:include standard#execute:
+
+:include standard#renderdialog:
+
+:include standard#valid_frame_range:
+
+:include standard#f:
+
+:include standard#take:
+
+Export:
+    The node to start exporting at. Defaults to `/obj`, meaning all objects and subnetworks under `/obj` are exported.
+    If the node is a network, only export its contents, not the network itself.
+
+Create Root for Subnet:
+    When turned on, creates an extra root for the `Export` node when it is a subnetwork. This causes the exporting subnetwork node to be represented in the FBX file.
+
+Output File:
+    The file to save the geometry to (should end in `.fbx`). 
+
+:include standard#mkpath:
+
+Build Hierarchy from Path Attribute:
+    Use a primitive string attribute for creating shape nodes in the output
+    file. Each string value is treated like a path to a shape node that the
+    primitive is created under. Intermediate nodes are created as
+    needed with identity transforms. If the primitive is a packed primitive,
+    then its parent node takes the primitive transform.
+
+    Absolute filesystem prefixes are stripped from the path value (for example, op:, http:,
+    c:, etc).
+
+    NOTE:
+        This parameter is only available when used from the Geometry context or
+        when the __Export__ parameter is set to a [Geometry|Node:obj/geo] object. 
+
+    NOTE:
+        Support for animation export is currently limited to 
+        exporting primitive transforms, and each primitive must have a unique
+        path attribute value. There is no support for exporting to vertex
+        caches or changing geometry topology.
+
+Path Attribute:
+    The name of the attribute containing the path used for __Build Hierarchy from Path Attribute__.
+
+== FBX ==
+
+Export in ASCII:
+    #id: exportkind
+    When turned on, the exported FBX file is in human-readable ASCII format. When turned off, the file is exported as a binary FBX file.
+
+FBX SDK Version:
+    #id: sdkversion
+    The SDK version to use to export the FBX file.
+
+Vertex Cache Format:
+    #id: vcformat
+    The vertex cache file format that is exported.
+    
+    Maya Compatible (MC):
+        Maya's native vertex cache format.
+
+    3DS MAX Compatible (PC2):
+        Vertex cache format compatible with 3DS MAX.
+        
+Export Invisible Objects:
+    #id: invisobject
+
+    Determines how invisible objects are exported. This is convenient if a scene contains hidden objects that are highly complex but don't need to be exported.
+
+    As Hidden Null Nodes:
+        Each hidden object is represented as a hidden Null node in FBX. No time is spent exporting its geometry.
+
+    As Hidden Full Nodes:
+        Each hidden object is represented as an appropriate type in FBX. Processing time is the same as an object that is not hidden.            
+
+    As Visible Full Nodes:
+        Each hidden object is represented as an appropriate type in FBX and is made visible. Processing time is the same as an object that is not hidden. 
+
+    Don't Export:
+        Don't export invisible objects.
+
+:include standard#axissystem:
+
+:include standard#convertaxis:
+
+Convert Units:
+    #id: convertunits
+
+    When turned on, the FBX scene is converted from the current Houdini
+    system units (specified in the Houdini preferences __Edit > Preferences >
+    Hip File Options__, default meters) to the native FBX unit of centimeters.
+
+Conversion Level of Detail:
+    #id: polylod
+
+    The level of detail to use when converting non-polygonal objects to polygons. Higher values increase the polygon subdivision level; lower values decrease it.
+
+Detect Constant Point Count Dynamic Objects:
+    #id: detectconstpointobjs
+
+    When turned on, the exporter tries to detect animated objects that don't change point count or point connectivity, and export them without breaking them into individual triangles. The same process is done to particle systems and fluids. This allows for RBD or cloth objects to be exported as a single, smooth object, while still allowing topology-changing objects to be exported.
+
+    This may fail if an object with changing point connectivity happens to have the same point count over all frames of the exported animation. In this case, __Detect Constant Point Count Dynamic Objects__ should be turned off.
+    
+Convert NURBS and Bezier Surfaces to Polygons:
+    #id: convertsurfaces
+
+    When turned on, the exporter converts all NURBS and Bezier surfaces to polygonal meshes, using the level of detail to determine mesh density. Otherwise, NURBS and Bezier surfaces are exported as NURBS.        
+
+Preserve Names of Shape Primitives:
+    #id: preservecurvenames
+ 
+    When turned on, the exporter removes the type and object count that is normally added as a suffix to the name of shape primitives. This includes polylines as well as Bezier and NURBS curves and surfaces.       
+
+Conserve Memory at the Expense of Export Time:
+    #id: conservemem
+
+    Only affects objects exported with vertex caches. When turned on, internal vertex positions computed during export are discarded, not cached, resulting in reduced overall memory usage. However, this increases the export time. When turned off, the exporter runs faster but uses more memory.        
+    
+Export Deforms as Vertex Caches:
+    #id: deformsasvcs
+
+    When turned on, any geometry objects that contain Deform SOPs are exported as vertex caches with no weight information. When turned off, these nodes are exported as objects with skinning and corresponding weights.
+
+    This parameter is only available when __Valid Frame Range__ is set to __Render Frame Range__ or __Render Frame Range Only (Strict)__.    
+    
+Force Blend Shape Export:
+    #id: forceblendshape
+
+    When turned on, [Blend Shapes SOPs|Node:sop/blendshapes] in geometry nodes are always exported. This could potentially result in information being lost, since any nodes that modify the geometry after Blend Shapes are ignored. 
+
+    When turned off, Blend Shapes SOPs are only exported if there are no modifications to the geometry downstream from them.
+        
+Force Skin Deform Export:
+    #id: forceskindeform
+
+    When turned on, [Deform SOPs|Node:sop/deform] in geometry nodes are always exported. This could potentially result in information being lost, since any nodes that modify the geometry after Deform are ignored. Only the [Bone Deform|Node:sop/deform], [Bone Capture|Node:sop/capture] and [Capture Override|Node:sop/captureoverride] nodes are currently supported. 
+
+    When turned off, these nodes are only exported if there are no modifications to the geometry downstream from them.
+    
+Export End Effectors:
+    #id: exportendeffectors
+
+    When turned on, the additional end effector null nodes at the ends of each branch of a skeleton are included in the exported FBX file. This allows the FBX file to be correctly reimported into Houdini. 
+
+    When turned off, the additional end effector null nodes are not included in the exported FBX file. This can be helpful when trying to reduce the number of joints exported to an FBX file, but you will _not_ be able to reimport it back into Houdini properly, as the skeleton is effectively missing one joint/bone from each of its branches.
+
+Embed Media:
+    When turned on, any media files related to the scene (textures, sound, movies) are embedded in the exported file. When turned off, only relative references to the media files related to the scene are added to the exported file.
+
+:include standard#computesmoothinggroups:
+
+Export Animation Clips (Takes):
+	When turned on, animation clips are exported. Clips (also called Takes in other software) are named frame ranges in your animation. This can be used to export multiple animations in a single FBX file. 
+
+    This parameter is only available when __Valid Frame Range__ is set to __Render Frame Range__ or __Render Frame Range Only (Strict)__.
+
+Clip #:
+    A string describing the animation clip.
+
+Frame Range:
+    The frame range of the animation clip.
+
+== Scripts ==
+
+#contentfrom: standard#scripts_tab

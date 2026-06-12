@@ -1,0 +1,118 @@
+#type:     node
+#context:  cop
+#internal: pyro_activate
+#icon:     COP/pyro_activate
+#since:    21.0
+
+= Pyro Activate =
+
+"""Changes the activation of VDBs in a Pyro simulation."""
+
+This node will update the activation of voxels in the VDBs of a Pyro simulation.  The solve only occurs where the voxels are active, so it is important to keep both the volume to be solved active, but also
+enough of a buffer so the surrounding air field will be present.
+
+The [VDB Visualize Tree COP|Node:cop/vdbvisualizetree] can be used to inspect what regions are activated.
+
+Activation is done at the "leaf" level, which are blocks of 8x8x8 voxels.
+
+The fewer the active leaves, the less memory and the faster the simulation runs.
+
+
+@parameters
+
+Density Cutoff:
+    #id: cutoff
+
+    Any leaf whose maximum density is below the cutoff will be eligible to be deactivated.
+    
+Leaf Dilation:
+    #id: leafdilation
+
+    Expand the active region a fixed number of leaves.
+
+    The maximum of __Leaf Dilation Dist__ and __Leaf Dilation__ are used.
+    
+Leaf Dilation Dist:
+    #id: leafdilationdist
+
+    Expand the active region a fixed distance in world space; this is raised to the nearest leaf.  
+
+    The maximum of __Leaf Dilation Dist__ and __Leaf Dilation__ are used.
+    
+Velocity Dilation:
+    #id: veldilate
+
+    Each leaf's maximum velocity in each of the directions is measured, and the leaf expanded to cover that distance.
+
+    This can ensure the air field is present for the incoming air.
+    
+    
+Velocity Scale:
+    #id: velscale
+
+    Scale the velocity used for velocity dilation.  This also scaled by the timestep.
+    
+    
+Tangential Scale:
+    #id: tangscale
+
+    Also dilate in the perpendicular directions to the velocity by this portion of the velocity dilation.  Usually fluid is turbulent, so if it needs to extend in one direction the neighboring directions are also likely important.
+    
+Ambient Velocity:
+    #id: ambient
+
+    A global constant velocity term to add to all the velocities for the purpose of dilation.  This is important to match any ambient velocity on the advection.
+    
+    
+Clip Min X:
+    #id: clipminx
+
+    Deactivate any leaves with world positions less than this in X.
+    
+Clip Min Y:
+    #id: clipminy
+    
+    Deactivate any leaves with world positions less than this in Y.
+    
+Clip Min Z:
+    #id: clipminz
+    
+    Deactivate any leaves with world positions less than this in Z.
+
+Clip Max X:
+    #id: clipmaxx
+    
+    Deactivate any leaves with world positions greater than this in X.
+
+Clip Max Y:
+    #id: clipmaxy
+
+    Deactivate any leaves with world positions greater than this in Y.
+    
+Clip Max Z:
+    #id: clipmaxz
+    
+    Deactivate any leaves with world positions greater than this in Z.
+    
+@inputs
+    density:
+        A float VDB used both as the reference size for activation, and to provide the density values to cull inactive leaves.
+
+    v:
+        A vector VDB providing the velocities for doing velocity dilation.
+
+    activate_pts:
+        Additional points to activate with. Any leaf which contains the point will be activated.
+
+@outputs
+    float:
+        A representative float VDB with leaves activated by the rules.
+
+    vector:
+        A representative vector VDB with leaves activated by the rules.
+
+@related
+- [Node:cop/vdbactivatefrompoints]
+- [Node:cop/vdbvisualizetree]
+- [Node:cop/pyro_block_begin]
+

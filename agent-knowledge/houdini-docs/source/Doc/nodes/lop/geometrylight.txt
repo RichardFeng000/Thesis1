@@ -1,0 +1,163 @@
+= Geometry Light =
+#type: node
+#context: lop
+#internal: geometrylight
+#icon: LOP/geometrylight
+#group: attributes
+#since: 21.0
+
+"""Adds properties to turn geometry into lights."""
+
+This node adds the necessary USD attributes and metadata to geometry primitives to turn them into lights. It works by decorating geometry primitives with a lighting-specific [API Schema|/solaris/glossary#apischema].
+
+[Icon:SCENEGRAPH/apischema_lightapi] *LightAPI* :
+    
+    Turn any [geometry primitive|/solaris/glossary#gprim], including meshes, points, and basiscurves, into a light.
+
+[Icon:SCENEGRAPH/apischema_meshlightapi] *MeshLightAPI* :
+    
+    Shares the settings of LightAPI, but applies specifically to mesh primitives.
+
+[Icon:SCENEGRAPH/apischema_volumelightapi] *VolumeLightAPI* :    
+        
+    Shares the settings of LightAPI, but applies specifically to mesh primitives.
+
+The LightAPIs embue the geometry with special status so in addition to contributing light to the scene, these gprims they can be controlled by any other light (for example light linking).
+
+TIP:
+    You can read more about how to use and configure geometry lights on the [Geometry lights|/solaris/support/geometry_lights] page.
+
+=== Materials === (syncmode)
+
+Geometry lights need to know how to deal with emissive materials bound to the objects. This node provides access to the _Material Sync Mode_ control, available on all three Light APIs. This property specifies the interaction between the light properties and geometry's material.
+
+The images below illustrate each mode's characteristics; the mesh light's color is a blue of (0,0.5,1.0):
+
+:col:
+    :fig: [Image:/images/nodes/lop/meshlightapi_1.jpg]
+        """No Material Response"""
+
+:col:
+    :fig: [Image:/images/nodes/lop/meshlightapi_2.jpg]
+        """Independent"""
+
+:col:
+    :fig: [Image:/images/nodes/lop/meshlightapi_3.jpg]
+        """Material Glow Tints Light"""
+
+The render delegate handles making the connection between the shader's emissiveness, and the light properties. The user does not need to care what terminology the shader uses to define emissiveness (i.e. glow, incandescence, emission, etc...).
+
+WARNING:
+    Materials with partial opacity, or the presence of stencil maps, will prevent Karma from recognizing these as lights. They may still emit light into the scene, but will be noisier.
+
+@parameters
+
+~~~ Frame Range/Subframes ~~~
+
+:include _sampling#sampling_block/:
+
+:include _sampling#subframe_sampling_block/:
+
+~~~
+
+Primitives:
+    #id: primpattern
+
+    The parameter geometry primitives ("Gprims") you want to convert into geometry lights. Note that you can only convert primitives of type geometry, for example `mesh`, `points`, `BasisCurve` or `volume`. You can ((Ctrl))-click the __Select__ button beside the text box to select the geometry primitives from a panel. You can also use primitive patterns for advanced matching. Alternatively, you can drag geometry primitives from the Scene Graph Tree to this parameter or enter a path manually.
+
+Initialize Parameters:
+    #id: initforedit
+
+    Changes the state of all control menu parameters to __Do Nothing__, so that this node will not apply any changes. Also grabs the current values of each property from the first __Primitives__ match, and sets the values of the corresponding parameters to match. This means that changing any parameter's control menu to __Set or Create__ mode will set the property to its current value, making it easier to apply changes to an existing value rather than setting a brand new value.
+
+API Schema:
+    #id: apischema
+
+    Select which lighting schema to apply to the specified primitives.
+
+    TIP:
+        Currently there are relatively few differences between these API Schemas, apart from default behaviors for presences of materials.
+
+    [Smallicon:SCENEGRAPH/apischema_lightapi] LightAPI:
+        Turn any geometry primitives into lights.
+
+    [Smallicon:SCENEGRAPH/apischema_meshlightapi] MeshLightAPI:
+        Turn mesh primitives into lights.
+
+    [Smallicon:SCENEGRAPH/apischema_volumelightapi] VolumeLightAPI:
+        Turn volume primitives into lights.
+
+== Standard ==
+
+Intensity:
+    #id: intensity
+
+    A linear scale on the power output of the light.
+
+Exposure:
+    #id: exposure
+
+    Scales the power output exponentially as a power of 2, similar to an F-stop control. `0` does not scale intensity, negative numbers scale intensity down by the square, positive numbers scale intensity up. Often you will set the __Intensity__ to what looks like the right amount of light, and then use this parameter to "tweak" it.
+
+Color:
+    #id: color
+
+    The color of the light, in energy-linear terms.
+
+Enable Color Temperature:
+    #id: enableColorTemperature
+
+    Use __Color Temperature__ to control the light color. The color calculated by __Color Temperature__ is *multiplied* by the RGB color in __Color__, so if you want the "pure" temperature color, you should set __Color__ to `1.0, 1.0, 1.0`.
+
+Color Temperature:
+    #id: colorTemperature
+
+    When __Enable Color Temperature__ is on, the temperature (in degrees Kelvin) to simulate. The valid range is from `1000` to `10000`. Lower values are warmer and higher values are cooler. The default is the common D65 white point.
+
+    If necessary, you can compute the same color value using the `UsdLuxBlackbodyTemperatureAsRgb()` function from the USD library.
+
+Material Sync Mode:
+    #id: materialSyncMode
+
+    Determines how the light properties interact with the material glow/emission of the geometry. There are three modes available:
+
+    Material Glow Tints Light:
+        The light properties are multiplied with the material's glow/emission. Note that, for camera rays, the object's emissive response is solely dictated by the bound material.
+
+    Independent:
+        The material is left as-is, and only the light properties illuminate the scene. Note that, for camera rays, the object's emissive response is solely dictated by the bound material.
+    
+    No Material Response:
+        The material is completely ignored, and only the light properties illuminate the scene.
+
+Normalize Power:
+    #id: normalize
+
+    Divides the set power output (intensity scaled by exposure) by the surface area or angular size of the light. This makes it easier to adjust and compare energy output without it being affected by the size of the light.
+
+Diffuse Multiplier:
+    #id: diffuse
+
+    Scales the effect this light has on the diffuse response of shaders. This is a non-physical "tweak".
+
+Specular Multiplier:
+    #id: specular
+
+    Scales the effect this light has on the specular response of shaders. This is a non-physical "tweak".
+
+Light Filters:
+    #id: light_filters
+
+    A space-separated list of light filters you want to use with the light. You can create a light filter in a [Light Filter Library LOP|Node:lop/lightfilterlibrary].
+
+    WARNING:
+
+        Karma does not support light filters on geometry lights in Houdini 21.
+
+== Shadow ==
+
+:include _render_prims#light_shadow_props_block/:
+
+== Karma ==
+
+:include _render_prims#light_karma_props_block/:

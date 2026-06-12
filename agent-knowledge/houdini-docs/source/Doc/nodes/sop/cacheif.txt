@@ -1,0 +1,357 @@
+= Cache If =
+
+#type: node
+#context: sop
+#internal: cacheif
+#icon: SOP/cacheif
+#since: 19.0
+#verb_since: 19.0
+
+"""Chooses whether to cook the input or re-use cached output based on configurable conditions."""
+
+
+== Overview ==
+
+The [Cache|Node:sop/cache] node can cache an input that's slow to compute to memory, and from then on, output from the memory cache instead of re-cooking. However, that node requires you to manually decide when to recache the input because the cache is invalid.
+
+The Cache If node is very useful when it's possible to _automatically_ tell when the cache is invalid and should be regenerated, based on testing one or more conditions. For example, if the value of an upstream parameter that contains a file path changes, the cache should be regenerated.
+
+This node lets you test different [types of conditions|#conditions], for example:
+
+* If nodes are added, removed, or edited in the upstream network.
+
+* If the geometry from a node elsewhere in the network has changed.
+
+* If a parameter, or any parameters, on an upstream node have changed.
+
+* If an arbitrary expression returns True, or if the result of an expression changes. This can be a simple HScript expression or a Python expression with full scripting power. For example, you could write a Python expression that queries the Web API of your asset management system to check if an asset's version number has changed.
+
+TIP:
+    This node is a _memory (RAM) cache_. To cache to disk, use a [File Cache node|Node:sop/filecache].
+
+    Unlike the File Cache node, where you can switch between cooking the input and reading the cached files, once this node cooks its input once, it _always_ outputs its memory cache. It is then up to the conditions you set up (or you manually clicking the __Recache__ button) to cause the node to regenerate the cache when necessary.
+
+
+== How to ==
+
+# After a part of the geometry network that is slow to compute, add/insert a Cache If node.
+
+# Click __Recache__ to cook and cache the node's input.
+
+# Set the parameters to [test the conditions|#conditions] for whether the cache needs to be regenerated.
+
+
+== Conditions == (conditions)
+
+For more information about the parameters mentioned here, see the full parameter help below.
+
+NOTE:
+    The first input is for the incoming geometry to cache. The multi-input lets you wire in nodes, so that if the output of any of those nodes changes, this node will re-cook and re-cache the first input.
+
+
+=== Nodes added, removed, or edited in the upstream network ===
+
+* Turn on __Check for upstream network changes__.
+
+
+=== The output of another node in the network changes ===
+
+This node can check whether the output of another node has changed without doing a full cook of that node's output geometry. It uses the same "data ID" metadata that Houdini uses to efficiently decide whether a node should recook its inputs. (For example, when any part of Houdini adds, deletes, or changes an attribute value, it changes the attribute's "data ID", so other parts of the code can tell that the attribute has changed.)
+
+# Wire the node you want to check into this node's multi-input.
+
+# In this node's parameters, click the __Test Inputs__ tab.
+
+# Create an instance of the multiparm corresponding to the input you wired in.
+
+    For example, if you have connected one wire into the multi-input, you should create one instance of the Test Inputs multi-parm ("Test Input 1") to control how to test the input. If you connect two wires into the multi-input, you should create two instances of the multiparm, with "Test Input 1" controlling the first wire, and "Test Input 2" controlling the second wire (counting from left to right).
+
+# Use the checkboxes to tell the node what to look for in the other node's output.
+
+    Each instance can only check a single node, but you can check multiple parameters on the node.
+
+You can check any combination of the following:
+
+* Whether the content/size/existence of a certain point, vertex, primitive, or detail attribute has changed.
+
+    Open the __Attribute Data IDs__ sub-section. Turn on the checkbox next to the level of attribute you want to check (point, vertex, primitive, or detail). Enter a space-separated list of attribute names to check.
+
+* Whether the content/size/existence of a certain point, vertex, primitive or edge group has changed.
+
+    Open the __Group Data IDs__ sub-section. Turn on the checkbox next to the level of group you want to check (point, vertex, primitive, or detail). Enter a space-separated list of group names to check.
+
+* Whether the prim count or topology of the geometry has changed.
+
+    Open the __Geometry metadata__ sub-section. Turn on the checkbox next to one or more of the test methods. __Check primitives ID__ and __Check topology__ are the most reliable methods. See the parameter documentation for the [geometry metadata|#input_folder_metadata] below for more information.
+
+You can use the drop-down menu button to the right of attribute/group text fields to choose from a list of known attribute/group names.
+
+TIP:
+    You can use the __Check test input__ checkbox at the top of each instance to enable or disable that check temporarily.
+
+
+=== A parameter on an upstream parameter changes === (parameter_change)
+
+# In this node's parameters, click the __Parameters__ tab.
+
+# Create a new instance of the multiparm for each node you you want to check. Set the __Number of Patterns__ or use the plus and minus buttons to set the number of instances of the multiparm.
+
+# Edit the instance options to tell this node which parameters it should check.
+
+    * Set __Node Path__ to the path of an upstream node. The Cache If will check for parameter changes on this node. You can click the [Icon:BUTTONS/chooser_node] chooser button to the right of the text field to choose the node interactive from a tree.
+
+    * Set __Parameter names__ to a space-separated list of parameter internal names or patterns. The default is `*`, meaning check if the value of _any_ parameter on the node has changed. Adding/removing spare parameters does not usually trigger a re-cache (unless the user removes a spare parameter this node is watching).
+
+TIP:
+    You can use the checkbox next to each instance to enable or disable that check temporarily.
+
+
+=== The components matched by a "Group" parameter change ===
+
+__Group__ fields are common in SOPs, usually named `group`. They let the user specify named groups or individual components the node should apply to.
+
+As a special kind of [parameter check|#parameter_change], you can check group fields to see if the group membership changed, even if the actual contents of the parameter didn't change.
+
+NOTE:
+    You can only check for group match changes in nodes connected into this node's multi-input.
+
+# On the __Parameters__ tab, set up a node/parameter check using the instructions under [checking if a parameter changes|#parameter_change] above.
+
+# Set __Group Names__ to a space-separated list of the internal parameter names of the group fields you want to check. Any parameter names you list here must be included in the parameters named/matched in the __Parameter Names__ field above.
+
+# Set __Group Type__ to the The level (vertex, points, primitives, edges) at which to look for the groups specified in __Group Names__.
+
+# Set __On Test Input__ to the number of the wire connected to this node's multi-input (counting from left to right) that comes from the node you want to check.
+
+# If group membership may change over time without user interverntion (for example, a computed group of all points within a bounding box, where the membership changes as points animate), set __Check groups__ to __On Every Cook__.
+
+
+=== The result of an expression ===
+
+# In this node's parameters, click the __Expressions__ tab.
+
+# Create a new instance of the multiparm for each check you want to do. Set the __Number of Expressions__ or use the plus and minus buttons to set the number of instances of the multiparm.
+
+# Edit the instance parameters to set up each test expression.
+
+    * If the node should regenerate the cache when the expression returns a *non-zero value*, set __Cache When__ to __Expression is True__. If the node should regenerate the cache when the value the expression returns *changes*, set __Cache When__ to __Expression Changes__.
+
+    * If you set __Cache When__ to __Expression Changes__, set __Expression Type__ to the type of value returned by the expression (__Number__ or __String__).
+
+    * Enter an expression in the __Expression__ field.
+
+        To edit the expression in a multi-line editor, right-click the parameter and choose __Expression > Edit Expression__.
+
+        To set the expression language in this parameter to Python, right-click the parameter and choose __Expression > Change Language to Python__.
+
+
+=== An upstream Cache If node has regenerated ===
+
+* See the docs for the [cache count|#ccount] section below.
+
+
+== Tips and notes ==
+
+* This node ignores whether the first input is time-dependent. You can use this to remove time dependency from a section of a network by placing this node at the top and turning on the __Check for Upstream Network Changes__ checkbox.
+
+* Re-caching on parameter change is very useful inside a digital asset, where you can cache the internal network and re-cache when the user changes a significant parameter on the parent asset.
+
+
+@inputs
+
+Geometry to Cache:
+    Connect the part of the network you want to cache into this input. 
+
+Test Inputs:
+    The multi-input can accept inputs from upstream nodes, or elsewhere in the network, and cause the node to regenerate the cache when the output of any of those nodes changes. See [conditions|#conditions] above.
+
+@outputs
+
+Cached Geometry:
+    The current cached geometry.
+
+@parameters
+
+Check for Upstream Network Changes:
+    #id: checkupstream
+
+    Re-cache any time a node is added, removed, or edited in the upstream network.
+
+Re-Cache:
+    #id: recache
+
+    Click to force this node to recook and re-cache the input geometry.
+
+
+== Cache Count == (ccount)
+
+These parameters let you use a detail (global) attribute which records the number of times this node has re-cached. These options let you wire up a series of Cache If nodes through the Test multi-input so that, if one Cache If re-caches (changing the detail attribute value), the downstream Cache If nodes will also re-cache (when they see the detail attribute value has changed).
+
+Output Attribute:
+    #id: outputattrib
+
+    When this node re-caches, incremement the value of the detail attribute in __Attribute name__ below. (If you specify a name below but turn this off, the attribute will not be in the output, even if it existed in the input.)
+
+Check Attribute:
+    #id: checkattrib
+
+    This node should re-cache if the detail attribute in __Attribute name__ exists in the input and its value changes.
+
+Attribute Name:
+    #id: attribname
+
+    Set/get the re-cache count in a detail attribute by this name. (If this string is not empty, but __Output attribute__ is off, the detail attribute will be _deleted_ from the input if it exists. Set this to empty string to avoid this.)
+
+
+== Test Inputs ==
+
+These parameters manage what metadata is checked on each of this SOP's test inputs. If any of the metadata which you specify changes, the node will re-cache.
+
+The metadata which can be checked on a test input includes the data IDs of any attribute or group on the geometry, the detail and topology IDs of the geometry, and the change count of the input geometry.
+
+Check Test Input:
+    #id: input_enable#
+
+    Enable or disable this multi-parm instance.
+
+
+=== Attribute Data IDs ===
+
+Point Attributes:
+    #id: input_pointattribs#
+
+    Re-cache if the any of the named point attributes in the input change.
+
+Vertex Attributes:
+    #id: input_vertexattribs#
+    
+    Re-cache if the any of the named vertex attributes in the input change.
+
+Primitive Attributes:
+    #id: input_primitiveattribs#
+    
+    Re-cache if the any of the named primitive attributes in the input change.
+
+Detail Attributes:
+    #id: input_vertexattribs#
+    
+    Re-cache if the any of the named detail attributes in the input change.
+
+
+=== Group Data IDs ===
+
+These parameter can be used to specify groups on the test geometry. A re-cache will be triggered whenever the data IDs of these attributes change.
+
+Point Groups:
+    #id: input_pointgroups#
+
+    Re-cache if the content of any of the named point groups in the input change.
+
+Vertex Groups:
+    #id: input_vertexgroups#
+    
+    Re-cache if the content of any of the named vertex groups in the input change.
+
+Primitive Groups:
+    #id: input_primitivegroups#
+    
+    Re-cache if the content of any of the named primitive groups in the input change.
+
+Edge Groups:
+    #id: input_edgegroups#
+    
+    Re-cache if the content of any of the named edge groups in the input change.
+
+
+=== Geometry Metadata === (input_folder_metadata)
+
+Check Detail ID:
+    #id: input_checkdetailid#
+
+    Re-cache if the incoming geometry's "Detail ID" changes. This means the "origin" of the geometry (the creating node in the network that started that geometry stream) changed, for example when a Switch node switches between two different branches. You can use this with __Check change count__ (below), if you want to catch _any_ change to the input.
+
+Check Primitives ID:
+    #id: input_checkprimitivesid#
+
+    Re-cache if metadata changes on any primitives (this includes metaball weights, tube tapers, volume and packed primitive transforms, volume voxel data changes, packed primitive data changes, and NURBS basis changes).
+
+Check Topology:
+    #id: input_checktopology#
+
+    Re-cache if the topology (number, point count, and/or connectivity of primitives) of the input geometry changes.
+
+Check Change Count:
+    #id: input_checkchangecount#
+
+    Re-cache if the incoming geometry's "change count" metadata changes (Houdini generally updates the change count anytime the geometry is modified). Some nodes tend to create new geometry objects instead of "changing" the existing one, so it's useful to turn both this and __Check detail ID__ on if you want to catch _any_ change to the input.
+
+
+== Parameters ==
+
+Number of Patterns:
+    #id: numpatterns
+
+    A multiparm for each check you want to do (each instance can check multiple nodes at once using a pattern). Set this number or use the plus and minus buttons to set the number of instances of the multiparm.
+
+Node Path:
+    #id: parm_nodepath#
+
+    Space-separated list of node paths or patterns. The Cache If will check for parameter changes on these nodes. You can click the [Icon:BUTTONS/chooser_node] chooser button to the right of the text field to choose the nodes interactive from a tree.
+
+Parameter Names:
+    #id: parm_parmfilter#
+
+    Space-separated list of parameter internal names or patterns. The default is `*`, meaning check if the value of _any_ parameter on the node(s) has changed. Adding/removing spare parameters does _not_ trigger a re-cache. (To match parameters in multiparm instances, specify both the multiparm folder name and the contained parameter name).
+
+Expand Multiparms:
+    #id: parm_expandmultiparms#
+
+    When a name in the __Parameter filter__ matches a multiparm folder, automatically check all the multiparm instance parameters inside.
+
+Group Names:
+    #id: parm_groupfilter#
+
+    A space-separated list of "group" parameters to check for group membership changes. (These types of parameters are common in SOPs, usually named `group`. The let the user specify named groups or individual components the node should apply to.) If the content of the group changes, this node will re-cache the geometry.
+
+Check Groups:
+    #id: checkgroups
+
+    When to check if group membership has changed. When this is __On upstream change__ (the default), the node only checks for group changes when the upstream geometry is manually edited. When this is __On every cook__, the node checks for group changes every time it cooks (that is, every time the geometry needs to be displayed or rendered). Set this to __On every cook__ if group membership may change over time without user interverntion (for example, a computed group of all points within a bounding box, where the membership changes as points animate).
+
+Group Type:
+    #id: parm_grouptype#
+
+    The level (vertex, points, primitives, edges) at which to look for the groups specified in __Group Names__.
+
+On Test Input:
+    #id: parm_oninput#
+
+    The number of the wire connected to this node's multi-input (counting from left to right) in which to look for the groups specified in __Group Names__.
+
+
+== Expressions ==
+
+Number of Expressions:
+    #id: expr_numexpressions
+
+    Set this number or use the plus or minus buttons to set the number of expression checks.
+
+Cache When:
+    #id: expr_cachewhen#
+
+    If the node should regenerate the cache when the expression returns a *non-zero value*, set this to __Expression is True__. If the node should regenerate the cache when the value the expression returns *changes*, set this to __Expression Changes__.
+
+Expression Type:
+    #id: expr_exprtype#
+
+    When __Cache When__ is __Expression Changes__, set this to the type of value returned by the expression (__Number__ or __String__).
+
+Expression:
+    #id: expr_exprval# expr_numexpr# expr_strexpr#
+
+    The expression to test. To edit the expression in a multi-line editor, right-click the parameter and choose __Expression > Edit Expression__. To set the expression language in this parameter to Python, right-click the parameter and choose __Expression > Change Language to Python__.
+
+@related
+
+::[Node:sop/cache]
+::[Node:sop/filecache]

@@ -1,0 +1,98 @@
+#type: node
+#context: sop
+#internal: volumefeather
+#icon: SOP/volumefeather
+#since: 11.0
+#verb_since: 16.5
+
+#tags: volumes, merge
+
+= Volume Feather =
+
+"""Feathers the edges of volumes."""
+
+The Volume Feather operation smooths the edges of the scalar data in volume primitives.  This is done either in an inwards or outwards direction. It sets the maximum rate of change in the volume, clamps either increasing or decreasing transitions, and can be thought of as a one-sided blur.
+
+:include no_vdb:
+
+@parameters
+Source Group:
+    The volume primitives to be feathered.
+
+Feather Mode:
+    #channels: /decaymode
+
+    The feather operation limits the amount of change that the volume can have over space.  The Feather Mode controls how to compute this rate.
+
+    Note that the clamp on the change is one-sided.
+
+    Change per Distance:
+	Over a unit distance, the volume can only change by this amount.
+    Change per Voxel:
+	Over a single voxel, the volume can only change by this amount.
+    Distance for Unit Change:
+	Over this distance the volume can only change by a unit amount.
+    Voxels for Unit Change:
+	Over this number of voxels, the volume can only change by a unit amount.  This is useful for proscribing how many voxels a unit-valued mask would be extended.
+    Slope Angle:
+	Measures the angle in degrees at which the change is clamped.  This is primarily meaningful for heightfields, where it corresponds to the observed slope.
+	
+Change per Distance:
+    #channels: /decay
+
+    The distance multiplier factor to use to adjust the change in the voxel value for each unit change in worldspace.  Lower decay values will result in a larger feather radius.
+
+Change per Voxel:
+    #channels: /decayvoxel
+
+    The distance multiplier factor to use to adjust the change in the voxel value for each voxel traversed.  Lower decay values will result in a larger feather radius.
+
+Distance for Unit Change:
+    #channels: /unitdist
+
+    The distance at which the volume is allowed to change by one unit value.
+
+Voxels for Unit Change:
+    #channels: /unitvoxel
+
+    The number of voxels at which the volume is allowed to change by one unit
+    value.
+
+Slope Angle:
+    #channels: /angle
+
+    The maximum permissible slope of a heightfield.
+
+
+Feather from High to Low:
+    #channels: /outside
+
+    The slope-clamping is done on a one-sided fashion, and this determines which side is clamped.  Feathering from High to Low will not allow the volume's values to decrease faster than the clamped rate.  The opposite does not allow the volume's values to increase faster than the clamped rate.
+
+    If this voxel has value `V`, and is distance `D` from another voxel of value `W`, the result is `MAX(V, W-decay*D)` for High to Low and `MIN(V, W+decay*D)` for Low to High.  The result is for fog volumes to grow in the High to Low mode and shrink in the Low to High mode.
+
+Autodetect 2d Volumes:
+    #channels: /detect2d
+
+    2D volumes are not feathered along their thin axis. However, sometimes you may have a 3d volume that has collapsed into 2d, and want it to still be feathered in the 3rd dimension.
+
+Override Border:
+    Overrides the volume's border conditions for the feather.
+
+    Use Volume:
+	    Use the volume's border settings.
+    Constant:
+	    Treat exterior voxels as having a constant value.
+    Repeat:
+	    Wrap voxel values from one side of the volume to the other.
+    Streak:
+	    Extend boundary voxels.
+
+Border Value:
+    The value of the border to use when overridden with constant border conditions.
+
+@related
+    - [Node:sop/volumevop]
+    - [Node:sop/isooffset]
+    - [Node:sop/iso]
+

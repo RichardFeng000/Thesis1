@@ -1,0 +1,56 @@
+#type:     node
+#context:  sop
+#internal: ml_deform
+#icon:     SOP/ml_deform
+
+= ML Deform =
+
+"""Use an ML model to deform the skin of a character."""
+
+== Overview ==
+
+This node can use a trained ML model to deform the skin of a character.
+It uses the same inputs as [Bone Deform SOP|Node:sop/bonedeform] with a fourth input for residual blend shapes.
+Each residual blend shape defines a displacement point in the skin mesh.
+Internally, the ML model predicts weights to combine the residual blend shapes to apply a correction to the rest skin.
+
+See [Machine Learning documentation|/ml/index] for more general information.
+
+@parameters
+
+Model File:
+    #id: modelfile
+
+    The trained model in ONNX format that inputs a serialized pose and outputs a tuple of weights for the residual blend poses.
+
+Reload Model:
+    #id: reload
+
+    Force a reload of the `.onnx` file.
+
+:include /nodes/sop/_executionprovider_common:
+
+:include /nodes/sop/_ml_poseserialization_common:
+
+Serial Attribute:
+    #id: serialattribute
+    The name of the point float attribute that stores a serialized pose, using the same format as __ML Pose Serialize__.
+
+@inputs
+
+Skin to Deform:
+    The skin that deforms by a proxy geometry which does a tissue simulation.
+
+Capture Pose:
+    The capture pose for the capture weights on the Bone Surfaces.
+
+Animated Pose:
+    A deformed pose. This is not used and is passed straight on to the corresponding output.
+
+Residual Blend Shapes:
+    Packed primitives containing residual blend shapes. The first residual blend shape always adds a weight of 1. The remaining residual blend shapes are scaled by the weights predicted by the ML model before they are applied.
+
+@outputs
+
+Deformed Skin:
+    The skin that deforms by a proxy geometry which has gone through a tissue simulation.

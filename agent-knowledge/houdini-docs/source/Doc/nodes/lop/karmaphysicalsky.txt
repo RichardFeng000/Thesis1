@@ -1,0 +1,276 @@
+= Karma Physical Sky =
+#type: node
+#context: lop
+#internal: karmaphysicalsky
+#version: 2.0
+#icon: SCENEGRAPH/domelight
+#group: lighting
+#since: 20.0
+
+"""Creates a Karma Sky Dome and Sun Light rig."""
+
+== Overview ==
+
+Karma Physical Sky combines the [Karma Sky Dome Light LOP|Node:lop/karmaskydomelight] and the [Distant Light LOP|Node:lop/distantlight], to provide a physically-based analytical model of the daytime sky.
+
+The sky model is based on [An Analytic Model for Full Spectral Sky-Dome Radiance|https://cgg.mff.cuni.cz/projects/SkylightModelling/HosekWilkie_SkylightModel_SIGGRAPH2012_Preprint_lowres.pdf] by Hosek et al.
+
+:include _simple_prims#oview:
+
+@parameters
+
+Primitive Path:
+    #id: primpath
+
+    Specify, where in the Scene Graph Tree the light primitive should appear. The default `/lights/$OS` path reads the node's name.
+
+Intensity:
+    #id: intensity
+
+    Sets the intensity of the sun _and_ sky dome lights.
+
+Exposure:
+    #id: exposure
+
+    Sets the exposure of the sun _and_ sky dome lights.
+
+Render Light Geometry:
+    #id: renderlightgeo
+
+    Show the sky dome/sun lights directly in the render.
+
+Sky Mode:
+    #id: skymode
+
+    Choose whether to use a [Karma Sky Dome Light LOP|/nodes/lop/karmaskydomelight] or a [Karma Sky Atmosphere LOP|/nodes/lop/karmaskyatmosphere] for the sky.
+
+== Sun ==
+
+Angular Size:
+    #id: sun_angle
+
+    The visual size of the sun, represented by the angular diameter in degrees. The size doesn't affect scene brightness. but you can use it to achieve soft shadows.
+
+Use:
+    #id: set_using
+
+    You can set sky lights manually through __Solar Altitude__ and __Solar Azimuth__ or __Use Location/Date/Time__.
+
+Solar Altitude:
+    #id: solar_altitude
+
+    The vertical angle ("height") of the sun in the sky measured from the horizon.
+
+Solaris Azimuth:
+    #id: solar_azimuth
+
+    The horizontal angle along the horizon, where `0` corresponds to the -Z axis.
+
+Latitude:
+    #id: geo_latitude
+
+    Every point on Earth has a latitude-longitude address. Specify a location's latitude (north-south position) on the Earth's geographic coordinate system. Both coordinates determine the sky's colors in conjunction with __Date__ and __Time__.
+
+Longitude:
+    #id: geo_longitude
+
+    Every point on Earth has a latitude-longitude address. Specify a location's latitude (east-west position) on the Earth's geographic coordinate system. Both coordinates determine the sky's colors in conjunction with __Date__ and __Time__.
+
+Date:
+    #id: geo_month
+
+    Specify month and day to determine the sky's colors in conjunction with __Latitude__, __Longitude__ and __Time__.
+
+Time:
+    #id: geo_timex
+
+    Specify the time of the day to determine the sky's colors in conjunction with __Latitude__, __Longitude__ and __Date__. 
+
+    * The first dropdown menu lets you switch between __24hr__, __AM_ and __PM__ time displays.
+    * The second dropdown provides preconfigured time zones with appropriate time offsets.
+
+Daylight Saving:
+    #id: geo_daylight
+
+    Turn on this feature to consider daylight saving time.
+
+Enable Sun Light:
+    #id: enablesunlight
+
+    Creates the `sun` [Distant Light LOP|Node:lop/distantlight] prim in the scene.
+
+~~~ Base ~~~
+
+Intensity:
+    #id: sun_intensity
+
+    A linear scale of the light's power output.
+
+Exposure:
+    #id: sun_intensity
+
+    Scales the power output exponentially as a power of 2, similar to an F-stop control. `0` maintains the adjusted __Intensity__, negative numbers scale __Intensity__ down by the square, positive numbers scale __Intensity__ up. You typically set __Intensity__ to what looks like the right amount of light, and then use this parameter to fine-tune it.
+
+Color:
+    #id: sun_color
+
+    The color of the light, in energy-linear terms.
+
+Diffuse Multiplier:
+    #id: sun_diffuse
+
+    Scales the effect of the light on the diffuse response of shaders. This is a non-physical "tweak".
+
+Specular Multiplier:
+    #id: sun_specular
+
+    Scales the effect of the light on the specular response of shaders. This is a non-physical "tweak".
+
+Render Light Geometry:
+    #id: sun_renderlightgeo
+
+    An override for the global __Render Light Geometry__ parameter.
+
+    Force Disable:
+        Don't render the light's geometry even when the main __Render Light Geometry__ parameter is turned _on_.
+
+    Force Enable:
+        Render the light's geometry even when the main __Render Light Geometry__ parameter is turned _off_.
+
+    Use Global Control:
+        The default choice uses the setting of the equally named parameter from the node's main section.
+
+~~~ Sampling ~~~
+
+MIS Bias:
+    #id: sun_misbias
+
+    Controls, whether multiple importance sampling will sample from the BSDF, the light, or both the BSDF and light.
+
+Sampling Mode:
+    #id: sun_samplingmode
+
+    When using the light tree for rendering, Karma will try to put any light source that`s compatible into the tree. This option can force a light to be excluded from the tree and subject to uniform sampling, which can sometimes yield an improved sampling quality the light at the expense of speed.
+
+Sampling Quality:
+    #id: sun_samplingquality
+
+    This is the per-light sampling quality, that acts as a multiplier on a light source's global __Sampling Quality__. Increasing the quality will add additional samples for this light source, improving the sampling quality of this light relative to other light sources.
+
+~~~ Light ~~~
+
+Contributions:
+    #id: sun_contribs
+
+    Provides detailed control over which BSDF component the light affects.
+
+LPE Tag:
+    #id: sun_lpetag
+
+    Custom label assigned to lights or objects for use with light path expression.
+
+== Sky ==
+
+Turbidity:
+    #id: turbidity
+
+    Measure of the aerosol content of the air which defines the sky appearance. A __Turbidity__ value of `2` yields a very clear, Arctic-like sky, `3` a clear sky in a temperate climate, `6` a sky on a warm, moist day, `10` a slightly hazy day.
+
+Ground Albedo:
+    #id: ground_albedo
+
+    The ground reflectivity that affects the sky color.
+
+Compute Ground Color:
+    #id: computegroundcolor
+
+    Automatically set the ground color based on the __Ground Albedo__. Turn this option off to set the ground color manually.
+
+Ground Color:
+    #id: ground_color
+
+    The visual ground color as seen in the render.
+
+Horizon Blur Falloff:
+    #id: horizon_blur
+
+    The angle in degrees below horizon where the sky and the ground color are blended to blur the horizon.
+
+Enable Sky Light:
+    #id: enablesunlight
+
+    Creates the `sky` Karma Sky Dome Light LOP in the scene.
+
+~~~ Base ~~~
+
+Intensity:
+    #id: sky_intensity
+
+    A linear scale on the power output of the light.
+
+Exposure:
+    #id: sky_exposure
+
+    Scales the power output exponentially as a power of 2, similar to an F-stop control. `0` maintains the adjusted __Intensity__, negative numbers scale __Intensity__ down by the square, positive numbers scale __Intensity__ up. You typically set __Intensity__ to what looks like the right amount of light, and then use this parameter to fine-tune it.
+
+:include karmaphysicalsky#sun_color:
+:include karmaphysicalsky#sun_diffuse:
+:include karmaphysicalsky#sun_specular:
+:include karmaphysicalsky#sun_renderlightgeo:
+
+~~~ Sampling ~~~
+
+MIS Bias:
+    #id: sky_misbias
+
+    Controls whether multiple importance sampling will sample from the BSDF, the light, or both the BSDF and light.
+
+Sampling Mode:
+    #id: sky_samplingmode
+
+    When using the light tree for rendering, Karma will try to put any light source that’s compatible into the tree. This option can force a light to be excluded from the tree and subject to uniform sampling, which can sometimes yield an improved sampling quality the light at the expense of speed.
+
+Sampling Quality:
+    #id: sky_samplingquality
+
+    This is the per-light sampling quality, that acts as a multiplier on the global Light Sampling Quality. Increasing the quality will add additional samples for this light source, improving the sampling quality of this light relative to other light sources.
+
+~~~ Light ~~~
+
+Contributions:
+    #id: sky_contribs
+
+    Provides detailed control over which BSDF component the light affects.
+
+LPE Tag:
+    #id: sky_lpetag
+
+    Custom label assigned to lights or objects for use with light path expression.
+
+== Atmosphere ==
+
+:include _skyatmosphere#parameter_block/:
+
+== Advanced ==
+
+Sky Prim Name:
+    #id: skyprim
+
+    The name of the Karma Sky Dome Light LOP prim.
+
+Sun Prim Name:
+    #id: sunprim
+
+    The name of the Distant Light LOP prim.
+
+Sun Light Map:
+    #id: lightmap
+
+    The look-up table used by the node, to give the sun light the correct color and intensity.
+
+Up Axis:
+    #id: upaxis
+
+    The up-axis of the light.
+
+<!---:include _render_prims#karma_light_props:--->

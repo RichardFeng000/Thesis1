@@ -1,0 +1,230 @@
+= Camera =
+#type: node
+#context: lop
+#internal: camera
+#icon: OBJ/camera
+#group: rendering
+#since: 17.0
+
+"""Adds a USD camera to the scene."""
+
+:include _simple_prims#oview:
+
+== Editing the camera in the viewport ==
+
+:task: Enter the Camera state:
+
+    Select the Camera node in the network, then in the viewport click the [Icon:TOOLS/handles] Handles tool, or press ((Enter)).
+
+Look at |
+    #width: 15%
+
+    ((Shift + T)) |
+        * Press ((Shift + T)) to show/hide the viewport "look at" handle.
+
+        * Position the look-at handle to set a look-at constraint on the camera. Use the handles to orbit or elevate the camera relative to the target point.
+
+        * This turns on the __Enable Look At__ parameter in the camera's Constraints section.
+
+        * To constrain the camera to look at another USD prim, fill in the __Look at Primitive__ parameter.
+
+Depth of field |
+    ((Shift + F)) |
+        * Press ((Shift + F)) to show a visualization of the focal plane in the view. The visualization shows a line where the plane intersects geometry.
+
+        * When looking through a camera, you can ((Shift))-click or drag on a surface to move the focal plane to intersect that point.
+
+        * When not at the camera from outside, you can use a handle on the focal plane to move it.
+
+        [Image:/images/nodes/lop/camera_focal_plane.jpg]
+
+F-Stop |
+    ((Shift + A)) |
+        * Press ((Shift + A)) to drop into __F-Stop__ control mode and use the mouse wheel to set the value. You can also ((Shift))-scroll for 0.1 steps and ((Ctrl))-scroll for 10 steps.
+
+
+Exposure |
+    ((Shift + E)) |
+        * Press ((Shift + E)) to drop into exposure control mode and use the mouse wheel to set the value. You can also ((Shift))-scroll for 0.1 steps and ((Ctrl))-scroll for 10 steps.
+
+Focal Length |
+    ((Shift + S)) |
+        * Press ((Shift + S)) to drop into __Focal Length__ control mode and use the mouse wheel to set the value. You can also ((Shift))-scroll for 0.1 steps and ((Ctrl))-scroll for 10 steps.
+
+== Tips ==
+
+* Cameras in USD are always "Y up", regardless of the stage's orientation, and look down the -Z axis.
+
+* The parameters on this node are in millimeters. USD expects camera values to be in "tenths of a world unit", which means the parameters and values on the prim will sometimes be different.
+
+
+@parameters
+
+~~~ Frame Range/Subframes ~~~
+
+:include _sampling#sampling_block/:
+
+:include _sampling#subframe_sampling_block/:
+
+~~~
+
+:include _simple_prims#create_edit_block/:
+
+== Transform ==
+
+:include _simple_prims#xform_block/:
+
+~~~ Pivot Primitives ~~~
+
+:include _simple_prims#xform_pivot_block/:
+
+~~~ Constraints ~~~
+
+:include _simple_prims#xform_constraints_block/:
+
+== View ==
+
+Projection:
+    #id: projection
+
+    Whether the view through this camera is perspective or orthographic.
+
+Clipping Range:
+    #id: clippingRange
+
+    Don't show geometry closer than the near distance or farther away than the far distance (in world units).
+
+Focal Length:
+    #id: focalLength
+
+    Perspective focal length in millimeters. This drives an expression on a hidden parameter to generate a value in the units expected by USD, which is tenths of a world unit, as defined by the stage's meters per unit setting.
+
+~~~ Aperture ~~~
+
+Control Aperture:
+    #id: aperture
+
+    Similar to the standard control menus associated with each parameter on an Edit Properties LOP, this menu controls how both the horizontal and vertical aperture attributes should be handled.
+
+    Set Horizontal Aperture and Aspect Ratio:
+        Rather than specifying the horizontal and vertical aperture sizes separately, this mode presents the horizontal aperture control and an __Aspect Ratio__ parameter which is used to calculate the vertical aperture value from the horizontal aperture value.
+
+    All other choices in this menu behave like every other control menu, presenting separate horizontal and vertical aperture value parameters which can be set directly, or used to modify existing values.
+
+Horizontal Aperture:
+    #id: horizontalAperture
+
+    Horizontal aperture in millimeters. This drives an expression on a hidden parameter to generate a value in the units expected by USD, which is tenths of a world unit, as defined by the stage's meters per unit setting.
+
+<!---
+Vertical Aperture:
+    Vertical aperture in millimeters. This drives an expression on a hidden parameter to generate a value in the units expected by USD, which is tenths of a world unit, as defined by the stage's meters per unit setting.
+--->
+
+Aspect Ratio:
+    #id: aspectratio
+
+    When __Control Aperture__ is set to `Set Horizontal Aperture and Aspect Ratio`, this parameter specifies the desired aperture aspect ratio used to calculate the vertical aperture from the horizontal aperture. Render Settings and Render Product nodes can use the camera aperture aspect ratio to set the correct resolution automatically.
+
+~~~ Offsets ~~~
+
+Horizontal Aperture Offset:
+    #id: horizontalApertureOffset
+
+    Horizontal offset of the aperture from the center of the image defined by the view frustum expressed in millimeters. This drives an expression on a hidden parameter to generate a value in the units expected by USD, which is tenths of a world unit, as defined by the stage's meters per unit setting.
+
+Vertical Aperture Offset:
+    #id: verticalApertureOffset
+
+    Vertical offset of the aperture from the center of the image defined by the view frustum expressed in millimeters. This drives an expression on a hidden parameter to generate a value in the units expected by USD, which is tenths of a world unit, as defined by the stage's meters per unit setting.
+
+~~~ Viewport Control ~~~
+
+Scale Guide Geometry:
+    #id: guidescale
+
+    Applies a uniform scaling factor on the guide geometry that is drawn for the camera in the viewport. The default value is an expression that inverts the "meters per unit" value of the USD stage to produce a consistent real-world size for the guide geometry.
+
+Show in Viewport Camera Menu:
+    #id: inviewermenu
+
+    Turn off this option to prevent this camera from showing up in the camera menu in the viewport. This can be useful to hide cameras that are used for texture projection or other utility purposes, and are not actually meant for viewing the scene.
+    
+Background Image:
+    #id: backgroundimage
+
+    Draw a background image behind the geometry in the viewer when looking through this camera. This can be used to replace background elements in the scene with a pre-rendered image, saving memory and processing time.
+
+Foreground Image:
+    #id: foregroundimage
+
+    Draw a foreground image over the geometry in the viewer when looking through this camera. If the image contains a depth AOV, this is used to z-composite the image into the scene. This can be used to replace large portions of the scene with a pre-rendered image, saving memory and processing time.
+
+    Houdini uses [OCIO|/solaris/ocio] to color correct images loaded from disk. OCIO is capable of guessing the image's color space based on the image filename (for example, `myimage-srgb_texture.jpg`) or format.
+
+== Sampling ==
+
+Shutter Open:
+    #id: shutteropen
+
+    Shutter-open time, relative to the start of frame, in `UsdTimeCode` units. This is used to calculate motion blur. You can use a negative value to indicate that the shutter opens _before_ each frame.
+
+Shutter Close:
+    #id:shutterclose
+
+    Shutter-close time, relative to the start of frame, in `UsdTimeCode` units. If this is not greater than __Shutter Open__, the shutter will never open and the renderer will produce a black image.
+
+Focus Distance:
+    #id: focusdistance
+
+    Distance from the camera to the focal plane in world units.
+
+F-Stop:
+    #id: fstop
+
+    The ratio of the focal length to the camera aperture size. Default is `0`, which turns off focusing.
+
+Exposure:
+    #id: exposure
+
+    Exposure adjustment, as a `log base-2` value.  The default of `0` has no effect. A value of `1` will double the image-plane intensities in a rendered image; a value of `-1` will halve them.
+
+== Karma == (karma)
+
+::Use Lens Shader:
+    #id: karma:camera:use_lensshader
+    #kagroup: Karma
+
+    Toggle to override USD projection modes and use the given lens material or CVEX lens shader.
+
+::Lens Material:
+    #id: karma:camera:material:binding
+    #kagroup: Karma
+
+    Path to the Lens Shader Material. A lens material can be created by clicking the [Smallicon:VOP/kma_physicallens] __Create a lens shader LOP__ icon to the right of this parameter. Note that a camera lens material is treated by USD just like materials assigned to geometry. This means that disabling the display of all materials in the viewport will also disable the camera lens material.
+
+::Lens Shader VOP:
+    #id: karma:camera:lensshadervop
+    #kagroup: Karma
+
+    Path to a [Karma Physical Lens VOP|Node:vop/kma_physicallens].
+
+::Screen Window:
+    #id: karma:camera:window
+    #kagroup: Karma
+
+    The __Screen Window__ specifies a window on the image projection. There are four values specifying the (xmin, xmax, ymin, ymax) values in NDC space of the image plane. This window is mapped to the full image. This provides the ability to do 2D pan and zoom on the screen projection.
+
+::Tint:
+    #id: karma:camera:tint
+    #kagroup: Karma
+
+    In addition to exposure, the tint can adjust the color of the primary rays from the camera.
+
+<!---
+::Lens Shader:
+    #id: karma:camera:lensshader
+    #kagroup: Karma
+
+    (Hidden) For internal use only.
+--->

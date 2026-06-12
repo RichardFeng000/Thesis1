@@ -1,0 +1,212 @@
+= hou.OpNodeType =
+#type: homclass
+#cppname: HOM_OpNodeType
+#superclass: hou.NodeType
+#group: nodes
+
+"""Information common to all instances of a type of OP node."""
+
+This class specializes the generic [Hom:hou.NodeType] class for Houdini OP
+node types. This subclass adds information about digital assets, instances,
+and registration information that is specific to Houdini's OP node types.
+
+A digital asset can define a node type.  In this case the nodes contained
+inside the asset's definition implement the node type's algorithm, and you
+can customize the parameters in the node type using
+the __Type Properties__ dialog,
+
+@methods
+
+::`instances(self)` -> `tuple` of [Hom:hou.Node]:
+    #cppname: HOM_NodeType::instances
+    #replaces: /commands/opstat, /commands/otinuse
+    Return a tuple of all the nodes of this type in the current scene.
+
+::`sectionData(self, section_name)` -> `str`:
+    #cppname: HOM_NodeType::sectionData
+    Return the data stored in the specified section of the HDA definition
+    corresponding to this node type. If the HDA definition doesn't contain the
+    specified section or this node type doesn't correspond to a digital asset,
+    return an empty string.
+
+::`binarySectionData(self, section_name)` -> `bytes`:
+    #cppname: HOM_NodeType::binarySectionData
+    Only available in Python 3.
+
+    Return a `bytes` object containing the data stored in the specified section
+    of the HDA definition corresponding to this node type. Ideal for sections
+    containing binary data.  If the HDA definition doesn't contain the
+    specified section or this node type doesn't correspond to a digital asset,
+    return an empty `bytes` object.
+
+::`hasSectionData(self, section_name)` -> `bool`:
+    #cppname: HOM_NodeType::hasSectionData
+    Return True if this node type corresponds to a digital asset whose
+    definition contains the section. Otherwise, return False.
+
+::`definition(self)` -> [Hom:hou.HDADefinition]:
+    #cppname: HOM_NodeType::definition
+    #replaces: /commands/otgetotl
+    If this node type corresponds to a digital asset, return the
+    [Hom:hou.HDADefinition].  Otherwise, return None.
+
+::`allInstalledDefinitions(self)` -> `tuple` of [Hom:hou.HDADefinition]:
+    #cppname: HOM_NodeType::allInstalledDefinitions
+    #replaces: /commands/otls
+    Search all installed operator type libraries and return a tuple of
+    available [Hom:hou.HDADefinition] objects providing definitions for
+    this node type.
+
+    Houdini allows multiple otl files to be loaded at the same time that each
+    contain definitions for the same node type.  The definition in use is
+    called the current definition.  See also [Hom:hou.HDADefinition#isCurrent].
+
+::`hdaModule(self)` -> [Hom:hou.HDAModule]:
+    #cppname: HOM_NodeType::hdaModule
+    Return the HDAModule object for this node type.  If the type is not
+    for a digital asset, the module is empty.  Otherwise, the module contains
+    the functions, constants, classes, etc. in the user-defined "PythonModule"
+    section of the digital asset.
+
+    You can use [Hom:hou.Node#hdaModule] as a shortcut to access the HDAModule
+    from a node instance.
+
+    See [Hom:hou.HDAModule] for more information.
+
+::`hdaViewerStateModule(self)` -> [Hom:hou.HDAViewerStateModule]:
+    #cppname: HOM_NodeType::hdaViewerStateModule
+    This method creates an instance of [Hom:hou.HDAViewerStateModule] for this node
+    type. Returns an empty object if the type is not for a digital asset.
+
+    See also [Hom:hou.Node#hdaViewerStateModule].
+
+::`hdaViewerHandleModule(self)` -> [Hom:hou.HDAViewerHandleModule]:
+    #cppname: HOM_NodeType::hdaViewerHandleModule
+    This method creates an instance of [Hom:hou.HDAViewerHandleModule] for this node
+    type. Returns an empty object if the type is not for a digital asset.
+
+    See also [Hom:hou.Node#hdaViewerHandleModule].
+
+::`defaultState(self)` -> `str`:
+    #cppname: HOM_NodeType::defaultState
+    Return a string with the name of the default viewer state for controlling
+    nodes of this type. Returns an empty string if the node type doesn't have
+    an associated viewer state registered.
+
+::`source(self)` -> [Hom:hou.nodeTypeSource] enum value:
+    #cppname: HOM_NodeType::source
+    #replaces: /commands/dsoinfo
+    Return a [Hom:hou.nodeTypeSource] enumerated value to indicate if this
+    node type is implemented in VEX, RSL, or the HDK (in C++), or if it is
+    a built-in node type that ships with Houdini.
+
+    {{{
+    #!pycon
+    >>> obj_cat = hou.objNodeTypeCategory()
+    >>> sop_cat = hou.sopNodeTypeCategory()
+    >>> hou.nodeType(obj_cat, "biped_auto_rig").source()
+    nodeTypeSource.Subnet
+    >>> hou.nodeType(sop_cat, "mountain").source()
+    nodeTypeSource.VexCode
+    }}}
+
+::`sourcePath(self)` -> `str`:
+    #cppname: HOM_NodeType::sourcePath
+    #replaces: /commands/dsoinfo
+    Return the path to the source for this node type, or `"Internal"` if it
+    is a built-in node type.  If the node was created using the HDK, return
+    the path to the shared object/dll for the node type.
+
+    {{{
+    #!pycon
+    >>> obj_cat = hou.objNodeTypeCategory()
+    >>> hou.nodeType(obj_cat, "biped_auto_rig").sourcePath()
+    'oplib:/Object/biped_auto_rig?Object/biped_auto_rig'
+    >>> hou.nodeType(obj_cat, "geo").sourcePath()
+    'Internal'
+    }}}
+
+::`sourceNetwork(self)` -> [Hom:hou.Node] or `None`:
+    #cppname: HOM_NodeType::sourceNetwork
+    If this node type is a digital asset, return the Node instance whose
+    contents define the digital asset.  Otherwise, return None.
+
+::`uninstallFromPath(self)`:
+    #cppname: HOM_NodeType::destroy
+    #replaces: /commands/optypeuninstall
+    Remove this node and any references to it from a particular filesystem
+    installation path.  For example, this method will remove vex files, icons,
+    dialog scripts, help cards, etc. for custom installed old-style non-otl
+    node types.
+
+    If you call this method on built-in node types, it will have no effect.
+
+    {{{
+    #!python
+    node_type.uninstallFromPath(hou.homeHoudiniDirectory())
+    }}}
+
+    See also [Hom:hou.hda#uninstallFile] and [Hom:hou.HDADefinition#destroy].
+
+::`aliases(self)` -> `tuple` of `str`:
+    #cppname: HOM_NodeType::aliases
+    #replaces: /commands/opalias
+    Return all current aliases for this node type.  See
+    [Hom:hou.NodeType#addAlias] for an example.
+
+::`addAlias(self, alias)`:
+    #cppname: HOM_NodeType::addAlias
+    #replaces: /commands/opalias
+    Add an alias for this node type.  You can use this alias when creating
+    new nodes.
+
+    {{{
+    #!pycon
+    >>> geo_type = hou.nodeType(hou.objNodeTypeCategory(), "geo")
+    >>> geo_type.addAlias("transformable")
+    >>> geo_type.aliases()
+    ('transformable',)
+    >>> hou.node("/obj").createNode("transformable")
+    <hou.ObjNode of type geo at /obj/geo1>
+    }}}
+
+::`removeAlias(self, alias)`:
+    #cppname: HOM_NodeType::removeAlias
+    #replaces: /commands/opalias
+    Remove an alias for this node type.
+
+::`hidden(self)` -> `bool`:
+    #cppname: HOM_NodeType::hidden
+    Return whether or not this node type appears in the tab menu.  See also
+    [Hom:hou.NodeType#setHidden].
+
+::`setHidden(self, hidden)`:
+    #cppname: HOM_NodeType::setHidden
+    #replaces: /commands/ophide
+    Set whether or not this node type appears in the tab menu.  See also
+    [Hom:hou.NodeType#hidden].
+
+::`deprecated(self)` -> `bool`:
+    #cppname: HOM_NodeType::deprecated
+    Return whether or not this node type has been marked deprecated. See also
+    [Hom:hou.NodeType#deprecationInfo].
+
+::`deprecationInfo(self)` -> `dict` of `str` to `str` or [Hom:hou.NodeType]:
+    #cppname: HOM_NodeType::deprecationInfo
+    If the node type has been marked deprecated, this call will return
+    the deprecation information as a dictionary.
+
+    The currently supported keys are:
+
+    `'version'`:
+        The version of Houdini where this operator got deprecated. The form
+        is either major.minor, or major.minor.build (e.g. 14.0 or 14.5.122).
+        This item is always present.
+
+    `'new_type'`:
+        The new node type this node was replaced with. This can be used to
+        create a system of automatic node replacement.
+
+    `'reason'`:
+        This lists the reason given for the deprecation, in case there is no
+        new node to replace with.

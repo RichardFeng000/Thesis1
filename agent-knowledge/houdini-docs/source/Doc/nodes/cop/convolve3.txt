@@ -1,0 +1,169 @@
+#type:     node
+#context:  cop
+#internal: convolve3
+#icon:     COP/convolve3
+
+= Convolve 3x3 =
+
+"""Convolves a layer by a 3x3 kernel."""
+
+This node [convolves|Wp:Convolution] the pixels of a layer. This node takes the 3x3 neighborhood of each pixel in the input image, multiplies its 9 values by a set of coefficients, adds another set of values, and then combines the 9 modified values. The combined result is written into the output pixel. Use the output of this node as a basic primitive for performing edge detection or neighborhood counting.
+
+:fig: [Image:/images/nodes/cop/convolve_emboss.jpg]
+    """The Convolve 3x3 node with the Emboss recipe applied."""
+
+Use only the Multiplicative parameters to create an equivalent of a 3x3 convolution, which is the default output since the Additive parameters are initially set to `0`. Use both the Multiplicative and Additive parameters to create a large variety of 3x3 kernels. Turn off different __Active Terms__ so they don't apply to the __Combine Operation__, which improves performance but restricts the kernel to a specific shape (for example, a plus sign).
+
+NOTE:
+    Convolution is done in [buffer space|/copernicus/spaces], which means it doesn't respect pixel scale.
+
+Click the [Icon:BUTTONS/presets] Recipe menu to apply preset use cases to this node. Use a preset when you want to apply one of these patterns on all 3x3 neighborhoods. See [Recipes|/network/recipes] for more information.
+
+@parameters
+
+Signature:
+    #id: signature
+
+    The layer type that the source accepts.
+
+    See [Signatures|/copernicus/glossary#signatures] for more information.
+
+:include /nodes/cop/_parameter_descriptions#mask/:
+    
+== Multiplicative ==
+
+Uniform Scale:
+    #id: scale
+
+    The amount to scale all coefficients of the kernel. Use this value to set the normalization constant to make the kernel values integral. This value doesn't apply if __Normalize Kernel__ is on.
+
+    Use the following dimensions to additionally scale the coefficients by the distance between samples used for the convolution. The samples are the buffer elements in a 3x3 neighborhood around the currently processed buffer element. See [/copernicus/spaces] for more information about buffer space.
+    
+    (asterisk)1:
+        Don't scale the coefficients.
+        
+    (asterisk)dX:
+        Scale the coefficients by the [image space|/copernicus/spaces] distance between horizontally adjacent samples. This is the buffer element width.
+        
+    /dX:
+        Divide the coefficients by the image space distance between horizontally adjacent samples. This is the buffer element width.
+
+        NOTE:
+            Use this value when building gradient kernels.
+    
+Top:
+    #id: top
+
+    The three coefficients to multiply with the `(x-1, y+1)`, `(x, y+1)`, and `(x+1, y+1)` pixels.
+    
+Middle:
+    #id: mid
+    
+    The three coefficients to multiply with the `(x-1, y)`, `(x, y)`, and `(x+1, y)` pixels.
+    
+Bottom:
+    #id: bot
+    
+    The three coefficients to multiply with the `(x-1, y-1)`, `(x, y-1)`, and `(x+1, y-1)` pixels.
+    
+Normalize Kernel:
+    #id: normalize
+
+    Normalizes the kernel by the sum of all coefficients. This prevents the application of the kernel from brightening or darkening the image.
+
+    The node doesn't normalize the kernel if the kernel sums to zero (for example, as it does when you use the `Outline` [recipe|/network/recipes]).
+    
+== Additive ==
+
+Uniform Scale:
+    #id: addscale
+    
+    The amount to scale all additive values.
+
+    Use the following dimensions to additionally scale the additive values by the distance between samples used for the convolution. The samples are the buffer elements in a 3x3 neighborhood around the currently processed buffer element. See [/copernicus/spaces] for more information about buffer space.
+
+    (asterisk)1:
+        Don't scale the values.
+        
+    (asterisk)dX:
+        Scale the values by the [image space|/copernicus/spaces] distance between horizontally adjacent samples. This is the buffer element width.
+
+        NOTE:
+            Use this value when building distance fall-off kernels.
+        
+    /dX:
+        Divide the values by the image space distance between horizontally adjacent samples. This is the buffer element width.
+    
+Top:
+    #id: addtop
+    
+    The three values to add to the `(x-1, y+1)`, `(x, y+1)`, and `(x+1, y+1)` pixels.
+    
+Middle:
+    #id: addmid
+    
+    The three values to add to the `(x-1, y)`, `(x, y)`, and `(x+1, y)` pixels.
+    
+Bottom:
+    #id: addbot
+    
+    The three values to add to the `(x-1, y-1)`, `(x, y-1)`, and `(x+1, y-1)` pixels.
+    
+Combine Operation:
+    #id: combineop
+
+    Mixes each active pixel in the 3x3 neighborhood together to create the output. This combination occurs after each pixel is scaled by the coefficent and has added additional values.
+
+    This parameter considers only the __Active Terms__ that are on.
+    
+    Add:
+        Add the computed pixel values together.
+        
+    Multiply:
+        Multiply the computed pixel values together.
+        
+    Maximum:
+        Use the pixel value with the largest component out of all computed values.
+        
+    Minimum:
+        Use the pixel value with the smallest component out of all computed values.
+    
+Active Terms:
+    #id: active
+
+    Controls which pixels in the 3x3 neighborhood are active and contribute to the final result.
+    
+    Terms you turn off aren't read from the input layer, which slightly increases performance. Off terms also don't contribute to the __Combine Operation__ or have their weights included in the normalization.
+        
+Clamp Below Zero:
+    #id: clampzero
+
+    Clamps final resulting values below zero to zero before mixing these pixel values into the original image.
+    
+Clamp Above One:
+    #id: clampone
+
+    Clamps final resulting values above one to one before mixing these pixel values into the original image.
+    
+Treat RGBA as Premultiplied:
+    #id: ispremult
+
+    Un-premultiplies the RGBA layers before applying the kernel, and then premultiplies the RGBA layers after applying the kernel. Turn this off when you blur the alpha and color (RGB) layers, because blur operations require premultiplied space.
+
+    NOTE:
+        RGBA layers are usually premultiplied, so applying edge detection to RGB channels reports edges where opacity varies. This lets kernels used for edge detection perform as if the image isn't premultiplied.
+    
+@inputs
+    source:
+        The original layer to convolve.
+
+    :include /nodes/cop/_input_descriptions#mask/:
+
+@outputs
+    convolve:
+        The convolved source layer.
+
+@related
+- [Node:cop/blur]
+- [Node:cop/derivative]
+- [Node:cop/edgedetect]

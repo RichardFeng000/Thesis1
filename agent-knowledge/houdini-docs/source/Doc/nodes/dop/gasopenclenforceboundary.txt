@@ -1,0 +1,73 @@
+#type:      node
+#context:   dop
+#internal:  gasopenclenforceboundary
+#since:     19.5
+
+= Gas OpenCL Enforce Boundary =
+
+""" Uses OpenCL to perform boundary enforcement for fluid fields. """
+
+The Gas OpenCL Enforce Boundary DOP takes care of boundary enforcement for fluid fields, using collider's surface and velocity VDBs. In particular, this node overwrites __Velocity Field__ values inside the collider to match its velocity; additionally, any listed __Field__ will be reset inside the collider.
+
+NOTE:
+    If the object has an attached position data, this DOP will respect its translation.
+
+@parameters
+
+Collider Type:
+    #id: sourcetype
+    Controls the mode of operation for this DOP.
+
+    Individual Volumes:
+        In this mode, the collider is represented by the current __Surface VDB__ and __Velocity VDB__ in the __Collider Geometry__. If __Instance Geometry__ is enabled, the same collider is instanced at its points.
+
+    Packed Sets:
+        This mode treats __Collider Geometry__ as a library of colliders, each element being a named packed primitive containing its signed distance field. Each point in __Instance Geometry__ instances a particular collider, identified by the name. __Velocity VDB__ is not exposed, as every piece is assumed to be rigid.
+
+        You can use the [Pyro Source Pack SOP|Node:sop/pyrosourcepack] to generate a library of colliders from rigid body pieces, by setting its __Input__ parameter to __Rigid Body Pieces__.
+
+Field:
+    #id: field
+    List of fields to enforce boundary on. Voxels that fall inside a collider will be set to `0`.
+
+Velocity Field:
+    #id: velocity
+    Name of the velocity vector field. Velocity values inside the collider will be changed to reflect the collider's motion. The collider's velocity is read from __Velocity VDB__ (or assumed to be `0` if not available). If __Instance Geometry__ is being used, linear and angular velocities of the instance (`v` and `w` point attributes, respectively) are also incorporated.
+
+Wind Velocity:
+    #id: wind
+    Ambient velocity of the wind. This operator compensates for wind by subtracting it from values written to the __Velocity Field__.
+
+Collider Geometry:
+    #id: collidergeo
+    Name of the geometry data on the simulation object containing the collider.
+    If __Collider Type__ is __Individual Volumes__, this geometry should include the __Surface VDB__ and __Velocity VDB__. When __Collider Type__ is set to __Packed Sets__, this geometry must contain packed primitives for the pieces.
+
+Surface VDB:
+    #id: surfvdb
+    Name of the signed distance VDB for the collider. If __Collider Type__ is __Individual Volumes__, this VDB must be present in __Collider Geometry__; when working with __Packed Sets__, this is the name of the signed distance field inside each packed piece.
+
+Velocity VDB:
+    #id: velvdb
+    Name of the velocity VDB for a deforming collider. If not present, `0` velocities are assumed inside the object.
+
+VDB Name Suffix:
+    #id: vdbsuffix
+    This string will be appended at the end of each __Surface VDB__ and __Velocity VDB__ to construct the actual names of these fields. Only used when __Collider Type__ is __Individual Volumes__.
+
+Instance Geometry:
+    #id: instgeo
+    If __Collider Type__ is set to __Individual Volumes__ and this is enabled, the collider will be instanced at every point of the specified geometry data. `P` (position), `orient` (unit quaternion for orientation), and `pivot` (pivot location for rotations) point attributes on the instance geometry affect the placement of each instance. `v` and `w` (linear and angular velocities) attributes are also incorporated into the collider's velocity.
+
+    If __Collider Type__ is set to __Packed Sets__, this geometry must contain instance points for the packed sets. In addition to the placement attributes listed above, each instance point must have a `name` attribute to identify its piece.
+
+@locals
+
+:include standard_data_locals:
+
+:include standard_locals:
+
+@related
+
+- [Gas OpenCL Merge VDB|Node:dop/gasopenclmergevdb]
+

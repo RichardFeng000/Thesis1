@@ -1,0 +1,79 @@
+= Remesh to Camera =
+
+#type: node
+#context: sop
+#internal: remeshtocamera
+#icon: SOP/remeshtocamera
+#since: 20.0
+
+"""Subdivide input geometry to generate polygons smaller than a camera measurement."""
+
+
+== Overview ==
+
+This node repeatedly subdivides the input geometry until it is small enough relative to a __Pixel__ or __Dicing Quality__ measurement based on the specified __Camera__.  It can be used to generate geometry for rendering as an alternative to render-time dicing. For example, if the geometry is to be deformed by VEX or another set of Houdini operations that are difficult to express in Karma or another renderer.
+
+NOTE:
+    This node uses the [TriDivide SOP|Node:sop/tridivide] to perform an approximate, smoothing subdivision, so it works best on flat grids or geometry that is intended to be smooth on render.
+
+@parameters
+
+Group:
+    #id: group
+
+    The primitive group to be subdivided.
+
+Camera:
+    #id: camera
+
+    The camera used for measuring the final size of the output polygons.
+
+    TIP:
+        For a Solaris camera, you can use a [LOP Import Camera OBJ|Node:obj/lopimportcam] node to first import the camera from LOPs, then specify that node as the __Camera__.
+
+Measure:
+    #id: measure
+
+    The camera-relative measurement criterion that output polygons must meet.
+
+    Pixels:
+        Each output polygon is smaller than this area of pixels when projected to the specified __Camera__.
+
+    Karma Dicing:
+        Approximates the criteria used when specifying [Dicing Quality|Node:lop/rendergeometrysettings#dicing_quality] to the Karma renderer, as measured by the specified __Camera__.
+
+Min Area:
+    #id: minarea
+
+    The minimum area of pixels covered by the output geometry when __Measure__ is set to __Pixels__.
+
+Dicing Quality:
+    #id: dicing
+
+    The approximate [Dicing Quality|Node:lop/rendergeometrysettings#dicing_quality] setting when __Measure__ is set to __Karma Dicing__. A value of `1` means that approximately 1 polygon will be created per pixel.  The effect of changing this parameter is to increase or decrease the amount of subdivision by a factor of __Dicing Quality__ *squared*.  If you only require more detail at the horizon, consider increasing __Z Importance__ instead.
+
+Geometry Z Measure:
+    #id: zspace
+
+    The space in which the geometry's z-coordinate should be projected before measuring if it meets the __Min Area__ or __Dicing Quality__ criterion.   The x and y coordinates are always in pixel space, but the z coordinate along the camera direction can be in a different space.
+
+    Camera Space:
+        The z coordinate is mapped to camera space, and its value will range `0` to `(camera_far - camera_near)`.  This mapping works well for most small to medium-scale  scenes, and retains good detail at the horizon.  However, for very large camera distances, it can lead to excessive dicing and memory usage as the geometry becomes very stretched at the horizon.
+
+    Pixel Space:
+        The z coordinate is mapped to pixel space, and its value will range from `0` to `max(xres, yres)`. This mapping gives more consistent dicing across widely varying scales, but might require increasing __Z Importance__ for long camera views to keep sufficient horizon detail.
+
+Z Importance:
+    #id: zscale
+
+    A scale on the mapping specified in the __Geometry Z Measure__ parameter.  Increasing this value will increase detail at distance along the horizon, generally with lower memory usage than increasing the overall __Dicing Quality__.
+
+Resolution:
+    #id: res
+
+    The resolution of the image to be rendered by the __Camera__.  By default these parameters use an expression to read the resolution directly from the camera object.
+
+Screen Window Size:
+    #id: winsize
+
+    The size of the screen window.  Increasing this value will extend the subdivision to the offscreen area, which is especially useful if the resulting geometry might be displaced horizontally into view.

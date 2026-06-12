@@ -1,0 +1,138 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: rigmirrorpose
+#icon: SOP/kinefx-rigmirrorpose
+#tags: character, animation
+#since: 18.5
+
+= Rig Mirror Pose =
+
+"""Mirrors a SOP skeleton's pose."""
+
+This node mirrors a SOP skeleton's pose.
+
+@parameters
+
+Group:
+    #id: group
+    The points to modify using the corresponding transform of the matched point stored in __Point Mirror Attribute__.
+
+Operation:
+    #id: operation
+    The mirroring operation to use.
+
+    Mirror Pose:
+        Mirrors the input pose.
+
+    Compute Mirroring:
+        Computes the mirroring on the input skeleton without modifying any transforms. The created attribute can be consumed by downstream mirroring operations.
+
+:include /nodes/sop/kinefx--skeletonmirror#mirrorptattrib:
+
+Compute Mirroring:
+    #id: computemirroring
+    When __Operation__ is set to __Mirror Pose__, turning this on computes the mirroring of the input skeleton. You could turn this off if you have already computed or configured mirroring for the skeleton.
+
+~~~ Compute Mirroring Options ~~~
+    These parameters are available when __Operation__ is set to __Mirror Pose__, or __Compute Mirroring__ is turned on.
+
+    :include /nodes/sop/kinefx--skeletonmirror#refattrib:
+
+    Rest Pose Source:
+        #id: restposesrc
+        The rest pose to use when mirroring.
+
+        Frame:
+            Uses the pose at the __Rest Frame__.
+
+        Attribute:
+            Uses the pose defined by the __Rest Pose Attribute__.
+
+    Rest Frame:
+        #id: restframe
+        When __Rest Pose Source__ is set to __Frame__, this is the frame that contains the rest pose to use when mirroring.
+
+    Rest Pose Attribute:
+        #id: restattrib
+        When __Rest Pose Source__ is set to __Attribute__, this is the matrix attribute that contains the rest pose to use when mirroring.
+
+    Symmetry Axis:
+        #id: symmetryaxis
+        The axis to use as the mirror plane. For example, if your character's rest pose faces along the Z-axis, you may want to set this parameter to __X__. On the other hand, if your character is facing along the X-axis, you may want to change this parameter to __Z__.
+
+    Method:
+        #id: method
+        The method of searching for the mirror points.
+
+        Position & Name Similarity:
+            Searches for the mirrored point using a combination of proximity and name similarity using the [Levenshtein Distance|https://en.wikipedia.org/wiki/Levenshtein_distance]. The results of this method are controlled by the __Name Similarity Threshold__ and __Position Threshold__.
+
+        From Names:
+            Searches for the mirrored point by matching names using the __Match__ and __Mirrored__ tokens.
+
+    Name Similarity Threshold:
+        #id: maxnamedist
+        When __Method__ is set to __Position & Name Similarity__, this is the maximum number of single-character edits on the point's name to get the mirrored point's name. The number of single-character edits is returned by the [Levenshtein method|https://en.wikipedia.org/wiki/Levenshtein_distance].
+
+    Position Threshold:
+        #id: maxposdist
+        When __Method__ is set to __Position & Name Similarity__, this is the maximum distance to search for a point from the mirrored position.
+
+    Token Position:
+        #id: tokenpos
+        When __Method__ is set to __From Names__, this is the position in the point name to look for the tokens in __Match__ and __Mirrored__. For example, if the point names follow the pattern `left_upperarm, left_lowerarm, left_hand, etc.`, set this parameter to __Start__. If the point names follow the pattern `upperarm_left, lowerarm_left, hand_left, etc.`, set this parameter to __End__.
+
+    Match:
+        #id: matchtokens
+        The token on one half of the skeleton that corresponds to the __Mirrored__ token on the other half.
+
+    Mirrored:
+        #id: mirroredtokens
+        The token on one half of the skeleton that corresponds to the __Match__ token on the other half.
+
+    Compute Flip Axes From:
+        #id: flipaxesfrom
+        Specifies how to determine the axes to flip when mirroring:
+
+        User Defined:
+            The axes to flip are set in __Flip Axes for Unmirrored Points__ and __Flip Axes for Mirrored Points__.
+
+        Rest Pose:
+            The axes to flip are inferred from the rest pose. This is useful when the input skeleton has an inconsistent arrangement of joints, as this method inspects each mirrored pair individually instead of grouping them coarsely as mirrored and unmirrored points.
+
+    Flip Axes for Unmirrored Points:
+        #id: unmirroredflipaxes
+        When __Compute Flip Axes From__ is set to __User Defined__, this is the axis to flip for unmirrored points.
+
+    Flip Axes for Mirrored Points:
+        #id: mirroredflipaxes
+        When __Compute Flip Axes From__ is set to __User Defined__, this is the axis to flip for points that have a corresponding mirrored point.
+
+~~~ Mirror Plane ~~~
+
+    :include /nodes/sop/kinefx--skeletonmirror#reflectusing:
+
+    :include /nodes/sop/kinefx--skeletonmirror#dir:
+
+    :include /nodes/sop/kinefx--skeletonmirror#origin:
+
+    :include /nodes/sop/kinefx--skeletonmirror#refpoint:
+
+    :include /nodes/sop/kinefx--skeletonmirror#refpointaxis:
+
+@inputs
+
+Skeleton:
+    The skeleton whose pose to mirror.
+
+@outputs
+
+Skeleton:
+    The mirrored skeleton.
+
+@related
+- [Posing characters and layering animation|/character/kinefx/posing]
+- [Node:sop/kinefx--orientjoints]
+- [Node:sop/kinefx--skeletonmirror]
+- [Node:sop/kinefx--skeleton]

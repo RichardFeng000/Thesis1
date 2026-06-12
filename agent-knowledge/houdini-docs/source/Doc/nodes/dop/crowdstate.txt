@@ -1,0 +1,261 @@
+#type: node
+#context: dop
+#internal: crowdstate
+#icon: CROWDS/state
+#tags: crowds
+#version: 3.0
+#since: 15.5
+
+= Crowd State =
+
+"""Defines a Crowd State"""
+
+Crowd State defines the current [agent state|/crowds/states]. By default, the node/state name is used for the clip animation that is played while the agent is in that state. The clip name can be overridden, which allows for sharing of animation clips between states. This node also sets animation parameters for the clips that it uses (retiming of the clips is based on those values).
+
+@parameters
+
+State Name:
+    A name for this crowd state, for example, `walking` or `attacking`. The default (`$OS`) uses the node name as the state name. This value is used, for example, to show the current state in a readout, or to let you choose a state from a list.
+
+RBD Ragdoll:
+    Specifies whether agents are simulated "ragdoll" in this state.
+    
+    Active:
+        The Bullet solver simulates the agents as active RBD objects (ragdolls). You can use the __Partial Ragdoll__ controls to simulate part of the character as ragdoll, and have part of the character follow an animation clip.
+
+    Animated Static:
+        The Bullet solver treats the agents as animated static objects, meaning the agent will affect rigid bodies (for example, other objects will bounce off the agent), but simulated objects will not affect the agent.
+
+    Ignore:
+        The Bullet solver ignores the agents and no RBD objects will collide against them.
+
+
+~~~ Stiffness ~~~
+
+    Stiffness (section):
+        #id: ragdoll_enablestiffness
+    
+        When turned on, stiffness adds a certain resistance to the solver's attempts to move joints from their current orientation to the "target" (animated or simulated) orientation.
+
+    Group:
+        #id: ragdoll_stiffnessgroup
+    
+        A [named transform group|/crowds/ragdoll#joint_groups] specifying the joints that should become stiff. You can create joint groups in the agent setup network with the [Agent Transform Group SOP|Node:sop/agenttransformgroup].
+
+    Stiffness Value:
+        #id: ragdoll_stiffnessvalue
+    
+        When set to __Constant__, the stiffness is the same for the duration of the state. When set to __Ramp__, you can change the stiffness on a ramp based on how long the agent has been in this state. 
+
+    Stiffness:
+        #id: ragdoll_stiffness
+    
+        When __Stiffness Value__ is set to __Constant__, this specifies how much to resist changes to the current joint rotations. A value between `0.2` (the default) and `0.5` read as "stiff but not too stiff". Values of `1` or more will be very stiff.
+
+    Time Range:
+        #id: ragdoll_stiffnessramprange
+    
+        When __Stiffness Value__ is set to __Ramp__, this is the start and end times (in seconds) corresponding to the start and end of the ramp. For example, if you set __Time Range__ to `0.0` and `5.0`, the ramp lets you control the stiffness over the first 5 seconds the agent is in this state. Outside this range, the ramp extends the first and last values.
+
+    Stiffness Scale:
+        #id: ragdoll_stiffnessscale
+    
+        When __Stiffness Value__ is set to __Ramp__, this is a scale on the value of the __Stiffness Ramp__.
+
+    Stiffness Ramp:
+        #id: ragdoll_stiffnessramp
+    
+        When __Stiffness Value__ is set to __Ramp__, this sets the stiffness at each point in the __Time Range__. Outside this range, the ramp extends the first and last values.
+
+    Constraint Force Mixing:
+        #id: ragdoll_stiffnesscfm
+    
+        :include /nodes/dop/conetwistconrel#motor_cfm/:
+
+~~~ Partial Ragdoll ~~~
+
+    Partial Ragdoll:
+        When turned on, makes some joints on the agent become simulated (ragdoll), while others parts of the agent follow an animation clip. For example, you can have the lower body animated by a walking clip, but the upper body can be a ragdoll and react to hits from simulated objects.
+
+    Active Group:
+        #id: ragdoll_activegroup
+    
+        A [named transform group|/crowds/ragdoll#joint_groups] specifying the joints you want to be simulated (ragdoll). Joints that are not in this group will follow the animation clip specified in __Clip Name__. You can create joint groups in the agent setup network with the [Agent Transform Group SOP|Node:sop/agenttransformgroup].
+
+~~~ Motors ~~~
+
+    Motors:
+        When turned on, spends a certain amount of effort to make joints follow the animation clip. However, the joints are still simulated, and simulated forces can modify or overcome the motor effect.
+
+    Group:
+        #id: ragdoll_motorgroup
+    
+        A [named transform group|/crowds/ragdoll#joint_groups] specifying the joints that should be (partially) animated by the clip. You can create joint groups in the agent setup network with the [Agent Transform Group SOP|Node:sop/agenttransformgroup].
+
+    Strength Value:
+        When set to __Constant__, the motor strength is the same for the duration of the state. When set to __Ramp__, you can change the motor strength on a ramp based on how long the agent has been in this state.
+
+    Motor Strength:
+        When __Strength Value__ is set to __Constant__, this is the amount of effort to make the joints follow the clip. The default value of `10` is enough to overcome gravity, but still allow collisions to overcome the motor. You can play with increasing or decreasing this value to get the effect you want.
+
+    Time Range:
+        When __Strength Value__ is set to __Ramp__, this is the start and end times (in seconds) corresponding to the start and end of the ramp. For example, if you set __Time Range__ to `0.0` and `5.0`, the ramp lets you control the motor strength over the first 5 seconds the agent is in this state. Outside this range, the ramp extends the first and last values.
+
+    Strength Scale:
+        When __Strength Value__ is set to __Ramp__, this is a scale on the value of the __Strength Ramp__.
+
+    Strength Ramp:
+        When __Strength Value__ is set to __Ramp__, this sets the motor strength at each point in the __Time Range__. Outside this range, the ramp extends the first and last values.
+
+    Correction Time:
+        The length of time (in seconds) it takes the solver to correct deviations from the target joint rotations (such as after a collision). Lower values make the agent "recover" from impacts quickly, while higher values make impacts affect the agent for longer.
+
+    Constraint Force Mixing:
+        :include /nodes/dop/conetwistconrel#motor_cfm/:
+
+~~~ Sticky Collisions ~~~
+
+    Group:
+        #id: ragdoll_stickycollisiongroup
+
+        A [named transform group|/crowds/ragdoll#joint_groups] specifying the joints that the sticky collision settings should apply to. You can create joint groups in the agent setup network with the [Agent Transform Group SOP|Node:sop/agenttransformgroup].
+
+    Min Collision Impulse:
+        :include /nodes/sop/rbdconfigure#minstickycollisionimpulse/:
+
+    Max Collision Objects per Shape:
+        :include /nodes/sop/rbdconfigure#maxstickycollisionobjects/:
+
+    Max Collision Points:
+        :include /nodes/sop/rbdconfigure#maxstickycollisionpoints/:
+
+    Collision Ignore:
+        :include /nodes/sop/rbdconfigure#stickycollisionignore/:
+
+
+~~~ Animation clip controls ~~~
+
+These controls are available when __RBD Ragdoll__ is set to __Ignore__ or __Animated Static__. They are also available for ragdolls (__RBD Ragdoll__ set to __Active__) when __Partial Ragdoll__ or __Motors__ is turned on, allowing you to set the animation clip that controls the animated joints.
+
+~~~ Clips ~~~
+
+    Clip Assignment:
+        Specifies whether a particular clip or random distribution of clips should be assigned to the agent when it enters this state.
+        The clip assignment can occur at the beginning of the simulation (if __Set Initial Clip Name__ is turned on), or when a [transition|Node:dop/crowdtransition] to a new state occurs.
+        If no clips are assigned, the agent's current clip is preserved when entering this state.
+
+        The clip can also be explicitly changed using the __Output Clip__ parameter on the [Crowd Transition DOP|Node:dop/crowdtransition].
+
+    Clip Name:
+        When __Clip Assignment__ is set to __Single Clip__, this is the name of the animation clip to play in the current state.
+
+    Random Seed:
+        #id: randomclipseed
+    
+        When __Clip Assignment__ is set to __Random Distribution__, this seed is used when randomly selecting clips.
+
+    Clip Groups:
+        #id: numclipgroups
+    
+        When __Clip Assignment__ is set to __Random Distribution__, this is the number of groups of clips in the custom distribution.
+
+    Clip Names:
+        #id: clippattern
+    
+        When __Clip Assignment__ is set to __Random Distribution__, this is a string pattern that specifies one or more clip names.
+        The pattern follows the same syntax as the [match|Vex:match] VEX function.
+        The __Weight__ value for the group is divided evenly between the matching clips.
+
+    Weight:
+        #id: clippatternweight
+    
+        When __Clip Assignment__ is set to __Random Distribution__, this specifies how likely the clips are to be selected.
+
+    Set Initial Clip Name:
+        When turned on, overrides the agent's initial clip using the __Clip Assignment__ parameter.
+
+    Initial Clip Time:
+        #id: initialcliptime
+
+        When turned on, sets the initial clip time (in seconds) for all agents in this state.
+
+    Random Clip Offset:
+        #id: randomclipoffset
+
+        When __Initial Clip Time__ is turned on, this randomly shifts the initial clip time forward for each agent by up to the specified number of seconds.
+
+    Random Seed:
+        #id: randomclipoffsetseed
+
+        When __Random Clip Offset__ is turned on, this seed is used when randomly varying clip times.
+
+    Apply Locomotion Orientation:
+        When the Clip Playback __Type__ is set to __Locomotive__, this specifies whether the agent should be rotated according to the clip's locomotion data when __Set Initial Clip Time__ is turned on.
+
+~~~ Clip Playback ~~~
+
+    Type:
+        The type of animation used for the state.
+
+        In-Place:
+            The animation is stationary, and the agent's movement is entirely driven by its particle.
+
+        Locomotive:
+            The source animation moves in world space, and the agent's movement is guided by the clip's locomotion data.
+            When baking the animation clip, the __Convert to In-Place Animation__ parameter on the [Agent ROP|Node:out/agent] or [Agent SOP|Node:sop/agent] should be turned on.
+
+    Clip Speed Multiplier:
+        #id: clipspeedmultiplier
+    
+        A multiplier for how fast the animation clip is played back.
+
+    Locomotion Speed Multiplier:
+        #id: locomotionspeedmultiplier
+        When __Type__ is set to __Locomotive__, this is a multiplier for how fast the locomotion channel of the animation clip is played back.
+
+    Variance (%):
+        #id: clipspeedvariance
+        The percentage that the __Clip Speed Multiplier__ can be randomly increased or decreased by.
+        For example, if the __Clip Speed Multiplier__ is 0.7 and the __Variance__ is 10%, the agents' clip speed multipliers will be random values between 0.63 and 0.77.
+
+    Random Seed:
+        #id: clipspeedseed
+        When __Variance__ is turned on, this seed is used when randomly varying clip speeds.
+
+    Last Frame Matches First Frame:
+        This parameter is available when __Type__ is set to __Locomotive__. For locomotive clips that are designed for looping, a common workflow is to have an extra frame at the end of the clip that matches the first frame's pose.
+        The final frame of the clip is used by the [crowd solver|Node:dop/crowdsolver] to determine the correct locomotive motion when moving from the final pose back to the initial pose.
+        The final frame is skipped when advancing the clip time to avoid having the same pose for two consecutive frames or having the agent suddenly jump backwards.
+
+    Enable Looping:
+        When turned on, the clip playback continues looping after reaching the end of the clip's loop range.
+        This can be overridden per clip using the [clip properties|Node:sop/agentclipproperties].
+
+    Retime Clip to Match Particle Speed:
+        When __RBD Ragdoll__ is set to __Animated Static__ or __Ignore__, and __Type__ is set to __In-Place__, turning this on adjusts the clip's playback speed based on the __Gait Speed__ and the particle's velocity.
+
+    Gait Speed:
+        #id: gaitspeed
+        Specifies how fast the agent is moving in the in-place animation. 
+
+        This parameter is available when __RBD Ragdoll__ is set to __Animated Static__ or __Ignore__, __Type__ is set to __In-Place__, and __Retime Clip to Match Particle Speed__ is turned on.
+
+    Allowed Variance (%):
+        Specifies how much the clip is allowed to be retimed by. 
+
+        This parameter is available when __RBD Ragdoll__ is set to __Animated Static__ or __Ignore__, __Type__ is set to __In-Place__, and __Retime Clip to Match Particle Speed__ is turned on.
+
+    Limit Particle Speed to Gait Speed Range:
+        When turned on, forces the particle speed to fall within the range specified by __Gait Speed__ and __Allowed Variance__. 
+
+        This parameter is available when __RBD Ragdoll__ is set to __Animated Static__ or __Ignore__, __Type__ is set to __In-Place__, and __Retime Clip to Match Particle Speed__ is turned on.
+
+    Use VEXpressions:
+        When turned on, uses a local expression to override the __Clip Speed Multiplier__ and __Variance__ for each agent. Select __Pass Through__ from the drop-down menu on the right to see the variables that you can modify.
+
+
+@related
+- [Node:dop/crowdsolver]
+- [Node:dop/crowdtransition]
+- [Node:dop/crowdtrigger]
+- [Node:dop/crowdtriggerlogic]

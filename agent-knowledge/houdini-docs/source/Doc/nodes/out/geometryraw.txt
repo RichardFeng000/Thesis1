@@ -1,0 +1,292 @@
+#type:     node
+#context:  out
+#internal: geometryraw
+#icon:     ROP/geometryraw
+
+= Geometry Raw =
+
+"""Generates raw binary files from a SOP or DOP network."""
+
+Usually geometry data requires a specific format to fully represent
+the nature of the geometry.  The Geometry ROP interfaces with many
+plugins and native formats to provide support for a lot of ways to
+save geometry.   However, some systems just expect raw data.   For
+these, the Geometry Raw output driver can dump point attributes,
+detail attributes, an volume data directly to a file to be read by
+other processes.  This does require careful specification of exactly
+how it should be written.
+
+@parameters
+
+Save to Disk:
+    #id: execute
+    
+    Saves the geometry to disk with the last control settings.
+    
+Save to Disk in Background:
+    #id: executebackground
+    
+    Starts another copy of Houdini in the background and instructs that
+    copy to cook and save the geometry.  This allows one to continue working
+    and load the .raw files as they complete.
+
+    
+Controls...:
+    #id: renderdialog
+    
+    Opens the control dialog to allow adjustments of the render parameters before rendering.
+    
+:include standard#valid_frame_range:
+    
+Start/End/Inc:
+    #id: f
+    
+    Specifies the range of frames to render (start frame, end frame, and increment). All values may be floating point values. The range is inclusive. 
+
+    These parameters determine the values of the local variables for the output driver.
+
+    `$NRENDER`:
+        The number of frames to be rendered by the output driver.
+    `$N`:
+        The current frame being rendered (starting at 1 and going to `$NRENDER`).
+
+Render with Take:
+    #id: take
+
+    Uses the settings in a particular take while rendering. Choose __Current__ to use the current take when rendering.
+
+SOP Path:
+    The SOP node, object, or SOP subnet to render from.
+    
+Output File:
+    #id: sopoutput
+    
+    The file to save the binary data to.  The extension does not matter, so depends on what system will be reading it.  Often `.raw` is used to make it clear it isn't a defined format.
+    
+Transform:
+    #id: xformtype
+    
+    Specifies whether the geometry should be transformed into world space before written out.
+    
+
+== File Layout ==
+
+Endianness:
+    #id: endian
+    
+    The [byte ordering|Wp:Endianness] of the raw data. Unless all the data
+    is single bytes, you need to set this based on how the data was created.
+    There is no way to tell what to set this to, other than knowing which
+    "endian-ness" the program that created the data used, however "Little"
+    (the default) is common on modern systems.
+
+    Little (Intel):
+        The _least significant_ byte in a multi-byte number is first.
+        This matches the normal memory layout of modern architectures (Intel
+        and ARM), so it is commonly used.
+        
+    Big (Network):
+        The _most significant_ byte in a multi-byte number is first. This is
+        sometimes called "network ordering" and is common in, but not limited
+        to, network protocols.
+
+    While many know the story of Gulliver's travels, of how the
+    eponymous main character washed ashore of a land of little people,
+    they may not recall why the nations of that island were at war.
+    There was a schism about whether eggs should be cracked from their
+    little side or the big side first.
+
+    A similar problem arose in the world of computer science.  When
+    storing a multi-byte value, do you store the big portion or the
+    little portion first?
+    
+=== Number of Blocks ===
+
+Block #:
+    #id: name#
+    
+    The name of the block. This becomes the attribute name for detail or point blocks, and the volume name for volume blocks. 
+    For a zero block it is a useful way to comment why the block exists.
+    
+    
+Import Target:
+    #id: target#
+
+    The source for the information for the block.
+    
+    Zero:
+        The block will be filled entirely with zeros.
+        
+    Float:
+        The provided float value will be repeated throughout the block.
+        
+    Integer:
+        The provided integer value will be repeated throughout the block.
+        
+    Detail Attribute:
+        The detail attribute matching the block name will be saved to the block.
+        
+    Point Attribute:
+        The point attribute matching the block name will be saved to the block.
+        
+    Volume:
+        The volume matching the block name will be saved to the block.
+        
+    
+Tuple Size:
+    #id: tuplesize#
+    
+    The expected size of the detail attribute, point attribute, or tuplesize of the volume.
+    
+Type:
+    #id: type#
+    
+    The type of data stored in this block.
+
+    Float:
+        Floating point values.
+        
+    Integer:
+        Integral values.
+        
+    
+Precision:
+    #id: precision#
+    
+    How many bits to store for each value.
+    
+    8-bit:
+        For integers this is an unsigned value from 0..255.  For
+        float, the unsigned value 0..255 will be fit to the floating
+        point values 0..1.
+        
+    16-bit:
+        For integers, this is a signed value from -32768..32767.  For
+        float, this is either binary16 or bfloat16.
+        
+    32-bit:
+        For integers, this is a signed 32 bit value.  For float, it is
+        a binary32 floating point representation.
+        
+    64-bit:
+        For integers, this is a signed 64 bit value.  For float, it is
+        a binary64 floating point representation.
+        
+Use BFloat16:
+    #id: bfloat#
+    
+    The usual 16-bit float representation, often called half, is
+    binary16.  This is used by OpenEXR and OpenVDB and internally in
+    Houdini as a way to store floats in less space by reducing both
+    the range and the precision.
+
+    BFloat16 is a truncated version of binary32 where the range
+    remains unchanged, but the precision has been reduced to a mere
+    8-bits.  This is commonly used in machine learning.
+    
+    
+Collate with Previous:
+    #id: collate#
+    
+    When a point block is saved to disk, it could either be
+    interleaved with other point blocks or form its own contiguous
+    block.   If it is not marked as being collated, it will save its
+    own contiguous block (possibly including any successive blocks
+    that are marked as collated)   If it is marked as collated, all
+    the blocks that are collated together will be written in turn for
+    each point before going to the next point.
+    
+    
+Volume Order:
+    #id: volorder#
+    
+    Similar to [endian-ness|Wp:Endianness] for binary numbers, there is
+    disagreement about whether volume data should be X-axis first, or
+    Z-axis first. If you are reading volume data, you need to set this
+    based on the convention used by the program that created the data.
+
+    ZYX:
+        The Z-axis is the outermost loop.  Consecutive elements in
+        the file will be consecutive X-values.
+        This matches Houdini's internal Volume layout.
+        
+    XYZ:
+        The X-axis is the outermost loop.  Consecutive elements in the
+        file will be consecutive Z-values.
+        This matches OpenVDB's internal volume layout.
+    
+Float Value:
+    #id: fval#
+
+    For float blocks, this value is written tuplesize number of times.
+    
+Integer Value:
+    #id: ival#
+    
+    For integer blocks, this value is written tuplesize number of times.
+    
+== Render Settings ==
+
+:include standard#mkpath:
+    
+Initialize Simulation OPs:
+    #id: initsim
+    Forces all simulation OPs to be reset. This includes DOP
+    Networks, POP SOPs, and other OPs that cache their results.
+
+    This is the safest way to render out a simulation, because it
+    starts the simulation from scratch and discards any partial
+    simulations you might have done with different parameters.
+
+Alfred Style Progress:
+    #id: alfprogress
+    A percentage complete value is printed out as files are written. This is in the style expected by Pixar's Alfred render queue.
+
+Report Network Use:
+    The number of bytes sent or received by the distributed simulation
+    primitives during the cooks triggered by this geometry output is printed.
+    
+    This does not track use by, for example, saving a file to an NFS mount.
+    It only tracks the network communication of nodes such as the [Gas Net
+    Exchange Border DOP|Node:dop/gasnetfieldborderexchange].
+
+Save Retries:
+    #id: saveretry
+    If saving the geometry to disk fails due to a disk writing error,
+    Houdini will usually error the output node immediately.  This
+    is desirable for most cases where a failure to save means an
+    illegal path, which is not recoverable.  However, sometimes files
+    fail to save due to network issues.  If the number of save retries
+    is non-zero, Houdini will re-attempt to save this number of times.
+    Each time will be accompanied with an output to the console of the
+    failure to save and a five second wait in the hopes that the network will clear up.
+
+Save in Background:
+    #id: savebackground
+    When saving more than one frame, save in a background thread. This can
+    make saving faster for large file sizes, but may use more memory since it
+    will retain the output geometry until the save completes.
+
+:include standard#scripts_tab:
+
+Post-Write Script:
+    #id: postwrite
+    Run this HScript after each frame's data has finished
+    writing to disk.  This is always after the corresponding Post-Frame
+    Script and always before the Post-Render script, but the order
+    otherwise is undefined.  When Save in Background is enabled
+    this allows delaying script actions until the file has finished
+    saving.
+
+@locals
+    
+
+N:
+    Frame being rendered.
+
+NRENDER:
+    Total number of frames being rendered.
+
+    
+@related
+- [Node:out/geometry]

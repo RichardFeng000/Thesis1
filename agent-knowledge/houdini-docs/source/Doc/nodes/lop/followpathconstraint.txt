@@ -1,0 +1,198 @@
+= Follow Path Constraint =
+#type: node
+#context: lop
+#internal: followpathconstraint
+#icon: SHELF/followpath
+#tags: constraints
+#since: 18.0
+
+"""Constrains a prim to follow a path curve."""
+
+:include _constraints#about:
+
+
+== Notes and tips ==
+
+* You *cannot* use a nested point instance as a source (the thing constrained to the path).
+
+* You *can* use a nested point instance as a path.
+
+* By default, geometry imported from SOPs (for example, through [SOP Import|Node:lop/sopimport] or [SOP Create|Node:lop/sopcreate]) has point attributes imported into USD. So you can set up attributes (for example, an up vector attribute) in SOPs and use them in this node.
+
+:include _snippet_token:
+
+
+@parameters
+
+~~~ Frame Range/Subframes ~~~
+
+:include _sampling#sampling_block/:
+
+:include _sampling#subframe_sampling_block/:
+
+~~~ Source ~~~
+
+Type:
+    #id: sourcetype
+
+    Whether the source (the thing constrained to follow a path) is a regular primitive, or a point instance. You *cannot* use a nested point instance as a source.
+
+:include _constraints#source:
+
+:include _constraints#sourceinstances:
+
+
+~~~ Path ~~~
+
+Target Source:
+    #id: targetsource
+
+    Where to get the path curve to follow, either the first input or the second input.
+
+Type:
+    #id: targettype
+
+    Whether the path is a regular primitive, or a point instance. (You *can* use a nested point instance as a target.)
+
+:include _constraints#target:
+
+:include _constraints#targetinstance:
+
+:include _constraints#hidetarget:
+
+
+~~~ Constraint Options ~~~
+
+:include _constraints#importtime:
+
+Maintain Local Offset:
+    When this is off (the default), the source object snaps onto the path it follows. When this is on, the object maintains the same relative distance between itself and the path as it follows the shape of the path.
+
+Parametrization:
+    How to map the __Position__ value onto the path.
+
+    Normalized Distance:
+        Make `0` the start of the curve and `1` the end of the curve, with fractional values in between are divided by the arc length of the curve.
+
+    Normalized Knots:
+        Make `0` the start of the curve and `1` the end of curve, where fractional values in between are divided by the distances between knots/edit points.
+
+        For example, if a polyline has five points (two ends and three interior corners), the distance at each successive point would be `0.0`, `0.25`, `0.5`, `0.75`, and `1.0`.
+
+    Distance from Start:
+        Use the __Position__ as an arc-length distance (in world units) from the *start* of the curve.
+
+    Distance from End:
+        Use the __Position__ as an arc-length distance (in world units) from the *end* of the curve.
+
+    Distance Point Attribute:
+        Get the "distance" value at each point in the curve from a primvar. The primvar must be a `vector3`, but only the first (X) component is used. The X values should monotonically increase along the curve or the result will be very weird.
+
+Distance Attribute:
+    When __Parameterization__ is __Distance Point Attribute__, the name of the primvar containing the distance value (not including the `primvar:` prefix). The primvar must be a `vector3`, but only the first (X) component is used.
+
+Position:
+    Where to position the source object along the path. To animate the source object along the path, this should be an expression based on the current frame (`$F`) or time (`$T`).
+
+    For example, if __Parameterizaiton__ is __Normalized Distance__, you might set this to `$F/100`.
+
+Use Snippet:
+    Set the position using a VEX snippet. The snippet should write the position value to the `pos` variable. You can use the variables typically available to an [Attribute Wrangle SOP|Node:sop/attribwrangle]. `@ptnum` is the index of the current prim being constrained. You can use `npoints(0)` to get the total number of prims being constrained. You can use `@Frame` and `@Time` to make the snippet time-dependent.
+
+    The initial value of `pos` (at the start of the snippet) is the evaluated value of the __Position__ parameter. So you can use an expression in that parameter to compute a "base" value, and modify it using the snippet.
+
+
+~~~ Orientation ~~~
+
+Look At Mode:
+    How to compute the direction the source object points along.
+
+    None:
+        Don't rotate the source object to look at anything.
+
+    Along Path:
+        Point along the path curve's tangent direction. This is usually what you want, so it looks like the object is following the curve.
+
+    Direction Attribute from Path:
+        Use a `vector3f` primvar on the curve to specify the look at vector at each point.
+
+	From Primitive:
+        Rotate the source prim to point at a specific prim.
+
+Look At Source:
+    #id: lookatsource
+
+    When __Look At Mode__ is __From Primitive__, where to get the primitive to look at (the first or second input).
+
+Look At Xform:
+    #id: lookatxform
+
+    When __Look At Mode__ is __From Primitive__, the scene graph path of the prim to look at. (This does not support looking at a point instance.)
+
+Direction Attribute:
+    When __Look At Mode__ is __Direction Attribute From Path__, the name of a `vector3f` primvar (minus the `primvar:` prefix) to use as the look at direction.
+
+Look Up Mode:
+    How to compute the up vector.
+
+    Up Vector Attribute from Path:
+        Use `vector3f` primvar on the curve to specify the up vector at each point.
+
+    Along Path:
+        Use the path tangent as the Up vector.
+
+    X Axis:
+    	Use the world +X direction as the up vector.
+
+    Y Axis:
+    	Use the world +Y direction as the up vector.
+
+    Z Axis:
+    	Use the world +Z direction as the up vector.
+
+    From Primitive:
+    	Rotate the source prim so its up vector points at a specific prim as it moves along the curve.
+
+    Custom:
+        Use the vector in the __Up Vector Attribute From Path__ parameter.
+
+Up Vector Source:
+    #id: upvectorsource
+
+    When __Look Up Mode__ is __From Primitive__, where to get the primitive to point the up vector at (the first or second input).
+
+Up Vector Xform:
+    #id: upvectorxform
+
+    When __Look Up Mode__ is __From Primitive__, the scene graph path of the prim to point the up vector at. (This does not support point instances.)
+
+Look At Axis:
+    #id: lookataxis
+
+    Which axis on the source object to match to the look at vector. You can use this to compensate for the orientation the source object was created in. This can't be the same as the __Look Up Axis__.
+
+Look Up Axis:
+    #id: lookupaxis
+
+    Which axis on the source object to match to the up vector. You can use this to compensate for the orientation the source object was created in.  This can't be the same as the __Look At Axis__.
+
+Up Attribute:
+    When __Look Up Mode__ is __Up Attribute From Path__, the name of a `vector3f` primvar (minus the `primvar:` prefix) to use as the look up vector.
+
+Roll:
+    Roll angle in degrees around the look at direction. You can use this, for example, to animate "banking" as the source object goes around curves.
+
+Use Snippet:
+    #id: userollsnippet
+
+    Set the roll using a VEX snippet. The snippet should write the roll degrees to the `roll` variable. You can use the variables typically available to an [Attribute Wrangle SOP|Node:sop/attribwrangle]. `@ptnum` is the index of the current prim being constrained. You can use `npoints(0)` to get the total number of prims being constrained. You can use `@Frame` and `@Time` to make the snippet time-dependent.
+
+    The initial value of `roll` (at the start of the snippet) is the evaluated value of the __Roll__ parameter. So you can use an expression in that parameter to compute a "base" value, and modify it using the snippet.
+
+
+@related
+
+- [Node:lop/lookatconstraint]
+- [Node:lop/parentconstraint]
+- [Node:lop/pointsconstraint]
+- [Node:lop/surfaceconstraint]

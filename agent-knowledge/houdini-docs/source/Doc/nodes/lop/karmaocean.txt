@@ -1,0 +1,144 @@
+= Karma Ocean =
+#type:     node
+#context:  lop
+#internal: karmaocean
+#icon:     LOP/karmaocean
+#status:   deprecated
+#since:    19.5
+#index:    no
+
+"""Render an ocean with the Karma CPU renderer."""
+
+:warning:Deprecated:
+    The __Karma Ocean LOP__ is now deprecated. Use the [Houdini Procedural: Ocean LOP|Node:lop/houdinioceanprocedural].
+
+== Overview == (overview)
+
+Render an ocean using the Karma CPU renderer, often created by the [Small|/shelf/smallocean] or [Large|/shelf/largeocean] Ocean shelf tools.
+
+
+== How to ==
+
+# On the __Oceans__ shelf, click __Small Ocean__.
+
+# Dive into the `ocean_geometry` node. The shelf tool automatically creates a Karma Ocean node.
+
+# Save the project.
+
+# Select the  `save_spectra` [Geometry Output node|Node:out/geometry].
+
+# Set __Valid Frame Range__ to __Render Frame Range__ and turn on __Save to Disk (
+in Background)__ to cache the scene.
+
+# Do the same with the [File Cache|Node:sop/filecache] node named `bake_foam`.
+
+# Connect the File Cache node's output to the [Merge|Node:sop/merge] node's (`merge_foam`) 
+input. When you move the timeline slider, foam should be visible in the viewer.
+
+# Switch to the `/stage` network and select the Karma Ocean node.
+
+# Turn on __Foam File__. The correct path should already be shown.
+
+# For faster iterations, set __Dicing Quality__ to `0.25` and turn off __Interior Geometry__.
+
+# Add an [Environment|Node:lop/domelight] light node.
+
+# Connect the Karma Ocean node's output to the light's input.
+
+
+== Tips == (tips)
+
+* When using the [Small:/shelf/smallocean] or [Large:/shelf/largeocean] Ocean shelf tools inside the Solaris `/stage` context, the ocean proxy and render geometry will be created within the Karma LOP itself, keeping all components within Solaris.
+
+* After changing the parameters on the [Ocean Spectrum|Node:sop/oceanspectrum] SOP(s) that generate the ocean spectrum, you will need to re-save the spectra to a file for Karma to pick up the changes. If Karma is currently rendering in the Solaris viewport, you will also need to __Restart Render__ from the viewport rendering dropdown menu.
+
+* Set the __Dicing Quality__ to 0.25 and disable __Interior Geometry__ for faster iterations when rendering oceans for look development.
+
+* The ocean materials make extensive use of VEX and will therefore work with Karma CPU only.
+
+
+@parameters
+
+Primitive Path:
+    #id: primpath
+
+    The scene graph path at which to create the ocean prim.
+
+~~~ Spectrum ~~~
+
+Spectrum File:
+    #id: spectrumfile
+
+    The location of the ocean spectrum file, containing one or more ocean spectra as created the by the [Ocean Spectrum|Node:sop/oceanspectrum] SOP.
+
+Mask File:
+    #id: maskfile
+
+    An optional animated file sequence of mask geometry that can be used to mask the ocean displacement, often created by the [Particle Fluid Mask|Node:sop/particlefluidmask] SOP and set up by the [Ocean Flat Tank|/shelf/oceanflattank] or [Guided Ocean Layer|/shelf/guidedoceanlayer] shelf tools.
+
+Foam File:
+    #id: foamfile
+
+    An optional animated file sequence of foam particles that can be used to render foam on the ocean when using the default ocean material.  These particles are usually generated with the [Ocean Foam|Node:sop/oceanfoam] SOP.
+
+Time:
+    #id: time
+
+    The time at which the ocean surface should be evaluated.
+
+~~~ Surface ~~~
+
+Proxy Geometry:
+    #id: proxygeo
+
+    The path to the geometry that will get the `proxy` purpose in the Solaris viewport, and provides a low-res approximation of the final ocean surface.
+
+Keep Proxy on Output:
+    #id: outputproxy
+    
+    Controls whether to output the proxy geometry when writing out USD for rendering or use as asset.  The proxy geometry is usually much larger on disk than the render geometry, but can be useful when referencing the ocean USD asset into another context or application.
+
+Render Geometry:
+    #id: rendergeo
+
+    The path to the geometry that gets the `render` purpose in the Solaris viewport, and will be displaced by __Surface Material__ to render the ocean surface.
+
+Surface Material:
+    #id: surfacematerial
+
+    The path to the material to render the ocean surface. By default this parameter is set to an embedded copy of the standard __Ocean Surface__ material.
+
+Dicing Quality:
+    #id: dicingquality
+
+    This parameter controls the geometric subdivision resolution for the ocean.  A value of `1` means that approximately _one_ micropolygon will be created per pixel. A higher value will generate smaller micropolygons meaning that more shading will occur - but the quality will be higher.
+
+Max Wave Height:
+    #id: maxwaveheight
+
+    The maximum height of the waves in the spectrum, used for shading and bounding the amount of displacement.  This should usually match the __Amplitude Scale__ of the [Ocean Spectrum|Node:sop/oceanspectrum] SOP with the largest waves.
+
+~~~ Interior ~~~
+
+Interior Geometry:
+    #id: interiorgeo
+    
+    The path to the geometry that will be rendered as a uniform volume beneath the ocean surface to emulate absorption within the water.  This volume needs to be displaced like the surface, so can be expensive to render.  It can be temporarily disabled for faster look development rendering within the Solaris viewport.
+
+Interior Material:
+    #id: interiormaterial
+
+    The path to the material to render the ocean interior volume. By default this parameter is set to an embedded copy of the standard __Ocean Volume__ material.
+
+Interior Density:
+    #id: interiordensity
+
+    The density of the interior uniform volume.
+
+Interior Volume Samples:
+    #id: vm_volumesamples
+
+    The number of samples to generate when rendering the interior uniform volume
+
+@related
+    - [Node:lop/houdinioceanprocedural]

@@ -1,0 +1,104 @@
+#type: node
+#context: lop
+#internal: houdinicrowdprocedural
+#icon: LOP/houdinicrowdprocedural
+#since: 20.5
+
+"""Houdini Crowd Procedural for Solaris."""
+
+= Houdini Procedural: Crowd =
+
+TIP:
+    For a basic introduction, please read the [Houdini Crowd Procedural workflow guide|/solaris/houdini_crowd_procedural].
+
+This node configures Houdini Crowd Procedural primitives, which provide a render-time optimization that reduces the amount of unique skinned geometry generated, improving memory usage and performance.
+The procedural works with instanced `SkelRoot` primitives representing the crowd characters.
+
+* A `SkelRoot` prim can be replaced with an instance of the deformed geometry of another character if they share the same prototype `SkelRoot` and their poses are similar enough that this change can be made without a noticeable effect.
+
+* This measurement is done based on the __LOD Threshold__, render camera, and render resolution. The camera and resolution are determined from the [Render Settings LOP settings|Node:lop/rendersettings] or any overrides that were applied when [rendering|Node:out/usdrender].
+
+* The deformed geometry is generated for new prototypes by applying the equivalent of the [Bake Skinning LOP|Node:lop/bakeskinning] to generate deformed point positions from the skeleton's pose. This switches the `SkelRoot` prim to an `Xform` after the skinning is applied.
+
+* When a background character becomes an instance of another character's deformed geometry, an overlay is applied to switch it to instancing the new prototype's deformed geometry rather than its original `SkelRoot` prototype.
+
+@parameters
+
+Procedural Prim:
+    #id: procprim
+
+    The scene graph path at which to apply the `HoudiniProceduralAPI` [ApiSchema|/solaris/glossary#apischema] to define the procedural.
+    When __Visualize Instances__ is turned on, the materials used for visualization are also authored under this path.
+
+    TIP:
+        This path can be located anywhere since the __SkelRoot Primitives__ parameter identifies which primitives the procedural can modify.
+        For organization, a suitable choice could be the parent primitive enclosing the crowd's `SkelRoot` primitives.
+
+SkelRoot Primitives:
+    #id: primpattern
+
+    A [primitive pattern|/solaris/pattern] specifying which `SkelRoot` instances to apply the procedural to.
+    The default pattern selects all the visible `SkelRoot` instances.
+
+LOD Camera:
+    #id: lodcamera
+
+    When turned on, specifies a camera to use instead of the render camera for evaluating LOD.
+    This can be used to produce consistent results when the viewing camera is moving.
+
+LOD Threshold:
+    #id: lodthreshold
+
+    The threshold at which the LOD optimization is used.
+    The default value of 1.0 means that the optimization is used when the tolerance between the agent poses is less than approximately 1 pixel.
+    Lower values can eliminate deformed geometry differences that might still be noticeable, depending on the scene. However, the lower levels could make it less likely for the LOD optimization to trigger, and may also increase the render's memory footprint.
+
+Optimize Identical Poses:
+    #id: optimizeidenticalposes
+
+    When turned on, allows foreground agents with exactly the same pose as another agent to be instanced.
+    In most scenarios, it is rare for agents to have identical poses (for example, due to randomizing clip speeds or time offsets), so this is turned off by default to avoid unnecessary computation.
+
+Offscreen Quality:
+    #id: offscreenquality
+
+    Scales the approximate size of the agent in screen space for agents that are not directly visible to the camera.
+    Smaller values will make offscreen agents more likely to become an instance of another agent.
+
+Bake Skinning for All Agents:
+    #id: bakeallagents
+
+    When turned on, deformed geometry is also generated for the remaining __SkelRoot Primitives__ which did not become an instance or prototype. 
+    This can be useful if the deformed geometry is required for subsequent procedurals.
+    Otherwise, the deformed point positions for these agents will be generated through Hydra at render time.
+
+~~~ Visualize Instances ~~~
+
+Visualize Instances:
+    #id: visualizeinstances
+    When turned on, applies materials to the __SkelRoot Primitives__ to visualize the changes made by the procedural.
+
+Prototype Color:
+    #id: prototypecolor
+    When __Visualize Instances__ is turned on, this is the color of the `SkelRoot` primitives whose deformed geometry was used as a prototype for background primitives.
+
+Instance Color:
+    #id: instancecolor
+    When __Visualize Instances__ is turned on, this is the color of the background `SkelRoot` primitives which became an instance of another primitive's deformed geometry.
+
+Default Color:
+    #id: defaultcolor
+    When __Visualize Instances__ is turned on, this is the color of the `SkelRoot` primitives that were not modified by the procedural.
+
+Enable Visualization:
+    #id: enablevisualization
+    Controls when the visualization materials are applied to the __SkelRoot Primitives__.
+
+    Viewport Only:
+        The materials are only applied when previewing the procedural in the viewport using the [Preview Houdini Procedurals LOP|Node:lop/houdinipreviewprocedurals]. On the other hand, when rendering normally, the materials are not enabled, and you will see the original materials.
+
+    Always:
+        The materials are always applied to the primitives. This can be used to explicitly render with the visualization enabled.
+
+@related
+- [Node:lop/houdinipreviewprocedurals]

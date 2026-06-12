@@ -1,0 +1,923 @@
+= Render Geometry Settings =
+#type: node
+#context: lop
+#internal: rendergeometrysettings
+#icon: LOP/rendergeometrysettings
+#group: rendering
+#since: 18.0
+
+"""Applies renderer-specific geometry settings to geometry in the scene graph."""
+
+== Overview ==
+
+Many renderers have custom settings that can be set on a per-geometry basis, such as sampling rates, motion blur control, and dicing quality. These properties are not generally applicable enough to be part of the USD standard, but can be very important for batch rendering targeted at a specific renderer.
+
+These geometry settings are different from the settings on a Render Settings primitive because they do not affect the rendering of the entire scene. They only affect the targeted geometry primitives. Renderer-specific light settings are already provided on the [Light LOP|Node:lop/light] itself, and so will not appear on this node.
+
+This node provides a way to set these renderer-specific setting on a set of geometry primitives.
+
+NOTE:
+    To find out how to add parameters for a third-party renderer, see "USD Hydra: Customizing for Houdini" in the HDK documentation.
+
+
+== Inheritance ==
+
+* Individual renderers can set values from these parameters as USD attributes, or as primvars. (Karma sets them as primvars.)
+
+* Storing the settings in primvars allows them to be inherited down the scene graph hierarchy, so it is easier to apply a particular setting to large numbers of geometry primitives.
+
+
+== How to ==
+
+# Specify the geometry primitives you want to apply settings to in the __Primitives__ parameter.
+
+# Use the pop-up menu to the left of the parameters to control how the node authors the opinion for that setting.
+
+    :include _simple_prims#control_menu/:
+
+
+@parameters
+
+~~~ Frame Range/Subframes ~~~
+
+:include _sampling#sampling_block/:
+
+:include _sampling#subframe_sampling_block/:
+
+~~~
+
+:include _primpattern:
+
+Initialize Parameters:
+    #id: initforedit
+
+    Changes the state of all control menu parameters to __Do Nothing__, so that this node will not apply any changes. Also grabs the current values of each property from the first __Primitives__ match, and sets the values of the corresponding parameters to match. This means that changing any parameter's control menu to __Set or Create__ mode will set the property to its current value, making it easier to apply changes to an existing value rather than setting a brand new value. With __Rebuild Render-Specific Parameters__ you reset all parameters from render-specific tabs to their default values for the specific node. If you want to reset the parameters for the entire scene, you can also open the top-level __Render__ menu and choose __Rebuild All Render-Specific LOP Parameters__.
+
+== Karma == (karma)
+
+~~~ Motion Blur ~~~
+
+::Enable Motion Blur:
+    #id: karma:object:mblur
+    #kagroup: Motion Blur
+
+    Whether to enable motion blur.  Changing this in the display options will
+    require a restart of the render.
+
+::Motion Samples from Stage:
+    #id: karma:object:samplesfromstage
+    #kagroup: Motion Blur
+
+    Instead of choosing the motion samples explicitly, Karma can also choose
+    the motion samples based on the samples authored on the USD stage.  This
+    option will choose just the right number of samples to capture the motion
+    described on the stage.
+
+    This setting applies to both transform and deformation motion samples for
+    both geometry and instances.
+
+    NOTE:
+        If the samples on the stage don't align with the shutter times on the camera, it's possible there will be some minor interpolation issues over the first and last segments (since motion will be truncated rather than interpolated).
+
+::Velocity Blur:
+    #id: karma:object:vblur
+    #kagroup: Motion Blur
+
+    This parameter lets you choose what type of _geometry velocity blur_ to do on an object, if any. Separate from _transform blur_ and _deformation blur_, you can render motion blur based on point movement, using attributes stored on the points that record change over time. You should use this type of blur if the number points in the geometry changes over time (for example, a particle simulation where points are born and die).
+
+    If your geometry changes topology frame-to-frame, Karma will not be able to interpolate the geometry to correctly calculate motion blur. In these cases, motion blur can use a `velocities` and/or `accelerations` attribute which is consistent even while the underlying geometry is changing. The surface of a fluid simulation is a good example of this. In this case, and other types of simulation data, the solvers will automatically create the velocity attribute.
+
+    NOTE: 
+        In Solaris, `velocities`, `accelerations`, and `angularVelocities` attributes are equivalent to `v`, `accel`, and `w` in SOPs, respectively.
+
+    No Velocity Blur:
+        Do not render motion blur on this object, even if the renderer is set to allow motion blur.
+
+    Velocity Blur:
+        To use velocity blur, you must compute and store point velocities in a point attribute `velocities`. The renderer uses this attribute, if it exists, to render velocity motion blur (assuming the renderer is set to allow motion blur). The `velocities` attribute may be created automatically by simulation nodes (such as particle DOPs), or you can compute and add it using the [Point Velocity SOP|Node:sop/pointvelocity].
+
+        The `velocities` attribute value is measured in Houdini units per second.
+
+    Acceleration Blur:
+        To use acceleration blur, you must compute and store point acceleration in a point attribute `accelerations`. The renderer uses this attribute, if it exists, to render multi-segment acceleration motion blur (assuming the renderer is set to allow motion blur). The `accel` attribute may be created automatically by simulation nodes, or you can compute and add it using the [Point Velocity SOP|Node:sop/pointvelocity].
+
+        When __Acceleration Blur__ is on, if the geometry has an _angular velocity_ attribute (`w`), rapid rotation will also be blurred. This should be a vector attribute, where the components represent rotation speeds in radians per second around X, Y, and Z.
+
+    When this is set to __Velocity Blur__ or __Acceleration Blur__, deformation blur is not applied to the object. When this is set to __Acceleration Blur__, use the __Geometry Time Samples__ parameter to set the number of acceleration samples.
+
+    :col:
+        :fig:[Image:/images/render/motionblur_velocity.jpg]
+            """Velocity motion blur used the velocity attribute (`velocities`) to do linear motion blur."""
+    :col:
+        :fig:[Image:/images/render/motionblur_acceleration.jpg]
+            """Acceleration motion blur uses the change in velocity to more accurately blur objects turning at high speed."""
+    :col:
+        :fig:[Image:/images/render/motionblur_angular_acceleration.jpg]
+            """Angular acceleration blur works with object spin, such as these fast-spinning cubes."""
+
+::Geometry Time Samples:
+    #id: karma:object:geosamples
+    #kagroup: Motion Blur
+
+    The number of sub-frame samples to compute when rendering _deformation_ motion blur over the shutter open time. The default is `2` and this value is sufficient to properly blur rapidly deforming geometry. Note that __Geometry Time Samples__ is limited by the number of sub-samples available in the USD file being rendered. An exception to this is the `USDSkel` deformer.
+
+    "Deformation" may refer to simple transformations at the Geometry/SOP level, or actual surface deformation, such as a character or object which changes shape rapidly over the course of a frame.
+
+    :fig:[Image:/images/render/mug/blur/GeoTimeSamplesSimple.jpg]
+
+    Objects whose deformations are quite complex within a single frame will require a higher number of Geo Time Samples.
+
+    :fig:[Image:/images/render/mug/blur/GeoTimeSamples.jpg]
+
+    Deformation blur also lets you blur _attribute change_ over the shutter time. For example, if point colors are changing rapidly as the object moves, you can blur the `Cd` attribute.
+
+    Increasing the number of __Geometry Time Samples__ *can have an impact* on the amount of memory Karma uses.  For each additional sample, Karma must retain a copy of the geometry in memory while it samples across the shutter time. When optimizing your renders, it is a good idea to find the minimum number of __Geometry Time Samples__ necessary to create a smooth motion trail.
+
+    Deformation blur is ignored for objects that have [Velocity motion blur|/render/blur#velocity] turned on.
+
+    For this parameter to override the samples on stage, you must also turn off the __Motion Samples From Stage__ parameter.
+
+    Note that specifying the number of samples with this parameter may cause Karma to interpolate data from the samples written on the stage.  It's recommended that you simply use the __Motion Samples from Stage__ setting to let Karma use the data that's available. This setting may be required if you're using acceleration blur.
+
+::Transform Time Samples:
+    #id: karma:object:xformsamples
+    #kagroup: Motion Blur
+
+    The number of samples to compute when rendering _transformation_ motion blur over the shutter open time.  The default is `2` samples (at the start and end of the shutter time), giving one blurred segment.
+
+    :fig:[Image:/images/render/mug/blur/XFormSampleSimple.jpg]
+
+    If you have objects moving and changing direction extremely quickly, you might want to increase the number of samples to capture the sub-frame direction changes.
+
+    :fig:[Image:/images/render/mug/blur/XFormSampleComplex.jpg]
+
+    In the above example, it requires 40 transformation samples to correctly render the complex motion that occurs within one frame. (This amount of change within a single frame is very unusual and only used as a demonstration.)
+
+    Transformation blur simulates blur by interpolating each object's transformation between frames, so it's cheap to compute but does not capture surface deformation. To enable blurring deforming geometry, increase [Karma:karma:object:geosamples].
+
+    For this parameter to override the samples on stage, you must also turn off the __Motion Samples From Stage__ parameter.
+
+    Note that specifying the number of samples with this parameter may cause Karma to interpolate data from the samples written on the stage.  It's recommended that you simply use the __Motion Samples from Stage__ setting to let Karma use the data that's available.
+
+::Motion Blur Style:
+    #id: karma:object:blurstyle
+    #kagroup: Motion Blur
+
+    Specifies the style of motion the object has.
+
+    Rotation Blur (default):
+        Rotates the object around the origin.  This is ideal for objects that spin.
+
+    Linear Blur:
+        This style of motion will not preserve the volume of rotating objects and will have linear motion instead of rotational arcs. Should only be used in special cases, i.e. with pivot transformations. Linear blur linearly interpolates the coefficients of the transformation matrix to achieve a correct blur.
+
+::Instance Velocity Blur:
+    #id: karma:object:instance_vblur
+    #kagroup: Motion Blur
+
+    When defining motion blur on instances, the transform of each instance can be blurred in addition to any motion blur occurring on the prototype.  This option controls how the instance will compute the motion blur of the transform on each instance.  For example, when instancing prototypes to a particle system, you'd likely want to use velocity blur to compute motion blur (the transform on the prototype would be blurred by the velocity on the particles).
+
+    No Velocity Blur:
+        Use deformation blur of the instance to compute the blur on the transform.
+
+    Velocity Blur:
+        To use velocity blur, the instance must be a point instancer with velocity attributes on the points.
+
+        The `velocities` attribute value is measured in Houdini units per second.
+
+    Acceleration Blur:
+        To use acceleration blur, the instance must be a point instancer with point velocities and acceleration values.  The renderer uses this attribute, if it exists, to render multi-segment acceleration motion blur (assuming the renderer is set to allow motion blur). The `accel` attribute may be created automatically by simulation nodes, or you can compute and add it using the [Point Velocity SOP|Node:sop/pointvelocity]; this will be converted to `accelerations` when the SOP geometry is converted to USD.
+
+::Instance Motion Samples:
+    #id: karma:object:instance_samples
+    #kagroup: Motion Blur
+
+    When motion blur on instances is computed using __Acceleration Blur__ or __Deformation Blur__, this parameter specifies the number of motion segments used for motion blur.
+
+::Volume Velocity Blur Mode:
+    #id: karma:object:volumevblurmode
+    #kagroup: Motion Blur
+
+    Choose velocity blur method for volumes.
+
+    Lattice Deformation:
+        Motion sampled via a deforming superstructure.
+    Lookup Offset:
+        Sample coordinate is offset by velocity field value.
+
+    NOTE:
+        __Lattice Deformation__ mode can produce results with higher quality and handle cases such as disparate features of a volume overlapping
+        post-blur. __Lookup Offset__ mode can be more performant, particularly
+        with reduced-resolution velocity fields. However, this mode is more prone to clipping issues if the sampled position is outside the bounds of velocity field. There, the lattice doesn't have velocity information.
+
+::Volume Velocity Blur Scale:
+    #id: karma:object:volumevblurscale
+    #kagroup: Motion Blur
+
+    Velocity multiplier used to reduce or exaggerate amount of motion blur on
+    volumes.
+
+::Volume Velocity Lattice Quality:
+    #id: karma:object:volumevblurlatticequality
+    #kagroup: Motion Blur
+
+    Controls the resolution of the lattice super structure that is used for volume motion blur. Values closer to `1` result in a structure with velocities closer to the original velocity data, but longer render time.
+
+~~~ Sampling ~~~
+
+::Diffuse Quality:
+    #id: karma:object:diffusequality
+    #kagroup: Sampling
+
+    This parameter acts as a multiplier on __Min Secondary Samples__ and __Max Secondary Samples__ for indirect diffuse component.
+
+::Reflection Quality:
+    #id: karma:object:reflectquality
+    #kagroup: Sampling
+
+    This parameter acts as a multiplier on __Min Secondary Samples__ and __Max Secondary Samples__ for indirect reflect component.
+
+::Refraction Quality:
+    #id: karma:object:refractquality
+    #kagroup: Sampling
+
+    This parameter acts as a multiplier on __Min Secondary Samples__ and __Max Secondary Samples__ for indirect refract component.
+
+::Volume Quality:
+    #id: karma:object:volumequality
+    #kagroup: Sampling
+
+    This parameter acts as a multiplier on __Min Secondary Samples__ and __Max Secondary Samples__ for indirect volume component.
+
+::SSS Quality:
+    #id: karma:object:sssquality
+    #kagroup: Sampling
+
+    This parameter acts as a multiplier on __Min Secondary Samples__ and __Max Secondary Samples__ for SSS component.
+
+::Volume Step Rate:
+    #id: karma:object:volumesteprate
+    #kagroup: Sampling
+
+    :fig:[Image:/images/render/mug/sampling_tab/VolumeQuality.jpg]
+
+    How finely or coarsely a volume is sampled as a ray travels through it.
+    Volumetric objects are made up of 3D structures called Voxels, the
+    value of this parameter represents the number of voxels a ray will
+    travel through before performing another sample.
+
+    The default value is `0.25`, which means that every one of every four
+    voxels will be sampled. A value of `1` would mean that all voxels are
+    sampled and a value of 2 would mean that all voxels are sampled twice. This
+    means that the volume step rate value behaves in a similar way to pixel
+    samples, acting as a multiplier on the total number of samples for
+    volumetric objects.
+
+    Keep in mind that increasing the volume step rate can dramatically increase
+    render times, so it should only be adjusted when necessary. Also, while
+    increasing the default from `0.25` can reduce volumetric noise, increasing
+    the value beyond `1` will rarely see similar results.
+
+::Volume Shadow Step Rate:
+    #id: karma:object:volumeshadowsteprate
+    #kagroup: Sampling
+
+    A factor to proportionally decrease the volume step rate only for shadows,
+    relative to the volume step rate. Smaller values will cause Karma to use a
+    larger ray march step size for shadow rays than other shading rays.  A
+    value of `1` will produce equal quality for shadow rays and shading rays.
+
+::Volume Sampling Field:
+    #id: karma:object:volumesamplingchannel
+    #kagroup: Sampling
+
+    Specifies the volume field by name that will be used for empty space
+    culling. By default Karma will use the 'density' field if it exists. If you
+    are rendering an emissive volume in which some parts of the volume have a 0
+    density, but still need to be rendered, you should specify a different field
+    using this parameter.
+
+::Volume Filter:
+    #id: karma:object:volumefilter
+    #kagroup: Sampling
+
+    Some volume primitives can use a filter during evaluation of volume
+    channels. This specifies the filter.  The default box filter is fast to
+    evaluate and produces sharp renders for most smooth fluid simulations.  If
+    your voxel data contains aliasing (stairstepping along edges), you may need
+    to use a larger filter width or smoother filter to produce acceptable
+    results.  For aliased volume data, `gauss` is a good filter with a filter
+    width of `1.5`.
+
+    * `point`
+    * `box`
+    * `gauss`
+    * `bartlett`
+    * `blackman`
+    * `catrom`
+    * `hanning`
+    * `mitchell`
+
+::Volume Filter Width:
+    #id: karma:object:volumefilterwidth
+    #kagroup: Sampling
+
+    This specifies the filter width for the __Volume Filter__ property. The
+    filter width is specified in number of voxels. Larger filter widths take
+    longer to render and produce blurrier renders, but may be necessary to
+    combat aliasing in some kinds of voxel data.
+
+:: Secondary Noise Level:
+    #id: karma:object:varianceaa_thresh
+    #kagroup: Sampling
+
+    Noise threshold to determine the number of indirect rays cast for indirect bounce when the __Convergence Mode__ is set to __Automatic__. Decreasing this threshold (for example, to `0.001`) will theoretically send more indirect rays and decrease noise, however the "extra" rays will likely be cancelled out by the __Max Ray Samples__ parameter. The correct way to decrease noise is to increase the number of samples per pixel, rather than change this threshold.
+
+    If you are using __Variance Pixel Oracle__, you should set the same value for both threshold parameters. Setting the oracle's threshold lower may make the indirect component reach its threshold sooner and cast fewer indirect rays, but the oracle decides to cast more expensive camera rays because the amount of final noise in the beauty pass is higher than the oracle's threshold.
+
+:: Min Secondary Samples:
+    #id: karma:object:varianceaa_minsamples
+    #kagroup: Sampling
+
+    Minimum number of rays to cast in per-component variance anti-aliasing.
+
+:: Max Secondary Samples:
+    #id: karma:object:varianceaa_maxsamples
+    #kagroup: Sampling
+
+    Maximum number of rays to cast in per-component variance anti-aliasing.
+
+~~~ Limits ~~~
+
+::Diffuse Limit:
+    #id: karma:object:diffuselimit
+    #kagroup: Limits
+
+    The number of times diffuse rays can propagate through your scene.
+
+    Unlike the __Reflection Limit__ and __Refraction Limit__, this parameter will increase the overall amount of light in your scene and contribute to the majority of global illumination. With this parameter set above zero diffuse surfaces will accumulate light from other objects in addition to direct light sources.
+
+    :col:
+        :fig:[Image://images/solaris/kug/karma_props_diffuse_limit1.jpg]
+            """Diffuse Limit 0"""
+
+    :col:
+        :fig:[Image://images/solaris/kug/karma_props_diffuse_limit2.jpg]
+            """Diffuse Limit 1"""
+
+    :col:
+        :fig:[Image://images/solaris/kug/karma_props_diffuse_limit3.jpg]
+            """Diffuse Limit 2"""
+
+    In this example, increasing the __Diffuse Limit__ has a dramatic effect on the appearance of the final image. To replicate realistic lighting conditions, it is often necessary to increase the __Diffuse Limit__. However, since the amount of light contribution usually decreases with each diffuse bounce, increasing the ___Diffuse Limit__ beyond `4` does little to improve the visual fidelity of a scene. Additionally, increasing the __Diffuse Limit__ can dramatically increase noise levels and render times.
+
+    :fig:[Image:/images/render/mug/limits_tab/DiffuseSubtleCompare.jpg]
+
+    :box:
+        #id: stochastic_limits
+
+        This is a float because all limits are stochastically picked per-sample, so for example you can set the diffuse limit to `3.25` and have 25% of the rays with a diffuse limit of `4` and 75% of rays with a diffuse limit of `3`.
+
+::Reflection Limit:
+    #id: karma:object:reflectlimit
+    #kagroup: Limits
+
+    The number of times a ray can be reflected in your scene.
+
+    :fig:[Image:/images/render/mug/limits_tab/ReflectLimit.jpg]
+
+    :fig:[Image:/images/render/mug/limits_tab/ReflectSceneSetup.png]
+        This example shows a classic "Hall of Mirrors" scenario with the subject placed between two mirrors.
+
+        This effectively creates an infinite series of reflections.
+
+    :fig:[Image:/images/render/mug/limits_tab/ReflectLimitCompare.jpg]
+
+    Remember that the first time a light source is reflected in an object, it is considered a direct reflection. Therefore, even with __Reflection Limit__ set to `0`, you will still see specular reflections of light sources.
+
+    :col:
+        :fig:[Image://images/solaris/kug/karma_props_reflection_limit1.jpg]
+            """Reflection Limit 0"""
+
+    :col:
+        :fig:[Image://images/solaris/kug/karma_props_reflection_limit2.jpg]
+            """Reflection Limit 1"""
+
+    :col:
+        :fig:[Image://images/solaris/kug/karma_props_reflection_limit3.jpg]
+            """Reflection Limit 2"""
+
+    From this camera angle the reflection limits are very obvious and have a large impact on the accuracy of the final image. However, in most cases the        reflection limit will be more subtle, allowing you to reduce the number of reflections in your scene and optimize the time it takes to render them.
+
+    :include #stochastic_limits:
+
+::Refraction Limit:
+    #id: karma:object:refractlimit
+    #kagroup: Limits
+
+    :fig:[Image:/images/render/mug/limits_tab/RefractLimit.jpg]
+
+        This parameter control the number of times a ray be refracted in your scene.
+
+    :fig:[Image:/images/render/mug/limits_tab/RefractSceneSetup.png]
+
+        This example shows a simple scene with ten grids all in a row.
+
+    :fig:[Image:/images/render/mug/limits_tab/RefractLimitCompare.jpg]
+
+        By applying a refractive shader, we will be able see through the grids to an image of a sunset in the background.
+
+    :fig:[Image:/images/render/mug/limits_tab/RefractSubtleCompare.jpg]
+
+        From this camera angle, in order for the image to be accurate, the refraction limit must match the number of grids that that are in the scene. However, most scenes will not have this number of refractive objects all in a row and so it is possible to reduce the refract limit without affecting the final image while also reducing the time it takes to render them.
+
+    :fig:[Image:/images/render/mug/limits_tab/RefractLimitSurfaces.jpg]
+
+        Keep in mind that this __Refraction Limit__ refers to the number of surfaces that the ray must travel through, not the number of objects.
+
+    Remember that the first time a light source is refracted through a surface, it is considered a direct refraction. Therefore, even with __Refraction Limit___ set to `0`, you will see refractions of light sources. However, since most objects in your scene will have at least two surfaces between it and the light source, direct refractions are often not evident in your final render.
+
+    :include #stochastic_limits:
+
+::Volume Limit:
+    #id: karma:object:volumelimit
+    #kagroup: Limits
+
+    The number of times a volumetric ray can propagate through a scene. It functions in a similar fashion to the __Diffuse Limit__ parameter.
+
+    :fig:[Image:/images/render/mug/limits_tab/VolumeLimit.jpg]
+
+    Increasing the __Volume Limit__ parameter will result in much more realistic volumetric effects. This is especially noticeable in situations where only part of a volume is receiving direct lighting. Also, in order for a volumetric object to receive indirect light from other objects, the __Volume Limit__ parameter must be set above `0`.
+
+    :fig:[Image:/images/render/mug/limits_tab/VolumeLimitCompare.jpg]
+
+    With the __Volume Limit__ set to values above zero, the fog volume takes on the characteristic light scattering you would expect from light traveling through a volume. However, as with the __Diffuse Limit__, the light contribution generally decreases with each bounced ray and therefore using values above `4` does not necessarily result in a noticeably more realistic image.
+
+    Also, increasing the value of this parameter can dramatically increase the amount of time spent rendering volumetric images.
+
+    :include #stochastic_limits:
+
+::SSS Limit:
+    #id: karma:object:ssslimit
+    #kagroup: Limits
+
+    The number of times a SSS ray can propagate through a scene. It functions
+    in a similar fashion to the __Diffuse Limit__ parameter.
+
+    :include #stochastic_limits:
+
+::Limit Components:
+    #id: karma:object:limitcomponents
+    #kagroup: Limits
+    
+    The ray types that the bounce limit color is applied to.
+
+::Limit Color:
+    #id: karma:object:limitcolor
+    #kagroup: Limits
+    
+    The color that will be used when a specific ray type reaches the limit.
+
+~~~ Uniform Volume ~~~
+
+::Uniform Volume:
+    #id: karma:object:volumeuniform
+    #kagroup: Uniform Volume
+
+    Whether to render this object as if it was a uniform-density volume. Using
+    this property on surface geometry is more efficient than actually creating
+    a volume object of uniform density, since the renderer can assume that the
+    volume density is uniform and place samples more optimally. The surface
+    normal of the surface is used to determine which side of the surface will
+    render as a volume - the normal will point away from the interior. The
+    surface need not be closed - if the surface is not closed, the volume will
+    extend an infinite distance away from the surface. Non-closed surfaces may
+    produce unexpected results near the edge of the surface, so try to keep the
+    viewing camera away from the edges.
+
+::Uniform Volume Samples:
+    #id: karma:object:volumeuniformsamples
+    #kagroup: Uniform Volume
+
+    The number of samples to generate when rendering a uniform volume
+    (`karma:object:volumeuniform` is enabled). The samples will be distributed
+    so as to produce an equal image contribution if they were all equal in
+    brightness. Note that this property has no effect when global __Screendoor
+    Limit__ is greater than `0`, so for all practical purposes it is deprecated.
+
+~~~ Shading ~~~
+
+::Render Visibility:
+    #id: karma:object:rendervisibility
+    #kagroup: Shading
+
+    Controls the visibility of an object to different types of rays using a category expression. This parameter generalizes the Phantom and Renderable toggles and allows more specific control over the visibility of an object to the different ray types supported by karma and VEX.
+
+    `primary` |
+        Rays sent from the camera
+
+    `shadow` |
+        Shadow rays
+
+    `diffuse`|
+        Diffuse rays
+
+    `reflect`|
+        Reflections
+
+    `refract`|
+        Refractions
+
+    For example, to create a phantom object, set the expression to `-primary`. To create an unrenderable object, set the expression to an empty string ` `. These tokens correspond to the string given to "raystyle" in the `VEX trace()` and `gather()` functions.
+
+::Stencil Map:
+    #id: karma:object:stencilmap
+    #kagroup: Shading
+
+    This map type controls polygon visibility without invoking the shading engine. This means that you typically don't need an opacity map on the shader/material. The stencil map uses the default texture coordinates (`st`) to do a quick unfiltered texture evaluation. By default, any pixel with a value of 0 makes the polygon invisible to any rays. However, you can change this limit with __Stencil Threshold__.
+
+::Stencil Threshold:
+    #id: karma:object:stencilthresh
+    #kagroup: Shading
+
+    Pixels with values less than or equal to this threshold will be invisibles to rays.
+
+::Cusp Angle:
+    #id: karma:object:cuspangle
+    #kagroup: Shading
+
+    If there are no normals on an object, any edges with a dihedral angle greater than this value will be cusped.  For compatibility with Mantra, Karma will also look for a detail attribute named `vm_cuspangle` (which takes priority over the setting).
+
+::Holdout Mode:
+    #id: karma:object:holdoutmode
+    #kagroup: Shading
+
+    When this is set to __Matte__ mode, the object will be considered to be a cutout matte. Any lighting contribution and alpha of the object will be redirected to LPE AOVs with "holdouts" prefix. __Holdout Mode__ does not affect the utility AOVs such as `ray:hitP` and `ray:hitN`.
+    
+    __Background__ mode is similar to __Matte__, except it's used for background plate so it will appear "pre-lit" in indirect bounces, multiplied by shadow contribution. Diffuse albedo of the shader is used to determine the pre-lit irradiance.
+
+::Fix Shadow Terminator:
+    #id: karma:object:smoothp
+    #kagroup: Shading
+
+    Adjust shading position of shadow rays to avoid self-shadowing artifacts on low-poly meshes due to the discrepancy between smooth normals and face normals.
+
+::Custom Tracesets:
+    #id: karma:object:custom_tracesets
+    #kagroup: Shading
+
+    A space-separated list of custom traceset names. You can use tracesets to subdivide a mesh into different parts, i.e. in conjunction with the [Karma Texture Baker LOP|Node:lop/karmatexturebaker]. For example, the clothing on a character might have tracesets like `pants`, `shirt` and `jacket`. On the [Karma Texture Baker LOP's|Node:lop/karmatexturebaker] __Bake Traceset__ parameter you can then define which part/traceset you want to bake.
+
+::LPE Tag:
+    #id: karma:object:lpetag
+    #kagroup: Shading
+
+    Custom label assigned to lights or objects for use with [light path expression|/render/lpe].
+
+::Enable Internal Reflection:
+    #id: karma:object:internalreflectenable
+    #kagroup: Shading
+
+    Lets you evaluate the internal reflection on the backface of a glossy transmissive BSDF. Turn on this option to apply internal reflections. Note that this option has no effect on [MaterialX Standard Surfaces|Node:vop/mtlxstandard_surface] with __Thin Walled__ turned on: these materials always show internal reflections.
+
+    Internal reflections can cause black areas on an object's back faces due to a loss of energy. To avoid this, turn _off_ __Enable Internal Reflection__. 
+
+::Thinwall at Refract Limit:
+    #id: karma:object:thinwallatrefractlimit
+    #kagroup: Shading
+    
+    Paths often get stuck bouncing within glass/refractive objects (due to total-internal-reflection), hitting the refract/reflect limits and showing as dark/black blobs, even when refract/reflect limits are set very high.  
+
+    __Thinwall At Refract Limit__ is a method where if the refract/reflect limits are reached, further hits to refractive surfaces will be treated as "thin walled". "Thin walled" surfaces do not bend the path as it travels through (like a window) and also do not trigger total-internal-reflection. This gives the path a much better chance of escaping refractive objects without the need for high refract/reflect limits (which can hurt performance).
+
+::SSS Traceset:
+    #id: karma:object:sss_traceset
+    #kagroup: Shading
+
+    Custom traceset for random walk subsurface scatter. Without a traceset, random walk will only trace against itself. With a traceset, it will trace against every geometry in the scene that shares the same traceset name.
+
+    NOTE:
+        With instancing, this property must be defined on the prototype. Per-instance tracesets are not supported.
+
+::Direct Refraction Subset:
+    #id: karma:object:lightsubset
+    #kagroup: Shading
+
+    For compound BSDFs with refractive components, only apply direct lighting
+    for lights that belong in specified location. A light ray facing the same
+    direction as geometry normal is considered __Outside__. For transparent
+    material that are solid/closed-manifold, setting this parameter to
+    __Outside__ can improve render performance by reducing noise in direct
+    lighting and cut down on wasted shadow rays.
+
+::Dielectric Priority:
+    #id: karma:object:dielectricpriority
+    #kagroup: Shading
+
+    Specifies the priority of a refractive material, allowing the renderer to 
+    choose which of many overlapping refractive materials should take precedence 
+    while rendering. This enables effects like water in a glass with ice cubes. 
+    The default (highest priority) is `0`, and as the number increases (`1`, `2`, `3`, etc.), the priority decreases.
+
+
+::Bump Shadow Terminator:
+    #id: karma:object:bumpshadowterminator
+    #kagroup: Shading
+
+    With strong bump or normal maps you often see an abrupt/hard shadow terminator line. This parameter is a threshold and you enter an angle in radians: for angles that are smaller than or equal to the entered value, you will get a soft shadow terminator. If the angle is greater than the threshold, a hard terminator appears. A value of `0` disables the feature and you'll always see a hard shadow terminator. __Bump Shadow Terminator__ preserves the shape of the highlights while softening the terminator.
+
+~~~ Caustics ~~~
+
+:: Enable Caustics:
+    #id: karma:object:causticsenable
+    #kagroup: Shading
+
+    Brute-force caustics from transmissive objects. Allows evaluation of 
+    glossy BSDF that's seen by indirect diffuse bounce. Often requires a 
+    significantly higher number of diffuse rays to resolve, especially if 
+    __Roughness Clamp__ parameter is set to very small value or 
+    __Indirect Guiding__ feature is disabled.
+
+    :col:
+        :fig:[Image:/images/solaris/kug/karma_props_caustics_fake.jpg]
+            """Fake Caustics"""
+    :col:
+        :fig:[Image:/images/solaris/kug/karma_props_caustics_true.jpg]
+            """True Caustics"""
+
+
+:: Roughness Clamp:
+    #id: karma:object:causticsroughnessclamp
+    #kagroup: Shading
+
+    Forces a minimal roughness for true caustics, above what the shader has set. Increasing this value can make caustics less noisy at the cost of accuracy.
+
+    :col:
+        :fig:[Image:/images/solaris/kug/karma_props_caustics_roughness1.jpg]
+            """Caustics Roughness: 0"""
+    :col:
+        :fig:[Image:/images/solaris/kug/karma_props_caustics_roughness2.jpg]
+            """Caustics Roughness: 0.2 (default)"""
+    :col:
+        :fig:[Image:/images/solaris/kug/karma_props_caustics_roughness3.jpg]
+            """Caustics Roughness: 0.5"""
+    :col:
+        :fig:[Image:/images/solaris/kug/karma_props_caustics_roughness4.jpg]
+            """Caustics Roughness: 0.8"""
+
+    NOTE:
+        Roughness clamp only works with GGX BSDF and may not have any effect
+        with Phong, cone, or specular BSDFs.
+
+~~~ Fake Caustics ~~~
+
+:: Evaluate BSDF on Fake Caustics:
+    #id: karma:object:fakecausticsbsdfenable
+    #kagroup: Shading
+
+    Allows the BSDF to affect the fake caustics, meaning that, for example, a red bottle will automatically cast red shadows. Disabling the BSDF can reduce render times, but means __Color__ should be used instead to set a constant shadow color.
+
+:: Color:
+    #id: karma:object:fakecausticscolor
+    #kagroup: Shading
+
+    Tints the fake caustics. Use this to darken the result of the BDSF, or to set a constant shadow color if the BSDF is disabled.
+
+:: Opacity:
+    #id: karma:object:fakecausticsopacity
+    #kagroup: Shading
+
+    Controls the opacity of fake caustics. Use this to lighten the result of the BDSF.
+
+:: Fresnel Darken:
+    #id: karma:object:fakecausticsfresneldarken
+    #kagroup: Shading
+
+    Controls the darkening of the Fresnel effect on the fake caustics shadow. A value of `0` turns the feature off and value of `1` fully darkens the shadow.   
+
+~~~ Light ~~~
+
+::Efficient Emissive Sampling:
+    #id: karma:object:treat_as_lightsource
+    #kagroup: Light
+
+    Any object with an emissive material will generate light within the
+    scene.  If an object is significant enough (e.g. size, brightness, etc...)
+    then it is possible for Karma to treat that object as if it were an
+    explicit light source (similar to regular lights), meaning the emitted
+    light will be handled much more efficiently.  But doing so will add
+    extra overhead elsewhere in the system (e.g. increased memory usage,
+    slower update times, etc...).
+
+    There are three options. __No__ will set the object as not being
+    a light source.  __Yes__ will set the object as being a light source.
+    __Auto__ (default) means Karma will use an internal heuristic
+    to decide if the object should be treated as a light source.
+	
+::Is Portal:
+    #id: karma:object:isportal
+    #kagroup: Light
+
+    When enabled, the object will turn into a "light portal" that only lets in
+    certain portion of dome lights based on portal geometry visibility.
+
+::Portal Dome Lights:
+    #id: karma:object:portaldomelights
+    #kagroup: Light
+
+    Space-separated list of dome lights to associate this portal with.
+
+~~~ Geometry ~~~
+
+::Render Points As:
+    #id: karma:object:point_style
+    #kagroup: Geometry
+
+    When rendering point clouds, they can be rendered as camera oriented
+    discs, spheres or discs oriented to the normal attribute.
+
+::Render Curves As:
+    #id: karma:object:curve_style
+    #kagroup: Geometry
+
+    When rendering curves, they can be rendered as ribbons oriented to face
+    the camera, rounded tubes or ribbons oriented to the normal attribute
+    attached to the points.
+
+::Override Curves Basis:
+    #id: karma:object:curve_basis
+    #kagroup: Geometry
+
+    USD supports Curve Basis types that may not be supported directly in
+    Houdini.  In some cases, you may want to override the Houdini curve basis.
+    For example, if you have linear curves in Houdini, you may want to render
+    them with a Bezier, B-Spline or Catmull-Rom basis.  This menu will force
+    Karma to override the basis that's tied to the USD primitives.
+
+    Note that the topology of the curves must match the target basis.  For
+    example, when selecting any cubic curve basis, every curves must have at
+    least four vertices.  For the Bezier basis, curves must have `4 + 3*N` vertices.
+
+::Width Scale:
+    #id: karma:object:width_scale
+    #kagroup: Geometry
+
+    A uniform scale applied to point and curve widths.  This can be used to adjust the size of points and the radius of curves without having to modify the geometry.
+
+::Cull Backface:
+    #id: karma:object:cull_backface
+    #kagroup: Geometry
+
+    If enabled, geometry that are facing away from the camera are not
+    rendered.
+
+~~~ Dicing ~~~
+
+::Dicing Quality:
+    #id: karma:object:dicingquality
+    #kagroup: Dicing
+
+    This parameter controls the geometric subdivision resolution for smooth surfaces (subdivision surfaces and displaced surfaces).  With all other parameters at their defaults, a value of `1` means that approximately _one_ micropolygon will be created per pixel.  A higher value will generate smaller micropolygons meaning that more shading will occur - but the quality will be higher.
+
+    The effect of changing the shading quality is to increase or decrease the amount of shading by a factor of `karma:object:dicingquality` *squared* - so a shading quality of `2` will perform four times as much shading. A shading quality of `0.5` will perform 1/4 times as much shading.
+
+::True Displacements:
+    #id: karma:object:truedisplace
+    #kagroup: Dicing
+
+    This setting controls how the displacement shader on the object will be run.
+
+    Bump Mapped Displacement:
+        The displacement shader is run, but only modifies the surface normal. This does not dice geometry and can save memory. With Karma XPU, this option only works in conjunction with float-based displacement maps. Also make sure to set the [MtlX Image VOP's|Node:vop/mtlximage] __Signature__ drop down menu to __Float__. Vector-based displacement maps are not supported in Karma XPU with this mode turned on.
+
+        Please also note that this mode generally doesn't work with Karma XPU when you mix two or more [MtlX Standard Surface VOPs|Node:vop/mtlxstandard_surface].
+
+    True Displacement:
+        The geometry is diced and displaced. This will cause proper silhouettes and shadowing of displaced surfaces.
+
+    Disable Displacement Shader:
+        Disable the displacement shader entirely. There will be no bump mapping or displaced geometry.
+
+::Dicing Minimum Depth:
+    #id: karma:object:dicingdepthmin
+    #kagroup: Dicing
+
+    When not set to `-1`, Karma will set minimum number of rows and columns on each face to be 2 to the power of this value when dicing for subdivision or displacement.
+
+::Dicing Maximum Depth:
+    #id: karma:object:dicingdepthmax
+    #kagroup: Dicing
+
+    When not set to `-1`, Karma will set maximum number of rows and columns on each face to be 2 to the power of this value when dicing for subdivision or displacement. Setting the same (or lower) value as __Dicing Minimum Depth__ is effectively equivalent to fixed parametric subdivision that ignores raster space/offscreen measurement. Recommended leaving this value at `-1`.
+
+::Dicing Predisplace:
+    #id: karma:object:dicingpredisplace
+    #kagroup: Dicing
+
+    Enable this to apply trial displacement prior to dicing for improved raster space measurement. This helps avoid undertessellation with extreme displacements or when offscreen geometry is supposed to enter camera frustum post-displacement.
+
+~~~ Texture Baking ~~~
+
+::Low Resolution Object ID:
+    #id: karma:object:uvunwrap_lowres_obj
+    #kagroup: Texture Baking
+
+    Defines this object as the low resolution object corresponding to said
+    __Texture Baking Object ID__. This means that the texture space of this object
+    is what is being baked. If no high resolution object exists for this Object
+    ID, this is the rendered appearance for the texture in that space as well.
+    This is required for texture baking.
+
+::Cage Object ID:
+    #id: karma:object:uvunwrap_cage_obj
+    #kagroup: Texture Baking
+
+    Defines this object as the cage object corresponding to said __Texture Baking
+    Object ID__. This means that this object is used to help resolve normal
+    discontinuities during texture baking of the low resolution object. This is
+    optional for texture baking.
+
+::High Resolution Object ID:
+    #id: karma:object:uvunwrap_highres_obj
+    #kagroup: Texture Baking
+
+    Defines this object as the high resolution object corresponding to said
+    __Texture Baking Object ID__. This means that the rendered appearance of this
+    object is what is being baked into the texture space the low resolution
+    object. This is optional for texture baking.
+
+::Identifier Traceset:
+    #id: karma:object:baker_identifier_traceset
+    #kagroup: Texture Baking
+	
+    The name of the traceset on the high resolution object. A `bake_traceset` string primvar is also required on the low resolution object. When both, __Identifier Traceset__ name and primvar, match, the object will be visible to primary rays.
+
+::Visibility Traceset:
+    #id: karma:object:baker_visibility_traceset
+    #kagroup: Texture Baking
+	
+    The traceset that is defined through __Identifier Traceset__. When availavle, it indicates which objects are visible to secondary rays, for example ambient occlusion, curvature, thickness, cavity, etc.
+
+::Visibility Cull Backface:
+    #id: karma:object:baker_visibility_cull_backface
+    #kagroup: Texture Baking
+	
+    If enabled, geometry that are facing away from the secondary ray (Ao, Cu, Cv, Th, etc.) are not intersected.
+	
+~~~ Outline ~~~
+
+::Enable:
+    #id: karma:object:outline_enable
+    #kagroup: Outline
+
+    Per object lines on/off.
+
+::Radius:
+
+    #id: karma:object:outline_radius
+    #kagroup: Outline
+
+    Controls outline thickness. Arctangent of this parameter determines the cone angle to cast stencil rays to do edge detection. It will be multiplied by `karma:global:outline_radius`.
+
+::Contour:
+    #id: karma:object:outline_contour
+    #kagroup: Outline
+
+    Contour detection on/off. Contour lines are based on automatically assigned object id if
+    `export_outline_id` is not provided as a value or texture (as shader export).
+
+::Id Threshold:
+    #id: karma:object:outline_idthreshold
+    #kagroup: Outline
+
+    Threshold which estimates how different is id values of the main ray and stencil ray.
+
+::Crease:
+    #id: karma:object:outline_crease
+    #kagroup: Outline
+
+    Crease lines for hard surfaces on/off.
+
+::Crease Threshold:
+    #id: karma:object:outline_creasethreshold
+    #kagroup: Outline
+
+    Threshold which estimates how N direction changes in the area of stencil radius.
+
+::Depth:
+    #id: karma:object:outline_depth
+    #kagroup: Outline
+
+    Depth lines on/off.
+
+::Depth Threshold:
+    #id: karma:object:outline_depththreshold
+    #kagroup: Outline
+
+    Threshold which estimates how z-depth values changes in the area of stencil radius.
+
+::Secondary:
+    #id: karma:object:outline_secondary
+    #kagroup: Outline
+
+    Indirect lines on/off.

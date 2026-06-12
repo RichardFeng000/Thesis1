@@ -1,0 +1,168 @@
+#type: node
+#context: sop
+#internal: crowdmotionpathtransition
+#icon: SOP/crowdmotionpathtransition
+#tags: crowds, agents
+#since: 20.0
+
+= Crowd MotionPath Transition =
+
+"""Blends an agent's motion path into a new animation clip."""
+
+This SOP transitions agents from one animation clip to another, blending the agent's current motion path into a path built from the new clip's locomotion.
+
+See [SOP motion paths|/crowds/sopcrowds] for more information on the SOP Crowds MotionPath toolset.
+
+@parameters
+
+Group:
+    #id: group
+    The motion paths that transition into a new clip.
+
+~~~ Trigger ~~~
+
+    Trigger Group:
+        #id: triggergroup
+        For each motion path, the transition begins at the first point along the path that is in this group.
+
+        TIP:
+            The [Crowd MotionPath Trigger SOP|Node:sop/crowdmotionpathtrigger] can be used to create many common types of triggers.
+
+    ~~~ Combine Triggers ~~~
+
+        :include crowdmotionpathtrigger#folder_combinetriggers/:
+
+    ~~~ Random Delay ~~~
+
+        Max Random Delay:
+            #id: randomstartoffset
+            When __Random Delay__ is turned on, this is the maximum delay (in seconds) between when the trigger evaluates to true and when the transition begins. This is useful to avoid having many agents start the transition at the same time. 
+
+        Random Seed:
+            #id: randomstartseed
+            When __Random Delay__ is turned on, this is the seed that is used when selecting a random delay time.
+
+~~~ Clips ~~~
+
+    Randomize Clips:
+        #id: randomizeclips
+        When turned on, selects the agent's clip from a weighted random distribution of clips.
+        If __Use Clip Transition Graph__ is turned on, clips are only considered if they can be reached through a sequence of transitions from the agent's current clip.
+
+    Random Seed:
+        #id: randomclipnameseed
+        :include crowdmotionpath#clipnameseed#/:
+
+        This parameter is available when __Randomize Clips__ is turned on.
+
+    Clip Groups:
+        #id: numclippatterns
+        A weighted random distribution of clips to transition agents to.
+
+        This parameter is available when __Randomize Clips__ is turned on.
+
+    Clip Names:
+        #id: clippattern_#
+        :include crowdmotionpath#clippattern#_#/:
+
+        This parameter is available when __Randomize Clips__ is turned on.
+
+    Weight:
+        #id: clipweight_#
+        :include crowdmotionpath#clipweight#_#/:
+
+        This parameter is available when __Randomize Clips__ is turned on.
+
+    Clip Name:
+        #id: clipname
+        When __Randomize Clips__ is turned off, this is the name of the clip to transition to.
+
+    Use Clip Transition Graph:
+        #id: usecliptransitiongraph
+        When turned on, the agent's [clip transition graph|Node:sop/agentcliptransitiongraph] may optionally be used to control transitions between animation clips.
+        This can be used to delay transitions until an appropriate point in the current animation clip, make use of intermediate transition clips, and provide information about how to smoothly blend into the new clip.
+
+        Additionally, the clip transition graph allows per-clip control over this behavior, which is useful if the new clip is being randomly selected from a list of clips.
+
+        The clip transition graph geometry is expected to be [stored in the agent's shape library|Node:sop/agentcliptransitiongraph#usage] as a shape named `__transitiongraph__`.
+
+    Blend Frames:
+        #id: blendframes
+        When __Use Clip Transition Graph__ is turned off, this is the number of frames over which to blend into the new animation clip.
+
+    Initial Clip Time:
+        #id: initialcliptime
+        When __Use Clip Transition Graph__ is turned off, this is the initial clip time (in the __Clip Time Units__, relative to the clip's start time) for the new clip.
+
+    Clip Time Units:
+        #id: cliptimeunits
+        :include crowdmotionpath#cliptimeunits#/:
+
+    Random Clip Offset:
+        #id: randomclipoffset
+        When turned on, this randomly shifts the __Initial Clip Time__ forward for each agent by up to the specified amount. This parameter is available when __Use Clip Transition Graph__ is turned off.
+
+    Clip Offset Seed:
+        #id: clipoffsetseed
+        :include crowdmotionpath#clipoffsetseed#/:
+
+    Clip Speed:
+        #id: clipspeed
+        :include crowdmotionpath#clipspeed#/:
+
+    Clip Speed Mode:
+        #id: clipspeedmode
+        :include crowdmotionpath#clipspeedmode#/:
+
+    Variance (%):
+        #id: clipspeedvariance
+        :include crowdmotionpath#clipspeedvariance#/:
+
+    Variance Seed:
+        #id: clipspeedseed
+        :include crowdmotionpath#clipspeedseed#/:
+
+    Clip Speed Attribute:
+        #id: clipspeedattrib
+        :include crowdmotionpath#clipspeedattrib#/:
+
+~~~ Attributes ~~~
+
+    State Attribute:
+        #id: stateattrib
+        When turned on, this string point attribute is set to the __Output State__ for the post-transition points on the motion paths.
+        This can be used to tag the affected points with a descriptive name for the agents' new state (for example, `running`).
+
+        TIP:
+            A group pattern such as `@state=running` can be used to select points based on the value of this attribute.
+
+    Output State:
+        #id: outputstate
+        The new value of the __State Attribute__ for any motion path points after the transition has completed.
+
+@inputs
+
+Motion Paths:
+    Polyline curves representing the paths of the agents over a time range.
+
+Agents:
+    A crowd of agents whose motion is represented by the Motion Paths.
+
+@outputs
+
+Motion Paths:
+    Polyline curves representing the paths of the agents over a time range.
+
+Agents:
+    A crowd of agents whose motion is represented by the Motion Paths.
+
+@related
+- [SOP motion paths|/crowds/sopcrowds]
+- [Node:sop/crowdmotionpath]
+- [Node:sop/crowdmotionpathavoid]
+- [Node:sop/crowdmotionpathedit]
+- [Node:sop/crowdmotionpathevaluate]
+- [Node:sop/crowdmotionpathfollow]
+- [Node:sop/crowdmotionpathlayer]
+- [Node:sop/crowdmotionpathretime]
+- [Node:sop/crowdmotionpathtrigger]

@@ -1,0 +1,311 @@
+#type: node
+#context: top
+#internal: usdrenderscene
+#icon: COMMON/usd
+#tags: usd, render
+#since: 20.0
+
+= USD Render Scene =
+
+"""Creates work items that render a USD file or LOP network"""
+
+== Overview ==
+
+This node generates work items that render a USD file or a LOP network using Karma (by default). The render executes using the Houdini husk executable. This node has similar options to the [Icon:ROP/usdrender.svg] [USD Render ROP|Node:out/usdrender] node.
+
+The difference between this node and the [USD Render Files|Node:top/usdrender] node is that this node will automatically extract the render output paths from the USD heirarchy, and can be used to render both a .usd file on disk or a LOP network in the current scene file.
+
+@top_attributes
+
+::`complexity`:
+    #type: string
+
+    The complexity of the render as specified by the [Complexity|#complexity] parameter.
+
+::`outputimage`:
+    #type: file
+
+    The path to the output image pattern for the render. This is what is passed to the husk, and it should contain symbols that can be expanded by the husk.
+
+::`outputtag`:
+    #type: string
+
+    If __Output File Tag__ is enabled, this attribute is set to the custom file tag that should be assigned to output files produced by work items in the node.
+
+::`range`:
+    #type: float3
+
+    The start, end, and increment frame range values associated with the work item. If the work item is in a batch, these values refer to the range for the entire batch.
+
+::`usdpath`:
+    #type: string
+
+    The path to the `.usd` file.
+
+::`huskcommand`:
+    #type: string
+
+    The full husk command that is executed by the job. It is created when the [Create Husk Command Attribute|#addhuskcommand] parameter is turned _on_, and it is added after the job cooks.
+
+@parameters
+
+== USD Render Scene ==
+
+~~~ Execution ~~~
+
+:include processor_common#pdg_workitemgeneration:
+
+:include processor_common#pdg_cachemode:
+
+:include processor_common#pdg_cooktype:
+
+~~~ Source ~~~
+
+Input USD:
+    #id: sourcefilemode
+
+    Determines the source of the USD file.
+
+    Upstream Output File:
+	The output file produced by the upstream work item is used as the path to the USD file.
+
+    Custom File Path:
+	The custom file path specified by __File Path__ is used as the path to the USD file.
+
+    LOP Node:
+	The USD file is created by writing out a LOP network to disk.
+
+File Tag:
+    #id: filetag
+
+    Specifies the data tag that is used to select the result from the upstream work item. This parameter is only available when __Input USD__ is set to __Upstream Output File__.
+
+File Path:
+    #id: usdpath
+
+    Specifies the path to the USD file to be rendered. This parameter is only available when __Input USD__ is set to __Custom File Path__.
+
+LOP Path:
+    #id: loppath
+
+    Specifies the path to the LOP network to be rendered. This parameter is only availalbe when __Input USD__ is set to __LOP Node__.
+
+Temp File Path:
+    #id: tempfile
+
+    Specifies where the LOP network should be written to, when __Input USD__ is set to __LOP Node__.
+
+Save Style:
+    #id: savestyle
+
+    Specifies the save style to use when writing out the temporary .usd file for rendering. See [the USD ROP documentation|Node:out/usd#savestyle] for details. This parameter is only available when __Input USD__ is set to __LOP Node__.
+
+Flush Data After Each Frame:
+    #id: fileperframe
+
+    When this is on, the node writes out each frame's data to disk before cooking the LOP Network to generate the next frame of data. When this is off (the default), the node cooks the data for all frames into memory and writes out the animated files all at once. See [the USD ROP documentation|Node:out/usd#savestyle] for details. This parameter is only available when __Input USD__ is set to __LOP Node__.
+
+Error Saving Layers with Implicit Paths:
+    #id: errorsavingimplicitpaths
+
+    This parameter is only available when __Input USD__ is set to __LOP Node__. When this is on, work items that try to save a .usd file for rendering with an anonymous in-memory layer will fail. See [the USD ROP documentation|Node:out/usd#errorsavingimplicitpaths] for details.
+
+Population Mask:
+    #id: populationmask
+
+    Specifies as mask to use when loading the .usd file to look for output paths, when __Input USD__ is set to __Custom File Path__ or __Upstream Output File__.
+
+Evaluate with Work Item Attributes:
+    #id: evaluateattributes
+
+    Specifies whether the LOP network should evaluated for each work item in this node when determining output paths. This is only available when __Input USD__ is set to __LOP Node__.
+
+Output From:
+    #id: outputsource
+
+    Specifies how the node should determine the output file path for render tasks.
+
+    Custom Path:
+	Outputs are determined using a custom path.
+
+    Primitive:
+	Outputs are determined by a render product prim in the USD heirarchy.
+
+Output Path:
+    #id: outputpath
+
+    When __Output From__ is set to __Custom Path__, this parameter determines the output path for the render.
+
+Render Product:
+    #id: renderproduct
+
+    The path to the render product that describes the output paths for the USD heirarchy.
+
+Attribute Name:
+    #id: attributename
+
+    The name of the primitive in the render product that specifies the output path.
+
+Render Delegate:
+    #id: renderer
+
+    The Hydra client to use to render your images. By default, the Hydra client is Karma. You must register any alternate Hydra clients with Houdini's USD libraries. For more information, see how the node gets the [list of available renderers|Node:top/usdrender#configuration] above.
+
+Override Camera:
+    #id: camera
+
+    When this parameter is enabled, it can be used to specify the path to the camera in the USD file to use for rendering.
+
+Override Resolution:
+    #id: resolution
+
+    Determines the image resolution of the render.
+
+    None (USD Settings):
+	The resolution is determined by the settings in the .usd file.
+
+    Percentange of Resolution:
+	The resolution is determined by the settings in the .usd file, and then scaled by the percentage value specified using the __Resolution Scale__ parameter.
+
+    Specified Resolution:
+	Override the resolution using the x/y valus specified in the __Resolution__ parameter
+
+Resolution Scale:
+    #id: resolutionscale
+
+    When __Override Resolution__ is set to __Percentage of Resolution__, this parameter determines the resolution scale factor as a percentage.
+
+Resolution:
+    #idP: resolutionspecific
+
+    When __Override Resolution__ is set to __Specified Resolution__, this parameter determines the exact resolution to use when rendering.
+
+~~~ Husk Options ~~~
+
+Purpose:
+    #id: purpose
+
+    Specifies the purpose for rendering.
+
+    This is a comma separated list of purposes (from {'geometry', 'guide', 'proxy', 'render'}).
+
+Render Settings Prim:
+    #id: settings
+
+    Specifies the scene graph path to the `RenderSettings` prim with which you want to render. You can specify a path relative to `/Render`. 
+
+    If this parameter field is empty, the node looks for default render settings on the root prim. If the root prim has no render settings, the node uses default settings.
+
+Complexity:
+    #id: complexity
+
+    Specifies the geometric complexity ({'low', 'medium', 'high', 'veryhigh'}).
+
+Rendering Threads:
+    #id: threadsmenu
+
+    Specifies which rendering threads this node should use.
+
+    Use All Processors:
+        Use as many rendering threads as there are processors.
+
+    All Processors Except One:
+        Use one less thread than the processor count.
+
+    Custom Thread Count:
+        Use the specified custom number of rendering threads.
+
+Checkpoint Interval:
+    #id: checkpoint
+
+    When on, specifies the interval (in seconds) at which the renderer writes out a checkpoint file and partial image.
+
+Command Prefix:
+    #id: commandprefix
+
+    Specifies a command to be executed instead of the husk executable.  This command will be passed the full generated husk command line.  To function properly this wrapper program should pass through the stdout from husk.
+
+Extra Husk Arguments:
+    #id: extraarguments
+
+    Specifies any extra arguments to pass to the husk executable along with those determined by the parameters.
+
+Create Husk Command Attribute:
+    #id: addhuskcommand
+
+    When on, creates a work item attribute with the value of the full husk command that is executed by the job. This attribute is created after the job cooks.
+
+~~~~ Time Limit ~~~~
+
+    Seconds:
+        #id: timelimit
+
+        When on, specifies the rendering time limit (in seconds).
+
+    Time Limit Is Per Frame:
+        #id: timelimitimage
+
+        This parameter is only available when __Seconds__ is _on_.
+
+        When on, the __Seconds__ time limit applies to images rather than your whole sequence.
+
+    No Partial Results on Timeout:
+        #id: timelimitnosavepartial
+
+        This parameter is only available when __Seconds__ is _on_.
+
+        When on, partial results are not saved when the __Seconds__ time limit is exceeded.
+
+~~~~ Verbosity ~~~~
+
+    Level:
+        #id: verbosity
+
+        Determines the amount of information to print out while rendering. A higher number means more information is printed during the render.
+
+    VEX Profiling:
+        #id: vexprofiling
+
+        Allows you to use VEX profiling.
+
+        Off:
+            VEX profiling is disabled.
+
+        VEX:
+            VEX profiling is enabled.
+
+        VEX and NAN Checks:
+            VEX profiling with NAN checks is enabled.
+
+        WARNING:
+            This parameter impacts performance.
+
+    Alfred Syle Progress:
+        #id: alfredprogress
+
+        When on, the node writes print percentage complete values as files in the style expected by Pixar's Alfred render queue.
+
+    Message Time Stamps:
+        #id: messagetimestamps
+
+        When on, time stamps are applied to messages.
+
+== Schedulers ==
+
+:include processor_common#topscheduler:
+
+:include processor_common#pdg_schedulewhen:
+
+:include processor_common#pdg_workitemlabel:
+
+:include processor_common#pdg_workitemlabelexpr:
+
+:include processor_common#pdg_workitempriority:
+
+:include processor_common#pdg_workitempriorityexpr:
+
+@related
+- [Node:top/ropusd]
+- [Node:top/renderifd]
+- [Node:top/ropmantra]
+- [Node:top/usdrender]

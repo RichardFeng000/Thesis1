@@ -1,0 +1,65 @@
+= Modify Paths =
+#type: node
+#context: lop
+#internal: modifypaths
+#icon: LOP/modifypaths
+#group: attrs
+#since: 19.0
+
+"""Modify asset path attribute values."""
+
+== Overview ==
+
+This node finds all asset path attributes on a set of primitives, and modifies the path values. This can be useful when receiving USD files from other users which may contain absolute paths that need to be converted to relative paths. It is also useful for converting texture map files into a renderer-specific format (such as `.rat` files for rendering in Karma).
+
+@parameters
+
+:include _primpattern:
+
+Allow Chained Modifications:
+	Enable this property to allow multiple rules to be applied to a single path. When this is disabled, the first rule that affects a path causes all following rules to be ignored for that path.
+
+Number of Modification Rules:
+	The number of rules that are needed to process the path values.
+
+Find Prefix:
+        Paths with the supplied string as a prefix are affected by this rule. This string uses standard file path matching rules.
+
+Replace Prefix:
+        Paths with a matching __Find Prefix__ have that prefix replaced with this value. This can be used to turn full paths into relative paths, or update full paths with a new root directory.
+
+Find Suffix:
+        Paths with the supplied string as a suffix are affected by this rule. This string uses standard file path matching rules.
+
+Replace Suffix:
+        Paths with a matching __Find Suffix__ have that suffix replaced with this value. This can be used to update the file extension on texture map file paths.
+
+Python Code:
+        This Python code is run on every path. The code is responsible for both checking if a change should be made, and making the change. The updated path value should be returned from the python code. Return `None` to indicate that no change should be made. Note that this is different than returning an empty string, which indicates that the path value should be cleared.
+
+        The current value of the asset path is accessible as the global variable `assetpath` within this Python code. The scene graph path of the attribute being modified is accessible in the Python code as the global variable `attributepath`.
+
+== Examples ==
+
+:box: Change the extension on all `.png` asset paths to `.exr`, use the following python code:
+
+    {{{
+    #!python
+    if assetpath.endswith('.png'):
+	return assetpath[0:-4] + '.exr'
+    return None
+    }}}
+
+:box: Change all `UsdVolFieldAsset` file paths to point inside a `volumes` subdirectory:
+
+    {{{
+    #!python
+    if attributepath.endswith('.filePath'):
+	parts = assetpath.split('/')
+	return '/'.join(parts[0:-1]) + '/volumes/' + parts[-1]
+    return None
+    }}}
+
+@related
+
+::[Node:lop/editproperties]

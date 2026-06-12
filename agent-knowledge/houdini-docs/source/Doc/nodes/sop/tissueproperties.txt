@@ -1,0 +1,605 @@
+#type: node
+#context: sop
+#internal: tissueproperties
+#icon: SOP/tissueproperties
+#tags: character, rigging, tissue, vellum
+#since: 19.0
+
+= Tissue Properties Vellum =
+
+"""Creates and modifies tissue attributes in preparation for the Vellum tissue solver."""
+
+This node activates and assigns the physical properties and constraint attributes that govern the behavior of the tissue's simulation.
+
+Each tissue parameter injects a corresponding point attribute into the node's output stream that the downstream [Icon:/icons/SOP/tissuesolvervellum.svg] [Tissue Solver Vellum SOP|Node:sop/tissuesolvervellum] node will then use to affect the constraint or material property it is tied to. In other words, this node only creates constraint attributes and material attributes.
+
+You can assign each tissue parameter as either an _Absolute_ or a _Relative_ value. When a parameter is __Absolute__, its value is used explicitly (as an override). When a parameter is __Relative__, its value is used as a multiplier of whatever its current __Absolute__ value (incoming or default value) is. If you do _not_ specify a user-set value for a parameter, then the default value for that parameter is used.
+
+In cases where a parameter is turned _off_, the incoming value for the associated attribute will be passed through the node. If the attribute does not yet exist, then its default value will be used by the tissue solver.
+
+The parameters for the [Tissue Surface Layer|#tissuesurface] (exterior triangulated polygonal surface) and [Tissue Solid Layer|#tissuesolid] (interior tetrahedral mesh) geometry components are separated into their own respective tabs. However, in _both_ tabs you can find parameters that affect __Shape Stiffness__, __Volume Stiffness__, __Damping Ratio__, and __Mass Density__.
+
+<h3> Setting up tissue properties </h3>
+
+When setting up tissue properties, think of the entire set of properties for the tissue as _layers_ of a sort. You can make the first __Tissue Properties SOP__ node in your tissue network the _base_ properties layer for the tissue (the properties node that initializes and applies all the tissue properties for the entirety of the tissue), and then make all the subsequent __Tissue Properties SOP__ nodes in the network the _specialized_ properties layers (property nodes whose settings produce different tissue effects like saggy skin or tight skin).
+
+You can also use the [Icon:/icons/SOP/attribpaint.svg] [Attrib Paint SOP|Node:sop/attribpaint] node to paint masks and blend layers of properties for your tissue. Using masks and chaining together a series of __Tissue Properties SOP__ nodes can effectively _composite_ tissue characteristics.
+
+There are two ways that you can use the __Tissue Properties SOP__ node:
+* You can use it inline where the current set of active parameters are layered onto the incoming attributes with the mask controlling the _alpha_ for the composite.
+* You can wire two sets of tissue properties into the inputs, call them A and B, and then use the current tissue properties node as the mixer to composite B over A with the mask as your alpha. In this case, the parameter UI disables the parameter sliders and only gives you access to the parameters you want to use as enablers for the attributes you want to mix.
+
+You can also use the [Mask Blend|#maskblend] parameter to dial the strength of the composite up or down without having to adjust your painted masks.
+
+:tip:Set-up Tips:
+    The best ways to achieve more muscle definition are:
+    * Reduce [Core Rest Scale|#corerestscale] to less than 1. __Core Rest Scale__ imparts a pull onto the tissue from the inside. A small reduction is normally sufficient, and a value of 0.9 is aggressive in most cases.
+    * Reduce the __Tissue Surface Layer__ tab > [Attach Rest Scale|#surfaceattachrestscale] parameter to less than 1. This brings the tissue surface closer to the muscles and bones. A value of 0.0 will make the Tissue Surface Layer coincident with the muscle and bones within, but that is quite extreme. A value of 0.5 is usually enough to make the muscles more evident under the tissue surface.
+
+<!--
+@attributes
+
+::`surfacestiffness`:
+    #type: point
+
+    * Set by [Fiber Damping|#fiberdamping].
+    * Stores the multiplier for [Fiber Strength|#fiberstrength] per muscle point. 
+
+::`surfacerestscale`:
+    #type: point
+
+    * Set by the
+    * Stores the
+
+::`surfacemasdensity`:
+    #type: point
+
+    * Set by the
+    * Stores the
+
+::`surfacedamping`:
+    #type: point
+
+    * Set by the
+    * Stores the
+
+::`surfaceattachstiffness`:
+    #type: point
+
+    * Set by the
+    * Stores the
+
+::`surfaceattachrestscale`:
+    #type: point
+
+    * Set by the
+    * Stores the
+
+::`surfaceattachdamping`:
+    #type: point
+
+    * Set by the
+    * Stores the
+
+::`solidvolumestiffness`:
+    #type: point
+
+    * Set by the
+    * Stores the
+
+::`solidshapestiffness`:
+    #type: point
+
+    * Set by the
+    * Stores the
+
+::`solidmassdensity`:
+    #type: point
+
+    * Set by the
+    * Stores the
+
+::`soliddampingratio`:
+    #type: point
+
+    * Set by the
+    * Stores the
+
+::`tissueattachstiffness`:
+    #type: point
+
+    * Set by 
+    * Stores the  
+
+::`tissueattachdamping`:
+    #type: point
+
+    * Set by the
+    * Stores the
+
+::`slidingrate`:
+    #type: point
+
+    * Set by the
+    * Stores the
+
+::`slidinglimitstiffness`:
+    #type: point
+
+    * Set by the
+    * Stores the
+
+::`slidinglimit`:
+    #type: point
+
+    * Set by the
+    * Stores the
+
+::`slidingdampingratio`:
+    #type: point
+
+    * Set by the
+    * Stores the
+
+::`restscale`:
+    #type: point
+
+    * Set by the
+    * Stores the
+
+::`corerestscale`:
+    #type: point
+
+    * Set by the
+    * Stores the
+
+::`corefalloff`:
+    #type: point
+
+    * Set by the
+    * Stores the
+
+::`collisionscale`:
+    #type: point
+
+    * Set by the [Collision Scale|#surfacecollisionscale] parameter.
+    * Stores the collision scale for the tissue surface.
+-->
+
+@parameters
+
+Group:
+    #id: group
+    
+    Specifies the geometry group to which to apply the tissue properties. If no groups are specified, then the tissue properties are applied to all the geometry groups on the tissue supplied on Input 1.
+
+Group Type:
+    #id: grouptype
+
+    Sets the component type for the geometry group that is specified in the __Group__ field.
+    
+    Guess from Group:
+        Node guesses the geometry group component type.
+        
+    Vertices:
+        __Group__  contains vertices.
+        
+    Edges:
+        __Group__  contains edges.
+        
+    Points:
+        __Group__  contains points.
+        
+    Primitives:
+        __Group__  contains primitives.
+
+Mode:
+    #id: mode
+
+    Determines how the tissue properties are applied to the tissue.
+
+    Assign Values:
+        Apply the tissue properties to all areas of the tissue.
+
+    Blend with Mask:
+        Apply the tissue properties to only the regions on the tissue that have been painted with the attribute specified by [Mask Attribute|#mask].
+    
+Mask Attribute:
+    #id: mask
+    
+    Identifies the mask attribute that is used by the [Icon:/icons/SOP/attribpaint.svg] [Attribute Paint SOP|Node:sop/attribpaint] node to paint this set of tissue properties on the tissue.
+    
+Invert Mask:
+    #id: invertmask
+    
+    Inverts how the tissue properties are applied to the __Mask Attribute__ regions of the tissue.
+
+Mask Blend:
+    #id: maskblend
+
+    Determines what percentage of the tissue properties are applied to the __Mask Attribute__ region of the tissue. A __Mask Blend__ of 0.5 provides a blend of 50%. Also, you can animate this parameter.
+        
+    
+== Tissue Surface Layer == (tissuesurface)
+
+These parameters specify the physical properties and attachment constraint settings for the Tissue's exterior _polygonal surface_ (Tissue Surface Layer).
+    
+Shape Stiffness:
+
+    :changed:Override:
+
+    #id: surfacestiffness
+    
+    When on, determines how much the tissue surface wants to preserve its shape. With a high __Shape Stiffness__, the tissue surface will not want to change its shape and it will remain quite rigid. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+    WARNING:
+        For __Muscle & Tissue__ set-ups and their `.hip` files that were created in Houdini v19.0.496 or earlier, please increase the __Shape Stiffness__/__Relative Shape Stiffness__ parameter values by 10-100 times as the recently introduced Scale-Invariant ARAP method will apply stiffness values more accurately with respect to the area of triangles and the volume of tetrahedra.
+    
+Relative Shape Stiffness:
+
+    :improved:Multiplier:
+
+    #id: surfacestiffnessrel
+    
+    See the __Shape Stiffness__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to __Relative__.
+    
+Damping Ratio:
+    #id: surfacedamping
+
+    :changed:Override:
+
+    When on, determines how quickly the tissue surface is allowed to change its shape. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+    
+Relative Damping Ratio:
+    #id: surfacedampingrel
+
+    :improved:Multiplier:
+    
+    See the __Damping Ratio__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+Bend Stiffness:
+    #id: surfacebendstiffness
+
+    :changed:Override:
+    
+    When on, specifies the stiffness of the tissue surface's bend constraint. The bend constraint affects the tissue's surface polygons and limits how freely forces can change the relative angles between their adjacent triangles. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Bend Stiffness:
+    #id: surfacebendstiffnessrel
+
+    :improved:Multiplier:
+    
+    See the __Bend Stiffness__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+Bend Damping Ratio:
+    #id: surfacebenddamping
+
+    :changed:Override:
+
+    When on, determines how much energy is lost when applying the bend constraint to the tissue surface.
+
+    :tip:Tip:
+
+        You can use __Bend Stiffness__ and __Bend Damping Ratio__ to control the crinkliness of your tissue or smooth out any pock-marked tissue.
+
+Relative Bend Damping Ratio:
+    #id: surfacebenddampingrel
+
+    :improved:Multiplier:
+        
+    See the __Bend Damping Ratio__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to __Relative__.
+
+Mass Density:
+    #id: surfacemassdensity
+
+    :changed:Override:
+
+    When on, sets the mass per point for the tissue surface's polygons. Formulating mass as density like this keeps the behavior resolution of the tissue surface independent. And the [Surface Shape Stiffness|#surfaceshapestiffness] and [Damping Ratio|#surfacedamping] parameter values also help to keep the tissue surface's behavior _predicable_ over varying resolutions. This means that when you use __Mass Density__ with your tissue surface, changing the number of polygons the surface has will _not_ affect its mass or how they appear in the simulation. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Mass Density:
+    #id: surfacemassdensityrel
+
+    :improved:Multiplier:
+        
+    See the __Mass Density__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+Attach Stiffness:
+    #id: surfaceattachstiffness
+
+    :changed:Override:
+    
+    When on, controls how tightly or loosely the tissue surface attaches to the muscles and bones within your character. This constraint is affected by the [Sliding|#sliding] parameters. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Attach Stiffness:
+    #id: surfaceattachstiffnessrel
+
+    :improved:Multiplier:
+        
+    See the __Attach Stiffness__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+Attach Compression Stiffness:
+    #id: surfaceattachcompressstiffness
+
+    :changed:Override:
+    
+    When on, affects the compression stiffness of the surface attachment. High compression stiffness will resist any shortening of the rest length distance.  Low compression stiffness will allow the tissue surface to press into the muscles and bones with less resistance. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Attach Compression Stiffness:
+    #id: surfaceattachcompressstiffnessrel
+
+    :improved:Multiplier:
+        
+    See the __Attach Compression Stiffness__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+Attach Damping:
+    #id: surfaceattachdamping
+
+    :changed:Override:
+
+    When on, determines how freely the tissue surface attaches to the muscles and bones. With a low damping value like 0.01, the tissue surface will give no resistance (it will attach directly). With a high damping value like 0.75, the tissue surface will not have the energy to attach, and it will only provide a partial pull because of its sluggish attraction force. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Attach Damping:
+    #id: surfaceattachdampingrel
+
+    :improved:Multiplier:
+        
+    See the __Attach Damping__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+Attach Rest Scale:
+    #id: surfaceattachrestscale
+
+    :changed:Override:
+
+    When on, sets the rest scale for the tissue surface's attachment constraint. This is the scale the attachment constraint wants to maintain or go back to. When the __Attachment Rest Scale__'s value is set to less than 1.0, the attach constraint pulls the tissue in towards the muscles and bones. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Attach Rest Scale:
+    #id: surfaceattachrestscalerel
+
+    :improved:Multiplier:
+        
+    See the __Attach Rest Scale__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to __Relative__.
+
+Collision Scale:
+    #id: surfacecollisionscale
+
+    :changed:Override:
+
+    When on, sets the collision multiplier for the tissue surface. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Collision Scale:
+    #id: surfacecollisionscalerel
+    
+    :improved:Multiplier:
+        
+    See the __Collision Scale__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to __Relative__.
+
+    
+== Tissue Solid Layer == (tissuesolid)
+
+These parameters specify the physical properties and attachment constraint settings for the Tissue's interior _tetrahedral geometry_ (Tissue Solid Layer).
+    
+Shape Stiffness:
+    #id: solidshapestiffness
+
+    :changed:Override:
+        
+    When on, determines how much the tissue solid wants to preserve its shape. With a high __Shape Stiffness__, the tissue solid will not want to change its shape and it will remain quite rigid. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+    WARNING:
+        For __Muscle & Tissue__ set-ups and their `.hip` files that were created in Houdini v19.0.496 or earlier, please increase the __Shape Stiffness__/__Relative Shape Stiffness__ parameter values by 10-100 times as the recently introduced Scale-Invariant ARAP method will apply stiffness values more accurately with respect to the area of triangles and the volume of tetrahedra.
+
+Relative Shape Stiffness:
+    #id: solidshapestiffnessrel
+
+    :improved:Multiplier:
+        
+    See the __Shape Stiffness__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+ 
+Volume Stiffness:
+    #id: solidvolumestiffness
+
+    :changed:Override:
+
+    When on, determines how much the tissue solid wants to preserve its volume. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+    
+Relative Volume Stiffness:
+    #id: solidvolumestiffnessrel
+
+    :improved:Multiplier:
+        
+    See the __Volume Stiffness__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+  
+Damping Ratio:
+    #id: soliddampingratio
+
+    :changed:Override:
+
+    When on, determines how quickly the tissue solid is allowed to change its shape. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Damping Ratio:
+    #id: soliddampingratiorel
+
+    :improved:Multiplier:
+        
+    See the __Damping Ratio__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+ 
+Mass Density:
+    #id: solidmassdensity
+
+    :changed:Override:
+
+    When on, sets the mass per volume for the tissue solid's tetrahedrons and controls how mass is computed per point. Formulating mass as density like this keeps the behavior resolution of the tissue solid independent. And the [Shape Stiffness|#solidshapestiffness] and [Damping Ratio|#soliddampingratio] parameter values also help to keep the tissue solid's behavior _predicable_ over varying resolutions. This means that when you use __Mass Density__ with your tissue solid, changing the number of tetrahedra the tissue solid has will _not_ affect their mass or how they appear in the simulation. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Mass Density:
+    #id: solidmassdensityrel
+
+    :improved:Multiplier:
+        
+    See the __Mass Density__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+Attach Stiffness:
+    #id: tissueattachstiffness
+
+    :changed:Override:
+
+    When on, this parameter controls the attachment of the innermost boundary of points on the tissue solid's tetrahedra to the outer surface of the core geometry (Core Surface Layer). This attachment constraint does _not_ slide, but you can weaken it as much as desired to detach the tissue from the core completely or make sure it remains adherent. This constraint does not support [Sliding|#sliding]. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Attach Stiffness:
+    #id: tissueattachstiffnessrel
+
+    :improved:Multiplier:
+        
+    See the __Attach Stiffness__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+Attach Damping:
+    #id: tissueattachdamping
+
+    :changed:Override:
+
+    When on, determines how quickly the tissue solid will snap to the core surface.
+
+    This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Attach Damping:
+    #id: tissueattachdampingrel
+
+    :improved:Multiplier:
+        
+    See the __Attach Damping__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+
+== Sliding == (sliding)
+
+These parameters determine the sliding behavior for all the Tissue Layers' components.
+ 
+Sliding Rate:
+    #id: slidingrate
+
+    :changed:Override:
+
+    When on, determines how freely the attachments can slide. A value of 1.0 allows tissue to slide freely. Values closer to 0 produce less and less movement until the tissue becomes a fixed attachment. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Sliding Rate:
+    #id: slidingraterel
+
+    :improved:Multiplier:
+        
+    See the __Sliding Rate__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+Distance Limit:
+    #id: slidinglimit
+
+    :changed:Override:
+
+    When on, creates a distance limit constraint that determines how far a point on the tissue surface can slide relative to its initial attachment point at its t-pose rest position state. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Distance Limit:
+    #id: slidinglimitrel
+
+    :improved:Multiplier:
+        
+    See the __Distance Limit__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+Limit Stiffness:
+    #id: slidinglimitstiffness
+
+    :changed:Override:
+
+    When on, specifies the stiffness of the spring that imposes the distance limit. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+
+Relative Limit Stiffness:
+    #id: slidinglimitstiffnessrel
+
+    :improved:Multiplier:
+        
+    See the __Limit Stiffness__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+Damping Ratio:
+    #id: slidingdampingratio
+
+    :changed:Override:
+
+    When on, controls how sluggish vs. how springy the [Distance Limit|#slidinglimit] constraint is. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Damping Ratio:
+    #id: slidingdampingratiorel
+    
+    :improved:Multiplier:
+        
+    See the __Damping Ratio__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+== Shrinkage == (shrinkage)
+
+You can affect the __Rest Scale__ for each of the Tissue Layers' components (triangles and tetrahedra) with these parameters. During the tissue simulation, the tissue's components will attempt to achieve this scale (relative to the t-pose rest position state) and shrink or expand accordingly.
+
+In their rest positions (`tpose` attribute), the Tissue Layers and Core Layers record rest volumes and rest shapes for each primitive in their geometries. Over the course of a simulation, the rest configuration can be modified relative to its initial state.
+
+You can use the scale values for the rest shape and volume to adjust this rest configuration and create a shrink-wrapping effect that causes tissue to pull inward and tighten against the internal muscle and bone geometry. By balancing the interplay between core, tissue solid, and tissue surface rest scales, you can achieve a variety of different tissue looks for your __Muscles & Tissue__ simulation. For example, shrinking tissue tetrahedrons while expanding surface triangles can contribute to additional buckling over a tissue’s surface.
+
+:note:Important Note:
+    The Tissue Surface Layer's triangles are connected to the Tissue Solid Layer's tetrahedrons, which are in turn connected to the Core Surface Layer. So any changes in scale on any of the layers will have a push-pull two-way effect on the neighboring components. However, the Core Surface Layer is bound to the muscles and bones in a rigid-as-possible manner, so the pull force on the tissue components is effectively one-way.
+
+Tissue Rest Scale:
+    #id: restscale
+
+    :changed:Override:
+
+    When on, specifies the scale (relative to the t-pose state) that the Tissue Solid Layer will try to achieve during the simulation (shrinking and expanding accordingly). This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Tissue Rest Scale:
+    #id: restscalerel
+
+    :improved:Multiplier:
+        
+    See the __Tissue Rest Scale__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+Core Rest Scale:
+    #id: corerestscale
+
+    :changed:Override:
+
+    When on, specifies the scale (relative to the t-pose state) that the Core Layers will try to achieve during the simulation (shrinking and expanding accordingly). This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Core Rest Scale:
+    #id: corerestscalerel
+
+    :improved:Multiplier:
+        
+    See the __Core Rest Scale__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+Surface Rest Scale:
+    #id: surfacerestscale
+
+    :changed:Override:
+
+    When on, specifies the scale (relative to the t-pose state) that the Tissue Surface Layer will try to achieve during the simulation (shrinking and expanding accordingly). This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Surface Rest Scale:
+    #id: surfacerestscalerel
+
+    :improved:Multiplier:
+        
+    See the __Surface Rest Scale__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+@inputs
+
+Input 1:
+    Tissue and Core geometry layers.
+
+Input 2:
+    When the [Mode|#mode] > __Blend with Mask__ parameter option is selected, then this input allows you to merge two skin property nodes into one to create a stream blend.
+
+    A [Mask Blend|#maskblend] value of 0 = 100% of Input 1's value, and a [Mask Blend|#maskblend] value of 1 = 100% of Input 2's value. 
+
+    However, if you also specify a [Mask Attribute|#maskattribute], then the connected [Icon:/icons/SOP/attribpaint.svg] [Attrib Paint SOP|Node:sop/attribpaint] node will drive the blend.
+
+@outputs
+
+Output 1:
+    Tissue and Core geometry layers with constraint and material attributes.   
+    
+@related
+- [Node:sop/tissuesolidify]
+- [Node:sop/tissuesolvervellum]
+- [Node:sop/skinproperties]

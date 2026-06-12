@@ -1,0 +1,260 @@
+= Layout =
+#type: node
+#context: lop
+#internal: layout
+#icon: LOP/layout
+#group: usdassets   
+#since: 19.0
+
+"""Provides tools for populating a scene with instanced USD assets. You can place individual components, paint/scatter components in different ways using customizable brushes, and edit existing instances."""
+
+
+== Overview ==
+
+The layout node provides a user interface and viewer state for placing/scattering/painting USD assets as point instances.
+
+This node creates a USD point instancer in the scene tree. When you place, paint, scatter, delete (and so on) assets, the node is actually working with points, and instancing USD assets onto them.
+
+:video:
+    #src: /videos/layout_place.mp4
+
+Interactions in the viewer are implemented by interchangable _brushes_. A brush is essentially a SOP network HDA that processes instancing points and user interactions, and you can [create your own custom brushes|/solaris/support/layout_brush].
+
+The Layout node also lets you switch to [edit mode|#edit_mode], which provides the same tools as the [Edit LOP|Node:lop/edit], for positioning assets using handles and/or physics simulations.
+
+The layout has a custom UI in the parameter that is divided into distinct vertical areas:
+
+[Image:/images/nodes/lop/layout_ui_anno.jpg]
+
+* The __Instancer Path__ parameter controls where in the scene graph tree the node creates the USD point instancer prim it uses to instance assets onto points.
+
+* You can press ((Shift + B)) in the viewer to switch between [brush mode|#brush_mode] and [edit mode|#edit_mode]. In the parameters, the settings for the two modes are on separate tabs.
+
+* At the top of the __Brush__ tab, the node shows all the available [layout brushes|#brush_mode].
+
+* Below the brush gallery, the node shows the parameters of the currently selected brush.
+
+* Below the brush parameters is the [working set|#working_set] area, with its own toolbar.
+
+
+== Asset catalog == (asset_gallery)
+
+Before you can start placing and scattering assets, you must set up your _working set_, and before you can add assets to the working set, you must set up an _asset catalog_.
+
+:task: Show the [asset catalog interface|/ref/panes/assetgallery]:
+
+    * In the Layout node UI, click [Icon:BUTTONS/addasset] in the toolbar above the working set (the dark area at the bottom of the interface).
+
+        This opens the asset catalog pane in a floating window.
+
+    * [Add an Asset Catalog pane tab to the desktop layout|/basics/panes]: click the plus button to the right of the pane tabs in pane, and choose __New Pane Type > Solaris > Asset Catalog__.
+
+        This gives you a persistent gallery tab you can use to drag items into the working set as needed.
+
+        For example, it might be useful to add an Asset Catalog tab to the pane with the network editor, so you can switch to it and have the Layout node's parameter interface stacked with the gallery.
+
+:task: Add assets to the asset catalog:
+
+    See the [help for the asset catalog pane|/ref/panes/assetgallery] for how to work with the asset catalog.
+
+
+== Working set == (working_set)
+
+The working set is a list of assets (from the [asset catalog|#asset_gallery]) you set up to tell the current [brush|#brush_mode] what assets it should instance into the scene. How the brush uses the contents of the working set is specific to each brush.
+
+:task: Add assets to the working set:
+    # In the Layout node parameter UI, click the [Icon:BUTTONS/addasset] button above the working set area to show the Asset Catalog.
+
+    # Press the __Add to__ button at the bottom of the asset catalog or drag assets directly into the working set.
+
+:task: Temporarily have the brush use a subset of the assets in the working set:
+
+    * If no assets in the working set are selected or checked, the brush uses all assets.
+
+    * If some assets are selected (but no assets are checked), the brush uses only the selected assets. This lets you easily switch between subsets (for example, plant assets vs. rock assets) by selecting.
+
+    * If any assets are checked (the checkbox in the top left corner of the asset thumbnail is turned on), the brush uses only the checked assets. This lets you "lock" a subset without having to worry about accidentally changing the selection.
+
+:task: Remove an asset from the working set:
+    * Right click the asset and choose __Delete__.
+
+        _or_
+
+    * Select the asset (or multiple assets) and press ((Del)).
+
+:task: Organize, filter, and search the working set:
+
+    The working set has the same metadata tagging, filtering, and search features as the [asset catalog pane|/ref/panes/assetgallery#tags]. See [organizing, filtering, and searching assets|/ref/panes/assetgallery#tags] in the asset catalog help.
+
+
+== Brush mode == (brush_mode)
+
+In the viewer, press ((Shift + B)) to switch between Brush mode and [Edit mode|#edit_mode].
+
+In Brush mode, the current brush asset interprets user interactions in the viewer and translates them into additions/deletions/edits of the points in the point instancer created by this node.
+
+How the brush uses the assets in the working set is up to each brush. Some brushes might pick assets from the working set at random. One brush might use the order of the working set, and another brush might ignore it. A brush such as Delete will even ignore the working set entirely.
+
+Houdini comes with the following predefined brush assets. See the help for each individual brush for how to use it and its parameters.
+
+[Icon:SOP/layoutbrushcomb] |
+    [Comb|Node:sop/layoutbrushcomb] |
+        Comb assets so that their orientations match the direction of the stroke.
+
+[Icon:SOP/layoutbrushdelete] |
+    [Delete|Node:sop/layoutbrushdelete] |
+        Deletes instances as you brush over them.
+
+[Icon:SOP/layoutbrushfill] |
+    [Fill|Node:sop/layoutbrushfill] |
+        Lets you draw a shape and fill it with instances.
+
+[Icon:SOP/layoutbrushline] |
+    [Line|Node:sop/layoutbrushline] |
+        Places assets along a straight of free-form line.
+
+[Icon:SOP/layoutbrushmove] |
+    [Nudge|Node:sop/layoutbrushmove] |
+        Picks up and moves assets under the brush.
+
+[Icon:SOP/layoutbrushorient] |
+    [Orient|Node:sop/layoutbrushorient] |
+        Turns instances in a certain direction as you brush over them.
+
+[Icon:SOP/layoutbrushpaint] |
+    [Paint|Node:sop/layoutbrushpaint] |
+        Lets you paint instances following a distribution profile inside a world space radius.
+
+[Icon:SOP/layoutbrushplace] |
+    [Place|Node:sop/layoutbrushplace] |
+        Click to place an individual instance. Drag to set an instance's size and orientation while placing it.
+
+[Icon:SOP/layoutbrushscale] |
+    [Scale|Node:sop/layoutbrushscale] |
+        Scale instances by a certain amount as you brush over them.
+
+[Icon:SOP/layoutbrushstack] |
+    [Stack|Node:sop/layoutbrushstack] |
+        Allows stacking of assets along the surface normal.
+
+
+:task: Switch brushes:
+    Click a brush in the __Brush__ tab of the parameter UI, or press ((C)) in the viewer to choose from a radial menu of the available brushes.
+
+:task: Create a brush preset:
+    # Right click the brush you want to make a preset for and choose __Duplicate__ to create a new copy of the underlying brush asset, with its own parameter values.
+
+    # Set up the parameters for the new copy.
+
+    # Double-click the name under the duplicate brush and give it a meaningful label that will help you remember how the parameters are set up on this copy.
+
+:task: Create a custom Layout brush asset:
+    A brush is mostly just a SOP network that reacts to user events and creates, deletes, or changes the attributes on points. See [how to make a custom Layout brush|/solaris/support/layout_brush].
+
+
+=== Edit last stroke ===
+
+A brush "stroke" is a mouse click or drag. Some brushes accept multiple clicks/drags in a single "stroke" (like the Fill brush in Grid mode, where it takes multiple drags to define rectangular fill shape). However, the user can end the current stroke any time by pressing ((Enter)).
+
+The __Edit Last Stroke__ checkbox in the [operation toolbar|#op_bar] for the Layout node (above the viewer) controls whether the brush parameters continue to affect the previous stroke, or only affect the next stroke.
+
+When the checkbox is on, if you change brush parameters, the node will recompute the outcome of the previous stroke with the new parameters. This allows you to interactively see the effect of the parameter changes.
+
+TIP:
+    If you want to change parameters in anticipation of the next stroke, without affecting the previous stroke, turn __Edit Last Stroke__ off, then edit the parameters, then make a new stroke in the viewer. You can then turn the checkbox back on.
+
+* By default brushes will collide against the input stage and the assets placed by the current Layout node. If you only want to collide against one of these groups then the __Brush Intersection__ dropdown in the viewer toolbar controls this.
+
+
+== Edit mode == (edit_mode)
+
+In the viewer, press ((Shift + B)) to switch between Edit mode and [Brush mode|#brush_mode]. If there is a selection in Brush mode, and you manipulate the handle it automatically puts you in Edit mode.
+
+Edit mode gives you the viewer state of the [Edit LOP|Node:lop/edit] within the Layout node. You can use the edit handle to move, resize, and rotate assets.
+
+TIP:
+    In Edit mode, in the operation toolbar (above the viewer), set __Pivot Mode__ to __Transform__ so the handle appears centered on the selected asset.
+
+:task: Select assets to edit:
+
+    # Switch to edit mode.
+
+    # Hold ((S)) to enter Selection mode.
+
+    # In the operation toolbar above the viewer, set __Kind__ to __Leaf Instances__.
+
+    # Click an instanced asset to select it.
+
+:task: Use the Edit handle/parameters to edit assets:
+
+    See the help for the [Edit LOP|Node:lop/edit] for how to use it to edit assets.
+
+:task: Duplicate assets:
+
+    # Select an asset to show its transform handle.
+
+    # Hold ((Z)) and use the handle to "drag out" a copy of the asset.
+
+    NOTE:
+        This only works with instances created by this Layout node.
+
+
+=== Instancing method ===
+
+In the Options tab, in the parameter interface, there is a menu to choose the instancing method. The default, __Point Instancer__, is the fastest option. However, Point Instancer does not allow you to use physics-based tools in Edit mode (for example, piling up objects using simulated gravity and collisions).
+
+If you want to use the physics-based tools in Edit mode, change the menu from __Point Instancer__ to __Instanceable Reference__.
+
+
+== Tips and notes ==
+
+* If possible, you should work with low-polygon display proxies for the models (if you create your assets with the [component builder tool|/solaris/component_builder], it is easy to build a display proxy for each asset). Laying out large numbers of full-geometry models can be slow.
+
+* For optimal performance make sure the instancer method is __Point Instancer__, the only caveat being that physics in Edit mode as it does not support point instances at this time.
+
+
+@parameters
+
+== Operation toolbar == (op_bar)
+
+Edit Last Stroke:
+    #id: edit_last_stroke
+
+    Changes you make to the parameters change the outcome of the previous stroke. Turn this off to set up different values for the next stroke without affecting the last stroke.
+
+Show Instance Points:
+    #id: show_instance_points
+
+    Show orange square rings representing the points the assets are instanced onto.
+
+Brush Intersection:
+    #id: intersection_menu
+
+    All:
+        Paint on both the input geometry _and_ any assets added by this node.
+
+    Assets:
+        Paint on existing assets added by this node, but _not_ on the input geometry.
+
+    Input:
+        Paint on the input geometry, but _not_ on existing assets added by this node.
+
+Reset Changes:
+    #id: reset_changed_button
+
+    Delete all points/instances added in this node.
+
+Debug Brush:
+    #id: debug_brush_button
+
+    Enter Debug mode, in this mode you can draw a stroke in the viewport and the layout state will generate a SOP network emulation of the layout state containing the current brush. This allows you to step through the stroke which is useful for both debugging brush failures and for [building new brushes|/solaris/support/layout_brush].
+
+Asset Scale:
+    #id: global_scale
+
+    Post brush application scale factor that allows scaling of all assets independent of what the current brush is.
+
+@related
+
+::[Node:lop/edit]
+::[Component Builder|/solaris/component_builder]

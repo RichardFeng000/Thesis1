@@ -1,0 +1,275 @@
+= hou.ChannelPrim =
+#type: homclass
+#cppname: HOM_ChannelPrim
+#superclass: hou.Prim
+#group: geo
+
+"""A ChannelPrim is a geometry primitive (Prim object) which stores channel data."""
+
+Channel primitives are lightweight, standalone channels optimized for quick
+evaluation. The following example demonstrates how to construct, insert keys
+into, and evaluate a channel primitive:
+
+{{{
+#!python
+# Create a mutable geometry
+g = hou.Geometry()
+# Add a new channel primitive to the geometry
+chan = g.createChannelPrim()
+
+keys = [24, 48, 72, 96]
+values = [0.5, 1.0, 1.5, 2.0]
+
+# Insert keys at the specified frames and set their values
+for i in range(len(keys)):
+    chan.insertKey(keys[i])
+    chan.setKeyValue(keys[i], values[i])
+
+# Smooth the slopes of all keys
+chan.smoothAutoSlopes()
+
+# Evaluate the channel at frame 36
+value = chan.eval(36)
+}}}
+
+Channel primitives can also be added to the global channel list in order to
+visualize and edit them on the playbar or animation editor. For an example of
+this, see [Hom:hou.ChannelList#addGeometryChannels].
+
+@methods
+
+::`start(self)` -> `float`:
+    #cppname: HOM_ChannelPrim::start
+    Returns the start frame of this channel primitive.
+
+::`end(self)` -> `float`:
+    #cppname: HOM_ChannelPrim::end
+    Returns the end frame of this channel primitive.
+
+::`length(self)` -> `float`:
+    #cppname: HOM_ChannelPrim::length
+    Returns the length in frames of this channel primitive.
+
+::`setStart(frame: float)`:
+    #cppname: HOM_ChannelPrim::setStart
+    Sets the start frame of this channel primitive.
+
+::`defaultValue(self)` -> `float`:
+    #cppname: HOM_ChannelPrim::defaultValue
+    Returns the default value for this channel primitive, which is used when the
+    channel is empty.
+
+::`setDefaultValue(self, value: float)`:
+    #cppname: HOM_ChannelPrim::setDefaultValue
+    Sets the default value for this channel primitive.
+
+::`eval(self, frame: float)` -> `float`:
+    #cppname: HOM_ChannelPrim::eval
+    Evaluates the channel at the given frame, returning the result.
+
+::`hasKeyAtFrame(self, frame: float)` -> `bool`:
+    #cppname: HOM_ChannelPrim::hasKeyAtFrame
+    Returns whether or not the channel has a key at the given frame.
+
+::`insertKey(self, frame: float, auto_slope = True)`:
+    #cppname: HOM_ChannelPrim::insertKey
+    Inserts a key at the given frame, if there isn't one already.
+    If the frame is outside the channel's current range, it will be extended
+    accordingly.
+
+    `auto_slope` determines whether slopes for this key are set automatically or manually.
+
+::`destroyKey(self, frame: float)`:
+    #cppname: HOM_ChannelPrim::destroyKey
+    Destroys a key at the given frame, if one exists.
+
+::`destroyKeys(self, frame_start: float, frame_end: float)`:
+    #cppname: HOM_ChannelPrim::destroyKeys
+    Destroys all keys in the given time range, inclusive.
+
+::`clear(self)`:
+    #cppname: HOM_ChannelPrim::clear
+    Clears the channel primitive, removing all keys and segments.
+
+::`keyIndex(self, frame: float)` -> `int`:
+    #cppname: HOM_ChannelPrim::keyIndex
+    Returns the index of the key at the given frame, or -1 if there is no key
+    at that frame.
+
+::`keyValue(self, frame: float, value: float, key_half = hou.keyHalf.Out)` -> `float`:
+    #cppname: HOM_ChannelPrim::keyValue
+    Returns the value of the key at the given frame, if one exists.
+
+    `key_half` is a [Hom:hou.keyHalf] which defines the side of the key to get.
+
+::`setKeyValue(self, frame: float, value: float, key_half = hou.keyHalf.InOut)` -> `bool`:
+    #cppname: HOM_ChannelPrim::setKeyValue
+    Sets the value of the key at the given frame, if one exists.
+    Returns `False` if no key exists at the given frame.
+
+    `key_half` is a [Hom:hou.keyHalf] which defines the side of the key 
+    to set (in, out, or both). Setting this to `hou.keyHalf.In` or `hou.keyHalf.Out` 
+    will create a discontinuity at this key.
+
+::`keySlope(self, frame: float, value: float, key_half = hou.keyHalf.Out)` -> `float`:
+    #cppname: HOM_ChannelPrim::keySlope
+    Returns the slope of the key at the given frame, if one exists.
+
+    `key_half` is a [Hom:hou.keyHalf] which defines the side of the key to get.
+
+::`setKeySlope(self, frame: float, slope: float, key_half = hou.keyHalf.InOut)` -> `bool`:
+    #cppname: HOM_ChannelPrim::setKeySlope
+    Sets the slope of the key at the given frame. 
+    Returns `False` if no key exists at the given frame.
+
+    `key_half` is a [Hom:hou.keyHalf] which defines the side of the key 
+    to set (in, out, or both). Setting this to `hou.keyHalf.In` or `hou.keyHalf.Out` 
+    will create a discontinuity in the slope at this key.
+
+::`keyAccel(self, frame: float, value: float, key_half = hou.keyHalf.Out)` -> `float`:
+    #cppname: HOM_ChannelPrim::keyAccel
+    Returns the acceleration of the key at the given frame, if one exists.
+
+    `key_half` is a [Hom:hou.keyHalf] which defines the side of the key to get.
+
+::`setKeyAccel(self, frame: float, accel: float, key_half = hou.keyHalf.InOut)` -> `bool`:
+    #cppname: HOM_ChannelPrim::setKeyAccel
+    Sets the acceleration of the key at the given frame, if one exists.
+    Returns `False` if no key exists at the given frame.
+
+    `key_half` is a [Hom:hou.keyHalf] which defines the side of the key 
+    to set (in, out, or both). Setting this to `hou.keyHalf.In` or `hou.keyHalf.Out` 
+    will create a discontinuity in the acceleration at this key.
+
+::`setKeyAutoSlope(self, frame: float, auto_slope: bool, key_half = hou.keyHalf.InOut)` -> `bool`:
+    #cppname: HOM_ChannelPrim::setKeyAutoSlope
+    Sets the auto slope property of the key at the given frame, if one exists.
+    Returns `False` if no key exists at the given frame.
+
+    `key_half` is a [Hom:hou.keyHalf] which defines the side of the key
+    to set (in, out, or both). Setting this to `hou.keyHalf.In` or `hou.keyHalf.Out` results in only the respective half of the key's slope being affected when [Hom:hou.ChannelPrim#smoothAutoSlopes] is called, which will create a discontinuity in the slope at this key.
+
+::`segmentType(self, frame: float)` -> [Hom:hou.segmentType]
+    #cppname: HOM_ChannelPrim::segmentType
+
+    Returns the type of the segment at the given frame.
+
+::`setSegmentType(self, frame: float, type)`
+    #cppname: HOM_ChannelPrim::setSegmentType
+
+    Sets the type of the segment at the given frame, where `type` is a [Hom:hou.segmentType].
+
+::`keyFrames(self)` -> `tuple`:
+    #cppname: HOM_ChannelPrim::keyFrames
+    Returns an ordered list of frames at which keys exist in this channel.
+
+::`keyValues(self, key_half = hou.keyHalf.Out)` -> `tuple`:
+    #cppname: HOM_ChannelPrim::keyValues
+
+    Returns a list of the values of each key (ordered by frame) in this channel.
+
+    `key_half` is a [Hom:hou.keyHalf] which defines the side of the key to get.
+
+::`setKeyValues(self, values: list[float], key_half = hou.keyHalf.InOut)`
+    #cppname: HOM_ChannelPrim::setKeyValues
+
+    Sets the values of each key in the channel.
+
+    `values` is a list of floats which contains the values to set. Its length
+    must match the channel's length as given by `channel.length()`.
+
+    `key_half` is a [Hom:hou.keyHalf] which defines the side of the keys to set
+    (in, out, or both). Setting this to `hou.keyHalf.In` or `hou.keyHalf.Out`
+    will create discontinuities at each key.
+
+::`keySlopes(self, key_half = hou.keyHalf.Out)` -> `tuple`:
+    #cppname: HOM_ChannelPrim::keySlopes
+
+    Returns a list of the slopes of each key (ordered by frame) in this channel.
+
+    `key_half` is a [Hom:hou.keyHalf] which defines whether to get the out-slope
+    or in-slope.
+
+::`setKeySlopes(self, slopes: list[float], key_half = hou.keyHalf.InOut)`
+    #cppname: HOM_ChannelPrim::setKeySlopes
+
+    Sets the slopes of each key in the channel.
+
+    `slopes` is a list of floats which contains the slope values to set. Its
+    length must match the channel's length as given by `channel.length()`.
+
+    `key_half` is a [Hom:hou.keyHalf] which defines the side of the keys
+    to set (in, out, or both). Setting this to `hou.keyHalf.In` or `hou.keyHalf.Out`
+    will create discontinuities in the slopes at each key.
+
+::`keyAccels(self, key_half = hou.keyHalf.Out)` -> `tuple`:
+    #cppname: HOM_ChannelPrim::keyAccels
+
+    Returns a list of the accelerations of each key (ordered by frame) in this
+    channel.
+
+    `key_half` is a [Hom:hou.keyHalf] which defines whether to get the
+    out-acceleration or in-acceleration.
+
+::`setKeyAccels(self, accels: list[float], key_half = hou.keyHalf.InOut)`
+    #cppname: HOM_ChannelPrim::setKeyAccels
+
+    Sets the accelerations of each key in the channel.
+
+    `accels` is a list of floats which contains the acceleration values to set.
+    Its length must match the channel's length as given by `channel.length()`.
+
+    `key_half` is a [Hom:hou.keyHalf] which defines the side of the keys
+    to set (in, out, or both). Setting this to `hou.keyHalf.In` or `hou.keyHalf.Out`
+    will create discontinuities in the accelerations at each key.
+
+::`moveKeyframes(self, key_indices, frame_offsets)`:
+    #cppname: HOM_ChannelPrim::moveKeyframes
+
+    Shifts the keys at the given indices by the offsets, specified in frames.
+
+    `key_indices` is a tuple of integers, each specifying an index of a key
+    to move.
+
+    `frame_offsets` is a tuple of numbers, specifying the offset to apply to
+    each key. It must either be the same length as the `key_indices` tuple, or
+    it must be a tuple of a single element, in which case all specified keys
+    will be shifted by the same offset.
+
+::`smoothAutoSlopes(self, force: bool = False)`
+    #cppname: HOM_ChannelPrim::smoothAutoSlopes
+
+    Smooths the slopes of any keys with the auto slope flag set to true. If the
+    force parameter is set to True, smooths the slopes of all keys regardless
+    of the auto slope flag.
+
+::`smoothAutoSlopesForKeys(self, start_index, end_index = -1, force: bool = False)`
+    #cppname: HOM_ChannelPrim::smoothAutoSlopesForKeys
+
+    Smooths the slopes of any keys in the given range which have the auto slope
+    flag set to true. If the force parameter is set to True, smooths the slopes
+    of all keys in the range regardless of the auto slope flag.
+
+    `start_index` is the index at which to start smoothing auto slopes
+
+    `end_index` is the index at which to stop smoothing slopes. If omitted, only
+    the key at the `start_index` will be smoothed.
+
+::`addVertex(self, point)` -> [Hom:hou.Vertex]:
+    #cppname: HOM_ChannelPrim::addVertex
+    Creates a new vertex inside this channel primitive, adding it to the end of
+    the vertex list. You would typically call this method from the code of a
+    Python-defined SOP. 
+
+    `point` is a [Hom:hou.Point] object that the new vertex will refer to. See
+    [Hom:hou.Vertex] for information on the relationship between points and
+    vertices.
+
+    Raises [Hom:hou.GeometryPermissionError] if this geometry is not modifiable.
+
+    See also:
+    - [Hom:hou.Geometry#createPoint]
+
+::`vertex(self, index)`
+    #cppname: HOM_ChannelPrim::vertex
+    :include /hom/hou/Face#vertex/:

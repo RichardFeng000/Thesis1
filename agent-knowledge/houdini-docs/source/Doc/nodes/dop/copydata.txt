@@ -1,0 +1,124 @@
+#type: node
+#context: dop
+#internal: copydata
+#icon: DOP/copydata
+
+= Copy Data =
+
+"""Creates multiple copies of the input data."""
+
+This DOP applies the connected data multiple times.  If the connected
+data will generate a unique name for each invocation, this will create
+a copy each time, hence the name of this node.
+
+To allow the created data to vary the `stamp` and `stamps` expressions
+can be used to access the current iteration.  There are two modes for
+Copy Data.
+
+The geometry mode will use a SOP Node as a source.  A pass will be done
+for every point in the geometry.  Each scalar and string attribute
+will be stamped as its name.  Each vector attribute will be stamped
+as `name.x`, `name.y`, and `name.z`.
+
+The explicit mode allows one to specify a list of stamp variables to
+perform.  `CY` and `NCY` values are available as local variables when 
+determining the values of these stamping values.
+
+
+@parameters
+Stamp SOP Path:
+    Specifies geometry to drive the copying.  Each point of this
+    geometry will form a copy.   All point attributes will be
+    added as stamp values of the same name.  Vector attributes
+    will have `.x`, `.y`, and `.z` suffixes to get the components.
+
+Number of Copies:
+    The number of copies of the input data items this node should
+    create. 
+    
+    If this value is less than or equal to zero, no data is
+    output from this node. As with other data manipulation nodes,
+    this node always knows which simulation object is being modified
+    at any given time. This means that the object specific local
+    variables can be used in this parameter to change the number of
+    copies on a per-object basis.
+
+Number of Variables:
+    Sets the number of global parameters that will be set for each
+    copy of the input data that is created. 
+    
+    These global parameters
+    are accessible from the input data node using the `stamp`
+    and `stamps` expression functions.
+Variable # Name:
+    The name for this variable. This is the value that must be
+    passed as the second argument to the stamp expression function
+    to access this variable.
+Variable Evaluation:
+    Controls the way in which this variable is evaluated.
+
+    Evaluate For Each Copy:
+        The value for this variable is calculated for each copy of
+        the data. 
+        
+        This option provides the most flexibility in terms
+        of generating the global parameter values, but is the most
+        time consuming if large numbers of copies are involved.
+    Evaluate Once:
+        The value for this variable is calculated only once when
+        the `CY` local variable is set to `0`. 
+        
+        This approach will not result in each copy of input data being customized, but provides an easy way to pass information from this node up to the input data nodes.
+    Evaluate Once, One Token per Copy:
+        The parameter describing this variable is evaluated only
+        once. 
+        
+        In this mode, the __String Value__ is evaluated regardless
+        of the __Variable Type__ parameter. Then for each copy of the
+        input data, the corresponding token within the evaluated
+        string is used to set the global parameter value. The token
+        is treated as a float or string value, depending on the
+        __Variable Type__ parameter. 
+        
+        So for example, suppose the __Variable Type__ is __Float__, the __String Value__ is `0 1 2 3`, and the __Number of Copies__ is `6`. The global parameter value set for the 6 copies of the input data would be `0, 1, 2, 3, 0, and 1`.
+Variable Type:
+    Specifies whether the global parameter is a floating point
+    number or a string value.
+
+    Float:
+        The global parameter is a floating point number. The value
+        of this global parameter will be accessed using the `stamp`
+        expression function in the input data node.
+    String:
+        The global parameter is a string. The value of this global
+        parameter will be accessed using the `stamps` expression
+        function in the input data node.
+Float Value:
+    For a __Float Variable Type__, when the __Variable Evaluation__ is not
+    __Evaluate Once, One Token per Copy__, this parameter controls the
+    value that will be assigned to this global parameter.
+String Value:
+    For a __String Variable Type__, or when the __Variable Evaluation__ is
+    __Evaluate Once, One Token per Copy__, this parameter contains the
+    string value or series of numeric or string tokens that will be
+    used to set the value of this global parameter.
+@inputs
+First:
+    The first input to this node supplies the objects or data that
+    will have new data attached to them.
+Subsequent:
+    The remaining inputs to this node are the data that are to be
+    copied and attached to the objects or data on the first input.
+@outputs
+First:
+    The output from this node is a collection of data, with the
+    specified number of copies of each of the input data.
+@locals
+CY:
+    The current copy number. You can use this variable in
+    expressions to get different values for different copies.
+NCY:
+    The total number of copies to be made.
+:include standard_locals:
+
+

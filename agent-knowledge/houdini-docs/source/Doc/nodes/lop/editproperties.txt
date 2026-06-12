@@ -1,0 +1,94 @@
+= Edit Properties =
+#type: node
+#context: lop
+#internal: editproperties
+#icon: LOP/editproperties
+#group: attrs
+#since: 17.0
+
+"""Lets you build a spare parameter interface to directly edit attribute and relationship values."""
+
+
+== Overview ==
+
+By itself, this nodes doesn't do anything. You must add [spare parameters|/network/spare] corresponding to attributes on prims in the scene graph tree. Then when you edit the spare parameters, the node authors equivalent changes to the referenced attributes.
+
+
+== How to ==
+
+# In __Primitives__, set the path(s) to the primitive(s) you want to the edit. 
+
+# Click __Edit Properties__.
+
+	This opens the [Edit Parameter Interface window|/network/spare] with the __From USD__ tab selected in the source pane on the left.
+
+# Find the prim you want to edit (or a prim of the same type). Click the plus button to expand it to show the properties as child items.
+
+	(The specific primitive you drag the property out of does not matter. It doesn't affect which primitives this node changes. The node only uses the property name. This node always and only edits the prims selected in __Primitives__.)
+
+# Drag the property from the source tree on the left into the __Existing Parameters__ tree in the center. Drop it below the __Primitive Path (primpath)__ and above the __ Action (createprims)__ entries.
+
+	Dropping the item in the parameter tree will actually create two parameters: a "control" pop-up menu containing options for how to author the property, and a parameter for setting the parameter value. (For example, if you drop the `size` attribute from a `Cube` primitive, it will create both `size` and `size_control`.)
+
+== Control pop-up menus ==
+
+The pop-up menu to the left of each parameter controls _how_ the node authors the attribute:
+
+:include _simple_prims#control_menu:
+
+
+== Tips ==
+
+* For each prim selected in the __Primitives__ parameter, the node will look for properties with the same names as the properties you created spare parameters for. This node will only author properties on selected primitives if it has a matching parameter, and the control menu is set to write to the property.
+
+	So technically you have a single Edit Properties node that applies to prims of many different types, with a long list of parameters where each parameter applies to only a few of the selected prims. You may want to avoid doing this, however, since it might be confusing to other people trying to understand your network.
+
+* If you make a useful editing interface you want to share, you can turn an Edit Properties node instance into a LOP digital asset. Right-click the node in the network editor and choose __Create Digital Asset...__. The spare parameters become the digital asset's parameter interface, and the node functions the same way, but as an asset that can be shared and versioned.
+
+	NOTE:
+		Once you convert an Edit Properties node to a digital asset, you can't add more spare parameters to an instance of the asset edit more properties. The asset only looks at its "baked in" parameters, and ignores spare parameters.
+
+* The USD attribute name is stored on the spare parameters as tag data.
+
+* In any parameter setting an attribute value, you can use the
+  following local variables:
+
+    `@numprim` (`$NPRIM` is deprecated):
+        The total number of primitives being modified by this node.
+    `@prim` (`$PRIM` is deprecated):
+        Index of the primitive being modified. This value
+	goes from `0` to `@numprim-1`.
+    `@primpath` (`$PRIMPATH` is deprecated):
+        The path of the primitive being modified.
+
+* Custom properties that are commonly added to primitives but which are not part of any USD schema can be specified in a file named `EditPropertiesCustom.usda` anywhere in your `HOUDINI_PATH`. This file describes a USD stage using any standard USD composition rules. The `/custom` primitive and all of its descendant primitives and their properties will appear in the [Edit Parameter Interface window|/network/spare] on the __ From USD__ tab, under the `Custom Properties` branch.
+
+* A node of this type or any digital assets derived from this node type can also optionally have parameters that validate the node's parameters and trigger warnings or errors if requirements are not met. As an example of this technique, the [Render Settings LOP|Node:lop/rendersettings] has validation parameters that trigger a warning if the node is asked to create a new primitive that is not inside the `/Render` branch of the scene graph hierarchy (as mandated by the USD Render Setting specification). To use this feature, two parameters are used:
+
+    `errorseverity`:
+        An ordered menu indicating whether the validation message should be presented as a Message, Warning, or Error (using the values `0`, `1`, and `2` respectively).
+    `errormsg`:
+        The message to be presented to the user. If this parameter returns an empty string, no message is added to the node.
+
+:include _simple_prims#oview/:
+
+@parameters
+
+~~~ Frame Range/Subframes ~~~
+
+:include _sampling#sampling_block/:
+
+:include _sampling#subframe_sampling_block/:
+
+Edit Properties:
+	Opens the [Edit Parameter Interface window|/network/spare] with the __From USD__ tab selected in the source pane on the left.
+
+:include _simple_prims#create_edit_block/:
+
+~~~ Create Primitives ~~~
+
+:include _simple_prims#create_primitives_block/:
+
+@related
+
+::[Node:lop/editpropertiesfromnode]

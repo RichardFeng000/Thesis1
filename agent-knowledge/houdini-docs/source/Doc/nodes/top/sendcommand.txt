@@ -1,0 +1,86 @@
+#type: node
+#context: top
+#internal: sendcommand
+#icon: TOP/sendcommand
+#tags: command, pdg, server
+#since: 17.5
+
+= Service Block Send =
+
+"""Sends code to a service block to execute."""
+
+You need to use this node inside of a service block like the [Icon:MISC/python.svg] [Python Service Block|Node:top/pythonserver], [Icon:TOP/commandserver.svg] [Houdini Service Block|Node:top/houdiniserver], [Icon:TOP/mayaserver.svg] [Maya Service Block|Node:top/mayaserver], or [Icon:TOP/nukeserver.svg] [Nuke Service Block|Node:top/nukeserver].
+
+This node sends a command or custom code to the block, depending on what the server accepts. For example the __Houdini Service Block__ runs Python code that uses the HOM API and the __Maya Service Block__ uses MEL or Python.
+
+When executing Python code, a `work_item` object is automatically made available. You can use this to read or write data from PDG.  This `work_item` object supports a subset of the [Py:pdg.WorkItem] API.
+
+{{{
+#!python
+myattr_value = work_item.stringAttribValue('myattr')
+file_path = save_my_file(myattr_value)
+work_item.addResultData(file_path)
+}}}
+
+By default the command script is evaluated in a context that's shared between all work items that run in the same service block. This means that module imports and variables that are declared in the script are accessible to all subsequent script evaluations. If you want to avoid modifying the global context, you can set the __Evaluation Context__ parameter to __Shared, Discard Changes__ instead. Any imports or declared variables will only be valid for the duration of the script, but the script will still have access to variables from tasks in other nodes. It's also.possible to change the behavior of the script so that it runs in its own completely standalone context by setting the __Evaluation Context__ parameter to __Standalone__.
+
+NOTE:
+    When using this node with a [Maya Service Block|Node:top/mayaserver], the command script is assumed to be Python code unless `//mel` is the first line of the script, in which case the script text is treated as MEL code. The last line of the MEL script determines the value that is added to the __Service Block Send__ `work_item`.
+
+@parameters
+
+== Command ==
+
+:include processor_common#pdg_workitemgeneration:
+
+:include processor_common#pdg_cachemode:
+
+Evaluation Context:
+    #id: evaluation
+
+    This parameter determines which context/namespace the script code should run under. By default the script runs in a shared namespace, so any declared variables or imported modules will be available to subsequent Service Block Send work items. It's also possible to run the script in its own local context, which is isolated to the work item.
+
+    Shared, Keep Changes:
+	The work item's script is run in a shared, global context. Any changes made such as declaring variables or importing modules are avaialble to all other subsequent work items.
+
+    Shared, Discard Changes:
+	The work item's script is run in a shared, global context. Variable declarations and imports are discarded once the work item finishes, and are not visible to subsequent work items.
+
+    Standalone:
+	The work item's script runs in its own local context. It has access to standard modules like `pdgjson`, `pdgcmd`, and `hou`, but otherwise runs independently of any previous or subsequent work tiems.
+
+Copy Spare Parms to Attributes:
+    #id: copyparms
+
+    When enabled, all spare parms are copied to generated work items as attributes.  If there are parms that you want to prevent being copied apply the tag pdg::nocopy.
+
+Remote Script:
+    #id: commandstring
+
+    Specifies the code to send to the shared server.
+
+    If the server is a __Houdini Service Block__ this script should contain Python code and you can make use of the HOM API in it. If the server is a __Maya Service BLock__, this script should contain python code for the Maya API.
+
+== Output ==
+
+    Expected Output From:
+        #id: expectedoutputsmenu
+
+        Determines how the expected output file paths are added.
+
+        You can supply the expected output file paths to the node if you want to make use of caching and/or access these paths downstream.
+
+        None:
+            No expected outputs are added.
+
+        Attribute:
+            The given attribute name is evaluated and added as expected outputs. This can be a file or string array attribute.
+
+        File List:
+            The given output file paths are added.
+
+@related
+- [Node:top/pythonserver]
+- [Node:top/houdiniserver]
+- [Node:top/mayaserver]
+- [Node:top/nukeserver]

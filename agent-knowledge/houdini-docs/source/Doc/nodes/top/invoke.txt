@@ -1,0 +1,169 @@
+#type:     node
+#context:  top
+#internal: invoke
+#icon:     SOP/invoke
+#since: 17.5
+
+= Invoke =
+
+"""Invokes a compiled block on input geometry"""
+
+This node can be used to run a SOP compiled block on input geometry. The
+geometry can either be from the output files of an upstream work item or a
+custom file path, or native Houdini geometry stored in attribute by the
+[Geometry Import|Node:top/geometryimport] TOP node.
+
+When generating from partition, the invoke can optionally expand the partition
+items into separate inputs to the compiled block. For example, if the invoke is
+configured to run a compiled block with 3 inputs the data for those inputs
+can be loaded from a partition with at least 3 work items. If an incoming
+partition has fewer than 3 work items, a warning will be issued and the invoke
+procedure will not be applied for that partition.
+
+TIP:
+    The `$HH/help/files/pdg_examples/top_invoke` example shows how you can use this node to evaluate a [compiled block|/model/compile.txt] using data stored on work items.
+
+@top_attributes
+
+::`numpoints`:
+    #type: integer
+
+    The number of points in the output geometry. This attribute is added when the work item is cooked.
+
+::`numprimitives`:
+    #type: integer
+
+    The number of primitives in the output geometry. This attribute is added when the work item is cooked.
+
+::`numvertices`:
+    #type: integer
+
+    The number of vertices in the output geometry. This attribute is added when the work item is cooked.
+
+::`sourceindex`
+    #type: integer array
+
+    The indices of the upstream items that were used as inputs to the Invoke operation. `sourceindex[0]` is the first input to the compiled block, `sourceindex[1]` is the second input, and so on.
+
+@parameters
+
+== Invoke == 
+
+:include processor_common#pdg_workitemgeneration:
+
+~~~~ Compiled Block ~~~~
+
+Block Path:
+    #id: blockpath
+
+    The path to the compiled block end node.
+
+Evaluation Time:
+    #id: time
+
+    When this parameter is enabled it overrides the time used when evaluating the block. By default, the compiled block will be evaluated at the frame value specified on the work item, or at time=0 if no frame is set.
+
+~~~~ Input Geometry ~~~~
+
+Expand Partitions:
+    #id: expandpartitions
+
+    When this parameter is enabled, the invoke will expand upstream partitions and use the work items in those partitions when preparing the input geometry for the compiled block. The partition will need to have at least __Input Count__ number of work items or a warning will be issued and no work will be done. If the partition has additional items in it, the data on the extra items won't be passed to the compiled block.
+
+Load During Cook:
+    #id: loadduringcook
+
+    When this parameter is enabled, input geometry data will be loaded during the cook instead of when the invoke work items are generated. This is useful when the input data is produced at runtime by an upstream process, to avoid needing to make the Invoke node Dynamic. Input geometry will also be unloaded when the cook completes, in order to save memory.
+
+Input Count:
+    #id: inputgeometry
+
+    The number of inputs passed to the compiled block. Must be at least one in order to execute the compiled block.
+
+Geometry Source:
+    #id: geometrysource
+
+    The source for the input data. Can be an output file or geometry attribute on an upstream work item or a custom file path.
+
+    Upstream File:
+	The geometry for this input will be loaded from an output on the upstream work item, as specified by the __File Tag__ parameter.
+
+    Upstream Geometry Data:
+	The geometry for this input will be loaded from a geometry attribute on the upstream work item, as specified by the __Attribute Name__ parameter
+
+    Custom File:
+	The geometry will be loaded from the custom file path specified in the __File Path__ parameter.
+
+    None:
+	No geometry is loaded for this input, but it still counts toward the __sourceindex__ vector. This is useful when unpacking a partition with __Expand Partitions__, when the partition contains some work items that don't have any geometry. It allows the invoke node to skip over them without trying to load geo from the work item.
+
+File Tag:
+    #id: filetag
+
+    When __Geometry Source__ is set to __Upstream File__, this parameter specifies which file tag to use when selecting a file on the upstream work item.
+
+File Path:
+    #id: filepath
+
+    When the __Geometry Source__ is set to __Custom File__, this parameter specifies which geometry file to load.
+
+Attribute Name:
+    #id: attributename
+
+    When __Geometry Source__ is set to __Upstream Geometry Data__, this parameter specifies which attribute on the upstream work item to load the geometry from.
+
+Block Input Name:
+    #id: inputname
+
+    The name of the input as specified on the corresponding compiled block begin node.
+
+~~~~ Output ~~~~
+
+Write Geometry to:
+    #id: writeoutput
+
+    Determines whether output geometry should be written to a geometry attribute, a file on disk, or both.
+
+    Attribute:
+	Output geometry should only be written to an attribute on the work item.
+
+    File:
+	Output geometry should only be written to disk.
+
+    Both:
+	Output geometry is written to both an attribute and to disk.
+
+    None:
+	Output geometry is not stored, but `numpoints`, `numvertices` and `numprimitives` attributes are still set to the appropriate values.
+
+Output Attribute:
+    #id: outputattribute
+
+    If __Write Geometry to__ is set to __Attribute__ or __Both__, the value of this parameter determines the name of the attribute to store output geometry to.
+
+Output File Path:
+    #id: outputpath
+
+    The path to write the resulting geometry, if __Write Output to__ is set to __File__ or __Both__.
+
+Output File Tag:
+    #id: outputag
+
+    The tag associated with the output geometry file, if __Write Output to__ is set to __File__ or __Both__.
+
+== Schedulers ==
+
+:include processor_common#topscheduler:
+
+:include processor_common#pdg_schedulewhen:
+
+:include processor_common#pdg_workitemlabel:
+
+:include processor_common#pdg_workitemlabelexpr:
+
+:include processor_common#pdg_workitempriority:
+
+:include processor_common#pdg_workitempriorityexpr:
+
+@related
+- [Node:top/geometryimport]

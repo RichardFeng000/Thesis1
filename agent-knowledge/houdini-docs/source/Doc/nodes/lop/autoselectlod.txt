@@ -1,0 +1,70 @@
+= Auto Select LOD =
+#type: node
+#context: lop
+#internal: autoselectlod
+#icon: LOP/autoselectlod
+#group: variants
+#since: 18.0
+
+"""Automatically selects a level-of-detail variant based on the primitive's distance from the camera."""
+
+
+== How to ==
+
+This node is designed for use with the [Create LOD LOP|Node:lop/createlod]. That node creates variants with generated names like `LOD_0`, `LOD_1`, `LOD_2`, and so on, where each variant is the result of using [Poly Reduce SOP|Node:sop/polyreduce] to keep a certain percentage of the original detail.
+
+# Add an Auto Select LOD, at a point after both the Create LOD and the camera exist in the network.
+
+# In the Auto Select LOD node's parameters, set the __Primitives__ pattern to the path of the primitive you created the LOD variants on (for example, `/my_model`).
+
+# Set the __Camera__ to the path of the USD render camera. The node will use the distance between this camera and the selected prim to choose the level of detail.
+
+# Set __Variant Set__ name to the __Variant Set__ name on the Create LOD node (for example, `levels`).
+
+# Set the __Number of LODs__ to the same number as the __Number of LODs__ on the Create LOD node.
+
+# Set each __Threshold Distance__ to the _inside distance_ for that level. The first distance should be `0`.
+
+    For example, if you set the keep percentages on Create LOD to `100, 75, 50, 25`, and set the distances on this node to `0, 5, 10, 15`, then you get the following behavior:
+
+    * When the camera is `0` to `5` units from the prim, display the first level (`LOD_0`, keep 100%, the original model).
+    * From `5` to `10`, display the second level (`LOD_1`, keep 75%).
+    * From `10` to `15`, display the third level (`LOD_2`, keep 50%).
+    * If the camera is `15` or more units from the prim, display the fourth level (`LOD_3`, keep 25%).
+
+
+== Tips ==
+
+* If you don't set the first threshold distance to `0`, then from `0` to the first distance you specify, the prim will show _no variant_, so it will not be visible.
+
+* The distance between the camera and the prim is measured between the camera point position and the centroid of prim (not, for example, based on the distance to the actual surface). If the surface of the model is, say, an average of 2 units from its centroid, you might want to add that factor into the distance thresholds.
+
+* Dynamic LOD switching of variants during an animation is not possible when you write your scene to disk as a single USD file. The reason is that USD itself doesn't support animated variant sets. However, there are workarounds for using the Auto Select LOD LOP with dynamic variant switching
+
+    * Write per-frame USD layers. If you put `$F` in the filename, you can write each USD frame out to disk. The downside is that you loose any efficiencies from time-sampled attributes, but the variants can be different in each file passed to `husk` for rendering. This workflow is similar to `ifd` generation for Mantra, where a small number of farm machines spit out USD files, which are then passed to `husk` for rendering.
+    * Render with `hython` directly. This approach opens up more options for using Solaris like Katana or Nuke, and having artists add HDAs and nodes in the LOP graph. Then you can compose the scene with more proceduralism, without writing per-frame USDs to disk.
+    * Another, more elaborated option is to have all LOD present in the asset as child prims. Then you can have a wrangle that sets visibility on those LOD child prims, based on the distance from the camera instead of the variant set. A similar setup is to adjust camera-based shading primvars, as well as visibility.
+
+
+@parameters
+
+:include _primpattern:
+
+Camera:
+	Path to the USD render camera in the scene graph tree. The node will use the distance between this camera and the selected prim to choose the level of detail.
+
+:include setvariant#variantset:
+
+Number of LODs:
+	Set this to the number of LOD variants in the specified __Variant Set__.
+
+Threshold Distance:
+    When the camera is _this distance or farther_ to the target prim, select the corresponding variant. That is, the first __Threshold Distance__ in the multiparm sets the minimum distance for the first variant, the second __Threshold Distance__ sets the minimum distance for the second variant, and so on.
+
+Specify LOD:
+    If disabled, the variant chosen for this threshold distance will be based on the multiparm instance looked up in the array of available variant choices in the requested variant set. Enable this parameter to explicitly choose which variant will be used for this threshold distance.
+
+@related
+
+::[Node:lop/createlod]
+::[Node:lop/setvariant]

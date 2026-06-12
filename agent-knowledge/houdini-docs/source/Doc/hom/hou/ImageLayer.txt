@@ -1,0 +1,491 @@
+= hou.ImageLayer =
+#type: homclass
+#cppname: HOM_ImageLayer
+#group: layer
+
+"""An ImageLayer object contains the pixels that define a 2D image
+layer.  For example, COP nodes in Houdini can generate multiple
+ImageLayer objects."""
+
+
+If you ask a COP for its geometry via the [Hom:hou.CopNode#layer],
+you'll cook the COP and get a read-only hou.ImageLayer.  Unlike with
+SOPs and Geometry objects, the result is no longer tied to the COP
+Node so it stays the same if the COP node recooks or is deleted.
+
+Call [Hom:hou.ImageLayer#freeze] to edit an ImageLayer. This returns another ImageLayer object
+that's an independent writeable copy.  Writing to the frozen
+layer doesn't affect the earlier read-only versions.
+
+@methods
+
+::`close(self)`:
+    #cppname: HOM_ImageLayer::close
+    
+    Resets this object to be an empty object.  This stops it holding a
+    reference to the underlying ImageLayer data.  This will also happen when
+    the object goes out of scope and is garbage collected, but the
+    close() provides exact control over the timing.
+
+    ImageLayers also support contexts so the with statement can be used
+    to auto-close the nanovdb at the with-block end.
+    
+::`storageType(self)` -> [Hom:hou.imageLayerStorageType] enum value:
+    #cppname: HOM_ImageLayer::storageType
+    Returns the layer's storage type, which consists of its precision
+    and float vs integer type.
+    
+::`border(self)` -> [Hom:hou.imageLayerBorder] enum value:
+    #cppname: HOM_ImageLayer::border
+    Returns the layer's border type.
+    
+    
+
+::`typeInfo(self)` -> [Hom:hou.imageLayerTypeInfo] enum value:
+    #cppname: HOM_ImageLayer::typeInfo
+    Returns the semantic type of the layer.  This is used for things
+    like automatic visualizations.
+    
+
+::`setStorageType(self, storagetype)`:
+    #cppname: HOM_ImageLayer::setStorageType
+    Changes the storage type of the layer.  Existing data will be
+    lost.
+
+    Requires a writable layer.
+    
+::`setBorder(self, storagetype)`:
+    #cppname: HOM_ImageLayer::setBorder
+    Changes the border of the layer.
+
+    Requires a writable layer.
+
+::`setTypeInfo(self, storagetype)`:
+    #cppname: HOM_ImageLayer::setTypeInfo
+    Changes the semantic type of the layer.
+
+    Requires a writable layer.
+
+
+::`channelCount(self)` -> `int`:
+    #cppname: HOM_ImageLayer::channelCount
+    Returns the number of channels in the layer.
+    
+    
+
+::`setChannelCount(self, chan)`:
+    #cppname: HOM_ImageLayer::setChannelCount
+    Changes the number of channels in the layer.  Existing data will be
+    lost.  Must be within 1 and 4.
+
+    Requires a writable layer.
+    
+
+::`bufferResolution(self)` -> tuple of `int`:
+    #cppname: HOM_ImageLayer::bufferResolution
+    Returns the underlying buffer size.  This is the number of data
+    elements in the X and Y directions.  When PixelScale is 1, this
+    corresponds to the number of pixels.
+    
+    
+
+::`onCPU(self)` -> `bool`:
+    #cppname: HOM_ImageLayer::onCPU
+    An ImageLayer may be stored on the CPU or GPU.  This is true if it
+    is stored on the CPU.
+    
+    
+
+::`onGPU(self)` -> `bool`:
+    #cppname: HOM_ImageLayer::onGPU
+    An ImageLayer may be stored on the CPU or GPU.  This is true if it
+    is stored on the GPU.
+    
+    
+
+::`isConstant(self)` -> `bool`:
+    #cppname: HOM_ImageLayer::isConstant
+    True if the layer is compressed as a single constant value.  Note
+    that a layer that has all the same values will not necessarily
+    return True, as this only detects if it has been collapsed to a
+    single constant value.
+    
+    
+
+::`makeConstant(self, val)`:
+    #cppname: HOM_ImageLayer::makeConstant
+    Collapse the layer into a single constant value of the value
+    provided.  Value should be a tuple which will be extended to the
+    required number of channels.
+
+    Requires a writable layer.
+    
+::`expandConstant(self)`:
+    #cppname: HOM_ImageLayer::expandConstant
+    Expands constant layers into dense layers.
+
+    Requires a writable layer.
+    
+::`storesIntegers(self)` -> `bool`:
+    #cppname: HOM_ImageLayer::storesIntegers
+    True if the layer holds integer data.
+
+::`dataWindow(self)` -> `hou.BoundingRect`:
+    #cppname: HOM_ImageLayer::dataWindow
+    Return the data window.  This is the area, in pixels, that the
+    buffer elements cover.
+    
+
+::`displayWindow(self)` -> `hou.BoundingRect`:
+    #cppname: HOM_ImageLayer::displayWindow
+    Return the display window.  This is the area, in pixels, that is
+    framed to Image space.
+    
+
+::`pixelAspectRatio(self)` -> `float`:
+    #cppname: HOM_ImageLayer::pixelAspectRatio
+    The ratio Image space coordinates and pixel coordinates.
+    
+
+::`pixelScale(self)` -> tuple of `float`:
+    #cppname: HOM_ImageLayer::pixelScale
+    The scaling factor between the pixel values and the underlying
+    buffer elements.  This is the number of pixels in each dimension
+    that fit in a buffer element.  Thus `(2,2)` would create one buffer
+    element for every 2x2 block of pixels.
+
+::`setDataWindow(self, x, y, w, h)`:
+    #cppname: HOM_ImageLayer::setDataWindow
+    Set the buffer to cover the provided pixels.  The actual size of
+    the buffer will vary according to pixel scale.  If pixel scale is
+    1, w and h will be the resolution.  Existing data will be lost.
+
+    This requires a writable layer.
+
+::`setDisplayWindow(self, x, y, w, h)`:
+    #cppname: HOM_ImageLayer::setDisplayWindow
+    Set the area in pixels that're framed by the Image space
+    conversion.
+    
+    This requires a writable layer.
+    
+
+::`setPixelAspectRatio(self, aspect)`:
+    #cppname: HOM_ImageLayer::setPixelAspectRatio
+    Set the ratio between pixel space and image space.
+    
+    This requires a writable layer.
+
+::`setPixelScale(self, scale)`:
+    #cppname: HOM_ImageLayer::setPixelScale
+    Set the scaling between buffer space and pixel space.
+    
+    This requires a writable layer.
+
+::`projection(self)` -> [Hom:hou.imageLayerProjection]:
+    #cppname: HOM_ImageLayer::projection
+    Returns the style of projection performed by the layer's implicit
+    camera.
+    
+
+::`aperture(self)` -> `float`:
+    #cppname: HOM_ImageLayer::aperture
+    Returns the width of the camera aperture, nominally in `mm`, but
+    most importantly in the same units as `focalLength`.
+
+::`focalLength(self)` -> `float`:
+    #cppname: HOM_ImageLayer::focalLength
+    Returns the focal length of the camera, nominally in `mm`, but
+    most importantly in the same units as `aperture`.
+
+::`cameraPosition(self)` -> tuple of `float`:
+    #cppname: HOM_ImageLayer::cameraPosition
+    The location of the projection point of the camera as measured
+    from the center of image space.
+    
+
+::`fStop(self)` -> `float`:
+    #cppname: HOM_ImageLayer::fStop
+    The camera's FStop.
+    
+
+::`clippingRange(self)` -> tuple of `float`:
+    #cppname: HOM_ImageLayer::clippingRange
+    The clipping range of the layer's camera.
+    
+    
+
+::`focusDistance(self)` -> `float`:
+    #cppname: HOM_ImageLayer::focusDistance
+    The location of the focus plane of the camera.
+    
+    
+
+::`shutter(self)` -> tuple of `float`:
+    #cppname: HOM_ImageLayer::shutter
+    The duration of the camera's shutter.  This is measured relative
+    to a nominal zero point.
+    
+
+::`setProjection(self, projection)`:
+    #cppname: HOM_ImageLayer::setProjection
+    Change the projection type of the camera.
+
+
+::`setAperture(self, aperture)`:
+    #cppname: HOM_ImageLayer::setAperture
+    Set the camera's aperture.
+    
+::`setFocalLength(self, focal)`:
+    #cppname: HOM_ImageLayer::setFocalLength
+    Set the camera's focal length.
+    
+    
+::`setCameraPosition(self, pos)`:
+    #cppname: HOM_ImageLayer::setCameraPosition
+    Adjust the position of the focus point of the camera, as measured
+    in the image space of the layer.
+    
+    
+
+::`setFStop(self, fstop)`:
+    #cppname: HOM_ImageLayer::setFStop
+    Set the camera's FStop.
+    
+
+::`setClippingRange(self, range)`:
+    #cppname: HOM_ImageLayer::setClippingRange
+    Set the camera's near/far clipping range.
+    
+    
+
+::`setFocusDistance(self, focus)`:
+    #cppname: HOM_ImageLayer::setFocusDistance
+    Set the camera's focus distance.
+    
+    
+
+::`setShutter(self, shutter)`:
+    #cppname: HOM_ImageLayer::setShutter
+    Set the camera's shutter.
+    
+
+::`projectionTransform(self)` -> `hou.Matrix4`:
+    #cppname: HOM_ImageLayer::projectionTransform
+    Compute the transform from world space to image space, including
+    the camera's projection.
+    
+
+::`imageToWorldTransform(self)` -> `hou.Matrix4`:
+    #cppname: HOM_ImageLayer::imageToWorldTransform
+    Compute the non-projective transform from image space to world
+    space.
+
+::`imageToPixelScale(self)` -> tuple of `float`:
+    #cppname: HOM_ImageLayer::imageToPixelScale
+    Return the scale factor from image space to pixel space.
+    
+    
+
+::`imageToPixelTranslate(self)` -> tuple of `float`:
+    #cppname: HOM_ImageLayer::imageToPixelTranslate
+    Return the offset from image space to pixel space.
+    
+    
+
+::`imageToBufferScale(self)` -> tuple of `float`:
+    #cppname: HOM_ImageLayer::imageToBufferScale
+    Return the scale factor from image space to buffer space.
+    
+    
+
+::`imageToBufferTranslate(self)` -> tuple of `float`:
+    #cppname: HOM_ImageLayer::imageToBufferTranslate
+    Return the offset from image space to buffer space.
+    
+    
+
+::`bufferToPixelScale(self)` -> tuple of `float`:
+    #cppname: HOM_ImageLayer::bufferToPixelScale
+    Return the scale factor from buffer space to pixel space.
+    
+    
+
+::`bufferToPixelTranslate(self)` -> tuple of `float`:
+    #cppname: HOM_ImageLayer::bufferToPixelTranslate
+    Return the offset from buffer space to pixel space.
+    
+    
+
+::`textureToBufferScale(self)` -> tuple of `float`:
+    #cppname: HOM_ImageLayer::textureToBufferScale
+    Return the scale factor from texture space to buffer space.
+    
+    
+
+::`imageToPixel(self, p)` -> tuple of `float`:
+    #cppname: HOM_ImageLayer::imageToPixel
+    Convert a 2-tuple from image space to pixel space.
+    
+    
+
+::`imageToBuffer(self, p)` -> tuple of `float`:
+    #cppname: HOM_ImageLayer::imageToBuffer
+    Convert a 2-tuple from image space to buffer space.
+    
+    
+
+::`imageToTexture(self, p)` -> tuple of `float`:
+    #cppname: HOM_ImageLayer::imageToTexture
+    Convert a 2-tuple from image space to texture space.
+    
+    
+
+::`pixelToImage(self, p)` -> tuple of `float`:
+    #cppname: HOM_ImageLayer::pixelToImage
+    Convert a 2-tuple from pixel space to image space.
+    
+    
+
+::`pixelToBuffer(self, p)` -> tuple of `float`:
+    #cppname: HOM_ImageLayer::pixelToBuffer
+    Convert a 2-tuple from pixel space to buffer space.
+    
+    
+
+::`pixelToTexture(self, p)` -> tuple of `float`:
+    #cppname: HOM_ImageLayer::pixelToTexture
+    Convert a 2-tuple from pixel space to texture space.
+    
+    
+
+::`bufferToPixel(self, p)` -> tuple of `float`:
+    #cppname: HOM_ImageLayer::bufferToPixel
+    Convert a 2-tuple from buffer space to pixel space.
+    
+    
+
+::`bufferToImage(self, p)` -> tuple of `float`:
+    #cppname: HOM_ImageLayer::bufferToImage
+    Convert a 2-tuple from buffer space to image space.
+    
+    
+
+::`bufferToTexture(self, p)` -> tuple of `float`:
+    #cppname: HOM_ImageLayer::bufferToTexture
+    Convert a 2-tuple from buffer space to texture space.
+    
+    
+
+::`textureToPixel(self, p)` -> tuple of `float`:
+    #cppname: HOM_ImageLayer::textureToPixel
+    Convert a 2-tuple from texture space to pixel space.
+    
+    
+
+::`textureToImage(self, p)` -> tuple of `float`:
+    #cppname: HOM_ImageLayer::textureToImage
+    Convert a 2-tuple from texture space to image space.
+
+    
+::`textureToBuffer(self, p)` -> tuple of `float`:
+    #cppname: HOM_ImageLayer::textureToBuffer
+    Convert a 2-tuple from texture space to buffer space.
+
+
+
+::`worldToBuffer(self, p)` -> tuple of `float` :
+    #cppname: HOM_ImageLayer::worldToBuffer
+    Convert a 3-tuple from world space to buffer space.
+
+
+    
+::`bufferIndexV4(self, int x, int y)` -> tuple of `float`:
+    #cppname: HOM_ImageLayer::bufferIndexV4
+    Returns a layer's RGBA value at the buffer coordinate (x, y).
+    
+::`bufferIndexI(self, int x, int y)` -> `int`:
+    #cppname: HOM_ImageLayer::bufferIndexI
+    Returns an integer layer's value at the buffer coordinate (x, y).
+
+::`bufferIndex(self, int x, int y)` -> tuple of `float` | `float` | `int`:
+    #cppname: HOM_ImageLayer::bufferIndex
+    Returns a layer's value at the buffer coordinate (x, y). The return type corresponds to the layer type, for example a mono layer returns a single float value.
+
+
+::`bufferIndexRaw(self, int x, int y)` -> `bytes`:
+    #cppname: HOM_ImageLayer::bufferIndexRaw
+    Returns a layer's raw bytes at the buffer coordinate (x, y).
+
+
+::`freeze(self)` -> `hou.ImageLayer`:
+    #cppname: HOM_ImageLayer::freeze
+    Create a writable copy of this and return it.  
+
+    NOTE:
+        The actual buffer duplication won't be done until a write is performed.
+    
+
+::`isFrozen(self)` -> `bool`:
+    #cppname: HOM_ImageLayer::isFrozen
+    Returns if this is frozen, and hence writable.
+    
+
+::`attributes(self)` -> `dict`:
+    #cppname: HOM_ImageLayer::attributes
+    Returns the layer attributes present on this layer.
+    
+    
+
+::`setAttributes(self, p)`:
+    #cppname: HOM_ImageLayer::setAttributes
+    Replaces the layer attributes with the provided dictionary.
+    
+    
+
+::`updateAttributes(self, p)`:
+    #cppname: HOM_ImageLayer::updateAttributes
+    Updates the layer attributes with the provided dictionary,
+    replacing any matching keys.
+    
+
+::`allBufferElements(self)` -> `hou.BinaryString`:
+    #cppname: HOM_ImageLayer::allBufferElements
+    Return all the buffer elements as a binary string.  This can then
+    be effeciently re-interpreted and handled by numpy or tensor
+    packages.  The number of elements is the same as the
+    `bufferResolution`.  The bit depth and channels are the current
+    values of the layer.
+    
+    
+
+::`allBufferElements(self, storagetype, channels)` -> `hou.BinaryString`:
+    #cppname: HOM_ImageLayer::allBufferElements
+    Return all the buffer elements as a binary string.  This can then
+    be effeciently re-interpreted and handled by numpy or tensor
+    packages.  The number of elements is the same as the
+    `bufferResolution`.  The bit depth and channels returned will
+    match those provided, a conversion will be performed just-in-time
+    if they differ from the internal layout.
+
+::`setAllBufferElements(self, values, length, storagetype, channels)`:
+    #cppname: HOM_ImageLayer::setAllBufferElements
+    Take a binary string in `values` and replace all of the buffer
+    elements of this layer with them.  The binary string must have a
+    number of elements matching the `bufferResolution` and be of the
+    provided storagetype and channels.
+
+    Requires a writable layer.
+    
+    
+
+
+::`setAllBufferElements(self, values, length)`:
+    #cppname: HOM_ImageLayer::setAllBufferElements
+    Take a binary string in `values` and replace all of the buffer
+    elements of this layer with them.  The binary string must have a
+    number of elements matching the `bufferResolution` and be of the
+    same storagetype and channels as this layer.
+    
+
+

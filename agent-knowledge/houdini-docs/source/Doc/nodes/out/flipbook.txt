@@ -1,0 +1,72 @@
+#type: node
+#context: out
+#internal: flipbook
+#icon: ROP/flipbook
+#since: 20.5
+
+= Flipbook =
+
+"""Render an image using the hardware-accelerated 3D viewport renderer."""
+
+The Flipbook output operator renders the scene using the graphics hardware 
+present on the system. It uses the 3D viewport renderer, but without rendering
+any handles, guides or other decorations. A limited set of display options is
+provided as parameters. This operator can be used in non-graphical applications,
+such as hbatch or hython.
+
+A scene from either Objects or LOPs can be rendered.
+
+NOTE: 
+    A Vulkan(r) compatible graphics device must be present on the system.
+
+@parameters
+
+Render:
+    Begins the render with the last render control settings. 
+
+Render Control:
+    Opens the render control dialog to allow adjustments of the render parameters before rendering. 
+
+Valid Frame Range:
+    Controls whether this render node outputs the current frame (__Render current frame__) or the image sequence specified in the __Start/End/Inc__ parameters (__Render Frame Range__).
+
+    __Render Frame Range (strict)__ will render frames start to end when it is rendered, but will not allow frames outside this range to be rendered at all. __Render Frame Range__ will allow outside frames to be rendered. This is used in conjunction with render dependencies. It also affects the behavior of the Output Override for Frame Range in the [Render Control|/ref/windows/rendercontrol] dialog.
+
+    Two possible cases where you would want strict behavior:
+    
+    - A 60 frame walk cycle written out to a geo, but part of a larger ROP net to render out a larger frame range.
+    - A texture loop from 1-20.
+
+    Otherwise, you will usually set this to non-strict.
+
+    Render Current Frame: 
+        Renders a single frame, based on the value in the playbar or the frame that is requested by a connected output render node.
+
+    Render Frame Range:
+        Renders a sequence of frames. If an output render node is connected, this range is generally ignored in favor of frames requested by the output render node.
+    
+    Render Frame Range (Strict):
+        Renders a sequence of frames. If an output render node is connected, this range restricts its requested frames to this frame range.
+
+Start/End/Inc:
+    Specifies the range of frames to render (start frame, end frame, and increment). All values may be floating point values. The range is inclusive. 
+
+    These parameters determine the values of the local variables for the output driver.
+        `$NRENDER`:
+            The number of frames to be rendered by the output driver.
+        `$N`:
+            The current frame being rendered (starting at 1 and going to `$NRENDER`).
+
+Render With Take:
+    The output driver will switch to this take before rendering and then restore the current take when rendering is done. Choose __Current__ to use the current take when rendering. 
+
+    TIP:
+        Use `chs("take")` to use this value in other parameters. See the [Exp:chs] expression function for more information.
+
+
+:include standard#scripts_tab:
+
+@related
+
+- [Elements of the scene|/basics/intro]
+- [Advanced viewport shading|/basics/viewporteffects]

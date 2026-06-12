@@ -1,0 +1,383 @@
+#type:     node
+#context:  sop
+#icon:     SOP/whitewatersolver
+#internal: whitewatersolver
+#tags: FLIP
+#version: 1.0
+#since: 20.0
+
+= Whitewater Solver =
+
+"""Sets and configures a Whitewater simulation inside a SOP network."""
+
+== Overview ==
+
+The Whitewater Solver simulates whitewater particles from a source liquid
+simulation. This solver can be used to enhance the look of the underlying
+simulation by adding dynamic foam, spray, and bubble particles to it. These
+particles are influenced by the liquid's motion and interact with each other,
+exhibiting controllably-realistic fluid-like behavior.
+
+The solver needs an emission volume, the liquid's velocity and signed distance fields, the simulation container, and the collision geometries used during the liquid simulation (if any). The velocity field can be either a vector
+VDB (`vel`) or a triplet of separated volumes (`vel.x`, `vel.y`, `vel.z`). The
+signed distance field must be called `surface` (if this volume is dense and not
+a sparse VDB, then the checkbox by __Maximum Half-Width__ must be unchecked).
+A [Whitewater Source|Node:sop/whitewatersource] node can be used to extract this data from a FLIP simulation.
+
+For more information, see the [SOP Whitewater|/fluid/sopwhitewater] page.
+
+@inputs
+
+    Emission and Fluid Fields:
+        The first output of the [Whitewater Source|Node:sop/whitewatersource] that contains the emission volume (`emit`) and the fluid fields (`surface`) and (`vel`).
+
+    Container:
+        The container geometry from the [Whitewater Source|Node:sop/whitewatersource] as a surface field or geometry hull.
+
+    Collisions:
+        All collision objects from the [Whitewater Source|Node:sop/whitewatersource] as surface and velocity fields.
+
+@outputs
+
+    Whitewater Particles:
+        Simulated whitewater particles.
+
+    Container:
+        Pass-through of the __Container__ input.
+
+    Collisions:
+        Pass-through of the __Collisions__ input.
+
+@parameters
+
+Reset Simulation:
+    #id: resimulate
+    Reset the simulation.  Ctrl-click to also jump the start frame.
+
+    Already simulated frames will be lost unless they're cached to disk.
+    
+Start Frame:
+    #id: startframe
+    Specify a frame for the simulation to start. Until then, no calculations are performed. If you cache the simulation to disk, empty frames are written until __Start Frame__ is reached.
+    
+== Setup ==
+
+=== General ===
+    
+:include ../dop/whitewatersolver#scale:
+:include ../dop/whitewatersolver#voxelsize:
+:include ../dop/whitewatersolver#goaldepth:
+:include ../dop/whitewatersolver#depthrange:
+
+Keep Attributes:
+    #id: particlekeepattribs
+    Specify existing attributes to not delete.  Any attributes that match
+    this, and are not deleted by the delete string, will be kept.  All
+    others will be deleted.
+
+:include ../dop/whitewatersolver#addstatevars:
+
+Add Relative Density Attribute:
+    #id: adddensityvar
+    When turned on, per particle `relativedensity` will be computed by the solver. This attribute represents the number of particles in each particle's neighborhood.  Values for this attribute lie in the `(0,1)` range, where `1` represents a very dense neighborhood of particles.
+
+=== Simulation ===
+
+Substeps:
+    #id: substep
+    How many substeps the DOP simulation should perform every frame.
+
+Cache Simulation:
+    #id: cacheenabled
+    Enables the simulation cache. For very large simulations, turning off this option is the best way to guarantee the smallest possible memory footprint for the simulation.
+    
+Cache Memory (MB):
+    #id: cachemaxsize
+    The amount of RAM reserved for caching a simulation to memory.
+    
+== Physical ==
+
+:include ../dop/whitewaterobject#bounce:
+:include ../dop/whitewaterobject#bounceforward:
+:include ../dop/whitewaterobject#friction:
+:include ../dop/whitewaterobject#dynamicfriction:
+
+== Emission == 
+
+:include ../dop/whitewatersolver#limitemission:
+:include ../dop/whitewatersolver#emissionamount:
+
+Project New Points to Foam Location:
+    #id: projectemission
+    Project new emission points back to the surface when they fall within the specified __Depth Range__.
+    
+Depth Range:
+    #id: projectionrange
+    The depth range used to select the points to be projected back to the surface.
+
+    NOTE:
+        Smooth transitions are present at both ends inside the range to avoid noticeable discontinuities in the emission pattern.
+
+:include ../dop/whitewatersolver#veloffset:
+:include ../dop/whitewatersolver#velocitymultiplier:
+:include ../dop/whitewatersolver#maxspeed:
+:include ../dop/whitewatersolver#lifespan:
+    
+=== Advanced ===
+
+:include ../dop/whitewatersolver#seed:
+    
+=== Aging Rates ===
+
+Bubbles:
+    #id: bubblesagingrate
+    Aging rate for bubbles. Can be used to extend or reduce the lifetime of
+    bubble particles.    
+
+    NOTE:
+        This parameter augments a particle's death chance; the `age` attribute
+        still contains its real age.
+    
+Foam:
+    #id: foamagingrate
+    Aging rate for foam. Can be used to extend or reduce the lifetime of foam
+    particles.
+
+    NOTE:
+        This parameter augments a particle's death chance; the `age` attribute
+        still contains its real age.    
+    
+Spray:
+    #id: sprayagingrate
+    Aging rate for spray. Can be used to extend or reduce the lifetime of spray
+    particles.
+
+    NOTE:
+        This parameter augments a particle's death chance; the `age` attribute
+        still contains its real age.
+    
+=== Velocity Noise ===
+
+Add Noise:
+    #id: addnoise
+    Turning on this option adds velocity noise to newly birthed particles. See
+    help for [Turbulent Noise|Node:vop/turbnoise] for more information on noise
+    control.
+
+:include ../dop/whitewateremitter#type:
+:include ../dop/whitewateremitter#freq:
+:include ../dop/whitewateremitter#offset:
+:include ../dop/whitewateremitter#amp:
+:include ../dop/whitewateremitter#rough:
+:include ../dop/whitewateremitter#atten:
+:include ../dop/whitewateremitter#turb:
+    
+== Forces ==
+
+:include ../dop/whitewatersolver#gravity:
+:include ../dop/whitewatersolver#buoyancy:
+:include ../dop/whitewatersolver#buoyancycurve:
+:include ../dop/whitewatersolver#resistance:
+:include ../dop/whitewatersolver#advectioncurve:
+:include ../dop/whitewatersolver#multiplier:
+:include ../dop/whitewatersolver#multipliercurve:
+    
+=== Wind ===
+
+:include ../dop/popwind#wind:
+:include ../dop/popwind#windspeed:
+:include ../dop/popwind#airresist:
+    
+Noise Amplitude:
+    #id: wind_amp
+    Maximum value of the noise field.
+    
+Noise Swirl Size:
+    #id: wind_swirlsize
+    Size of the noise pattern.
+    
+Speed Range:
+    #id: wind_speedrange
+    Range of particles' speed (relative to the wind) that gets mapped to a `(0, 1)` range to drive how much each particle is influenced by the wind.
+    
+Speed Ramp:
+    #id: wind_speedramp
+    By default, the speed is mapped linearly to a `(0, 1)` range. This behavior can be changed by specifying a custom mapping curve. The default configuration will make fast-moving particles (relative to the wind) more influenced by the wind.
+    
+Relative Density Range:
+    #id: wind_relativedensityrange
+    Range of relative density that gets mapped to a `(0, 1)` range to drive how much each particle is influenced by the wind.
+    
+Relative Density Ramp:
+    #id: wind_relativedensityramp
+    By default, the relative density is transformed using a negative linear mapping from a `(0, 1)` range. This behavior can be changed by specifying a custom mapping curve. The default configuration should make the loosely packed particles (like spray and mist) easily drift in the wind, whereas densely packed particles will be mostly ignored by the wind.
+    
+=== Wind Shadow ===
+
+Enable Collider Shadow:
+    #id: wind_enablecollidershadow
+    Use the collision surface field to shadow/occlude the wind.
+    
+Enable Water Shadow:
+    #id: wind_enablewatershadow
+    Use the water surface to shadow/occlude the wind.
+    
+Max Distance:
+    #id: wind_shadowmaxdistance
+    The maximum distance to check for occlusions.
+    
+== Foam ==
+
+=== Clumping ===
+
+:include ../dop/whitewatersolver#enabledensitycontrol:
+:include ../dop/whitewatersolver#pbfdepthrange:
+:include ../dop/whitewatersolver#defstiffness:
+:include ../dop/whitewatersolver#enablexpbdstiffness:
+:include ../dop/whitewatersolver#stiffnesscurve:
+    
+=== Advanced ===
+
+=== Neighbors ===
+
+:include ../dop/whitewatersolver#desiredneighbors:
+
+Adaptive Range:
+    #id: kernelradiusrange
+    Range of allowed kernel radii as multiples of a global radius.
+
+:include ../dop/whitewatersolver#maxneighbors:
+:include ../dop/whitewatersolver#pbfinclusion:
+:include ../dop/whitewatersolver#constraintiterations:
+:include ../dop/whitewatersolver#maxacceleration:
+:include ../dop/whitewatersolver#tensileq:
+:include ../dop/whitewatersolver#tensilek:
+:include ../dop/whitewatersolver#enableviscosity:
+    
+=== Erosion ===
+
+:include ../dop/whitewatersolver#enableerosion:
+:include ../dop/whitewatersolver#erosionrange:
+:include ../dop/whitewatersolver#erosionstrength:
+:include ../dop/whitewatersolver#preservationstrength:
+    
+=== Repellants ===
+
+:include ../dop/whitewatersolver#enablerepellants:
+
+Reseed Frames:
+    #id: repseedframes
+    Amount of frames between each reseeding of the repellants.
+
+:include ../dop/whitewatersolver#repfeatsizerange:
+:include ../dop/whitewatersolver#repmagrange:
+:include ../dop/whitewatersolver#repnoiserange:
+:include ../dop/whitewatersolver#reppulserange:
+:include ../dop/whitewatersolver#repliferange:
+:include ../dop/whitewatersolver#repdensitythreshold:
+    
+=== Advanced ===
+
+:include ../dop/whitewatersolver#repellantseed:
+:include ../dop/whitewatersolver#raddistribution:
+
+Radius Distribution:
+    #id: raddistributionramp
+    Defines the distribution of repellant radii.
+
+:include ../dop/whitewatersolver#attenuatebyspeed:
+:include ../dop/whitewatersolver#repspeedrange:
+:include ../dop/whitewatersolver#strengthramp:
+:include ../dop/whitewatersolver#attenuatebyaccel:
+:include ../dop/whitewatersolver#repaccelrange:
+:include ../dop/whitewatersolver#accelerationramp:
+:include ../dop/whitewatersolver#repulsioncurve:
+    
+=== Adhesion ===
+
+:include ../dop/whitewatersolver#enabledepthcontrol:
+:include ../dop/whitewatersolver#depthcontrolgrav:
+:include ../dop/whitewatersolver#depthcontrolrange:  
+:include ../dop/whitewatersolver#velangle:
+:include ../dop/whitewatersolver#adhesionstiffnesscurve:
+    
+== Visualization ==
+
+Show Collision:
+    #id: showcollision
+    Turn on this checkbox to display a wireframe representation of the collision objects' surface to check for leaks or insufficient resolution.
+    
+=== Particles ===
+
+Mode:
+    #id: vis_mode
+    
+    None:
+        The color of the particles is unaffected.
+    Depth:
+        Use __Depth Range__ and the __Depth Ramp__ to dye the particles according to their depth.
+    Speed:
+        Use __Max Speed__ and the __Speed Ramp__ to dye the particles according to their speed.
+    State:
+        Use the user-defined colors __Bubble__, __Foam__, and __Spray__ to dye the particles according to their state.
+    Relative Density:
+        Use the __Relative Density Ramp__ to dye the particles according to their relative density.
+        
+Depth Range:
+    #id: depth_range
+    Range of particle's depth that gets mapped to a `(0, 1)` range.
+    
+Max Speed:
+    #id: max_speed
+    Use this parameter to visualize the fluid's velocity differences. All particles with velocities equal to or greater than the adjusted value will be displayed with the same color.
+    
+Depth Ramp:
+    #id: depth_ramp
+    Color ramp using the remapped particle's depth to color the particles.
+    
+Speed Ramp:
+    #id: speed_ramp
+    Color ramp using the remapped particle's speed to color the particles.
+    
+Bubble:
+    #id: bubble_color
+    The color used to visualize bubble particles.
+    
+Foam:
+    #id: foam_color
+    The color used to visualize foam particles.
+    
+Spray:
+    #id: spray_color
+    The color used to visualize spray particles.
+    
+Relative Density Ramp:
+    #id: rel_dens_ramp
+    Color ramp using the remapped particle's relative density to color the particles.
+    
+== Advanced == 
+    
+:include ../dop/whitewatersolver#sdfactivate:
+:include ../dop/whitewatersolver#timescale:
+:include ../dop/whitewatersolver#useopencl:
+
+:include ../obj/dopnet#explicitcache:
+    
+=== Checkpoints ===
+
+:include /nodes/sop/mpmsolver#savecheckpoints:
+
+:include /nodes/sop/mpmsolver#checkpoint_basename:
+
+:include /nodes/sop/mpmsolver#checkpoint_basedir:
+
+:include /nodes/sop/mpmsolver#checkpoint_version:
+
+:include /nodes/obj/dopnet#explicitcachensteps:
+
+:include /nodes/obj/dopnet#explicitcachecheckpointspacing:
+
+    
+@related
+    - [Whitewater Source|Node:sop/whitewatersource]
+    - [Whitewater Post-Process|Node:sop/whitewaterpostprocess]

@@ -1,0 +1,210 @@
+#type: node
+#context: sop
+#namespace: apex
+#internal: autorigcomponent
+#icon: SOP/apex-autorigcomponent
+#tags: apex
+#version: 2.0
+#since: 20.5
+
+= APEX Autorig Component =
+
+"""Procedurally adds a rig component to an APEX rig."""
+
+This node procedurally augments an APEX character, and most commonly an APEX rig, using rig components. Rig components are either pre-built components shipped with Houdini, or you can create your own components to be reused in different rigs.
+
+@parameters
+
+~~~ Component ~~~
+
+    Component Source:
+        #id: componentsource
+        Choose from the list of currently available rig components. When __Use Second Input__ is selected, the rig component script from the second input is used instead.
+
+        The following pre-built components are available:
+
+        * [Blend Shape|/character/kinefx/rig_components/blendshape]
+
+        * [Bone Deform|/character/kinefx/rig_components/bonedeform]
+
+        * [Configure Controls|/character/kinefx/rig_components/configurecontrols]
+
+        * [Delta Mush|/character/kinefx/rig_components/deltamush]
+        
+        * [FK Transform|/character/kinefx/rig_components/fktransform]
+        
+        * [Full Body IK|/character/kinefx/rig_components/fbik]
+        
+        * [Groom Deform|/character/kinefx/rig_components/groomdeform]
+        
+        * [IK/FK Blend|/character/kinefx/rig_components/ikfkblend]
+        
+        * [Look At|/character/kinefx/rig_components/lookat]
+        
+        * [Mapped Constraints|/character/kinefx/rig_components/mappedconstraints]
+        
+        * [Multi IK|/character/kinefx/rig_components/multiik]
+        
+        * [Pose Blend|/character/kinefx/rig_components/poseblend]
+        
+        * [Rename|/character/kinefx/rig_components/rename]
+        
+        * [Reverse Foot|/character/kinefx/rig_components/reversefoot]
+        
+        * [Spline|/character/kinefx/rig_components/spline]
+        
+        * [Transform Driver|/character/kinefx/rig_components/transformdriver]
+
+        * [Twist|/character/kinefx/rig_components/twist]
+        
+        * [Wrinkle Deform|/character/kinefx/rig_components/wrinkledeform]
+
+    Component File:
+        #id: componentfile
+        The file path of the rig component being used. This parameter is automatically populated when a component from __Component Source__ is selected. 
+
+    Edit Source Script as Snippet:
+        #id: editsourcescript
+        Sets the __Component Source__ to __Use Snippet__, fetches the source code of the component script, and inserts the code into the __Snippet__ parameter. This is useful if you want to use a component script (created using APEX Script) as a starting point for creating a custom component.
+
+    Component Output File:
+        #id: sopoutput
+        When __Component Source__ is set to __Use Second Input__ or __Use Snippet__, this specifies an output file path for __Save to Disk__.
+
+    Save to Disk:
+        #id: execute
+        Saves the component script to __Component Output File__. Updates that are made to the layout of the component parameters on the current node are stored as metadata on the component script geometry (ComponentScript output). The current parameter values of this node are used as default parameter values for the stored component script.
+
+        NOTE:
+            If you store the component script under $HIP/apexcomponents/ or $HOME/apexcomponents/, it is automatically picked up by __Component Source__, making it easier for new users to use rig components without having to work directly with graphs.
+
+~~~ Rig ~~~
+
+    Rig Source:
+        #id: rigsource
+        The operation to perform if a character's rig element is added or modified.
+
+        Add or Update:
+            Adds/updates the rig (specified by __Name__) in the CharacterStream input. If no rig exists, one is created if possible.
+
+        From Input:
+            Picks up the behavior defined from an upstream APEX Autorig Component SOP. 
+
+        Add or Replace:
+            Adds/replaces the rig (specified by __Name__) in the CharacterStream input.
+
+    Name:
+        #id: inputrigname
+        The name of the rig in the CharacterStream input.
+
+~~~ Advanced ~~~
+
+    Parm Source:
+        #id: parmsource
+        The source of settings to use for the component script input parameters.
+
+        Component:
+            Use the parameters from this node.
+
+        Node:
+            Use the parms dictionary from another SOP node specified by the __Path__ and __Attribute Name__ parameters.
+
+    Path:
+        #id: parmnode
+        When __Parm Source__ is set to __Node__, this is the path to the SOP node to use.
+
+    Attribute Name:
+        #id: nodeparm
+        When __Parm Source__ is set to __Node__, this is the name of the dictionary attribute to use.
+
+    Enable Partial Evaluation:
+        #id: partialeval
+        When turned on, provides partial evaluation optimizations on the component script graph by only executing the portions of the graph that:
+
+        * Depend on input parameters that have changed.
+
+            _and_
+
+        * Contribute to the outputs requested by this node.
+
+    Color New Nodes:
+        #id: usenewnodecolor
+        Colors all the nodes added with the current component script in the specified color. This color is added to the output graph. It can be used for debugging to easily associate each node with a source component script. 
+
+
+~~~ Component Parameters ~~~
+
+    This section contains parameters specific to the current rig component (set in __Component Source__), and will look different depending on the selected component. The parameters are derived from the parameter inputs of the component script graph. In this way, the APEX Autorig Component SOP serves as an interface for configuring component script inputs. 
+
+    See the __Component Source__ parameter for links to the pre-built components.
+
+    :include /nodes/sop/apex--script#viewlog:
+
+    Reset Animation Parms [Icon:BUTTONS/clear]:
+        #id: resetparms
+        This button removes all the spare parameters that are used as inputs for the component script.
+
+    Reload Setup Parms [Icon:BUTTONS/reload]:
+        #id: updateparms
+        This button updates the parameters in this section to those of the current component. This is useful if the input component script parameters have changed. 
+
+~~~ Component Snippet ~~~
+    #id: folder1
+
+    The __Component Snippet__ section is available when __Component__ is set to __Use Snippet__.
+
+    :include /nodes/sop/apex--script#snippet:
+
+    :include /nodes/sop/apex--script#folder0:
+
+    :include /nodes/sop/apex--script#folder1:
+
+    :include /nodes/sop/apex--script#folder2:
+
+~~~ Visualizer ~~
+
+    The visualizer options allow you to specify the graph to show in the APEX network view, as well as set color highlights to facilitate debugging. The colors are not applied to the actual output data. 
+
+    Show:
+        #id: showgraph
+        Defines which graph to show in the APEX network view. 
+
+        Rig: 
+            The resulting rig graph extracted from the packed character.
+
+        Component Script: 
+            The current component script that modifies the character. 
+
+    Highlight Added Nodes:
+        #id: colornew
+        When turned on, highlights all the newly added nodes in green, and greys out the other existing nodes. This makes it easier to see the changes made to the graph by this rig component. 
+
+    Highlight Reconnected Nodes:
+        #id: colorreconnected
+        When turned on, highlights all the nodes that had connections added, modified, or removed on the current rig graph. 
+
+    Layout Graph:
+        #id: layout
+        When turned on, applies an automatic layout to the current rig graph. 
+
+@inputs
+
+CharacterStream:
+    The APEX character geometry to modify.
+
+ComponentScript:
+    The geometry containing an APEX graph to invoke for the component. Changes to the parameter layout of the __Component Parameters__ are stored as metadata in the `parmoptions` detail attribute.
+
+@outputs
+
+CharacterStream:
+    The modified APEX character geometry.
+
+ComponentScript:
+    The component's APEX graph that was invoked, including the metadata containing basic information about the parameter layout of the component (stored in the `parmoptions` detail attribute). Provided for wiring convenience.
+
+@related
+- [Rigging a simple geometry|/character/kinefx/rigsimplegeometry]
+- [Rigging a character|/character/kinefx/rigcharacter]
+- [Node:sop/apex--rigscriptcomponent]
+- [Node:sop/apex--configurecontrols]

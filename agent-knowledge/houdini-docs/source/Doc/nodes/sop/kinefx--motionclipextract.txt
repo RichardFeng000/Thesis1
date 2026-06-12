@@ -1,0 +1,125 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: motionclipextract
+#icon: SOP/kinefx-motionclipextract
+#tags: animation
+#since: 18.5
+
+= MotionClip Extract =
+
+"""Extracts the motion of joints over a set of frames from a MotionClip."""
+
+This SOP takes as input a MotionClip (for example, from the [MotionClip SOP|Node:sop/kinefx--motionclip])
+and evaluates it at the given frames. If a requested frame is not stored in the clip,
+this node will interpolate between the neighboring cached frames.
+
+The output geometry contains the requested joints from the given frames, assigning
+each point a time attribute that describes where it originated from.
+
+Use the [MotionClip Update SOP|Node:sop/kinefx--motionclipupdate] to take the modified output from this node and pack it back into a MotionClip.
+
+@parameters
+
+~~~ Extraction ~~~
+
+    These parameters determine how the poses of the MotionClip are extracted.
+
+    Output Mode:
+        #id: mode
+        
+        Specifies whether to output skeletons (__Frames__) or motion trails displaying lines that show the movement of each joint (__Motion Trails__).
+
+    Joint Group:
+        #id: joints
+
+        A group of the topology skeleton's points to be extracted. The topology is packed in primitive zero of the MotionClip.
+
+    Unpack Existing Samples:
+        #id: unpackexisting
+
+        When turned on, the MotionClip is evaluated at all of the samples within the range. 
+
+        This option is useful when working with sparse data and you only want to modify the keyframes, skipping the frames in between.
+
+    Clip Range:
+        #id: cliprnage
+
+        The source used to define the frame range and rate when extracting poses. This can be obtained from either the `clipinfo` detail attribute of the MotionClip or the __Frame Range__ parameter.
+
+    Frame Range:
+        #id: range
+
+        Specifies the start/end/increment of the range of frames to be extracted. These values are based on the scene frame rate.
+
+        The __Unpack Existing Samples__ parameter can be used to extract every frame in the Motion Clip within this range.
+
+        This parameter is available when __Clip Range__ is set to __Custom Frame Range__.
+    
+    End Behavior:
+        #id: endbehavior
+
+        Describes the behavior of the animation when it is evaluated outside the bounds of the MotionClip. When turned off, the left and right end behaviors are determined from the `clipinfo` detail attribute.
+
+        Clamp:
+            The first and last poses are extended out indefinitely.
+
+        Loop:
+            The animation repeats from the beginning.
+
+        Mirrored Loop:
+            The animation repeats in reverse.
+
+~~~ Center of Mass ~~~
+
+    These parameters determine the center of mass of the skeleton and define how it is used.
+
+    Output Center of Mass:
+        #id: outputcom
+
+        When turned on, creates a point at the center of mass of each extracted skeleton with a name defined by __Point Name__.
+        The unpacked attributes for these points are taken from the first point of each extracted skeleton.
+        If the __Joint Group__ parameter is set, this point is at the center of mass of that group of joints.
+
+    Isolate Center of Mass:
+        #id: isolatecom
+
+        When turned on, deletes all the skeleton points so that only the points at the center of mass remains.
+
+    Point Name:
+        #id: comname
+
+        The name of the point at the center of mass of each skeleton.
+
+    Configuration Attribute:
+        #id: configattrib
+
+        The name of the dictionary point attribute on the rest pose of the MotionClip that defines the mass and local center of mass for each joint of the skeleton.
+        This attribute can be created using the [Configure Joints SOP|kinefx--configurejoints].
+
+~~~ Attributes ~~~
+
+    These parameters determine the extra attributes that are unpacked from the MotionClip.
+
+    :include /nodes/sop/kinefx--motionclipevaluate#useattribs:
+
+    :include /nodes/sop/kinefx--motionclipevaluate#restattribs:
+
+    :include /nodes/sop/kinefx--motionclipevaluate#attribs:
+
+@inputs
+
+    MotionClip:
+        The MotionClip to extract from.
+
+@outputs
+
+    Extracted Geometries:
+        The skeleton in a range of poses extracted from the MotionClip at the specified frames. If a joint does not exist at a frame, data is interpolated from surrounding frames.
+
+@related
+    - [Node:sop/kinefx--motionclipupdate]
+    - [Node:sop/kinefx--motionclip]
+    - [Node:sop/kinefx--motionclipevaluate]
+    - [Node:sop/kinefx--configurejoints]
+

@@ -1,0 +1,162 @@
+= Remesh =
+
+#type: node
+#context: sop
+#internal: remesh
+#icon: SOP/remesh
+#tags: polygons, topology, boxup, model
+#version: 2.0
+#since: 18.0
+#verb_since: 18.0
+
+"""Recreates the shape of the input surface using "high-quality" (nearly equilateral) triangles."""
+
+== Overview ==
+
+This node tries to maximize the smallest angle in each triangle.
+(A "high quality" triangle mesh is one where all angles are as close as possible to 60 degrees.)
+
+This node does two types of remeshing:
+
+Uniform:
+    The node tries to equalize all edge lengths, giving triangles of equal size.
+
+Adaptive:
+    The node uses bigger triangles in areas of lower curvature and smaller triangles in detailed areas.
+    This allows you to represent the original surface with fewer triangles, compared to a uniform mesh with target edge length comparable to the shortest edges in the adapative mesh.
+    However, since edge lengths vary, a higher tollerance for deviation from equilateral triangles must be permitted compared to the Uniform mode.
+
+Before remeshing |
+    [Image:/images/nodes/sop/remesh_squid_before.jpg]
+Uniform |
+    [Image:/images/nodes/sop/remesh_squid_fixed.jpg]
+Adaptive |
+    [Image:/images/nodes/sop/remesh_squid_adaptive.jpg]
+
+You can "harden" certain edges to make the remesher preserve them, by either keeping them as they are or covering them by a loop of shorter edges. This is useful for keeping sharp corners and preserving seams. Note that all boundary edges are always considered hardened. 
+
+@parameters
+
+Group:
+ #id: group
+    The primitive numbers of the polygons this node should operate on. Leave this field blank (the default) to operate on all polygons in the input.
+
+Hard Edges Group:
+    An [edge group|/model/groups] containing the "hard" edges.
+    The remesher may subdivide hard edges, but will preserve them in the output.
+    The remesher always preserves boundary (unshared) edges
+    and non-manifold edges (edges shared by three or more polygons).
+    Use the [Group Geometry SOP|Node:sop/group] to create edge groups.
+    
+    For example, the remesher changes the shape of a cube by trying to create good triangles.
+    Adding the corner edges to a "hard edges" group preserves the shape of the cube.
+    
+Hard Points Group:
+    A [point group|/model/groups] containing the "hard" points.
+    The remesher will preserve these points in the output.
+    
+Harden UV Seams:
+    When enabled, the edges at the boundary of UV islands for the given UV attribute are also considered hardened.
+
+== Meshing ==
+Iterations:
+    Increasing this increases the quality of the generated mesh but takes more time. Too many iterations can also be coorsive to the preservation of the shape or attributes. 
+    The first few iterations take longer to perform than later iterations,
+    but later iterations have decreasing benefit.
+    Typically the maximum useful number of iterations is 3 to 4.
+    
+    If you set the iterations to `0`, the output geometry will triangulate the input group and can
+    generate the target mesh size attribute or mesh quality attributes for the input mesh.
+
+Smoothing:
+    Chooses the amount of smoothing used in each iteration. Sharp features limit the quality of the triangles
+    that can be used near them. Smoothing soften the shapr features and allows use of more equaliteral triangles
+    in their vicinity. Higher smoothing (smooths) the overall shape of the model but tends to produce better
+    quality triangles and smoother interpolation of attributes. 
+
+Use Input Points Only:
+    Restricts the remesher to only use the points from the input geometry.
+    This can severely limit the remesher's ability to generate good triangles.
+    
+Detach From Nongroup Geometry:
+    When eneabled, if the group parameter doesn't cover all polygons in the input, nongroup polygons will be cut from the group ones before the remeshing the group. Otherwise, the nongroup polygons stay connected to their group neighbors. Notice that in this case it is possible that the neighbouring nongroup polygons acquire more vertices, e.g. a triangle may become a quad or an N-gon because of the subdivision of its edges shared by gruop polygons. 
+
+Recompute Normals:
+    Compute new normals for the generated mesh. If not enabled, the normal attribute is interpolated like any
+    other point or vertex attribute. 
+        
+== Element Sizing ==
+
+Edge Lengths:
+    Uniform: Use a fixed target edge length (in Houdini units) across the entire geometry.
+
+    Adaptive: Allow variation of the length based on local curvature. 
+
+Target Size:
+    Determines the target edge length (in Houdini Units) in the Uniform edge length mode.
+
+Max Size:
+    In adaptive mode, when enabled, sets a maximum allowed edge length (in Houdini Units).
+
+Min Size:
+    In adaptive mode, when enabled, sets a minimum allowed edge length (in Houdini Units). 
+
+Relative Density:
+    In adaptive mode, sets the relative density of the sampling. A relative density of 1,
+    would use mesh sizes similar to what would be used to mesh a sphere of a similar curvature radius with about 16 points. A relative density of 2, would make the local target edge length smaller to match what would cover the sphere with about 32 point, and so on.
+
+    NOTE:
+        It is important to realize that the target edge lengths cannot be controlled freely across a surface because maintaining triangle quality dictates a limited rate of change of edge length as one moves along the surface.
+        As an extreme example, a gradation of zero, e.g. would compltely rule out any change of edge lengths from one point to neighbouring areas which would imply that all edge lengths would have to be the same over a connected piece of geometry. Note also that the smaller features (those with smaller local curvature radii) have dominating role on the overall target edges lengths. For example, if a single point, say point 0, in a mesh requires a small local edge length but all the other ones are in flat areas (so pose no limitations) on target edge length, then all the edge lengths are grown at a limited rate away from point 0.
+
+Gradation:
+    The rate at which edge lengths are allowed to change from one triangle to the next.
+    Higher values generate fewer triangles but overall quality is lower. A gradation of 0 is equivalent to uniform meshing. 
+    
+
+== Control Attributes ==
+
+Mesh Size Attribute:
+    A point attribute dictating the desired edge lengths at any input mesh point. As explained above, smaller values can dominate the larger one nearby to uphold the desired gradation. 
+
+Min Size Attribute:
+    A point attribute constituting a lower bound on how small edges incident to each point can get. 
+
+Max Size Attribute:
+    A point attribute constituting an upper bound on how large edges incident to each point can get.
+
+== Output Groups and Attributes ==
+
+Hard Edges:
+    Returns the possibly subdivded hard edgs, including all the boundary edges or UV seams if requested, as an edge group over the output mesh.
+
+Mesh Size:
+    Reports the working mesh size point attribute calcualted after applying the corrections needed for upholding the target gradation. 
+
+Mesh Quality:
+    Produces a primitive attribute that gives a measure of quality for each mesh triangle. The returned value will be 1 for a perfectly equilateral triangle and goes toward zero for long and skinny triangles. 
+
+
+@inputs
+
+Geometry to Divide:
+    #id: geomerytodivide
+    
+    The polygonal mesh for remeshing. 
+
+Rest Geometry:
+    #id: restgeometry
+
+    Optional. Rest geometry.  This mesh should have the same number of points as 
+    the geometry for the first input.  During remeshing, the points from this 
+    geometry influence the remeshing process by overriding the points from the 
+    first input when calculating edge lengths.
+    
+@related
+
+- [Node:sop/divide]
+- [Node:sop/triangulate2d]
+- [Node:sop/polyreduce]
+- [Node:sop/polysplit]
+- [Node:sop/tridivide]
+

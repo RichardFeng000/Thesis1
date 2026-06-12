@@ -1,0 +1,216 @@
+#type: node
+#context: dop
+#internal: smokeobject_sparse
+#icon: DOP/smokeobject
+#tags: pyro
+#since: 18.0
+
+= Smoke Object (Sparse) =
+
+"""Creates an empty smoke object for a pyro simulation."""
+
+This DOP creates a smoke object with properly configured fields that can be
+evolved by a [Smoke Solver (Sparse)|Node:dop/smokesolver_sparse] or
+[Pyro Solver (Sparse)|Node:dop/pyrosolver_sparse]. The object will start out
+empty, and can be populated with smoke or heat using the
+[Volume Source|Node:dop/volumesource] DOP; see
+[pyro sourcing|/pyro/pyro#sources] and [fluid sourcing|/dyno/fluid_sourcing] for
+more details.
+
+@parameters
+
+== Properties ==
+
+Enable Sparse Solving:
+    #id: sparsesolve
+    This parameter must be enabled if you intend to perform a sparse smoke
+    simulation; see the [sparsity section|Node:dop/smokesolver_sparse#sparsity]
+    of the solver's help card for more information.
+
+    NOTE:
+        Essentially, this option forces certain voxel resolution restrictions on
+        the created fields and creates an `active` stencil field.
+
+Two Dimensional:
+    #id: twod
+    Enable this option if you want to perform a two-dimensional simulation.
+
+    NOTE:
+        Two-dimensional smoke simulations cannot be performed in sparse mode.
+
+Voxel Size:
+    #id: voxelsize
+    The size of each simulation voxel. Smaller voxel size corresponds to a
+    higher resolution simulation (more detail, but slower).
+
+Velocity Voxel Scale:
+    #id: veldivscale
+    This multiplier is applied on top of __Voxel Size__ to determine size of
+    velocity voxels. Larger values of this parameter thus correspond to lower-
+    resolution velocity fields, which will simulate faster but produce less
+    detail from the motion.
+
+    NOTE:
+        If __Velocity Voxel Scale__ is slightly larger than `1`, then the
+        simulation is unlikely to run faster; in fact, it may slow down due to
+        requiring slower sampling. To measure a performance benefit, the slower
+        sampling must be sufficiently offset by data reduction in the velocity
+        field. To this end, __Velocity Voxel Scale__ should be set closer to (or
+        larger than) `2`.
+
+Center:
+    #id: t
+    The starting location of the simulation container. If __Max Size__ is turned
+    on, this parameter also specifies where the bounding box is centered.
+
+    NOTE:
+        The simulation container starts out empty and gets resized at initial
+        sourcing. To minimize the cost of this resizing, __Center__ should be
+        roughly in the same area as the initial sources.
+
+Max Size:
+    #id: maxsize
+    By default, the container will grow as the simulated smoke and fire inside
+    it evolve. Enabling this option allows you to set a maximum size the
+    container may grow to.
+
+    NOTE:
+        An axis-aligned box of the specified size is positioned at __Center__ to
+        obtain the maximum container size. This region can be visualized by
+        enabling __Domain__ visualization under the __Guides__ tab.
+    NOTE:
+        The effective maximum container size will be smaller if the settings
+        under __Boundary Conditions__ cut into this box.
+
+=== Boundary Conditions ===
+
+Parameters in this section allow you to close the boundary at a specific level
+along each axis. A closed boundary acts as a solid impenetrable wall that gas
+may not enter. It is more accurate and more efficient to close a boundary
+instead of adding a ground plane collision object to the simulation.
+
+TIP:
+    Enable __Domain__ visualization under the __Guides__ tab to see where each
+    axis will be closed.
+
+Treat X as:
+    #id: closexstatus
+    Allows you to create a solid wall at a certain coordinate along the `X`
+    axis. The axis can be kept __Open__ (no wall), be __Closed Below__ (`X`
+    coordinates _less than_ the specified value are off-limits for the gas) or
+    be __Closed Above__ (`X` coordinates _greater than_ the specified value are
+    off-limits).
+
+Treat Y as:
+    #id: closeystatus
+    Allows you to create a solid wall at a certain coordinate along the `Y`
+    axis. The axis can be kept __Open__ (no wall), be __Closed Below__ (`Y`
+    coordinates _less than_ the specified value are off-limits for the gas) or
+    be __Closed Above__ (`Y` coordinates _greater than_ the specified value are
+    off-limits).
+
+Treat Z as:
+    #id: closezstatus
+    Allows you to create a solid wall at a certain coordinate along the `Z`
+    axis. The axis can be kept __Open__ (no wall), be __Closed Below__ (`Z`
+    coordinates _less than_ the specified value are off-limits for the gas) or
+    be __Closed Above__ (`Z` coordinates _greater than_ the specified value are
+    off-limits).
+
+== Creation ==
+
+:include standard_objcreation:
+
+== Guides ==
+
+Each of the fields that define the smoke simulation can be visualized in a
+number of ways. The help for
+[Multi-Field Visualization|Node:dop/multifieldvisualization],
+[Scalar Field Visualization|Node:dop/scalarfieldvisualization], and
+[Vector Field Visualization|Node:dop/vectorfieldvisualization] provide more
+details about how these visualization options work.
+
+Limits of the simulation container can be viewed by enabling __Domain__
+visualization. If __Max Size__ is enabled, a box will be drawn in the viewport
+to show its extent. Additionally, each closed boundary will be displayed, with
+the drawn arrow pointing _towards_ the side on which the simulation may take
+place.
+
+== Fields ==
+
+Create Flame Field:
+    #id: addflamefield
+    The created object will contain a `flame` field when this parameter is
+    enabled. This field is used by pyro simulations that involve combustion or
+    light emission. You can turn off this toggle as a very minor optimization if
+    the simulation will not make use of the `flame` field.
+
+Velocity Sampling:
+    #id: voxelsample
+    Controls the sampling pattern of the velocity field. __Center__ sampling
+    yields faster simulations, but may give rise to some artifacts (which may be
+    fixed with the help of __Hourglass Filtering__ controls on the solver).
+    __Face__ sampling is slower, but does not suffer from any artifacts.
+
+Wind Tunnel Direction:
+    #id: winddirection
+    This parameter specifies the initial state of the velocity field, as well as
+    its default external value. This parameter can be set to endow the smoke
+    with a natural travel direction, as if it were influenced by a strong
+    uniform wind force.
+
+Divergence Sampling:
+    #id: divsample
+    Controls the sampling pattern of the `divergence` field, which can be used
+    to add expansion/contraction to the velocity field. __Center__ sampling
+    should generally be faster if you are adding expansion from one of the
+    fluid's fields at simulation time.
+
+    When __Velocity Sampling__ is set to __Center__ and all modifications to the
+    `divergence` field will go through a [Volume Source|Node:dop/volumesource]
+    (this includes having __Add Expansion__ disabled on the
+    [Pyro Solver|Node:dop/pyrosolver_sparse]), then setting
+    __Divergence Sampling__ to __Corner__ will be faster.
+
+Create Cd and Alpha Fields:
+    #id: addcolorfields
+    When this option is enabled, `Cd` and `Alpha` fields will be added to the
+    smoke object, containing the smoke color and color amount, respectively.
+    If the [Pyro Solver|Node:dop/pyrosolver_sparse] detects the presence of these
+    fields, it will ensure to evolve them as the simulation advances.
+
+    NOTE:
+        Use `Cd` as the __Diffuse Field__ in __Multi Field__ visualization to
+        display the smoke with its colors.
+
+Default Color:
+    #id: defcolor
+    This parameter specifies the default color of smoke and the initial state of the `Cd` field.
+
+Default Alpha:
+    #id: defalpha
+    Controls the initial (and minimum) value of the `Alpha` field. Intuitively,
+    the fluid will contain __Default Alpha__ amount of dye of __Default Color__
+    at the beginning of the simulation.
+
+Position Data Path:
+    #id: positionpath
+    Relative path for Position data. This will be used to transform the fluid
+    box, allowing for non-axis aligned fluid simulations. As the sparse solver
+    is efficient in its use of memory, you don't need to use this most of the
+    time, even in situations where smoke is blowing diagonally.
+
+@outputs
+
+First:
+    The smoke object created by this node.
+
+@locals
+
+:include standard_locals:
+
+@related
+
+- [Pyro Effects|/pyro/pyro]
+- [Smoke Solver (Sparse)|Node:dop/smokesolver_sparse]
+- [Pyro Solver (Sparse)|Node:dop/pyrosolver_sparse]

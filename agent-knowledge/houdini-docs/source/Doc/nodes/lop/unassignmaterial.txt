@@ -1,0 +1,74 @@
+= Unassign Material =
+#type: node
+#context: lop
+#internal: unassignmaterial
+#icon: LOP/unassignmaterial
+#group: materials
+#since: 19.0
+
+"""Unbinds a material from one or more USD primitives."""
+
+== Overview ==
+
+This node removes material bindings from geometry primitives. You use this LOP when you don't want a USD primitive to be affected by any material. 
+
+Because USD allows a few ways to bind a material, and because direct material binding on a parent affects its children, this LOP may need do more work than merely block a direct binding on the specified primitives. For example, it may need to block material binding relationships on ancestors primitives. And to preserve the look of unaffected siblings, it may need to transfer the binding from ancestor to these siblings. In addition, it will need to remove the specified primitives from any collections used for collection-based material binding on ancestors.
+
+== Tips and notes ==
+
+* You can un-assign materials from many primitives either by specifying a pattern
+in the __Primitives__ parameter, or by increasing the __Number of Primitives__.
+
+* You can easily enable and disable the removal of a material, by toggling the __Enable__ checkbox on or off.
+
+<!---
+* To block a single direct or collection-based material binding on some primitive, without affecting parents or siblings in any way, you can use [Edit Properties LOP|Node:lop/editproperties], and import the binding relationship for editing, and then set the __Action__ control parameter to __Block__.
+--->
+
+* To explicitly remove a primitive from a collection-based binding, you can use a [Collection LOP|Node:lop/collection], then set the __Primitives__ parameter to `%self`, turn on __Add Exclusions__, and set __Exclude Primitives__ to your primitive (e.g., `/path/to/my/prim`).
+
+    Or, alternatively, just set the __Primitives__ parameter to `%self - /path/to/my/prim`.
+
+
+
+@parameters
+
+Number of Primitives:
+    #id: numprimitives
+
+    Specifies number of available material un-assignment rules. Usually there is one rule per primitive (or set of related primitives).
+
+Enable:
+    #id: enable
+
+    Toggles the removal of the material binding on and off.
+
+
+Primitives:
+    The primitive(s) from which you want to un-assign the material. You can click the select button beside the text box to select the primitives from the scene graph tree. You can also use [primitive patterns|/solaris/pattern] for advanced matching.
+
+Action:
+    Specifies which materials to unbind. 
+
+    In USD it is possible that a geometry primitive may be bound to several materials, either through various mechanisms (e.g., direct or collection bindings), or at different ancestor levels. Only one material wins in the end, but unbinding that single material means that the next material in the precedence order becomes the active one.
+
+    Unassign All:
+	   All potential materials are unbound, leaving the geometry primitive with no binding at all.
+
+    Unassign N (Debug):
+	   Unbind only a limited number bound materials in the priority list. That number is specified in __Number of Materials__ parameter.
+
+Purpose:
+    The USD binding purpose for which to unbind the material.
+
+Number of Materials:
+    When unbinding only a limited number of bound materials, i.e., when __Unassign All Materials__ toggle parameter is off, this parameter specifies how many top priority materials should be unbound.
+    
+    TIP:
+	   This parameter is useful for debugging the USD scene to investigate the order of material bindings.
+
+
+@related
+
+:: [Node:lop/materiallibrary]
+:: [Node:lop/assignmaterial]

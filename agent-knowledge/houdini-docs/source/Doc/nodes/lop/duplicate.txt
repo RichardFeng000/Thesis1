@@ -1,0 +1,167 @@
+= Duplicate =
+#type: node
+#context: lop
+#internal: duplicate
+#icon: LOP/duplicate
+#group: prims
+#since: 18.0
+
+"""Creates copies of a prim (and its descendants)."""
+
+
+== Overview ==
+
+There are many ways to make "copies" in USD, and how to integrate the copies into the scene graph tree. This node can perform many of them.
+
+
+== Tips ==
+
+* You can specify more than one source prim. In that case the node will duplicate each source prim (and its descendants) in turn.
+
+* You can apply a transform to each copy. For example, for prims holding geometry, you can add a translation to move the geometry copies apart from each other.
+
+* If this node generates duplicate paths where intermediate prims don't exist, it will automatically create them. Use the __Parent Primitive Type__ to set the type of the created intermediate prims.
+
+* You can create a USD collection of the duplicates using the __Collection Primitive__ and __Collection Name__ parameters.
+
+* You can promote collections inside the copied prim onto another prim.
+
+
+@parameters
+
+Source Primitives:
+    #id: sourceprims
+    #contentfrom: _primpattern#primpattern
+
+Modify Source Primitive:
+    What to do with the original source prim.
+
+    Deactivate Source Primitives:
+        Do not include the source primitive in the duplicates, and set the source prim to "inactive".
+
+        This is the default, and allows each duplicate of the source to be treated separately. Overrides of attributes on any individual duplicate prim will not affect any of the other duplicates. It also prevents changes from being made to the source primitives (which would affect all of the duplicates).
+
+    Hide Source Primitives:
+        Do not include the source primitive in the duplicates, and set the visibility of the source prim to "invisible".
+
+        The source prim (and its descendants) will not appear in the view, but you can still edit it and those changes will affect the duplicates.
+
+    Source Primitives Are First Duplicates:
+        Treat the source primitive as one of the duplicates, so the number of duplicates created is actually the specified total number minus one.
+
+        Changes to this "first duplicate" will affect all the other duplicates. But changes to the other duplicates will not affect each other.
+
+    Source Primitives Are Classes:
+        Assume that the source primitive is a class primitive (see USD documentation for more information about the class specifier). This means the source primitive is not included in the duplicates, and the node doesn't set the visibility or activation values of the duplicates.
+
+    Source Primitives Are Deactivated:
+        Assume the source primitive is currently deactivated. This means the source primitive is included in the duplicates, and the node sets the activation of the duplicates to true.
+
+
+    Source Primitives Are Hidden:
+        Assume the source primitive is currently hidden. This means the source primitive is not included in the duplicates, and the node sets the visibility of the duplicate primitives to "inherits".
+
+Total Number:
+    The total number of copies of the source object that should exist (and be active) after the duplicate operation. The __Modify Source Primitive__ setting affects whether this includes the original or not.
+
+Separate Source and Destination Paths:
+    By default, the copies are children of the same parent as the original. Turn this option on if you want to put the copies under a different parent prim.
+
+Destination Primitives:
+    When __Separate Source and Destination Paths__ is on, this is the path to the parent prim for the duplicates.
+
+Duplicate Name:
+    Enter a string expression (remember to enclose the expression code in backticks) to compute the name for each duplicate prim. Each name must be unique among its siblings. The default expression adds an underscore and a number (starting at zero) to the name of the original. You can use the following local variables:
+
+    `@copy` (`$CY` is deprecated):
+        Which copy number is being created.
+    `@numcopy` (`$NCY` is deprecated):
+        Total number of copies that will be created.
+    `@src` (`$SRC` is deprecated):
+        Which source primitive index is being copied.
+    `@numsrc` (`$NSRC` is deprecated):
+        The number of source primitives that are being duplicated.
+    `@srcname` (`$SRCNAME` is deprecated):
+        The name of the source primitive being duplicated.
+    `@srcpath` (`$SRCPATH` is deprecated):
+        The path of the source primitive being duplicated.
+
+
+~~~~ Primitive definition ~~~~
+
+Reference Type:
+    The type of [composition arc|https://graphics.pixar.com/usd/docs/USD-Glossary.html#USDGlossary-CompositionArcs] used to connect the duplicates to the original. Use the default (__Reference__) unless you have a specific reason to choose [Inherits|https://graphics.pixar.com/usd/docs/USD-Glossary.html#USDGlossary-Inherits] or [Specializes|https://graphics.pixar.com/usd/docs/USD-Glossary.html#USDGlossary-Specializes].
+    
+    Note that there is also a __Copy__ option. This is not a USD composition arc but, rather, is a mode that explicitly copies (reauthors) the source prim(s) data into the duplicate location(s).
+
+Make Instanceable:
+    When this is on, each of the duplicates is marked as an [instanceable prim|/solaris/glossary#instancing]. This means they will be "aliases" to an implicit shared "master" prim. The advantage is that instances take a very small amount of constant space. The disadvantage is that while you can edit attributes on each instanced prim (for example, give each instance its own transform), you can't edit any of its descendants.
+
+Parent Primitive Kind:
+    The [Kind|/solaris/glossary#kind] to set on the parent prim.
+
+    None:
+        Set the prim to have no kind.
+
+    Automatic:
+        Automatically choose a kind based on the parent and child kinds.
+
+    Assembly:
+        Mark this prim as an "important" group of models (for example, if a prop is made up of smaller moving parts, the top level of the prop would be an Assembly, and the sub-parts would be Groups and/or Components).
+
+    Group:
+        Mark this prim as a Group of models.
+
+    Component:
+        Mark this prim as a Leaf model.
+
+    Sub-component:
+        Mark this prim as a subordinate part under a Component model.
+
+Parent Primitive Type:
+    If this node generates duplicate paths where intermediate prims don't exist, the node will automatically create them. This sets the type of the created intermediate prims.
+
+~~~~ Collections ~~~~
+
+Collection Primitive:
+    If you want to create a collection of the duplicates, set the path to a prim to attach the collection to, and set __Collection Name__.
+
+Collection Name:
+    If you want to create a collection of the duplicates, set __Collection Primitive__, and set this to the name of the collection.
+
+Promote Collections:
+    If the source prim or any of its descendants have a collection that match this pattern (or space-separated list of patterns), the node authors a copy of the collection on the __Collection Primitive__. If the source(s) have multiple collections with the same name, the contents of the new authored collection contains the union of their contents.
+
+    For example, when this is on, if you duplicate `/Geometry/orig` to `/Geometry/dupe1` and `/Geometry/dupe2`, if `orig` had a collection named `lights` containing `/Geometry/orig/lamp`, the collection will be "promoted" onto the common parent (`/Geometry`) and the contents will be rewritten to be relative to the duplicates. So `/Geometry` would have a collection `lights` containing `/Geometry/dupe1/lamp` and `/Geometry/dupe2/lamp`.
+
+Promote Source Collections:
+    See the help for __Promote Collections__. If promote collections is on and this is on, the original contents of the collection that gets promoted is included in the promoted collection, along with the paths that were rewritten to be relative to the duplicate prims.
+
+    Continuing the example from the __Promote Collections__ help, if this is on, the "promoted" collection on `/Geometry` would not only contain `/Geometry/dupe1/lamp` and `/Geometry/dupe2/lamp`, but also the original contents of the pre-promoted collection, `/Geometry/orig/lamp`.
+
+~~~
+
+Transform Cumulative:
+    The transform below is applied cumulatively to each copy. For example, when this is on, and __Rotate X__ is `5`, the X rotation of the first copy is `5`, the second copy is `10`, the third copy is `15`, and so on.
+
+Transform Order:
+    :include _simple_prims#xOrd/:
+
+Translate:
+    :include _simple_prims#t/:
+
+Rotate:
+    :include _simple_prims#r/:
+
+Scale:
+    :include _simple_prims#s/:
+
+Shear:
+    :include _simple_prims#shear/:
+
+Uniform Scale:
+    :include _simple_prims#scale/:
+
+~~~ Pivot Transform ~~~
+
+:include _simple_prims#xform_pivot_block/:

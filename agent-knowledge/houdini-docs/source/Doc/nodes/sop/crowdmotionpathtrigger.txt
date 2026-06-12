@@ -1,0 +1,266 @@
+#type: node
+#context: sop
+#internal: crowdmotionpathtrigger
+#icon: SOP/crowdmotionpathtrigger
+#tags: crowds, agents
+#since: 20.0
+
+= Crowd MotionPath Trigger =
+
+"""Defines a trigger that can be used to activate transitions between animation clips."""
+
+This SOP defines a trigger or event that can be used to cause agents to change their animation (for example, with [Node:sop/crowdmotionpathtransition] or [Node:sop/crowdmotionpathlayer]).
+
+Triggers are represented as a point group on the motion path geometry, where a point is in the group if the trigger evaluated to "true" for that point.
+
+See [SOP motion paths|/crowds/sopcrowds] for more information on the SOP Crowds MotionPath toolset.
+
+@parameters
+
+Group:
+    #id: group
+    The motion paths to evaluate the trigger for.
+
+Trigger Name:
+    #id: triggername
+    The name of the point group created for the trigger.
+    This name is used by subsequent nodes such as [Crowd MotionPath Transition|Node:sop/crowdmotionpathtransition] to reference the trigger. It is set to the Crowd MotionPath Trigger node name by default. 
+
+Type:
+    #id: triggertype
+    Specifies how the trigger is computed.
+
+    Time:
+        Compares the point's time against a given value.
+
+    Bounding Region:
+        Determines if the point is within a bounding region.
+
+    Object Distance:
+        Determines if the point is close to an object.
+
+    Object Raycast:
+        Determines if a raycast from the point hits an object.
+
+    Neighbor Distance:
+        Determines if there are nearby agents at the point's sample time.
+
+    Animation Clip:
+        Compares the agent's clip name, time, or number of loops against a given value.
+
+Time Dependent:
+    #id: timedepcollider
+    When turned on, the Collision Object input is cooked for each frame in the motion path's time range.
+    This allows the trigger to be evaluated against time-dependent collision geometry.
+
+    This parameter is available when __Type__ is set to __Bounding Region__, __Object Distance__, or __Object Raycast__.
+
+~~~ Combine Triggers ~~~
+    #id: folder_combinetriggers
+
+    Combines the trigger with other existing triggers using boolean operations.
+
+    Boolean Operation (left drop-down box):
+        #id: operation2
+        The boolean operation to perform (__Union (Or)__, __Intersect (And)__, __Exclusive Or__, or __Subtraction__).
+
+    Comparison (middle drop-down box):
+        #id: negate2
+
+        Specifies whether to the perform the boolean operation on the trigger groups in the right drop-down box (__With__), or on all the trigger groups except those in the right drop-down box (__With All But__).
+
+    Trigger Group (right drop-down box):
+        #id: triggergroup2
+        A trigger or list of trigger group names.
+
+~~~ Random Delay ~~~
+    #id: folder_randomdelay
+    When __Random Delay__ is turned on, a random delay is added to the start of the trigger. This is useful to avoid having the trigger activate at the same time for many agents.
+
+    TIP:
+        A random delay can also be added with the [Crowd MotionPath Transition SOP|Node:sop/crowdmotionpathtransition] or [Crowd MotionPath Layer SOP|Node:sop/crowdmotionpathlayer] when the trigger is used to activate an animation clip.
+        Applying the random delay here will bake it into the trigger, which can be useful when reusing the trigger for multiple transitions or combining it with other triggers.
+
+    Max Random Delay:
+        #id: randomstartoffset
+        When __Random Delay__ is turned on, this is the maximum delay (in seconds) that is added to the start of the trigger.
+
+    Random Seed:
+        #id: randomstartseed
+        When __Random Delay__ is turned on, this is the seed that is used when selecting a random delay time.
+
+Match Parent Agent's Trigger:
+    #id: matchparentagent
+    When turned on, and the agent is [attached to another agent|/crowds/sopcrowds#parentchild], the trigger matches the parent agent's trigger.
+    This can be used to synchronize animation changes for agents in the same hierarchy.
+
+Frame:
+    #id: triggerframe
+    When __Type__ is set to __Time__, this is the frame to compare each point's sample time against.
+
+Comparison:
+    #id: timecomparison
+    Specifies how to compare the sample point's time against the specified value.
+
+    This parameter is available when:
+
+    * __Type__ is set to __Time__.
+
+    * __Type__ is set to __Animation Clip__, and __Clip Time__ is turned on.
+
+Bounding Type:
+    #id: boundtype
+    When __Type__ is set to __Bounding Region__, this is the shape of the bounding geometry to test point positions against.
+
+    Bounding Box:
+        The bounding box described by the __Size__ and __Center__.
+
+    Bounding Sphere:
+        The bounding sphere described by the __Size__ and __Center__.
+
+    Bounding Object:
+        The geometry from the Collision Object input.
+
+    Bounding Volume:
+        The volume primitives from the Collision Object input.
+
+    Bounding Convex Hull:
+        The convex hull of the Collision Object input geometry.
+
+Size:
+    #id: boundsize
+    When __Bounding Type__ is set to __Bounding Box__ or __Bounding Sphere__, this is the size of the bounding box or sphere.
+
+Center:
+    #id: boundt
+    When __Bounding Type__ is set to __Bounding Box__ or __Bounding Sphere__, this is the center position of the bounding box or sphere.
+
+Initialize to Input Bounds:
+    #id: initbounds
+    When __Bounding Type__ is set to __Bounding Box__ or __Bounding Sphere__, this sets the __Size__ and __Center__ parameters to the bounds of the input geometry.
+
+Comparison:
+    #id: boundcomparison
+    Specifies how to compute the trigger value based on whether the point is inside or outside the bounding object.
+
+    This parameter is available when __Type__ is set to __Bounding Region__, __Object Distance__, or __Neighbor Distance__.
+
+Treat As:
+    #id: distanceobjtype
+    When __Type__ is set to __Object Distance__, this method is used to compute the distance to the Collision Object input geometry.
+
+    Surface:
+        Computes the minimum distance to the geometry's surface.
+
+    Point Cloud:
+        Computes the distance to the closest point in the geometry.
+
+Distance:
+    #id: distance
+    When __Type__ is set to __Object Distance__ or __Neighbor Distance__, this is the distance threshold to compare against.
+
+Direction from:
+    #id: dirmode
+    The method used for computing the ray direction.
+
+    Orientation:
+        The __Reference Direction__ transformed by the motion path's transform at the sample point.
+
+    Velocity:
+        The velocity at the sample point. This can be different from the __Orientation__ if the agent is facing in a different direction than the motion of its point.
+
+    Attribute:
+        Uses the direction from a vector point attribute on the motion path geometry.
+
+    This parameter is available when:
+    * __Type__ is set to __Object Raycast__.
+
+    * __Type__ is set to __Neighbor Distance__, and __Field of View__ is turned on.
+
+Reference Direction:
+    #id: refdir
+    The original facing direction of the agent.
+
+    This parameter is available when:
+    * __Type__ is set to __Object Raycast__, and __Direction from__ is set to __Orientation__.
+
+    * __Type__ is set to __Neighbor Distance__, __Field of View__ is turned on, and __Direction from__ is set to __Orientation__.
+
+Ray Distance:
+    #id: raydist
+    When __Type__ is set to __Object Raycast__, this is the maximum distance at which the ray can intersect the Collision Object input geometry.
+
+Comparison:
+    #id: raycomparison
+    When __Type__ is set to __Object Raycast__, this specifies how the trigger value is computed based on whether the ray hits the Collision Object input geometry.
+
+Direction Attribute:
+    #id: dirattrib
+    The name of a vector point attribute on the motion path geometry.
+
+    This parameter is available when:
+    * __Type__ is set to __Object Raycast__, and __Direction from__ is set to __Attribute__.
+
+    * __Type__ is set to __Neighbor Distance__, __Field of View__ is turned on, and __Direction from__ is set to __Attribute__.
+
+Field of View:
+    #id: fovangle
+    When __Bounding Type__ is set to __Neighbor Distance__, only agents that are within this angle (in degrees) from the agent's facing direction are considered neighbors.
+
+Time Threshold:
+    #id: timethreshold
+    When __Bounding Type__ is set to __Neighbor Distance__, an agent is considered a neighbor if it is within the __Distance__ threshold and this many seconds of the sample point's time.
+
+Clip Name:
+    #id: clipname
+    When __Type__ is set to __Animation Clip__, the agent's clip name is compared to this pattern.
+
+Clip Time:
+    #id: cliptime
+    When __Type__ is set to __Animation Clip__, the agent's clip time is compared to this value (in the __Clip Time Units__).
+
+Clip Time Units:
+    #id: cliptimeunits
+    :include crowdmotionpath#cliptimeunits#/:
+
+Time Comparison:
+    #id: timecomparison
+    When __Clip Time__ is turned on, this specifies how to compare the agent's clip time to __Clip Time__.
+
+Number of Loops:
+    #id: numloops
+    When __Type__ is set to __Animation Clip__, the number of loops for the agent's current clip is compared to this value.
+
+Loop Comparison:
+    #id: loopcomparison
+    When __Type__ is set to __Animation Clip__, and __Number of Loops__ is turned on, this specifies how to compare the number of loops for the agent's current clip to __Number of Loops__.
+
+@inputs
+
+Motion Paths:
+    Polyline curves representing the paths of the agents over a time range.
+
+Agents:
+    A crowd of agents whose motion is represented by the Motion Paths.
+
+Collision Object:
+    Geometry used for testing the agent's proximity to an object when the trigger __Type__ is __Bounding Region__, __Object Distance__, or __Object Raycast__.
+
+@outputs
+
+Motion Paths:
+    Polyline curves representing the paths of the agents over a time range.
+
+Agents:
+    A crowd of agents whose motion is represented by the Motion Paths.
+
+@related
+- [SOP motion paths|/crowds/sopcrowds]
+- [Node:sop/crowdmotionpath]
+- [Node:sop/crowdmotionpathavoid]
+- [Node:sop/crowdmotionpathedit]
+- [Node:sop/crowdmotionpathevaluate]
+- [Node:sop/crowdmotionpathfollow]
+- [Node:sop/crowdmotionpathlayer]
+- [Node:sop/crowdmotionpathretime]
+- [Node:sop/crowdmotionpathtransition]

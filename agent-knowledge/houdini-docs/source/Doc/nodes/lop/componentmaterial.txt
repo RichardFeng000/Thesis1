@@ -1,0 +1,127 @@
+= Component Material =
+#type: node
+#context: lop
+#internal: componentmaterial
+#icon: LOP/componentmaterial
+#group: usdassets   
+#since: 19.0
+
+"""Assigns materials to geometry in a network created by the Component Builder tool."""
+
+
+== Overview ==
+
+:include _component#network/:
+
+This has a simple interface for assigning materials (from the Material Library node attached to the second input) to geometry (from first input).
+
+See the [help for the Component Builder tool|/solaris/component_builder] for how to create geometry subsets in the Component Geometry node, and then assign separate materials to the subsets in this node.
+
+You can dive inside this node to get a LOP network. In the contained network, you can use LOP nodes to create more, or more specific/custom contributions. The node adds any changes you make in the contained network to the material opinions authored with the top-level multiparm.
+
+:include _component#more/:
+
+@parameters
+
+Material Variant Set:
+    #id: variantset
+
+    Name of the variant set this node adds to.
+
+Variant Name:
+    #id: variantname    
+
+    The name of the material variant this node creates. The default is an expression that uses this node's name as the variant name.
+
+Quick Materials:
+    #id: quickmaterials
+
+    Adds a [Quick Material|/solaris/quick_materials] node to the __Quick Material Location__. By default it is the second input of this node. May also create a node for blank material prims on the first input.
+
+Add Material Library:
+    #id: addmateriallibrary
+    
+    Creates a new Material Library node and connects it to the __Quick Material Location__. By default it is the second input of this node.
+
+~~~ Advanced ~~~
+
+Second Input Behavior:
+    How this node adds the material prims from the second input to the component layer.
+
+    Unchanged:
+        Grafts the material primitives, parenting the contents of the second input underneath the component root prim.
+
+    Copy:
+        Will flatten any references before grafting into the component; can be used to insulate from referenced materials by copying them into your component.
+
+    Copy Exclusive:
+        Same as __Copy__, except any unassigned materials are discarded.
+
+Simple Interface:
+    Hides the __Binding Options__ for each assignment, and just assumes the commonly used settings (__Default__ opinion __Strength__ and __Direct__ binding __Method__).
+
+Quick Material Location:
+    The node where Quick Materials created by this node are created.
+
+First Input's Blank Material Prims Get Quick Materials Added:
+    When enabled, adding a Quick Material will cause a quick material to be added for each material prim that is empty.
+
+~~~
+
+Material Assignments:
+    Use this multiparm to bind materials to prims or geometry subsets.
+
+Enable:
+    #id: enable
+
+    Create the material binding.
+
+Primitives:
+    #id: primpattern
+
+    The USD primitive(s) you want to assign the material to. You can click the [Smallicon:BUTTONS/reselect] __Select__ button beside the text box to select the primitives from the scene graph tree. You can also use [primitive patterns|/solaris/pattern] for advanced matching.
+
+Material Path:
+    #id: matspecpath
+
+    The USD path to the material primitive to use for binding. You can click the [Smallicon:BUTTONS/reselect] __Select__ button beside the text box to select the primitives from the scene graph tree. You can also use [primitive patterns|/solaris/pattern] for advanced matching.
+
+~~~ Binding Options ~~~
+
+        This parameter set is only visible when you turn off __Simple Interface__.
+
+        Strength:
+            #id: bindstrength
+
+            Controls the strength of the assignment "opinion" relative to any conflicting assignments on descendant prims under the assigned primitives in the tree. For example, if this node assigns `/materials/zerbra` to `/a`, but `/a/b/c` already is assigned `/materials/tiger`.
+
+            Default:
+                Use normal rules for opinion strengths (assignments on descendants override assignments on ancestors).
+
+            Stronger than Descendants:
+                This assignment always overrides assignments on primitives lower in the tree.
+
+                This is useful if you want collection-based binding to override child primitives that already have a material binding. This option ensures the collection-based binding on the ancestor takes effect despite the general rule that descendant opinions are stronger than ancestors.
+
+            Weaker than Descendants:
+                This assignment is always overridden by assignments on primitives lower in the tree. This is the same as __Default__.
+
+        Method:
+            #id: bindmethod
+
+            How to express the material assignment in USD.
+
+            Direct:
+                Assign the material by authoring a `material:binding` relationship on each individual primitive.
+
+            Collection based:
+                Assign each material to a collection of primitives on a common ancestor using the `material:binding:collection` relationship. If you specified the primitives using a collection in the __Primitives__ parameter, this will re-use that collection. Otherwise, you can specify the path to the a prim using the __Path__ parameter below and the node will create a new collection on that prim.
+
+                NOTE: 
+                    The USD specification for the collection-based material binding says that the material is assigned only to primitives that are descendants of the primitive on which the binding relationship is defined (see __Path__ parameter). That is, the binding does not affect any primitives in the collection that are not descendants of that primitive.
+
+@related
+
+- [Node:lop/componentgeometry]
+- [Node:lop/componentgeometryvariants]
+- [Node:lop/componentoutput]

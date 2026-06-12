@@ -1,0 +1,269 @@
+= hou.NodeType =
+#type: homclass
+#cppname: HOM_NodeType
+#group: nodes
+
+"""Information common to all instances of a type of node, such as the parameters."""
+
+For example, the [Geometry object|Node:obj/geo] and [Subdivide SOP|Node:sop/subdivide]
+are node types.  `/obj/geo1` and `/obj/geo2`, on the other hand, are
+[Node|Hom:hou.Node] instances of the Geometry object node type.
+
+You can get a NodeType object from a Node object with [Hom:hou.Node#type].
+For example, if `/obj/geo1` is a geometry object,
+`hou.node("/obj/geo1").type()` will return the NodeType corresponding to all
+geometry objects.
+
+All the node types in Houdini are organized into categories, and a node type is
+uniquely identified by its category and node type name.  For example, objects,
+SOPs, POPs, etc. are node type categories.  You can also access a NodeType
+object from a category with [Hom:hou.NodeTypeCategory#nodeTypes].  Similarly,
+you can call [Hom:hou.nodeType_] with the category and node type name.
+
+See also [Hom:hou.Node] and [Hom:hou.NodeTypeCategory].
+
+@methods
+
+::`name(self)` -> `str`:
+    #cppname: HOM_NodeType::name
+    #replaces: /commands/optype, /expressions/optypeinfo
+    Return the name of this node type.  For example, for the geometry
+    object type, the name is "geo".  The name and the node type category
+    together uniquely identify a node type.
+
+::`nameComponents(self)` -> `tuple` of `str`:
+    #cppname: HOM_NodeType::nameComponents
+    Returns a tuple of node type name components that constitute the full node
+    type name. The components in the tuple appear in the following order:
+    scope network type, node type namespace, node type core name, and version.
+
+
+    {{{
+    #!pycon
+    # parse the full name into components
+    >>> node_type = hou.nodeType(hou.dopNodeTypeCategory(), 'pyrosolver::2.0')
+    >>> node_type.nameComponents()
+    ('', '', 'pyrosolver', '2.0')
+    }}}
+
+
+::`nameWithCategory(self)` -> `str`:
+    #cppname: HOM_NodeType::nameWithCategory
+    Return the name of the node type, prefixed with the name of the node
+    type category. For example, for the geometry object, this function
+    returns `"Object/geo"`.  The category name and type name together
+    uniquely identify a node type.
+
+    {{{
+    #!pycon
+    >>> hou.nodeType(hou.objNodeTypeCategory(), "geo").nameWithCategory()
+    'Object/geo'
+    }}}
+
+::`namespaceOrder(self)` -> `tuple` of `str`:
+    #cppname: HOM_NodeType::namespaceOrder
+    Returns a node type name list sorted in the descending namespace precedence 
+    order. The node types in the list have the same base type as this node type.
+    They have different namespace and/or version. 
+    
+    Houdini uses this list when resolving an unqualified type name in
+    `hou.Node.createNode()` when the Edit > Preferences > Shelf Tools and Tab Menu > TAB Menu Operator Namespace Filtering
+    preference is set to Show single Operator from the Preferred Namespace; it
+    will use the first entry in that list that matches the name specified in
+    the function.
+
+    {{{
+    #!pycon
+    # parse the full name into components
+    >>> node_type = hou.nodeType(hou.dopNodeTypeCategory(), 'pyrosolver')
+    >>> node_type.namespaceOrder()
+    ('pyrosolver::2.0', 'pyrosolver')
+    }}}
+
+    NOTE:
+        The `hou.Node.createNode()` behavior may differ if the `HOUDINI_OPNAMESPACE_HIERARCHY` environment variable is set.
+
+::`versionNamespaceOrder(self)` -> `tuple` of `str`:
+    #cppname: HOM_NodeType::versionNamespaceOrder
+    Returns a node type name list sorted in the descending version precedence 
+    order. The node types in the list have the same namespace and base type as
+    this node type, but have different versions.
+
+    Houdini uses this list when resolving an unqualified type name in
+    `hou.Node.createNode()` when the Edit > Preferences > Shelf Tools and Tab Menu > TAB Menu Operator Namespace Filtering
+    preference is set to Show Only Operators with Preferred Versions; it will
+    use the first entry in that list that matches the name specified in the
+    function.
+
+    NOTE:
+        The `hou.Node.createNode()` behavior may differ if the `HOUDINI_OPNAMESPACE_HIERARCHY` environment variable is set.
+
+::`description(self)` -> `str`:
+    #cppname: HOM_NodeType::description
+    #replaces: /commands/optype, /expressions/optypeinfo
+    Return the description of this node type that appears in the tab menu.
+    For example, for the geometry object, the description is `"Geometry"`.
+    This description is also called the operator label in Houdini.
+
+::`category(self)` -> [Hom:hou.NodeTypeCategory]:
+    #cppname: HOM_NodeType::category
+    #replaces: /expressions/optypeinfo
+    Return the node type category for this node type.  For example, for
+    the geometry object, the result is the object returned by
+    [Hom:hou.objNodeTypeCategory].
+
+::`parmTemplateGroup(self)` -> [Hom:hou.ParmTemplateGroup]:
+    #cppname: HOM_NodeType::parmTemplateGroup
+    Return the group of parm templates corresponding to this node type's
+    parameter interface.
+
+    See [Hom:hou.ParmTemplateGroup] for more information on parm template
+    groups.  To change the parameter interface for a node type defined by a
+    digital asset, see [Hom:hou.HDADefinition#setParmTemplateGroup].
+
+::`parmTemplates(self)` -> `tuple` of [Hom:hou.ParmTemplate]:
+    #cppname: HOM_NodeType::parmTemplates
+    Return a tuple of parm templates for the parameters on this node type.
+    Note that spare parameters on individual node instances are not included
+    in this tuple, since they are independent from the node type.
+
+::`minNumInputs(self)` -> `int`:
+    #cppname: HOM_NodeType::minNumInputs
+    Return the minimum number of inputs that nodes of this type can have.  If
+    these inputs are not connected, the node will generate an error.
+
+::`maxNumInputs(self)` -> `int`:
+    #cppname: HOM_NodeType::maxNumInputs
+    Return the maximum number of inputs that nodes of this type can have.
+    Return 9999 if this node type can accept an unlimited number of inputs
+    (e.g. the merge SOP).
+
+::`maxNumOutputs(self)` -> `int`:
+    #cppname: HOM_NodeType::maxNumOutputs
+    Return the maximum number of outputs that nodes of this type can have.
+    Most node types have only one output, but some, like the split dop, can
+    have multiple.
+
+::`hasEditableInputData(self)` -> `bool`:
+    #cppname: HOM_NodeType::hasEditableInputData
+    Return True if nodes of this node type allow the user to associate data
+    with each input to the node. The purpose of this data may vary from one
+    node type to another. This data can be accessed with methods such as
+    [Hom:hou.Node.editableInputName] and [Hom:hou.Node.setEditableInputName].
+
+::`hasPermanentUserDefaults(self)` -> `bool`:
+    #cppname: HOM_NodeType::hasPermanentUserDefaults
+    Returns whether a user has set permanent defaults for this node type.
+    
+    See also [Hom:hou.Parm#hasTemporaryDefaults]
+
+::`hasUnorderedInputs(self)` -> `bool`:
+    #cppname: HOM_NodeType::hasUnorderedInputs
+    Return whether it is impossible for this node type to have gaps in its
+    connected inputs.  For example, the cookie SOP has two inputs, and it's
+    possible for only the second input to be connected, so this method would
+    return False.  However, the merge SOP cannot have any gaps in its inputs,
+    so this method would return True.
+
+    See also [Hom:hou.Node#inputs], [Hom:hou.Node#inputConnections], and
+    [Hom:hou.Node#inputConnectors].
+
+::`isGenerator(self)` -> `bool`:
+    #cppname: HOM_NodeType::isGenerator
+    Return if this node type has been flagged as a generator.  For example,
+    a grid SOP generates new geometry, while a subdivide SOP does not, and
+    instead processes the geometry passed into it.  See also
+    [Hom:hou.NodeType#minNumInputs].
+
+::`isManager(self, include_management_types=True)` -> `bool`:
+    #cppname: HOM_NodeType::isManager
+    Return whether this NodeType is a manager.  The manager node instances are
+    `/obj`, `/out`, `/part`, `/ch`, `/shop`, `/img`, and `/vex`.
+
+    If `include_management_types` is set to True then this method will
+    additionally return True if this node type is a management node type such
+    as a SHOP network, or VOP network, etc.
+
+::`icon(self)` -> `str`:
+    #cppname: HOM_NodeType::icon
+    Return the name or path of the icon for this node type.  Note that node
+    types that ship with Houdini use a name instead of a full path, and
+    Houdini uses its search path to locate the icon with that name.
+
+::`resolvedIcon(self)` -> `str`:
+    #cppname: HOM_NodeType::resolvedIcon
+    Same as icon() except that this is intended for use with UI elements
+    which may not know how to resolve certain syntaxes particular to specific
+    `hou.NodeType` subclasses.
+
+::`isReadable(self)` -> `bool`:
+    #cppname: HOM_NodeType::isReadable
+    Return True if this node type is readable and False otherwise.  A readable
+    node type is one that you can create node instances from.
+
+::`isWritable(self)` -> `bool`:
+    #cppname: HOM_NodeType::isWritable
+    Return True if this node type is writable and False otherwise.  A writable
+    node type is one that you can make changes to.
+
+::`areContentsViewable(self)` -> `bool`:
+    #cppname: HOM_NodeType::isWritable
+    Return True if the node network contained in the node type is viewable and
+    False otherwise.
+
+::`containedNodeTypes(self)` -> `tuple` of `str`:
+    #cppname: HOM_NodeType::containedNodeTypes
+    Return a tuple of all NodeType names of the contents of an HDA.
+
+::`childTypeCategory(self)` -> [Hom:hou.NodeTypeCategory] or `None`:
+    #cppname: HOM_NodeType::childNodeType
+    Return the NodeTypeCategory for this NodeType's children, or `None` if
+    this NodeType doesn't allow children.
+
+::`embeddedHelp(self)` -> `str`:
+    #cppname: HOM_NodeType::embeddedHelp
+    Return the help text embedded in this node type. Return an empty string
+    if no embedded help exists.
+
+    The embedded help is searched for in two different places in the following
+    order:
+    - If an HDK node, the text given by its `OP_Operator::getHDKHelp()` override
+    - If an HDA node, the corresponding result of hou.HDADefinition.embeddedHelp()
+
+::`helpUrl(self)` -> `str`:
+    #cppname: HOM_NodeType::helpUrl
+    #replaces: /commands/optype, /expressions/optypeinfo
+    Return the URL where the node type stores the documentation, e.g., a file 
+    name or an HDA section path.  May return an empty string if node type
+    does not know where the documentation is.
+
+::`defaultHelpUrl(self)` -> `str`:
+    #cppname: HOM_NodeType::defaultHelpUrl
+    #replaces: /commands/optype, /expressions/optypeinfo
+    Return a generic URL that the help system will try to resolve to
+    the actual location that stores the node type documentation.
+    The generic URL is in the form "operator:table/optypename" and may include
+    additional information such as a namespace or a version.
+
+::`defaultColor(self)` -> [Hom:hou.Color]:
+    #cppname: HOM_NodeType::defaultColor
+    Return the color used to display a node of this type in the
+    network view if the node's [Hom:hou.nodeFlag.ColorDefault] flag is set.
+
+::`setDefaultColor(self, color)`:
+    #cppname: HOM_NodeType::setDefaultColor
+    Set the color used to display a node of this type in the
+    network view if the node's [Hom:hou.nodeFlag.ColorDefault] flag is set.
+    Pass None as the `color` parameter to remove the type-specific default.
+
+::`defaultShape(self)` -> `str`:
+    #cppname: HOM_NodeType::defaultShape
+    Return the name of the shape used to display a node of this type in the
+    network view if no shape is explicitly assigned to the node.
+
+::`setDefaultShape(self, shape)`:
+    #cppname: HOM_NodeType::setDefaultShape
+    Set the name of the shape used to display a node of this type in the
+    network view if no shape is explicitly assigned to the node.
+    Pass None as the `shape` parameter to remove the type-specific default.
+

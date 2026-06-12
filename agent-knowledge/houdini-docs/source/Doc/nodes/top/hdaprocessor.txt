@@ -1,0 +1,434 @@
+#type:     node
+#context:  top
+#internal: hdaprocessor
+#icon:     TOP/hdaprocessor
+#since: 17.5
+
+= HDA Processor =
+
+"""Creates work items that cook a digital asset"""
+
+This node generates work items that cook an HDA using `hython`. 
+
+You can specify the values of the HDA's parameters in the __HDA Parameters__ tab of the node, which are then applied as attributes on the node's work items and used in the job environment to configure the HDA before cooking.
+
+The __HDA Processor__ node currently supports Object, SOP, COP2, and LOP-type HDAs.
+
+TIP:
+    * The `$HH/help/files/pdg_examples/top_roaderbuilder` example shows how you can use this node to write out geometry defined in a digital asset.
+    * The `$HH/help/files/pdg_examples/top_feedbackhda` example shows how you can use this node inside of a [feedback loop|/tops/looping].
+
+@top_attributes
+This node creates attributes on work items for all spare parms added
+to the __HDA Parameters__ folder on the node. 
+
+Additionally, it also creates the following built-in attributes:
+
+::`batchmode`:
+    #type: integer
+
+    Determines the [Batch Mode|#bathcmode] setting.
+    * 0 = Off
+    * 1 = All Items in One Batch
+    * 2 = Custom Batch Size
+
+::`connectiontimeout`:
+    #type: integer
+
+    The connection timeout limit (ms) when using the HDA Processor service.
+
+::`cookwhen`:
+    #type: integer
+
+    Determines the [Cook Batch When|#cookwhen] setting.
+    * 0 = All Items are Ready
+    * 1 = First Item is Ready
+
+::`hda`:
+    #type: string
+
+    The path to the digital asset that is cooked by the work item's job.
+
+::`operatortype`:
+    #type: string
+
+    The operator type within the digital asset. 
+
+    If you do _not_ specify an operator type using the [Operator Type|#optypeselection] parameter, then this attribute is set to the empty string and the work item will use the first operator in the `.hda`.
+
+::`createfileinput`:
+    #type: integer
+
+    Determines the [Create File Inputs|#createfileinput] setting.
+    * 0 = Do not create file inputs
+    * 1 = Create file inputs
+
+::`missinginput`:
+    #type: integer
+
+    Determines the [Missing Input|#missinginput] setting.
+    * 0 = Raise Error
+    * 2 = Ignore
+
+::`fileinputs`:
+    #type: integer
+
+    Specifies the number of file inputs that are input to the HDA.
+
+::`writeoutput`:
+    #type: integer
+
+    Determines the [Write Outputs|#writeoutput] setting.
+    * 0 = Do not write outputs
+    * 1 = Write outputs
+
+::`dumpdebug`:
+    #type: integer
+
+    Determines whether or not to save a debug `.hip` file.
+    * 0 = Do not save .hip file
+    * 1 = Save .hip file
+
+::`debughipfile`:
+    #type: string
+
+    If `dumpdebug` is set, this attrbiute determines the path that the debug .hip file will be saved to
+
+::`dumpperf`:
+    #type: integer
+
+    Determines whether or not the performance monitor should be run while cooking the .hda.
+
+::`perffile`:
+    #type: string
+
+    If `dumpperf` is enabled, this specifies the path that the performance monitor output is saved to. If this attribute is empty, performance monitor output goes to the work item's log instead.
+
+::`debugoutputs`:
+    #type: string
+
+    Determines whether debug output files like the performance monitor or saved scene should be reported as work item outputs.
+
+::`inputpath`:
+    #type: string
+
+    A list of paths to the file inputs that are input to the HDA.
+
+::`outputfiles`:
+    #type: integer
+
+    Specifies the number of output files that are written from the HDA.
+
+::`hdasopname`:
+    #type: string
+
+    When cooking an Object-level HDA, this specifies the name of the SOP that is the source of the output file(s) to write out. 
+
+    If this empty, then the __HDA Processor__ job attempts to find a valid node to output and issue a warning in the job log.
+
+::`outputpath`:
+    #type: string
+
+    A list of paths that specify the files to be written out.
+
+::`outputtag`:
+    #type: string
+
+    A list of file tags that specify the result tag for each output file.
+
+::`hdaparms_floats`:
+    #type: string
+
+    A list of names for all the float attributes that specify an HDA Parameter float value.
+
+::`hdaparms_ints`:
+    #type: string
+
+    A list of names for all the integer attributes that specify an HDA Parameter integer value.
+
+::`hdaparms_strings`:
+    #type: string
+
+    A list of names for all the string attributes that specify an HDA Parameter string value.
+
+::`hdaparms_buttons`:
+    #type: string
+
+    A list of names for all the integer attributes that specify an HDA Parameter button value. 
+
+    NOTE:
+        Buttons are converted into toggles within the __HDA Parameters__ tab. When a toggle is _on_, it means that the __HDA Processor__ will _press the button_ before cooking.
+
+@parameters
+
+== Generation ==
+
+~~~~ Asset ~~~~
+    Template Node:
+        #id: templatenode
+
+        Selects an instance of a digital asset within the current Houdini session. 
+
+        All the template node's non-default parameter values are applied to the __HDA Processor's__ [HDA Parameters|#hdaparms].
+
+    HDA File:
+        #id: inputfile
+
+        Specifies the path of the HDA to cook.
+
+        This path can be absolute or it can be relative to `HOUDINI_PATH`. For example, if an asset like `myasset.hda` is in a sub-directory `otls` in `hou.homeHoudiniDirectory()`, you can specify that HDA's path as `otls/myasset.hda`.
+
+        Any HDAs that are added to this node's [File Dependencies|#filedepend] are automatically copied to the `$PDG_TEMP/otls` directory. Any nested HDAs that are required by the HDA being cooked and are _not_ otherwise available in the user's `HOUDINI_PATH` also need to be added as a __File Dependency__.
+
+    Add HDA Parameters:
+        #id: addhdaparms
+
+        This menu controls how HDA Parameters and their values are added to the work item as attributes. The HDA Parameter attributes on the work item are used to set the node's parameter values during the cook. The names of HDA Parameters are specified in four string attributes: `hdaparms_floats`, `hdaparms_ints`, `hdaparms_strings`, and `hdaparms_buttons`. For any parameter names specified in these attributes, there must be a corresponding attribute with the same name which specifies the values of the parameter.
+
+        Automatically:
+            The node will automatically add the necessary work item attributes by inspecting the parameters within the HDA Parameters tab.
+
+        Manually:
+            When this option is selected, the necessary HDA Parameter work item attributes must be manually added by an upstream node. This option is useful when the HDA is procedurally specified and is therefore cooking different HDAs that have different parameters.
+   
+    Specify Operator Using:
+        #id: operatorselection
+
+        Determines how the operator type should be specified.
+
+        First Definition in Asset:
+            The operator is chosen automatically, using the first definition in the asset.
+
+        Custom String:
+            The operator type is set using a custom string.
+
+    Operator Type:
+        #id: operatortype
+
+        The name of the operator type to select from within the digital asset. If the operator type is invalid or unset, the __HDA Processor__ will pick the first type it finds when cooking the asset.
+
+        This parameter is only available when __Specify Operator Using__ is set to __Custom String__.
+
+    Update HDA Parameters:
+        #id: updateHDAParms
+
+        Updates the parameters listed in the __HDA Parameters__ tab.
+
+    Filter HDA Parameters:
+        #id: filterparms
+
+        Opens the __Filter HDA Parameters__ window.
+
+        You can use this window to configure which parameters from the asset should be included in the [HDA Parameters|#hdaparms] tab. Any parameters that are included in __HDA Parameters__ will have their values set when the __HDA Processor__ cooks the HDA.
+
+~~~~ Work Items ~~~~
+
+    :include processor_common#pdg_workitemgeneration:
+
+    :include processor_common#pdg_cachemode:
+
+    :include processor_common#pdg_cooktype:
+
+    :include processor_common#pdg_servicename:
+
+    Delete HDA Instance after Cooking:
+    #id: inprocesscleanup
+
+    When __Cook Type__ is set to __In Process__, this parameter determines whether or not work items should clean up instances of the .hda that they create while cooking. If this parameter is enabled, each work item will create and destroy an instance of the HDA when it cooks. Otherwise, if the parameter is disabled the HDA instances will not be deleted after cooking. Additionally, work items will attempt to reuse existing instances when possible.
+
+    Batch Mode:
+        #id: batchmodes
+
+        Determines how batch jobs are submitted by the node.
+
+        Off:
+           No batching is performed. Each work item is submitted as its own individual job.
+
+        All Items in One Batch:
+
+           All work items are submitted as a single batch job and take place in a single `Hython` session. 
+
+           This option can significantly increase the speed at which the node finishes cooking, especially if the HDA has a relatively quick cooking time such that the time to start up a `Hython` process is longer than the time it takes to cook the HDA.
+
+        Custom Batch Size:
+           Work items are submitted as batch jobs that are the size specified by the __Batch Size__ parameter.
+
+           This option can significantly increase the performance of the node since it allows for various optimizations to be performed. For example, like only having to instantiate the HDA once per batch job.
+
+    Batch Size:
+        #id: batchcount
+
+        This parameter is only available when __Batch Mode__ is set to __Custom Batch Size__.
+
+        Specifies the size of each batch. If there is underflow in the last batch, then the size of the last batch is the remaining work items.
+
+    Cook Batch When:
+        #id: cookwhen
+
+        This parameter is only available when __Batch Mode__ is _not_ set to __Off__.
+
+        Determines when batches of work items are scheduled. 
+
+        By default, the batch is scheduled once the dependencies for all work items are cooked. However, it is also possible to schedule the batch as soon as the first work item can run.
+
+        All Items are Ready:
+           The batch is only scheduled once all dependencies on all work items in the batch are satisfied.
+
+        First Item is Ready:
+           The batch is scheduled as soon as the dependencies for its first work item are ready. The HDA Processor wrapper script used by PDG communicates back to PDG as the job is running to check the status of the dependencies before cooking each work item in the batch. This incurs slightly more network overhead, and requires ongoing communication between the job and PDG.
+
+~~~~ Asset Inputs ~~~~
+
+    Create File Inputs:
+        #id: createfileinput
+
+        When on, one or more file nodes are instantiated and wired as inputs to the asset. You can use this to chain multiple __HDA Processor__ nodes together more easily.
+
+        When using this parameter, the HDA type must be able to support file inputs. For example, Object-level HDAs would _not_ work with this parameter.
+
+    Input File Source:
+        #id: inputsource
+
+        This parameter is only available when __Create File Inputs__ is _on_.
+
+        Determines the source of the input files.
+
+        Upstream Output Files:
+           The upstream output files with the tag specified by the __File Tag__ parameter are used as inputs to the HDA. 
+
+           This option is particularly useful when the number of inputs vary.
+
+        Custom File Paths:
+           The files you specify with the __Number of Inputs__ multi-parm are used as inputs to the HDA.
+
+    Missing Input:
+        #id: missinginput
+
+        This parameter is only available when __Create File Inputs__ is _on_.
+
+        Determines how __HDA Processor__ behaves when one or more of its inputs are missing.
+
+        Raise Error:
+            If an input is missing on an input __File__ node, then the __File__ node will error out and cause the cook to fail.
+
+        Ignore:
+            If an input file is missing from disk, the __File__ nodes are set to produce No Geometry and no error is be raised.
+
+    File Tag:
+        #id: inputfiletag
+
+        This parameter is only available when __Create File Inputs__ is _on_.
+
+        Specifies the file tag of the upstream output files to use.
+
+    Number of Inputs:
+        #id: fileinputs
+
+        This parameter is only available when __Input File Source__ is __Custom File Paths__.
+
+        Specifies the number of input file nodes to create.
+
+    Input File #:
+        #id: customfile
+
+        This parameter is only available when __Input File Source__ is __Custom File Paths__.
+
+        Specifies the path to the input file that will be loaded in by the created __File__ node.
+
+~~~~ Asset Outputs ~~~~
+
+    HDA Type:
+        #id: hdatype
+
+        Identifies the type of asset you are working with: Object, Sop, Lop, or Cop2.
+
+        __HDA Processor__ automatically sets the __HDA Type__ based on the type of HDA you selected and deactivates any __Asset Output__ parameters that are not required for the asset type. 
+
+    Write Outputs:
+        #id: writeoutput
+
+        When on, __HDA Processor__ outputs geometry to disk from the display node in the asset.
+
+        If your asset contains a COP network or a ROP network, then it would be useful to turn _off_ this parameter.
+
+    Sop Path:
+        #id: hdasopname
+
+        This parameter is only available when __HDA Type__ is __Auto__ or __Object__.
+
+        Specifies the operator path or SOP name for the geometry that __HDA Processor__ will output. 
+
+        We recommend that you use an operator path specified relative to the top-level node of the HDA. For example, if you have an Object-level asset with a geometry node inside it named `geometry_to_export`, and you want to write out the geometry of that node to a file, then you should specify the SOP path as `./geometry_to_export`.
+
+    Number of Outputs:
+        #id: numberoutputs
+
+        Specifies the number of outputs. SOPs can have more than 1 output.
+
+    Output File Name #:
+        #id: outputfile
+
+        Specifies the name of the output file.
+
+    Output Tag #:
+        #id: outputtag
+
+        Specifies the result tag assigned to the result file.
+
+~~~~ Debugging ~~~~
+    Enable Performance Monitor Logging:
+	#id: enableperfmon
+
+	When on, the performance monitor is started when the .hda begins cooking, and stopped when the cook completes. The performance monitor stats are logged to the work item output or to a file on disk, depending on whether __Performance File__ is enabled.
+
+    Performance File:
+	#id: perffile
+
+	When enabled, performance monitor data is written to the path specified by this parameter.
+
+    Save Debug HIP File:
+        #id: debughipfile
+
+        When enabled, this parameter specifies the filepath of the debug HIP file that will be written to disk.
+
+    Report Debug File as Outputs:
+	#id: debugoutputs
+
+	When this parameter is enabled, the output files specified by __Save Debug HIP File__ and __Performance File__ are added as work item outputs when the work item finishes cooking.
+
+    Report Nested Node Errors:
+        #id: reportnestederrors
+
+        When this parameter is enabled, error messages will be retrieved and logged for all nodes that are in an error state. When it is disabled, only the top level node error will be logged.
+
+== Schedulers ==
+
+:include processor_common#topscheduler:
+
+:include processor_common#pdg_schedulewhen:
+
+:include processor_common#pdg_workitemlabel:
+
+:include processor_common#pdg_workitemlabelexpr:
+
+:include processor_common#pdg_workitempriority:
+
+:include processor_common#pdg_workitempriorityexpr:
+
+:include processor_common#pdg_commandtype:
+
+:include processor_common#pdg_command:
+
+== HDA Parameters ==
+#id: hdaparms
+
+The parameters in this tab section of the node are automatically filled in based on the parameter interface of the current digital asset. The parameters you set here are copied to work item attributes and applied to the asset when it is cooked.
+
+== Files ==
+#id: filedepend
+
+:include processor_common#pdgnodedeps:
+
+@related
+- [Node:top/ropfetch]
+- [Node:top/ropgeometry]

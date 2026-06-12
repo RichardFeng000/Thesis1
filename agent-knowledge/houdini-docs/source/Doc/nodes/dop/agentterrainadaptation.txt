@@ -1,0 +1,118 @@
+#type: node
+#context: dop
+#internal: agentterrainadaptation
+#icon: CROWDS/agentterrainadaptation
+#tags: crowds
+#version: 3.0
+#since: 15.5
+
+= Agent Terrain Adaptation =
+
+"""Adapts the legs of an agent to conform to terrain and prevent the feet from sliding."""
+
+This node is used as part of a crowd simulation to modify the transforms of
+agent leg bones to avoid intersection with terrain and prevent the feet from sliding.
+
+@parameters
+
+:include /nodes/dop/agentterrainprojection#enable:
+
+:include /nodes/dop/agentterrainprojection#partgroup:
+
+Source:
+    :include /nodes/dop/agentterrainprojection#terrainsource/:
+
+:include /nodes/dop/agentterrainprojection#terrainsoppath:
+
+:include /nodes/dop/agentterrainprojection#terrainobject:
+
+:include /nodes/dop/agentterrainprojection#terraingroup:
+
+== Terrain Adaptation ==
+
+Enable Foot Locking:
+    #id: enablefootlocking
+    When turned on, prevents the ankle and toe from sliding when the foot should be planted.
+    The channels specified on the [Agent Prep SOP|Node:sop/agentprep] are used to determine when the foot should be planted during the animation clip, as well as how to blend out of the locked position.
+    This option also improves terrain adaptation for situations where the unadjusted foot position is above the terrain, since the solver can distinguish between when the foot should be planted and when the foot is actually supposed to be above the ground.
+    This option may still be used if no terrain object is specified.
+
+    The optional `agentterrainadaptation_footdown` float array point attribute can be used to override the foot down values computed from the agent's animation clips.
+    The attribute is expected to contain a replacement foot down value for each entry in the `agentrig_footchannels` point attribute.
+    This may be useful when applying terrain adaptation to cached agents.
+
+Adjust Hips:
+    #id: adjusthips
+    When turned on, adjusts the position of the hips to ensure that the legs are not over-stretched when planting the feet on uneven terrain. This parameter is available when __Enable Foot Locking__ is turned on.
+
+Hip Offset:
+    #id: hipoffset
+    When __Adjust Hips__ is turned on, this specifies an additional offset to shift the hips up or down.
+
+Hip Shift Per Frame:
+    #id: hipshiftperframe
+    When turned on, specifies how much the hips can be shifted by in a single frame. This can reduce sudden hip motion on uneven terrain. This parameter is available when __Adjust Hips__ is turned on.
+
+Knee Damping Threshold (%):
+    #id: kneedampingthreshold
+    When the distance from the upper leg to the target ankle position is greater than this percentage of the maximum leg length, the knee angle is damped so that it smoothly approaches a 180 degree angle as the target ankle position is extended.
+    This can prevent the knee from popping when the leg is almost fully extended. 
+
+    NOTE:
+        This can allow the leg to stretch slightly, as keeping the foot planted on the terrain is a higher priority.
+
+Enable Terrain Adaptation:
+    #id: enableterrainadaptation
+    When turned on, adjusts the agents' legs to conform to the terrain.
+
+Lean Angle Per Frame:
+    #id: leanangle
+    When navigating uneven terrain, the agent can lean forward or backward. When turned on, this parameter specifies the maximum angle (in degrees) that the agent can tilt in a single frame. This parameter is available when __Enable Terrain Adaptation__ is turned on.
+
+Backward Lean:
+    #id: backwardlean
+    When __Enable Terrain Adaptation__ is turned on, this is how far (in degrees) the agent can lean backward.
+
+Forward Lean:
+    #id: forwardlean
+    When __Enable Terrain Adaptation__ is turned on, this is how far (in degrees) the agent can lean forward.
+
+Reference Direction:
+    The original facing direction of the agent. This is used along with the __Reference Up__ vector to define the plane of the 2-bone IK adjustment for the legs.
+
+Reference Up:
+    The original up vector of the agent. This controls the direction of hip adjustment and foot planting.
+
+== Guides ==
+
+Show Guide Geometry:
+    #id: showguide
+    When turned on, displays guide geometry indicating the positions of the lower limb joints and whether the feet are locked.
+
+Scale:
+    #id: guidescale
+    When __Show Guide Geometry__ is turned on, this is the size of the guide geometry.
+
+Locked Scale:
+    #id: lockedscale
+    When __Show Guide Geometry__ is turned on, this is the __Scale__ to indicate when the foot is locked.
+
+Color:
+    #id: guidecolor
+    When __Show Guide Geometry__ is turned on, this is the color of the guide geometry.
+    When __Enable Foot Locking__ is turned on, the color ramp indicates when the ankle and toe joints are locked or blending out of the locked position.
+
+@inputs
+
+Agent:
+    The packed primitive agent to modify.
+
+@outputs
+
+Agent:
+    The modified packed primitive agent with terrain adaptation applied.
+
+@related
+- [Node:sop/agentprep]
+- [Node:dop/agentterrainprojection]
+- [Node:dop/crowdsolver]

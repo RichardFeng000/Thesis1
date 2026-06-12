@@ -1,0 +1,309 @@
+= Reference =
+#type: node
+#context: lop
+#internal: reference
+#version: 2.0
+#icon: LOP/reference
+#group: layers
+#since: 19.5
+
+"""References the contents of a external USD files and/or layers created by other LOP nodes into a branch of the existing scene graph tree. Can also remove or replace existing references."""
+
+== Overview ==
+
+This node lets you reference a tree of primitives from a different location, into your current scene graph. These other locations can be external files, other LOP nodes, or even different primitives within the same tree. Multiple references can be made to the same source, allowing you to re-use existing primitives.
+
+See the section [References Explained|#refdetails] for details about this USD concept.
+
+== Tips == (tips)
+
+* When an __Action__ parameter is set to __Create New Primitives__, the __Primitive Path__ must specify a single primitive path. This parameter is re-evaluated for each reference being created, and if necessary will be made unique by appending a numeric suffix.
+
+* When an __Action__ parameter is set to __Edit Existing Primitives__, the __Primitive Path__ is interpreted as a primitive pattern. The reference is added to every primitive that matches the pattern.
+
+* If the prim you specify to reference onto already has existing references, the new reference will be composed _with any existing references_. See the __Composition > Pre-Operation__ parameter for how to clear existing references before adding a new one.
+
+* The reference operations specified on this node are performed in order, so multiple references can be added to a single primitive. For example, a `Create` action for the multi-input might create a some new primitives, then a subsequent `Inherit` operation can add an inherit arc to each of these newly created reference primitives.
+
+== How to ==
+
+The "target" that gets referenced onto a primitive in the scene graph tree is often in an external file, however this node can also reference a prim in the output of another LOP node.
+
+:task: Reference a prim in an external file:
+
+    # Set the __Primitive Path__ to the scene graph path at which the referenced prim should be attached.
+
+    # Set the __Reference Type__ to __Reference Files__ or __Payload Files__ (see [payloads|/solaris/glossary#payloads] for more information).
+
+    # Set the __File Pattern__ to the file path of the USD file to reference in. This file path can include wild cards to match multiple files on disk, in which case a new primitive will be created for each matching file.
+
+    # In addition to standard wildcard matching, the __File Pattern__ parameter can contain the special token `<LASTMATCH>`. When appearing after a path component with a wildcard, this token will be set to the value used to fill in that wildcard component. So if the file `/tmp/assets/Book/Book.usd` exists on disk, a __Reference Path__ of `/tmp/assets/*/<LASTMATCH>.usd` will find the `Book.usd` layer. This token is very useful when your asset naming conventions involve a USD file that matches the parent directory name.
+
+    # Use the __Reference Primitive__ pop-up menu if you want to choose the prim in the external file to load in.
+
+    # Usually you can leave __Reference Primitive__ set to __Reference Automatically Chosen Primitive__. If you want to import a specific prim, change __Reference Primitive__ to "Reference specific primitive" and enter the prim path in __Reference Primitive Path__.
+
+:task: Reference a prim from the output of a LOP node:
+
+    # Connect the LOP node containing the stage you want to reference to this node's multi-input.
+
+    # The __Primitive Path__ will be re-evaluated for each connected input, and can include [local variables|#locals]  which will generate a separate primitive for each input connection.
+
+    # For a single addition, you can set the __Reference Primitive Path__ to the prim to import.
+
+        If you have multiple inputs connected to this node's multi-input:
+
+        * You can explicitly specify the destination primitive which will hold the reference using the table at the bottom of the parameter interface. This table can also be used to specify a different times to reference each input, and a specific primitive to reference from each input.
+
+        * You can set __Reference Primitive Path__ to a scene graph path to import from the same prim in all inputs, or write an expression which is evaluated from each input connected to this node's multi-input. In the expression, you can use the `@input` local variable (`$IIDX` is deprecated) for the current input index (starting at `1`). (Remember that in string parameters, you must enclose expressions in backticks.)
+
+:task: Reference another prim in the scene graph tree in the first input:
+    
+    # Set the __Primitive Path__ to the scene graph path at which the referenced prim should be attached.
+
+    # Set the __Reference Type__ to __Reference From First Input__, __Inherits From First Input__, or __Specialize From First Input__, depending on the type of composition you want. See [inherits and specializes|/solaris/glossary#inherits] for more information about how these choices differ from a simple reference.
+
+    # Set __Reference Primitive__ to __Reference Specific Primitive__.
+
+    # Set __Reference Primitive Path__ to the scene graph path of the prim you want to reference in.
+
+:task: Block all existing references:
+
+    # Set the __Primitive Path__ to the scene graph path of the prim that currently has a reference you want to block.
+
+    # Set the __Composition > Pre-Operation__ menu to __Clear All References__.
+
+:task: Block one existing reference:
+
+    # Set the __Primitive Path__ to the scene graph path of the prim with the reference you want to remove.
+
+    # Set the parameters to specify the reference you want to remove. For example, if you want to remove a reference to the file `lamp.usd`, set __Reference Type__ to __Reference Files__ and __File pattern__ to `lamp.usd`.
+
+    # Set __Reference Operation__ to __Remove References__.
+
+:task: Reference several prims from an external file:
+
+    # Set the __Reference Type__ to __Reference Files__ or __Payload Files__ (see [payloads|/solaris/glossary#payloads] for more information).
+
+    # Set the __File Pattern__ to the file path of the USD file to reference in. This file path can include wild cards to reference primitives from several files with one node.
+
+    # Set the __Reference Primitive__ to __Reference Specific Primitive__.
+
+    # Set the __Reference Primitive Path__ to `/*` to reference every root primitive from every file.
+
+    # Set the __Primitive Path__ to <code>/&#96;strcat(@sourcename, @primpath)&#96;</code>.
+
+== USD References Explained == (refdetails)
+#display: collapsible collapsed
+:include /solaris/glossary#referencing/:
+
+@locals Local Variables
+`@sourcename`:
+    The name of the file on disk (with the extension removed) or connected input to be referenced. Only set when the __Parameter Order__ is __File Pattern Evaluated Before Primitive Path__.
+`@sourcepath`:
+    The full path of the file on disk or connected input to be referenced. Only set when the __Parameter Order__ is __File Pattern Evaluated Before Primitive Path__.
+`@sourceindex`:
+    An incrementing number for each connected input or file being referenced by this node. Only set when the __Parameter Order__ is __File Pattern Evaluated Before Primitive Path__.
+`@sourceprim`:
+    An incrementing number for the current multi-input connection or file if it is being referenced multiple times. Only set when the __Parameter Order__ is __File Pattern Evaluated Before Primitive Path__.
+`@sourcenumprim`:
+    The total number of times the current multi-input connection or file will be referenced. Only set when the __Parameter Order__ is __File Pattern Evaluated Before Primitive Path__.
+`@prim`:
+    An incrementing number for each reference created by this node, or for each prim to which a reference is being added. Available with any __Parameter Order__ setting.
+`@primpath`:
+    The full path of the prim to which a reference is being added. Only set when the __Parameter Order__ is __Primitive Path Evaluated Before File Pattern__.
+
+@parameters
+
+== References ==
+
+~~~ Multi-input ~~~
+
+Multi-input:
+    Perform the reference operations from the multi-input.
+
+Primitive Path:
+    #id: primpath
+
+    In create mode, this parameter specifies a single primitive path. This is the scene graph path where the referenced branch will be attached. If this prim doesn't exist, the node will create it. In edit mode, this parameter is a primitive pattern that will be matched against the existing primitives on the stage connected to this node's first input. You can use [local variables|#locals] to control the reference primitive path.
+
+Action:
+    #id: createprims
+
+    Whether this node should create new prims for the multi-input connections, or edit existing prims. Create mode will also edit a prim if it already exists, but a unique primitive name will be created automatically for each reference created for each multi-input connection. Edit mode allows for adding references to any number of existing prims.
+
+Primitive Count:
+    #id: primcount
+
+    In __Create New Primitives__ mode, the number of referencing primitives to create for each multi-input connection.
+
+Reference Type:
+    #id: reftype
+
+    The type of composition arc to create to the referenced prim.
+
+    Reference Inputs:
+        Reference in a prim from the multi-input connections.
+
+    Payload Inputs:
+        Reference in a prim from the multi-input connections as a [payload|/solaris/glossary#payloads].
+
+Make Instanceable:
+    #id: instanceable
+
+    Mark the new or modified prims as [instanceable (as in "native instancing")|/solaris/glossary#instancing]. This saves memory if you reference the same branch into multiple places, but makes the descendants of the referenced prim not editable. If this option is off, the prims are not explicitly marked as not instanceable. Instead, the current instanceable value on each prim is left unchanged.
+
+Reference Primitive:
+    #id: refprim
+
+    Controls which prim to import from the multi-input connections.
+
+    Reference Automatically Chosen Primitive:
+        If the referenced input connection has a [default primitive|/solaris/glossary#default_prim] set, use that. If there is no default prim, use the first Xform prim at the root. If there is no Xform prim at the root, use the first root prim of any type.
+
+    Reference Default Primitive:
+        If the referenced input connection has a [default primitive|/solaris/glossary#default_prim] set, use that. If not, display a warning on this node.
+
+    Reference Specific Primitive:
+        Reference in the scene graph path in the __Reference Primitive Path__ parameter. In this mode the reference primitive specified in each row of the input table takes precedence over the value in the __Reference Primitive Path__ parameter.
+
+Reference Primitive Path:
+    #id: refprimpath
+
+    The scene graph path of the prim in the referenced layer that that is composed onto the stage. Contents of the referenced layer outside of this referenced primitive path will not appear on the composed stage. This parameter is only used if the __Reference Primitive__ parameter is set to __Reference Specific Primitive__.
+
+    (If you set this field `automaticPrim` or `defaultPrim`, it mimics the behavior of setting __Reference Primitive__ to __Reference Automatically Chosen Primitive__ or __Reference Default Primitive__.)
+
+
+~~~~ File and Internal References ~~~~
+
+Number of References:
+    This node can add multiple references to external files and primitives already in the scene, each of which can be controlled separately.
+
+Enable:
+    Perform the reference in this instance of the multi-parm.
+
+Parameter Order:
+    #id: parameterorder
+
+    Set this parameter to __File Pattern Evaluated Before Primitive Path__ to allow the use of wild cards in the __File Pattern__ parameter. For each matching file the __Primitive Path__ will be evaluated to generate the path of the primitive that should reference the file.
+
+    Set this parameter to __Primitive Path Evaluated Before File Pattern__ to author a single reference on each of a set of prims, where the referenced file or prim can be a function of the prim path that will be holding the reference. For each prim matching the __Primitive Path__, the __File Pattern__ and __Reference Primitive Path__ parameter is re-evaluated, with the ability to access the current __Primitive Path__ to generate a value specific to that primitive.
+
+:include reference#createprims:
+:include reference#primpath:
+
+Primitive Count:
+    In create mode, the number of referencing primitives to create for this multiparm instance.
+
+Reference Type:
+    The type of composition arc to create to the referenced prim.
+
+    Reference File:
+        Reference in a prim from an external USD file.
+
+    Payload File:
+        Reference in a prim from an external USD file as a [payload|/solaris/glossary#payloads].
+
+    Reference From First Input:
+        Reference in another prim from the scene graph tree in the first input.
+
+    Inherit From First Input:
+        Create an "inherits" composition arc to another prim from the scene graph tree (in the first input). The inherit target need not exist yet.
+
+    Specialize From First Input:
+        Creates a "specializes" composition arc to another prim from the scene graph tree (in the first input). The specialize target need not exist yet.
+
+:include reference#instanceable:
+
+File Pattern:
+    When __Reference Type__ is __Reference File__ or __Payload File__, the file path to the file to reference. This parameter can contain wildcards, in which case every matching file found on disk will be added as a separate reference. In create mode, this will create a new primitive for each matching file. In edit mode, all matching files will be referenced onto every primitive matching the __Primitive Path__ pattern.
+
+    When specifying file paths with spaces (whether that path contains wildcard characters or not), each such file must be enclosed in quotes. This parameter value is first split into tokens (separated by whitespace, accounting for quotation marks), and then each token is expanded if it has wildcard characters, or treated as a simple file path if it does not contain any wildcards. Simple file paths will be added as references even if there is no matching file found on disk.
+
+    Wildcard pattern expansions are cached so the disk is only scanned for files the first time a given pattern is expanded on this node. This wildcard expansion cache can be cleared by hitting the __Reload Files__ button.
+
+:include reference#refprim:
+:include reference#refprimpath:
+
+Time Offset (in Frames):
+    #id: timeoffset
+
+    Offsets all time samples from the file or target primitive on the first input. You can use this to re-time animations in the references file.
+
+Time Scale:
+    #id: timescale
+
+    Scales all time samples from the file or target primitive on the first input. You can use this to re-time animations in the references file.
+
+Reload Files:
+    #id: reload
+
+    Click to reload the contents of all files imported by this node. This also clears the cache of file wildcard pattern expansions.
+
+== Created Primitives ==
+
+Primitive Kind:
+    #id: primkind
+
+    If the prim at __Primitive Path__ doesn't exist, this node will create it. If it has to create the prim, it will set it to have this [kind|/solaris/glossary#kind].
+
+    Setting this parameter to `Auto` will not author a Kind on the leaf primitive where the reference is added. Instead, it will examine the Kind of the prim after setting the reference, and automatically set the Kind of ancestor prims to ensure the leaf primitive is part of a valid model hierarchy. Note that this may result in adding a Kind to ancestor prims that were not created by this node. If the referenced prim has no kind, or is not a model kind, `Auto` mode will not author Kind on any prim.
+
+Parent Primitive Type:
+    #id: parentprimtype
+
+    If the prim at __Primitive Path__ doesn't exist, this node will create it. If it has to create the prim, it will give any intermediate prims it has to create this type.
+
+== Composition ==
+
+Handle Missing Files:
+    If the reference is to an external file, this controls what the node does if the referenced file does not exist.
+
+    Error for Missing Files:
+        The node errors, preventing cooking the rest of the network.
+
+    Warn for Missing Files:
+        The node shows a warning, then passes through the first input unchanged.
+
+    Ignore Missing Files:
+        The node silently ignores the missing file, and passes through the first input unchanged.
+
+    Allow Missing Files on the Stage:
+        Author the reference to the sublayer even if it currently doesn't exist. This node and the following nodes will probably print warnings from the USD libraries about missing files.
+
+Pre-Operation:
+    If you set this to a value other than __No Pre-Operation__, the node clears existing references on the node.
+
+    No Pre-Operation:
+        Do not clear existing references on the prim at __Primitive Path__.
+
+    Clear Reference Edits in Active Layer:
+        Clear any additions or removals to the list of references on this prim made _in the currently active layer_.
+
+        *This is not a non-destructive USD edit*. It's more like undoing any changes from previous nodes that are currently "pending" in the active layer.
+
+    Clear All References:
+        Authors an override of the specified reference type which masks all existing references on this primitive, regardless of the layer in which they were authored. This provides a blank slate so that only the references specified by this node will remain.
+
+Reference Operation:
+    How new references added by this node interact with existing references on the prim at __Primitive Path__.
+
+    When editing references on a primitive, you are really making edits to a list. These edits are expressed as adding to the beginning or the end of the list created by composing all weaker layers, or by explicitly removing certain items from the list.
+
+    Add as Strongest References in Prepend List:
+        Make new references stronger than any references from lower layers, and stronger than any previous "prepend" edits in the currently active layer.
+
+    Add as Weakest References in Prepend List:
+        Make new references stronger than any references from lower layers, but weaker than any previous "prepend" edits in the currently active layer.
+
+    Add as Strongest References in Append List:
+        Make new references weaker than any references from lower layers, but stronger than any previous "append" edits in the currently active layer.
+
+    Add as Weakest References in Append List:
+        Make new references weaker than any references from lower layers, and weaker than any previous edits in the currently active layer.
+
+    Remove References:
+        The layers or primitives referenced by this node are removed from the list of references on the destination primitive rather that being added.
+
+        Because this removal is expressed as a list edit, you can selectively remove specific layers from the list of references, no matter what layer authored the original reference.

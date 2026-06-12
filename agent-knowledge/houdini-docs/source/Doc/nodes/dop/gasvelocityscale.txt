@@ -1,0 +1,128 @@
+#type: node
+#context: dop
+#internal: gasvelocityscale
+#icon: DOP/gasvelocityscale
+#tags: pyro
+#version: 1.0
+#since: 19.0
+
+= Gas Velocity Scale =
+
+"""Scales fluid velocity based on the fluid's current speed or a control field."""
+
+== Overview ==
+
+The Gas Velocity Scale DOP provides controls for either slowing down or speeding up the motion of the simulation. 
+
+=== Dampening the motion ===
+
+Dampening the motion is useful when you want to slow down a fast rising fireball's motion over time. 
+
+:task: Create dampening effect on a fast rising fireball:
+    # Make sure __Threshold Field__ is set to `vel` as a __Vector__ type.
+    # To see the current speed on a desired frame, click the __Compute Range__ button next to __Threshold Range__.
+    # Adjust __Threshold Range__ values for the desired range.
+    # Make sure __Scale at Min Threshold__ is set to `1`, and lower the __Scale at Max Threshold__ value below `1` a small amount. Small changes to the scale value can have a large impact on the motion.
+
+=== Motion by another Field ===
+
+This is useful if you want to simulate very fast moving fluid. For example, the smoke from a suddenly erupting volcano, which rapidly slows down in the atmosphere. Or some fluid in liquid type of motion.
+
+:task: Create fast eruption and sudden halt effect:
+    # Set __Threshold Field__ to `temperature` or `flame` as a __Float__ type to use this field to control the motion.
+    # Click the __Compute Range__ button next to __Threshold Range__ to see the current __Threshold Field__ values on a desired frame.
+    # Adjust the __Threshold Range__ values for the desired range.
+    # Set __Scale at Min Threshold__ to `0.85` to slow the fluid motion where threshold is at minimum, and set __Scale at Max Threshold__ to `1.25` to increase the fluid motion where threshold is at maximum. 
+    # Turn off __Apply Scale Below Threshold Min__ and __Apply Scale Above Threshold Max__ to limit the scaling effect only to the given threshold range. 
+    
+    TIP:
+        You may notice that your motion speeds up indefinitely or halts and stops. To better control where the scale is applied in the simulation domain, turn off __Apply Scale Below Threshold Min__ and __Apply Scale Above Threshold Max__ to limit the scaling effect only to the given threshold range, while make sure that __Threshold Range__ minimum is somewhat larger then `0`.
+
+:video:
+    #src: /videos/pyro/gasvelocityscale_karma.mp4
+
+    """Pyro simulation without Gas Velocity Scale on the left and the flame field used as threshold field on the right."""
+
+@parameters
+
+Time Scale:
+    #id: timescale
+    A scaling factor for time inside this solver. 1 is normal speed, greater
+    than 1 speeds up the simulation, while less than 1 slows it down.
+
+== Velocity Scale ==
+
+Threshold Field:
+    #id: vectorthreshold
+    The type and name of the field to use to affect the velocity scale. This threshold field is mapped from the __Threshold Range__ to __Scale at Min Threshold__ and __Scale at Max Threshold__ to control the motion. To dampen velocities based on the current speed, use the default values. To control the motion based on the given field, change the field to `temperature` or `flame` and set the type to __Scalar__.
+
+Threshold Range:
+    #id: speedrange
+    The values of the __Threshold Field__ are mapped from this range to __Scale at Min Threshold__ and __Scale at Max Threshold__. When __Threshold Field__ is set to __Vector__, this value represents the length of the given vector field.
+
+Compute Range:
+    #id: speedrange_computerange
+    Computes the minimum and maximum speed on the current frame. 
+
+Scale at Min Threshold:
+    #id: scalemin
+    The scale to apply at the minimum threshold given by __Threshold Range__.
+
+Scale at Max Threshold:
+    #id: scalemax
+    The scale to apply at the maximum threshold given by __Threshold Range__.
+
+Apply Scale Below Threshold Min:
+    #id: scalebelowmin
+    You may notice that your motion speeds up indefinitely or halts and stops. To better control where the scale is applied in the simulation domain, turn off this parameter. This will make sure that the scale values will be set to `1` anywhere the __Threshold Field__'s value is less then the minimum of __Threshold Range__. When it is off, make sure that the minimum of __Threshold Range__ is higher then `0`.
+
+Apply Scale Above Threshold Max:
+    #id: scaleabovemax
+    You may notice that your motion speeds up indefinitely or halts and stops. To better control where the scale is applied in the simulation domain, turn off this parameter. This will make sure that the scale values will be set to `1` anywhere the __Threshold Field__'s value is higher then the maximum of __Threshold Range__. 
+
+Remap Scale:
+    #id: remapscale
+    Use the __Scale Range Ramp__ to map __Threshold Range__ to __Scale at Min Threshold__ and __Scale at Max Threshold__.
+
+Scale Range Ramp:
+    #id: scaleramp
+    Controls how the minimum and maximum __Scale Range Ramp__ values are mapped to __Scale at Min Threshold__ and __Scale at Max Threshold__.
+
+Control Range:
+    Remaps (normalizes) the __Control Field__ values based on the specified minimum and maximum. The output is used for scaling is always in a range of `0` to `1`.
+
+Compute Range:
+    #id: controlrange_computerange
+    Computes the minimum and maximum range values of the selected field on the current frame. Use this to get an idea of your maximum field value.
+
+Remap Control Field:
+    #id: remapcontrol
+    Allows the __Control Ramp__ to change how the control field should affect the scale between the minimum and maximum values of __Control Range__.
+
+Control Field Ramp:
+    #id: controlramp
+    Controls how the scale values are mapped between the minimum and maximum values of __Control Range__.
+
+== Bindings ==
+
+Velocity Field:
+    #id: velfield
+    The vector field to apply the scaling to.
+
+:include standard_gas_stencil:
+
+== Advanced ==
+
+Use OpenCL:
+    #id: opencl
+    Use the OpenCL device to accelerate computations.
+	
+@outputs
+
+:include standard_data_outputs:
+
+@locals
+
+:include standard_data_locals:
+
+:include standard_locals:

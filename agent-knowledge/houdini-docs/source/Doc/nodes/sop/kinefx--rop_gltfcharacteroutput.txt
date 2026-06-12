@@ -1,0 +1,111 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: rop_gltfcharacteroutput
+#icon: SOP/kinefx-rop_gltfcharacteroutput
+#tags: character, export, rigging, animation
+#since: 19.0
+
+= ROP GLTF Character Output =
+
+"""Export a skinned character with a geometry-based skeleton to a glTF or glb (binary) file."""
+
+NOTE:
+    See the following link for an [overview of importing and exporting GLTF files to and from Houdini.|/io/gltf]
+
+@parameters
+
+:include kinefx--rop_fbxcharacteroutput#execute:
+
+:include kinefx--rop_fbxcharacteroutput#renderdialog:
+
+:include kinefx--rop_fbxcharacteroutput#cliprangemode:
+
+:include /nodes/out/standard#f:
+
+:include /nodes/out/standard#take:
+
+:include /nodes/out/gltf#file:
+
+:include /nodes/out/gltf#exporttype:
+
+:include /nodes/out/gltf#mkpath:
+
+:include /nodes/out/gltf#texturesource:
+
+:include /nodes/out/gltf#imageformat:
+
+:include /nodes/out/gltf#imagequality:
+
+:include /nodes/out/gltf#maxresolution:
+
+:include /nodes/out/gltf#poweroftwo:
+
+Clip Name:
+    #id: clipname
+    #contentfrom: /nodes/out/gltf#animationname
+
+:include /nodes/out/gltf#copyright:
+
+:include /nodes/out/gltf#flipnormalmapy:
+
+:include /nodes/out/gltf#exportcustom:
+
+:include /nodes/out/gltf#exportmaterials:
+
+Export Skin Mesh Name:
+    #id: exportmeshname
+
+    When turned on, adds a name to the mesh representing the skin of this character. The __Mesh Name Source__ parameter controls the naming of the mesh.
+
+Mesh Name Source:
+    #id: meshnamesource
+    #contentfrom: /nodes/out/gltf#meshnamessource
+
+:include /nodes/out/gltf#meshnamesattribute:
+
+Export Joint Names:
+    #id: exportjointnames
+
+    When turned on, adds names to each node in the glTF scene that represents the joints of the skeleton. The `name` attribute on the Capture Pose will be used to name each joint node.
+
+~~~ Scripts ~~~
+
+#contentfrom: /nodes/out/standard#scripts_tab
+
+@attributes
+
+boneCapture:
+    Point attribute on the skin geometry that defines the skinning weights.
+
+:include _kinefx_common#clipinfo:
+
+:include kinefx--rop_fbxcharacteroutput#materialoverride:
+
+name:
+    Point attribute containing the unique name across all points used for
+    identification.
+
+shop_materialpath:
+    Primitive attribute used to specify the path to a shader node used
+    for rendering.
+
+@inputs
+
+Rest Geometry:
+    The character's rest geometry. It must have at least a `name` or `path`
+    primitive attribute for the shape name to save to the primitives. 
+    A `boneCapture` point attribute is also required for skin deformation.
+
+Capture Pose:
+    The character's capture pose for skin deformation.
+
+    Each joint in the skeleton is represented by a point, where the `P` and `transform` (`matrix3`) attributes contain the joint's transform.
+    The point's `name` attribute contains the joint's name, and is matched up with the capture paths in the rest geometry's `boneCapture` attribute when deforming the skin.
+    The skeleton's hierarchy is represented by two-point polygons between the points for each child joint and its parent.
+
+:include standard_kinefx_importoutputs#animatedpose:
+
+@related
+- [Node:sop/kinefx--rop_fbxcharacteroutput]
+- [Node:sop/rop_gltf]

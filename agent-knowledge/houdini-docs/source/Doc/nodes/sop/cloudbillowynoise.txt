@@ -1,0 +1,288 @@
+= Cloud Billowy Noise =
+
+#type:     node
+#context:  sop
+#internal: cloudbillowynoise
+#icon:     SOP/cloudbillowynoise
+#tags: cloud
+#since: 20.0
+
+"""Applies a billowy cloud like displacement noise to a fog volume."""
+
+== Overview ==
+
+Adds a noise displacement pattern to a volume field in order to create a billowy cloud like appearance. Various noise shaping options are available as well as masking controls. This is ideal for modeling large cumulus clouds, while the [Cloud Wispy Noise|Node:sop/cloudwispynoise] is used to add wispy details to the cloud.
+
+@parameters
+
+~~ General ~~
+
+Mask:
+    #id: maskweight
+    When this checkbox turned on, use the blend between the original input volume (given by __Density Volume__) and to modified volume by this node.
+    Setting this value to `0` means that this node will not have an effect on the input volume. Optionally, you can provide a mask volume (given by __Mask Volume__) to mask specific regions in the volume field.
+    
+Invert Mask:
+    #id: invertmask
+    Negates the fog volume mask from the second input, if any.
+
+Iterations:
+    #id: niters
+    Controls the number of displacement iterations. Using a single iteration is generally not enough to create pleasing billowy details. However, doing more than one iteration will slow down the cooking process. When this is turned on, use the __Attenuation__ tab to vary the billowy properties for each iteration for a more visually pleasing results.
+
+~~ Override Look ~~
+
+Cloud Visualization:
+    #id: enablevis
+    When the checkbox is on, overwrites the visualization for the volume.
+
+:include /nodes/sop/skybox#shading:
+
+:include /nodes/sop/skybox#densityscale:
+
+:include /nodes/sop/skybox#ambientshadows:
+
+:include /nodes/sop/skybox#ambientexposed:
+
+:include /nodes/sop/skybox#ambientoccluded:
+
+== Billowy Noise ==
+
+These parameters control the global billowy noise pattern. When __Iterations__ is turned on, these values will only apply on the first iteration, while the __Attenuation__ tab controls the rate of change in the values for each iteration. 
+
+~~~ Noise ~~~
+
+:include attribnoise#basis:
+
+Amplitude:
+    #id: amplitude
+    Controls the effect of the distortion. Large values will create larger billowy details in the pattern, but might create unrealistic looking cloud patterns.
+    
+Element Size:
+    #id: elementsize
+    Uniform scale of elements in the distortion noise. This scale is relative to __Element Size__, which controls the overall pattern size.
+    
+Offset:
+    #id: offset
+    Offset within the evaluated noise field (added to each axis). If you have the general noise effect you want, but want to get a different set of values for a different look, try changing the offset.
+    
+:include attribnoise#linkworleydetails:
+    
+~~~ Value Correction ~~~
+
+:include /nodes/vop/cloudnoise#bias:
+
+:include /nodes/vop/cloudnoise#gain:
+
+:include /nodes/vop/cloudnoise#gamma:
+
+:include /nodes/vop/cloudnoise#contrast:
+
+Value Offset:
+    #id: valueoffset
+    Shifts the internal noise pattern range (roughly `0-1`) to displace the volume in the opposite direction of the surface normal as well.
+    A value of `0.25` will shift this range to `-0.25-0.75`.
+    
+Clamp Below Zero:
+    #id: clampvalue
+    When the __Value Offset__ is larger than zero, this will set any negative noise value back to zero. Use this to create a displacement pattern that has areas without any displacement.
+    
+Complement:
+    #id: invert
+    Inverts the generated noise pattern.
+    
+:include attribnoise#linkfractal:
+
+~~~ Warping ~~~
+
+:include /nodes/vop/cloudnoise#distort:
+
+:include /nodes/vop/cloudnoise#stretch:
+
+:include /nodes/vop/cloudnoise#droop:
+
+:include /nodes/vop/cloudnoise#droopdir:
+
+== Advection ==
+
+~~~ Advect Noise ~~~
+
+Advect Noise:
+    #id: advectnoise
+    Applies additional noise offset to the main noise to create finer details.
+
+Amplitude Scale:
+    #id: advect_ampscale
+    Controls the effect of the advection, large values will advect the noise more. This is a multiplier on the noise amplitude (given by __Amplitude__).
+    
+Element Size Scale:
+    #id: advect_elementsizecale
+    Uniform scale of elements in the noise. This is a multiplier on the noise element size (given by __Element Size__).
+    
+Offset:
+    #id: advect_offset
+    Offset within the evaluated advection noise field (added to each axis). If you have the general noise effect you want, but want to get a different set of values for a different look, try changing the offset.
+    
+~~~ Fractal ~~~
+
+Max Octaves:
+    #id: advect_oct
+    #contentfrom: /nodes/vop/cloudnoise#oct
+    
+Roughness:
+    #id: advect_rough
+    #contentfrom: /nodes/vop/cloudnoise#rough
+    
+== Processing ==
+
+~~~ Noise Generation ~~~
+
+Number of Noises:
+    #id: nnoises
+    These many numbers of noise patterns are generated in one iteration; each with different noise offset. Increasing this value will generate somewhat more filled and larger displacement noise.
+
+Rest Position Bias:
+    #id: restposbias
+    Controls how the internal billowy noise is sampled based on position, greatly effecting the look of the displacement.
+    The value of `1` means that the noise is sampled according to the closest point on the surface defined by the signed distance field of the incoming volume.
+    Just as with displacing a geometry along its normal, the generated peaks have no detail along the axis of displacement. This visual drawback can be eliminated by enabling multiple billowy noise iterations (given by __Iterations__). A value of `0` means that the noise is sampled using the world position of each voxel. While this method applies displacement in all directions, by increasing the noise amplitude (given by __Amplitude__), this method can very easily lead to numerous isolated fog pieces around the main cloud.
+
+Up Vector Bias:
+    #id: upvectorbias
+    When turned on, the displacement will decrease based on the surface normal direction and the up vector.
+    
+Up Vector:
+    #id: upvector
+    User specified up vector for noise falloff.
+    
+Deepen Valleys:
+    #id: deepenvalleys
+    When this is turned on and multiple iterations are set (given by __Iterations__), this will use the accumulated noise pattern in each iteration as a scalar on noise amplitude of the next iteration.
+
+~~~ Volume Operations ~~~
+
+Expand Distance Scale:
+    #id: expanddistscale
+    To apply noise displacement to the incoming volume, the active area must be expanded. The expansion amount is automatically calculated based on the given settings, and this value is a multiplier on top of that value. If you notice artifacts in the generated volume, the displacement amount is probably larger than expansion distance, in which case increase this number to create a larger active region.
+
+Voxel Size Scale:
+    #id: resscale
+    When this is turned on, it resamples the incoming volume in each iteration. This parameter is useful when multiple iterations are set (given by __Iterations__) to increase the number of voxels in the volume with each iteration (given by the __Voxel Size Scale__ parameter on the __Attenuation__ tab).
+    It is rather common first to use a low-resolution incoming volume for testing. However, when you switch the input volume for a higher resolution version, the displacement features might look visually different. To preserve the features, leave the incoming resolution the same while this parameter and multiple iterations are enabled.
+
+Resample SDF:
+    #id: sdfscale
+    To find the normals of the incoming volume, the volume has to be converted to a signed distance field volume. When this is turned on, a lower resolution volume is used than generated the SDF field, speeding up the conversion process. Increased values will generate lower resolution SDF field.
+    
+Fog Isovalue:
+    #id: fogisovalue
+    The crossing point of this value in the volume will be converted to the iso surface. For example, `0` for signed distance fields or `0.5` for fog volumes.
+    
+== Attenuation ==
+
+When __Iterations__ are turned on, these parameters control the rate of change in the corresponding parameter values for each iteration.
+
+~~~ Billowy Noise ~~~
+
+~~~ Noise ~~~
+
+Amplitude:
+    #id: amplitude_atten
+    When __Iterations__ and this parameter are turned on, this controls the amplitude reduction for each iteration.
+
+    When __Amplitude__ is set to `1` and this parameter is `0.35`, the table shows the final amplitude value for each iteration:
+
+    Iteration #1 ||
+        Iteration #2 ||
+            Iteration #3 ||
+    1 |
+        0.35 |
+            0.1225
+
+Element Size:
+    #id: elementsize_atten
+    When __Iterations__ and this parameter are turned on, this controls the element size reduction for each iteration.
+
+Number of Noises:
+    #id: nnoises_atten
+    When __Iterations__ and this parameter are turned on, this controls the reduction in the number of noises for each iteration.
+    
+~~~ Worley Details ~~~
+
+Blend:
+    #id: worleyblend_atten
+    When __Iterations__ and this parameter are turned on, this controls the worley blend reduction for each iteration.
+
+Erosion:
+    #id: worleyerosion_atten
+    When __Iterations__ and this parameter are turned on, this controls the worley erosion reduction for each iteration.
+    
+~~~ Value Correction ~~~
+
+Bias:
+    #id: bias_atten
+    When __Iterations__ and this parameter are turned on, this controls the bias reduction for each iteration.
+
+Gain:
+    #id: gain_atten
+    When __Iterations__ and this parameter are turned on, this controls the gain reduction for each iteration.
+    
+Gamma:
+    #id: gamma_atten
+    When __Iterations__ and this parameter are turned on, this controls the gamma reduction for each iteration.
+
+Contrast:
+    #id: contrast_atten
+    When __Iterations__ and this parameter are turned on, this controls the contrast reduction for each iteration.
+    
+~~~ Fractal ~~~
+
+Max Octaves:
+    #id: oct_atten
+    When __Iterations__ and this parameter are turned on, this controls the number of octave reductions for each iteration.
+
+Roughness:
+    #id: rough_atten
+    When __Iterations__ and this parameter are turned on, this controls the roughness reductions for each iteration.
+
+Distortion:
+    #id: distort_atten
+    When __Iterations__ and this parameter are turned on, this controls the distortion reductions for each iteration.
+    
+Droop:
+    #id: droop_atten
+    When __Iterations__ and this parameter are turned on, this controls the droop reductions for each iteration.
+
+Stretch:
+    #id: stretch_atten
+    When __Iterations__ and this parameter are turned on, this controls the stretch reductions for each iteration.
+    
+~~~ Processing ~~~
+
+Rest Position Bias:
+    #id: restposbias_atten
+    When __Iterations__ and this parameter are turned on, this controls the rest position bias reductions for each iteration.
+
+Up Vector Bias:
+    #id: upvectorbias_atten
+    When __Iterations__ and this parameter are turned on, this controls the up vector bias reductions for each iteration.
+
+Voxel Size Scale:
+    #id: resscale_atten
+    When __Iterations__ and this parameter are turned on, this controls the voxel size reductions for each iteration.
+    
+== Bindings ==
+
+~~~ Bindings ~~~
+
+Density Volume:
+    #id: density_volumename
+    The name of the volume to be used as density for generating the billowy noise. Usually you should leave it as `density`.
+    
+Mask Volume:
+    #id: mask_volumename
+    The name of the volume to be used as mask generating the billowy noise. Usually you should leave it as `mask`.
+
+@related
+- [Cloud Wispy Noise|Node:sop/cloudwispynoise]
+

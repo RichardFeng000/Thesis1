@@ -1,0 +1,398 @@
+= Texture Mask Paint =
+
+#type: node 
+#context: sop 
+#internal: texturemaskpaint
+#tags: texture, paint 
+#since: 20.0
+
+"""Paints a mask into a texture map."""
+
+== Overview ==
+
+Similar to the [Attribute Paint|Node:sop/attribpaint] node, this node provides an interactive painting workflow. However, the Texture Mask Paint node outputs volumetric texture data (an image) instead of geometric attribute values. This frees the mask resolution from the topology, which lets you paint a richly detailed mask on relatively coarse geometry.
+
+The texture data is output as a 2D volume primitive, which is the same primitive type as HeightFields. You can use this primitive as an input for downstream operations, such as in the following ways:
+
+* Use the output with any HeightField SOP. For example, export it to disk as an image file using the [HeightField Output|Node:sop/heightfield_output] node.
+    NOTE:
+        For most HeightField SOPs, the primary incoming layer must be named `height`, so set the Texture Mask Paint's __Mask Name__ to `height`.
+* Use the output with any Volume SOP. For example, the [Volume Wrangle|Node:sop/volumewrangle] or [Volume VOP|Node:sop/volumevop] nodes.
+* Connect this node's second output to the second input of an [Attribute From Map|Node:sop/attribfrommap] node. You can use the data as regular geometry attributes and perform the same functions that you would with the Attribute Paint's output.
+
+For example, use this node for grooming when you want detailed control over a hair growth pattern on a geometrically simple part of a model.
+
+It's recommended you use the latest available driver for this node. If you encounter issues using this node, you can try upgrading your driver.
+
+NOTE:
+    Only Windows and Linux support this node.
+
+:platform:Mac
+   If you create and select this node on macOS, you'll receive a message saying this node isn't yet supported. 
+
+:video:
+    #src: /videos/sop/texture_mask_paint.mp4
+    """Video courtesy of Andriy Bilichenko."""
+
+    ffmpeg -i input.mov -crf 17 -pix_fmt yuv420p output.mp4
+
+== How to ==
+
+The following is an example of how to use the Texture Mask Paint node with the [Scatter in Texture Mask|Node:sop/scatterintexturemask] node.
+
+# Create a [Grid|Node:sop/grid] node in your scene and dive into the node network.
+# Add and then connect to a [UV Texture|Node:sop/texture] node.
+# Add a Texture Mask Paint node.
+# Wire the UV Texture node into the first input of the Texture Mask Paint node.
+# Add a Scatter in Texture Mask node.
+# Wire the Texture Mask Paint's first output into the Scatter in Texture Mask's first input, and its second output into the Scatter in Texture Mask's second input.
+# Select the Scatter in Texture Mask node and set its display flag.
+# Set __Mask__ to `Texture Primitive`. This uses the mask attribute created in the Texture Mask Paint node. The __Texture Name__ updates with the mask attribute name.
+# Select the Texture Mask Paint node to access the tool. The Texture Mask Paint tool menu appears in viewport.
+
+@inputs
+
+Geometry:
+    When you connect geometry to this node's first input, this is the geometry to paint the mask for. The geometry must have a UV attribute. This input is required for the node to function.
+
+Mask Volumes:
+    If you connect to this node's second input, this is the geometry's collection of volume primitives to use as the bottom layers when painting. The node automatically uses the volume primitive with a Name attribute that matches the value of this node's __Mask Name__ parameter.
+    
+@outputs
+
+Geometry:
+    The input geometry, unchanged.
+
+Mask Volumes:
+    The output volumes that contain all input volumes, with any modifications, and new mask volumes that this node adds.
+
+@parameters
+
+Group:
+    #id: group
+
+    The primitives and/or primitive group names (see [group syntax|/model/groups#manual]) that this node affects (paints). If this is blank, the node affects all primitives.
+    
+    You can change the group between brushstrokes to vary what is masked. Changing this group does not affect previous brushstrokes.
+
+UV Attribute:
+    #id: uvattr
+
+    The name of the point or vertex vector attribute to use for mapping the texture to the geometry.
+
+    The default value is `uv`.
+
+Mask Name:
+    #id: maskname
+
+    The name to assign to the Mask Volumes’ output volume. This parameter also determines which volume primitive the Mask Volumes’ input uses.
+
+    If you don't want to use any of the volume primitives connected to the Mask Volumes input as a background layer, use a name that doesn't exist on any of those volumes.
+
+    The default value is `mask`.
+
+Use Alpha:
+    #id: usealpha
+
+    When enabled, the Mask Volumes’ output will contains volumes representing the mask's alpha values.  This parameter also determines if volume primitives the Mask Volumes’ input represent alpha values.
+
+Alpha Name:
+    #id: alphaname
+
+    The name to assign to the Mask Volumes’ output volumes representing the mask's alpha values. This parameter also determines which volume primitives the Mask Volumes’ input represent alpha values.
+
+    The default value is `alpha`.
+
+Resolution:
+    #id: resmenu
+    
+    The pixel resolution of the mask.
+
+    The default value is `1024`.
+
+Output Update:
+    #id: updatemode
+
+    Controls how often to update the Mask Volumes' output volume. Use this parameter when you're painting while displaying a downstream node that uses this node's output volume as an input.
+
+    :box:      
+        Continuous (default):
+            Continuously updates the output volume during a brushstroke.
+
+        On Mouse Up:
+            Updates the output volume only at the end of a brushstroke.
+
+Fill:
+    #id: clear
+
+    The value to which to fill the mask. This parameter fills the entire image, not just the paintable areas (the areas that the geometry's UVs map it to).
+
+    This parameter lets you set the color of the spaces between the UV islands, which means setting this parameter to `0.5` has a different result than painting the entire image with a mask value of `0.5`.
+
+Reset All Changes:
+    #id: resetallchanges
+
+    This button will restore all painted masks to their original state.
+
+Flatten Layers:
+    #id: flattenlayers
+
+    Combines the painted mask with the corresponding mask provided by the
+    second input.  This results in an opaque mask that will overwrite any
+    changes to the corresponding mask provided by the second input.
+
+Paint UDIM Tiles:
+    #id: usedimattr
+
+    When enabled, this parameter allocates a texture for each UDIM tile the geometry covers in UV space.
+
+    All volumes have the same resolution, as specified by the __Resolution__ parameter.
+
+2D Paint Mode:
+    #id: paint2d
+
+    Swaps the geometry for a 2D grid mapped to the full UV range to simulate painting on a 2D canvas, similar to a traditional digital painting application.
+
+    The first input geometry is unwrapped in UV space and placed on top of the grid geometry so you can visualize the UVs while painting. To clearly see the geometry, set the Visualization tool to a mode that shows the wireframe.
+
+    To enhance the simulatation of 2D painting, switch to the __Front viewport__ camera view (hold ((Space)) and press ((3)) or see [Viewing the scene|/basics/view] for more details).
+
+== Brush ==
+
+Brushes determine how brushstrokes affect the painting. The brush __Name__ impacts which __Brush__ parameters appear.
+
+The atomic unit of a brushstroke is a splat. This is like a single stamp of the brush, which resembles a single continuous brushstroke when combined with neighboring stamps.
+
+NOTE:
+    For this node, "Alpha" refers to an image that acts as a stencil when using the __Foreground Value__ to paint.
+
+Name:
+    #id: brushname
+
+    The brush to use for painting.
+
+    TIP:
+        Press ((G)) in the view to select a brush from the radial menu.
+
+    Paint (default):
+        A standard brush for building up paint.
+
+    Erase:
+        Erases the paint by scraping off the current layer of paint, which exposes the input paint layer if one exists. This is different from using the Paint brush while the __Foreground Value__ is set to `0`, which paints the layer black.
+
+    Smooth:
+        Averages out the paint values underneath the brush.
+
+    Smudge:
+        Smears paint from one area of the mesh to another.
+
+    Texture:
+        Uses an image file (see Alpha Image File) as a stencil for the brush splats. This parameter repeats a scaled down image, so it works well with tileable images.
+
+    Stamp:
+         Uses an image file (see Alpha Image File) as a stencil for the brush splats. If the image is scaled down, the outside areas of the image's border are black.
+
+    Dirt:
+        Creates noise that resembles dirt as the stencil.
+
+    Cloud:
+        Creates noise that resembles clouds as the stencil.
+
+Operation:
+    #id: brushop
+
+    Applies the __Foreground Value__ to the pixels of the current painting. Use the __Opacity__ parameter to lessen the affect of this parameter.
+
+    Over (default):
+        Standard digital painting over operation that simulates the real-life application of a physical painting medium.
+
+    Add:
+        The value is added to the existing one. Use a negative value to subtract values.
+
+    Multiply:
+        The value is multiplied by the existing one, which can create a softer reduction in paint values.
+
+Space:
+    #id: brushspace
+
+    Determines how the brush projects onto the geometry.
+
+    World (default):
+        The brushstrokes impact the surface of the mesh as if the brush exists in the 3D scene. The brush is a circle that lies flat against the mesh's surface and affects all pixels within its radius.
+
+    Screen:
+        The brush remains in the camera plane as a circle and doesn't adjust to lie flat against the mesh's surface. The brush affects all pixels within its radius. Use this setting with the __Stamp__ brush to increase the consistency of the brush orientation.
+
+        This setting requires a GPU driver that supports ray tracing. You’ll receive a message if your GPU driver doesn't support ray tracing.
+
+Radius:
+    #id: brushradius
+    
+    The size of the brush's radius in Houdini units.
+
+    The default value is `0.1`.
+
+Foreground Value:
+    #id: brushfgvalue
+
+    The value the brush applies in its painting operation.
+
+    The default value is `1`.
+
+Background Value:
+    #id: brushbgvalue
+
+    An alternate value the brush applies. Hold Ctrl while painting to apply this value.
+
+    It can be useful when painting to switch between a light and dark value. For example, if __Operation__ is set to `Add`, __Foreground Value__ is set to `1`, and __Background Value__ is set to `-1`, you can apply paint with the __Foreground Value__ and then remove paint with the __Background Value__.
+    
+    The default value is `0`.
+
+Spacing:
+    #id: brushspacing
+
+    The space between the brush splats. Lower values decrease the amount of space between splats. Higher values increase the amount of space between splats.
+    
+    This can affect the brush strength because a low value increases the number of splats in the area. 
+
+    The default value is `0.5`.
+
+Opacity:
+    #id: brushopacity
+
+    The strength of transparency for each brush splat. Lower values increase the transparency. Higher values decrease the transparency.
+
+    The default value is `1`, which makes the brushstroke fully opaque.
+
+Soft Edge:
+    #id: brushsoftedge
+
+    The strength of transparency from the outside edges towards the center, softening the brushstroke in a gradient to blur the edges. Lower values decrease the transparency. Higher values increase the transparency.
+
+    The default value is `0.5`.
+
+Alpha Scale:
+    #id: brushalphascale
+
+    The size of the __Alpha Image File__, __Dirt__ noise, or __Cloud__ noise within the brushstroke.
+
+    The default value is `1`.
+
+Alpha Rotate:
+    #id: brushalpharotate
+
+    The orientation of the __Alpha Image File__, __Dirt__ noise, or __Cloud__ noise within the brushstroke.
+
+    The default value is `0`.
+
+Alpha Image File:
+    #id: brushalphaimagefileon
+
+    The image file that the brush uses for a __Stamp__ or __Texture__. This image acts as a mask for each splat to allow for more detailed and complex painting effects.
+
+    The default value is `Mandril.pic`.
+
+=== Advanced ===
+
+Custom Brush File:
+    #id: brushcustomfile
+
+    A geometry file with points (brushes) to override or add to the default set of points. Brushes are internally stored as geometry, and each brush is a point with attributes that determine what settings to use and parameters to expose.
+    
+    There is no official documentation for what attributes must exist on a point so it acts as a brush. View the default brush geometry to see what point attributes need to specified, which you can access by unlocking the HDA, diving inside, and inspecting the BRUSHES stash node.
+
+Reset To Defaults:
+    #id: brushreset
+
+    Resets the brushes to their default definitions. Removes any custom brushes added since the node's creation.
+
+== Symmetry ==
+
+Enable Mirroring:
+    #id: mirror
+
+    Mirrors brushstrokes across an axis, which is set by __Mirror Axis__.
+
+    This parameter is useful when working with symmetric meshes.
+
+Mirror Axis:
+    #id: mirroraxis
+
+    The axis of the mirror plane. The plane passes through the origin in all cases.
+    
+    To effectively offset the mirror plane in some directions, translate the mesh in the opposite direction.
+
+    The default value is `X`.
+
+== Visualization ==
+
+Show Geometry:
+    #id: showgeo
+
+    Displays the geometry in the view. Turn this off so you can display and paint on the geometry of a downstream node that's connected to the Mask Volumes output while this node is selected.
+
+Visualization Type:
+    #id: vistype
+
+    Controls how the mask value displays the mesh.
+
+    Layered (default):
+        Use the mask value to composite a top layer over a bottom layer. When the top layer is solid white and the bottom layer is solid black, this is the same as visualizing the mask.
+
+    Ramp:
+        Use the mask value to create a [color ramp|Wp:Color_gradient].
+
+Maximum Value:
+    #id: fgcolormode
+
+    Specifies what represents a mask value of `1.0` (the foreground).
+    
+    Color (default):
+        Use a color for the mask value.
+    
+    Texture:
+        Add an image file to use texture for the mask value.
+
+Minimum Value:
+    #id: bgcolormode
+
+    Specifies what represents a mask value of `0.0` (the background).
+
+    Color (default):
+        Use a color for the mask value.
+    
+    Texture:
+        Add an image file to use texture for the mask value.
+
+Canvas:
+    #id: canvascolormode
+
+    Specifies what represents an alpha value of `0.0` (the canvas).
+
+    Color (default):
+        Use a color for the mask value.
+    
+    Texture:
+        Add an image file to use texture for the mask value.
+
+== Snapshot ==
+
+Move Stash To New File:
+    #id: movestashtofile
+
+    Offloads the current painting volume to a file on disk. You can use this to reduce the .hip file size.
+
+Load Stash from File:
+    #id: loadstashfromfile
+
+    Loads the stash from disk into the Mask Volumes.
+
+Volumes File:
+    #id: stashfile
+
+    The file that stores the Mask Volumes.
+
+@related
+- [Node:sop/attribfrommap]
+- [Node:sop/attribpaint]
+- [Node:sop/scatterintexturemask]

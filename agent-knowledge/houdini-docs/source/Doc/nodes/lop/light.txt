@@ -1,0 +1,204 @@
+= Light =
+#type: node
+#context: lop
+#internal: light
+#version: 2.0
+#icon: OBJ/hlight
+#group: lighting
+#since: 18.0
+
+"""Creates or edits a USD Light prim. This node also adds some useful Karma-specific attributes."""
+
+:include _simple_prims#oview:
+
+
+== Editing lights in the viewport == (light_state)
+
+:video:
+    #src: /videos/light_tool.mp4
+
+:task: Enter the Light state:
+
+    Select the Light node in the network, then in the viewport click the [Icon:TOOLS/handles] Handles tool, or press ((Enter)).
+
+Mode ||
+    Key ||
+        Description ||
+
+Default |
+    ((Shift + A)) |
+        Position the light using handles.
+
+Diffuse |
+    ((Shift + D)) |
+        Click or drag on a surface to place the light normal to that point.
+
+Specular |
+    ((Shift + S)) |
+        Click or drag on a surface to place the light so there's a reflected highlight at that point.
+
+        You should look through the render camera when using this mode, since it only sets the highlight to show up a certain location _from the current point of view_.
+
+Shadow |
+    ((Shift + F)) |
+        Click on a lit surface to place the pivot point.
+
+        This should be on the part of the model you want to control the shadow for (for example, the edge of a window frame, or a prominent feature of the model).
+
+        ((Shift))-click or drag a point on the shadowed surface to move the point on the shadow corresponding to the pivot point.
+
+Look at |
+    ((Shift + T)) |
+        Position the look-at handle to set a look-at constraint on the light. Use the handles to orbit or elevate the light relative to the target point.
+
+        This turns on the __Enable Look At__ parameter in the light's __Constraints__ section.
+
+        To constrain the light to look at another USD prim, fill in the __Look At Primitive__ parameter.
+
+All |
+    |
+        * ((Ctrl))-drag left/right to move light closer/farther.
+
+        * ((Ctrl + Shift))-drag left/right to change intensity/exposure (see below).
+
+        * ((mouse_wheel)) to change step size of ((Ctrl))-drags.
+
+        * ((RMB)) to show an options menu.
+
+        * Turn on __((RMB)) > Keep Brightness__ to adjust the light to maintain the same brightness on the surface while moving it closer/farther.
+
+        * Turn on __((RMB)) > Keep Orientation__ to prevent the light from rotating as it moves to be normal to where you click on a surface.
+
+        * In the ((RMB)) menu, you can choose whether ((Ctrl + Shift))-drag changes the light's __Intensity__ or __Exposure__.
+
+== Attenuation ==
+
+Light attenuation is achieved through a [Karma Light Filter Attenuation VOP|Node:vop/kma_lfilter_attenuation]. There you can choose from various __Style__ types such as __Physically Correct__ or __Half Distance__.
+
+== Point Light shelf tool == (point)
+
+"""Adds a point light to the scene. A point light radiates light equally in all directions from a point in space. It is the most efficient type of light to calculate."""
+
+
+== Spot Light shelf tool == (spot)
+
+"""Adds a spot light to the scene. A spot light casts light from a point in space, in a certain direction. The beam of light is cone shaped, with a radius and falloff at the edges."""
+
+
+== Area Light shelf tool == (area)
+
+"""Simulates a light in the shape of a line, rectangle, disk, or sphere."""
+
+
+== Geometry Light shelf tool == (geo)
+
+"""Simulates a light with the shape and color of a geometry object you select."""
+
+Geometry lights can be expensive to render. For simple cases you may want to try to simulate the effect you want using point lights and/or area lights. However, the geometry light is very useful since it's more straightforward than using tricks with simple lights, and it uses the object's surface shader to color the emitted light.
+
+* Select the object you want to emit light, then click the [Icon:OBJ/light_geo] Geometry Light tool on the shelf.
+
+    or
+
+* With nothing selected, click the [Smallicon:OBJ/light_geo] Geometry Light tool on the shelf, then select the object(s) you want to act as portals for the environment light and press ((Enter)).
+
+NOTE:
+    To get geometry lights to emit color based on their assigned surface shader, you need to define an export variable named `Ce`. This holds the emitted light. You can also use __Emission__ in the USD Preview Shader.
+
+    The object also has to have the __Efficient Emissive Sampling__ property enabled.
+
+
+== Volume Light shelf tool == (volume)
+
+"""Simulates illumination from an emissive volume."""
+
+# Select the volume geometry you want to emit light.
+
+# On the __Lights and Cameras__ shelf tab, click the [Icon:SHELF/volumelight] Volume Light tool.
+
+The volume light takes over the emission (`Ce`) component, which is treated as direct lighting for the new light source - making it possible to separate it into a distinct per-light deep raster plane separate from the combined `direct_emission` and `indirect_emission` planes.
+
+Emission is disabled on the original object for all secondary rays (such as reflections) by disabling the [Mantra:vm_emitillum] property on the source object.
+This ensures only the new light object directly illuminates other objects.
+(This property is on the __Shading__ tab of the source object if you want to re-enable it.)
+
+TIP:
+    Lights do not generally support non-uniform scale values, so by default the __Scale__ parameter of this node is hidden. In versions of Houdini before 19.0, this parameter was visible, so for backward compatibility, the __Scale__ parameter will be visible if any of the scale components are not `1.0`. Reverting this parameter to its default values will cause the parameter to disappear from the parameter dialog.
+
+@parameters
+
+~~~ Frame Range/Subframes ~~~
+
+:include _sampling#sampling_block/:
+
+:include _sampling#subframe_sampling_block/:
+
+~~~
+
+:include _simple_prims#create_edit_block/:
+
+Type:
+    #id: lighttype
+
+    Cylinder Light:
+        Light emitted outward from a cylinder.
+        The cylinder is centered at the origin and has its major axis on the X 
+        axis. The cylinder does not emit light from the flat end-caps.
+
+    Distant Light:
+        Light emitted from a distant source along the -Z axis.
+        Also known as a directional light.
+
+    Disk Light:
+        Light emitted from one side of a circular disk.
+        The disk is centered in the XY plane and emits light along the -Z axis.
+
+    Geometry Light:
+        Light emitted outward from a geometric prim (`UsdGeomGprim`),
+        which is typically a mesh.
+
+    Point Light:
+        Like a sphere light, but with zero radius. 
+
+    Rectangle Light:
+        Light emitted from one side of a rectangle.
+        The rectangle is centered in the XY plane and emits light along the -Z 
+        axis. The rectangle is 1 unit in length in the X and Y axis.  In the 
+        default position, a texture file's min coordinates should be at (+X, +Y) and max coordinates at (-X, -Y).
+
+    Sphere Light:
+        Light emitted outward from a sphere.
+
+== Transform ==
+
+:include _simple_prims#xn__xformOptransform_51a:
+:include _simple_prims#xOrd:
+:include _simple_prims#t:
+:include _simple_prims#r:
+:include _simple_prims#s:
+:include _simple_prims#scale:
+
+~~~ Pivot Transform ~~~
+
+:include _simple_prims#xform_pivot_block/:
+
+~~~ Constraints ~~~
+
+:include _simple_prims#xform_constraints_block/:
+
+== Base Properties ==
+
+:include _render_prims#light_base_props_block/:
+:include _render_prims#light_type_props_block/:
+
+== Shaping ==
+
+:include _render_prims#light_shaping_props_block/:
+
+== Shadow ==
+
+:include _render_prims#light_shadow_props_block/:
+
+== Karma ==
+
+:include _render_prims#light_karma_props_block/:

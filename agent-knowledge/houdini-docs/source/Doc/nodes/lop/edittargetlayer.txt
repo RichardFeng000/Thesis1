@@ -1,0 +1,70 @@
+= Edit Target Layer =
+#type: node
+#context: lop
+#internal: edittargetlayer
+#icon: LOP/edittargetlayer
+#group: layers
+#since: 18.0
+
+"""Allows you to apply edits directly in a lower layer, instead of overriding prims and attributes  in the active layer."""
+
+
+== Overview ==
+
+In the USD programming API, the programmer can set an _edit target_, the layer that changes will occur on.
+
+In LOPs, changes always happen in the top-level, active layer. However, you can use this node to mimic being able to directly edit lower layers.
+
+This node works by taking isolating the edits you make in this node's subnetwork on a layer, flattening that layer with the existing layer you want to edit, and then replacing the existing layer with the new edited layer in the layer stack.
+
+This node requires extra parameters depending on whether a layer was imported as a [sublayer or a reference|/solaris/glossary#sublayers]. See [the section on the different ways of importing|/solaris/glossary#sublayers] for an explanation of the difference.
+
+
+== How to ==
+
+# Set __Edit Layer__ to the file path of the layer you want to edit.
+
+# If the layer you want to edit was added to the tree by [a reference, not loaded as a sublayer|/solaris/glossary#sublayers]:
+
+     * Turn on __Edit Layer is Referenced__.
+
+     * Set __Primitive With Reference__ to the primitive path containing the reference to the layer.
+
+     * Set __Referenced Primitive__ to the path to the prim that was referenced by the __Primitive With Reference__.
+
+     Once this is all set up, the node can replace references to the layer with references to the new, edited layer.
+
+# Double-click this node in the network editor to dive inside.
+
+# In the subnet, connect nodes between the Incoming Stage subnet output and the `OUT` node to edit the layer.
+
+
+== Tips ==
+
+* If the layer was [referenced in|/solaris/glossary#sublayers], there may be places in the subnet where you want to use the scene graph path of the prim that referenced the layer in. Instead of hardcoding the path, you can use the expression `chs("../../primwithreference")` to grab the contents of the __Primitive With Reference__ parameter from this node. 
+
+    NOTE:
+        Remember that, in a string field, you need to enclose the expression in backticks.
+
+* You can use the __Output Modified Layer in Isolation__ parameter to examine just the modified layer. This can be useful for debugging.
+
+
+@parameters
+
+Edit Layer Pattern:
+    A file path or string pattern which matches the file path of the layer you want to edit.
+
+Edit Layer Full Path:
+    The full path to the layer file you want to edit.  This is specified separately from the __Edit Layer Pattern__ so that the pattern string can use wild cards, which will make it more likely to match the way the layer is identified internally by USD. For example, you may use an __Edit Layer Pattern__ of `*/foo.usd`, but set the __Edit Layer Full Path__ to `/work/usd/foo.usd`. This parameter's value is only used to load this layer inside the editable subnet within this node.
+
+Edit Layer Is Referenced:
+    Turn this on if the layer was [referenced into a branch, rather than overlayed as a sublayer|/solaris/glossary#sublayers].
+
+Primitive With Reference:
+    When __Edit Layer is Referenced__ is on, set this to the scene graph path of the prim that referenced in the layer. For example, if `/Models/bedside_lamp` referenced in `/lamp` from `lamp.usd`, set this to `/Models/bedside_lamp`.
+
+Referenced Primitive:
+    When __Edit Layer is Referenced__ is on, set this to the scene graph path of the prim that was referenced in. For example, if `/Models/bedside_lamp` referenced in `/lamp` from `lamp.usd`, set this to `/lamp`. This information is necessary to re-apply layer edits onto their corresponding location in the original file.
+
+Output Modified Layer in Isolation:
+    When this is on, the node outputs the modified layer, rather than the composed stage. This can be useful for debugging, to check the changes to the layer using tools such as the scene graph tree and scene graph details panes.

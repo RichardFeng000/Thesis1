@@ -1,0 +1,131 @@
+= hou.viewportVisualizers =
+#type: hommodule
+#cppname: HOM_viewportVisualizers
+#group: view
+
+"""Module containing viewport visualizer functionality."""
+
+@functions
+
+::`visualizers(category=hou.viewportVisualizerCategory.Common, node=None)` -> tuple of [Hom:hou.ViewportVisualizer]:
+    #cppname: HOM_viewportVisualizers::visualizers
+    Return a tuple of viewport visualizers registered with Houdini for the given category.
+    
+    The `category` argument must be a [Hom:hou.viewportVisualizerCategory] enum value.  If the category is set to Node, then the `node` argument must be specified.
+    
+    Raise `TypeError` if the category is set to Common or Scene and the `node` argument is also set.
+    Raise `TypeError` if the category is set to Node and the `node` argument is set to None.
+
+::`visualizerBySessionId(session_id)` -> [Hom:hou.ViewportVisualizer]:
+    #cppname: HOM_viewportVisualizers::visualizerBySessionId
+    #status: internal
+    Given a visualizer's session id, return a ViewportVisualizer object.  Return None if the id does not correspond to a valid visualizer.
+
+    NOTE:
+        This function is for internal use by Houdini and isn't usually necessary for scripting Houdini or creating tools.
+
+::`createVisualizer(type, category=hou.viewportVisualizerCategory.Common, node=None)` -> [Hom:hou.ViewportVisualizer]:
+    #cppname: HOM_viewportVisualizers::createVisualizer
+    Create a new viewport visualizer for the specified type.
+    
+    The `type` argument must be a [Hom:hou.ViewportVisualizerType].  You can retrieve a visualizer type by calling [Hom:hou.viewportVisualizers#types] or [Hom:hou.viewportVisualizers#type].
+
+    The `category` argument must be a [Hom:hou.viewportVisualizerCategory] enum value.  If the category is set to Node, then the `node` argument must be specified.
+    
+    Raise `TypeError` if the category is set to Common or Scene and the `node` argument is also set.
+    Raise `TypeError` if the category is set to Node and the `node` argument is set to None.
+
+::`copyVisualizer(source)` -> [Hom:hou.ViewportVisualizer]:
+    #cppname: HOM_viewportVisualizers::copyVisualizer
+    Create a duplicate of the specified source visualizer.
+
+::`types()` -> tuple of [Hom:hou.ViewportVisualizerType]:
+    #cppname: HOM_viewportVisualizers::types
+    Return a tuple of visualizer types registered with Houdini.
+
+::`type(name)` -> [Hom:hou.ViewportVisualizerType]:
+    #cppname: HOM_viewportVisualizers::type
+    Return the visualizer type registered with the specified name.  Return None
+    if no such type exists.
+
+::`isCategoryActive(category, node=None, viewport=None)` -> `bool`:
+    #cppname: HOM_viewportVisualizers::isCategoryActive
+    Return True if the visualizer category is active and False otherwise.  For Common and Scene categories return True if it is active for the specified viewport.  The `viewport` argument must be a [Hom:hou.GeometryViewport].
+    
+    Raise `TypeError` if `category` is set to Common or Scene and the `node` argument is also set.
+    Raise `TypeError` if `category` is set to Node and the `node` argument is set to None.
+    Raise `TypeError` if both the `node` and `viewport` arguments are set.  Node visualizers are either active in all viewports or none of them.  They cannot be activated for a specific viewport.
+
+::`setIsCategoryActive(on, category, node=None, viewport=None)` -> `bool`:
+    #cppname: HOM_viewportVisualizers::setIsCategoryActive
+    Set the activation state of the specified visualizer category.  For Common and Scene categories the activation state must be set for a specific viewport.  The `viewport` argument must be a [Hom:hou.GeometryViewport].
+    
+    Raise `TypeError` if `category` is set to Common or Scene and the `node` argument is also set.
+    Raise `TypeError` if `category` is set to Node and the `node` argument is set to None.
+    Raise `TypeError` if both the `node` and `viewport` arguments are set.  Node visualizers are either active in all viewports or none of them.  They cannot be activated for a specific viewport.
+
+::`addEventCallback(self, event_types, callback, category=hou.viewportVisualizerCategory.Common, node=None)`:
+    #cppname: HOM_viewportVisualizers::addEventCallback
+    Register a Python callback that Houdini will call whenever a particular action, or event, occurs related to a particular visualizer category.
+    
+
+    `event_types`:
+        A sequence of [Hom:hou.viewportVisualizerEventType] enumeration values describing the event types that will cause Houdini to call the `callback` function.
+
+    `callback`:
+        A callable Python object, such as a function or bound method. Houdini will call this function whenever one of the event types in `event_types` occurs.
+        
+        Houdini calls the function with an `event_type` keyword argument containing the [Hom:hou.nodeEventType] value corresponding to the event that triggered the callback.
+        
+        Houdini will pass additional keyword arguments depending on the event type. For example, in a callback for the `VisualizerParmsChanged` event, Houdini will pass a `visualizer` keyword argument containing a [Hom:hou.ViewportVisualizer] reference to the visualizer that changed. See [Hom:hou.viewportVisualizerEventType] for the extra arguments (if any) passed for each event type.
+        
+        You can add `**kwargs` to the argument list to accept all keyword arguments, to allow the same callback to be used for different events, or to be safe from future changes:
+        
+        {{{
+        #!python
+        def event_callback(event_type, **kwargs):
+            ...
+        }}}
+
+    NOTE:
+        If you try to add the exact same callback function more than once, Houdini will still only call the function only once in response to an event. However, it may be useful to "add" the same function if you want to register it with different `event_types`.
+
+    Raises [Hom:hou.OperationFailed] if the `event_types` list argument is
+    empty.
+
+    The following example shows to set up a function that's called whenever any parameter on a visualizer in the Common category changes:
+
+    {{{
+    #!python
+    
+    def parm_changed(event_type, **kwargs):
+        print("The parms have changed on ", kwargs['visualizer'])
+    
+    hou.viewportVisualizers.addEventCallback((hou.viewportVisualizerEventType.VisualizeParmsChanged.NameChanged, ), parm_changed)
+    }}}
+
+    See also [Hom:hou.viewportVisualizers#removeEventCallback] and [Hom:hou.viewportVisualizers#removeAllEventCallbacks].
+
+::`removeEventCallback(self, event_types, callback, category=hou.viewportVisualizerCategory.Common, node=None)`:
+    #cppname: HOM_viewportVisualizers::removeEventCallback
+    Given a callback that was previously added on this category and a sequence
+    of [Hom:hou.viewportVisualizerEventType] enumerated values, remove those event
+    types from the set of event types for the callback.  If the remaining set
+    of event types is empty, the callback will be removed entirely from this
+    node.
+
+    Raises [Hom:hou.OperationFailed] if the callback had not been previously
+    added.
+
+    See [Hom:hou.viewportVisualizers#addEventCallback] for more information.
+
+::`removeAllEventCallbacks(self, category=hou.viewportVisualizerCategory.Common, node=None)`:
+    #cppname: HOM_viewportVisualizers::removeAllEventCallbacks
+    Remove all event callbacks for all event types from this category.
+
+    See [Hom:hou.viewportVisualizers#addEventCallback] for more information.
+
+::`eventCallbacks(category=hou.viewportVisualizerCategory.Common, node=None)` -> `tuple` of (`tuple` of [Hom:hou.viewportVisualizersEvent], callback):
+    #cppname: HOM_viewportVisualizers::eventCallbacks
+    Return a tuple of all the Python callbacks that have been registered with
+    this category with calls to [Hom:hou.viewportVisualizers#addEventCallback].

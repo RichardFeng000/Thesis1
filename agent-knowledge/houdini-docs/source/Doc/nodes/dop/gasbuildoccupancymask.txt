@@ -1,0 +1,149 @@
+#type: node
+#context: dop
+#internal: gasbuildoccupancymask
+#icon: DOP/gas
+#since: 18.0
+
+= Gas Build Occupancy Mask =
+
+"""A microsolver that builds a mask out of positive areas of the source fields."""
+
+The Gas Build Occupancy Mask DOP is a low-level operator that builds a mask
+field whose value is 1 (occupied) in areas where at least one of the source
+fields is positive; the mask value is set to 0 everywhere else. The node can
+optionally operate in full tile mode, where it instead considers 16x16x16 blocks
+of voxels. In this mode, an entire tile is flagged as occupied if at least one
+of the source fields is positive somewhere within the tile. Additionally, this
+DOP is able to reset fields in areas that changed occupancy.
+
+@parameters
+
+Mask Field:
+    #id: mask
+    Name of the field to store the results in. This field's value is set to 1 in
+    the occupied regions (where at least one of the __Source Fields__ is
+    positive) and 0 in the unoccupied areas.
+
+Source Fields:
+    #id: fieldsrc
+    List of scalar fields to build the occupancy mask for. A voxel in the __Mask
+    Field__ will be considered occupied if at least one of these source fields
+    has a positive value at its location.
+
+Velocity Field:
+    #id: velocity
+    Name of the velocity vector field. This field will be read if
+    __Expand by Velocity__ is enabled. It will also be modified if
+    __Streak Velocity__ is turned on.
+
+Reset Rule:
+    #id: resetrule
+    Rule that determines where the fields specified in __Fields to Reset__ are
+    modified.
+
+    Disabled:
+        Fields are not modified anywhere.
+    Newly Occupied:
+        Fields are reset in the areas that were previously unoccupied but are
+        now occupied.
+    Newly Deoccupied:
+        Fields are reset in the areas that were previously occupied but are now
+        unoccupied.
+    Newly Occupied or Deoccupied:
+        Fields are reset in the areas that changed their occupancy status in
+        either direction.
+
+Fields to Reset:
+    #id: resetfields
+    List of fields to reset, based on the __Reset Rule__. In the regions where
+    they are modified, these fields are set to their initial value.
+
+Use Full Tiles:
+    #id: fulltiles
+    When this option is enabled, this DOP builds a coarser occupancy mask using
+    16x16x16 tiles of voxels.
+
+Expand By:
+    #id: expansionpasses
+    Number of voxels (or tiles if __Use Full Tiles__ is enabled) to expand the
+    occupancy mask by. Expansion is performed along faces (so that a lone
+    occupied voxel will mark its 6 nearest neighboring voxels as occupied in a
+    single expansion pass).
+
+    NOTE:
+        This value can be set to negative to shrink the occupancy mask instead.
+
+Expand by Velocity:
+    #id: directional
+    When this parameter is enabled, expansions are performed adaptively, taking
+    the velocity field into account. The amount of expansion for each tile is
+    calculated using `Padding + Average Tile Velocity * Expansion Rate`. This
+    will result in adaptive padding that is larger in areas with faster outflow
+    rates. Only available when __Use Full Tiles__ is turned on.
+
+Padding:
+    #id: padding
+    The minimum padding to add around the occupancy mask when
+    __Expand by Velocity__ is turned on.
+
+Clamp to Max Padding:
+    #id: enablemaxpadding
+    When this toggle is enabled, amount of velocity-based padding that's added
+    for each tile is clamped against __Max Padding__.
+
+Max Padding:
+    #id: maxpadding
+    Maximum padding that can be added around the occupancy mask when using
+    __Expand by Velocity__. This parameter is not used if
+    __Clamp to Max Padding__ is disabled.
+
+Expansion Rate:
+    #id: dirrate
+    Controls how much padding is added based on velocity values when using
+    __Expand by Velocity__. Larger values yield a more inflated occupancy mask.
+
+Tangential Rate:
+    #id: tangrate
+    This parameter impacts the shape of mask expansions when
+    __Expand by Velocity__ is enabled. Smaller values of this parameter will
+    permit sharper kinks in the active region and produce a smaller occupancy
+    region. If __Tangential Rate__ is `x`, then expanding `K` tiles in a certain
+    direction based on velocity will also expand `x * K` tiles perpendicularly.
+
+Streak Velocity:
+    #id: streakvel
+    When this toggle is turned on, the __Velocity Field__ will be adjusted in
+    newly-activated areas. In particular, velocity values will streak and decay
+    from nearby active neighbors. Enabling this option can help in putting
+    plausible extrapolated velocity values into newly-activated tiles. Only
+    available when __Use Full Tiles__ is turned on.
+
+Streak Falloff:
+    #id: streakfalloff
+    When __Streak Velocity__ is enabled, valid velocity values are extrapolated
+    into newly-activated nearby tiles. This parameter sets a minimum blending
+    rate towards the field's background value. Concretely, if a voxel is a 
+    inheriting velocity at a distance `d` from the source, it will be
+    `Streak Falloff * d` velocity units closer to its background value.
+
+Max Blendwidth:
+    #id: streakwidth
+    Controls size of the velocity extrapolation band around the previous
+    occupancy mask when using __Streak Velocity__. Newly-activated velocities
+    in a band of this size will extrapolate valid values towards the background
+    value. At a distance of __Max Blendwidth__ from a source voxel,
+    extrapolation is guaranteed to reach the background value.
+
+:include standard_solver_parms:
+
+@inputs
+:include standard_microsolver_inputs:
+
+@outputs
+:include standard_data_outputs:
+
+@locals
+:include standard_data_locals:
+
+:include standard_locals:
+

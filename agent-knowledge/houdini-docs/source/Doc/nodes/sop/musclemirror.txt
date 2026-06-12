@@ -1,0 +1,93 @@
+#type: node
+#context: sop
+#internal: musclemirror
+#icon: SOP/musclemirror
+#tags: character, rigging, muscles, mirror, vellum
+#since: 19.0
+
+= Muscle Mirror =
+
+"""Duplicates muscle geometry with symmetry. Muscle attributes are also copied/renamed with symmetry."""
+
+This node duplicates the muscle geometry for one half of a symmetrical model. When it creates the muscle geometry for the other side of your model, it also creates mirrored proper `muscle_ids` for those muscles.
+
+=== Mirror groups ===
+An important parameter in the Muscle Mirror node is the group setting, which controls which muscles get mirrored. Incorrect group configuration may cause central muscles to be duplicated, which will break attachment constraints in the muscle solver.
+
+The node has a few key parameters to control the mirroring behavior. You can adjust the __From/To__ prefix to control naming conventions, by default it will  convert `L_` prefixes to `R_` for the mirrored geometry, but if you have a different naming convention, or different side to mirror, you can change these as needed.
+
+=== Understanding constraint mirroring ===
+When mirroring constraints, there are three primary types of detail attributes: 
+* `musclegluedict` for all Muscle glue constraints
+* `muscletobonedict` for all Muscle to bone constraints
+* `muscletomuscledict` for all Muscle to muscle constraints. 
+
+The mirroring process duplicates entries in each of the above attributes for left side muscles and replaces `L_` prefixes with `R_` in the duplicates. For central muscles, those with a `C_` prefix, the node preserves the entries without duplication while maintaining proper constraint relationships between mirrored pairs.
+
+=== Troubleshooting ===
+After creating your mirrored muscles, you can use [Icon:/icons/SOP/muscleconstraintpropertiesvellum.svg] [Muscle Constraint Properties Vellum SOP|Node:sop/muscleconstraintpropertiesvellum] node to verify that the constraints were mirrored correctly:
+
+# Create a [Icon:/icons/SOP/muscleconstraintpropertiesvellum.svg] [Muscle Constraint Properties Vellum SOP|Node:sop/muscleconstraintpropertiesvellum] node after your __Muscle Mirror SOP__.
+# Connect your bone geometry to its second input.
+# Select the checkbox for __Enable All__ to turn it on. This helps to preview your constraints without making any unwanted changes to them.
+# Toggle between the __Muscle to Muscle__ and __Muscle to Bone__ tabs to check that the mirror looks correct. 
+# If one side shows tangled or incorrect constraint connections, check the __Group__ parameter in your __Muscle Mirror SOP__. You may need to exclude central muscles that shouldn't be mirrored.
+
+
+@parameters
+
+Group:
+    #id: mirrorfromprefix
+
+    Specifies the muscle(s) to apply the mirroring parameter. If left blank, all input muscles will be mirrored.
+
+    TIP:
+        If you have central muscles, make sure to exclude them from the __Group__ otherwise they will be duplicated and cause issues during simulation. You can do this by setting the __Group__ to `@muscle_id=L_*` for example, if you are mirroring left side muscles.
+
+~~~ Naming ~~~
+    Prefixed Attributes:
+        #id: prefixedattribs
+
+        All string primitive attributes whose values start with __From Prefix__ which need to be replaced with __To Prefix__ on the mirrored side. Typically this will include `muscle_id`.
+
+    From Prefix:
+        #id: mirrorfromprefix
+
+        Specifies the name prefix that is used for the `muscle_id` value. For example, this parameter value would be `L_` if your muscles were names are `L_gastronemius`, or `L_oblique`, and so on.
+    
+    To Prefix:
+        #id: mirrortoprefix
+    
+        Specifies the name prefix that will replace the __From Prefix__ in all of the automatically generated muscle geometry. For example, if the parameter value for __From Prefix__ is `L_`, then your __To Prefix__ parameter value should be `R_` for `R_gastronemius`, or `R_oblique`, and so on.
+    
+~~~ Mirror Plane ~~~
+
+    Origin:
+        #id: mirrororigin
+    
+        XYZ position of the mirror plane relative to the origin of the muscles.
+    
+    Distance:
+        #id: mirrordist
+
+        Distance offset of the mirror plane from the __Origin__.
+    
+    
+    Direction:
+        #id: mirrordir
+    
+        Across which plane (X, Y, or Z) to mirror the muscles. Also determines the normal direction of the mirror plane.
+
+@inputs
+
+Input 1:
+    Solid muscle geometry.
+
+@outputs
+    
+Output 1:
+    Duplicate mirrored muscles with proper `muscle_id` attributes.
+    
+@related
+- [Node:sop/muscleid]
+- [Node:sop/muscleproperties]

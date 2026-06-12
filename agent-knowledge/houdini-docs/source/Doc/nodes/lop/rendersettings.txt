@@ -1,0 +1,1009 @@
+= Render Settings =
+#type: node
+#context: lop
+#internal: rendersettings
+#icon: LOP/rendersettings
+#group: rendering
+#since: 18.0
+
+"""Creates or edits a UsdRenderSettings prim, which holds the general settings for rendering the scene."""
+
+
+== Overview ==
+
+    * A UsdRenderSettings prim holds global render settings for
+    rendering the scene, as well as a list of `UsdRenderProduct` prims representing the rendered files/buffers, and which _purposes_ should be rendered.
+
+    * Render settings prims must be somewhere under `/Render` in the scene graph tree.
+
+:include _simple_prims#oview:
+
+
+@parameters
+
+~~~ Frame Range/Subframes ~~~
+
+:include _sampling#sampling_block/:
+
+:include _sampling#subframe_sampling_block/:
+
+~~~
+
+:include _simple_prims#create_edit_block/:
+
+~~~ Create Primitives ~~~
+
+:include _simple_prims#create_primitives_block/:
+
+~~~
+
+== Standard ==
+
+Ordered Products:
+    #id: products
+
+    A list of paths to `UsdRenderProduct` prims, representing the rendered outputs. If you don't specify any explicit products, the renderer should by default output an RGB image using the render settings on this node, to a default display or image name.
+
+Included Purposes:
+    #id: includedPurposes
+
+    A list of _purpose_ tokens (such as `render` (final render), `proxy`, and `guide`, from `UsdGeomImageable`). Only geometry with its purpose set to one of these tokens will be sent to the renderer. The `default` purpose is the purpose for all geometry that doesn't have an explicitly set purpose, so you will usually want to include it.
+
+    (This cannot be specified per-product because it is a statement of which geometry is present.)
+
+Material Binding Purposes:
+    #id: materialBindingPurposes
+
+    A list of material purpose tokens to consider when resolving material bindings.
+
+Rendering Color Space:
+    #id: renderingColorSpace
+
+    Describes a renderers working (linear) color space, where all the render/shader math is expected to happen. When no __Rendering Color Space__ is provided, the renderer should us its own default.
+
+~~~
+
+Camera:
+    #id: camera
+
+    Path to a USD camera (`UsdGeomCamera`) prim to render the scene from.
+
+Resolution Mode:
+    #id: res_mode
+
+    Use the USD Camera's aperture aspect ratio to automatically set one dimension of the resolution.
+
+    The computed parm is set using an expression, but is locked to prevent accidental edits.
+
+    Manual:
+        Set the resolution height and width values.
+
+    Set Width, Compute Height from Aperture:
+        Set the width size, while height is computed from the width and the camera aspect ratio.
+
+    Set Height, Compute Width from Aperture:
+        Set the height size, while width is computed from the width and the camera aspect ratio.
+
+Resolution:
+    #id: resolution
+
+    The horizontal and vertical size of the output image, in pixels.
+
+Disable Motion Blur:
+    #id: instantaneousShutter
+
+    Turn off motion blur.  This is equivalent to overriding the camera's __Shutter Close__ parameter to be equal to its __Shutter Open__ time, to produce a zero-width shutter interval.
+
+Disable Depth of Field:
+    #id: disableDepthOfField
+
+    Turn off depth of field rendering.  This is equivalent to overriding the camera's __F-Stop__ parameter to `0.0`.
+
+Aspect Ratio Conform Policy:
+    #id: aspectRatioConformPolicy
+
+    What to do if the aspect ratio of the output image (__Resolution__ width divided by height) doesn't match the aspect ratio of the camera aperture (controlled by attributes on the camera). This allows a standard renderer to do something reasonable when you switch between cameras.
+
+    Expand Aperture:
+        If necessary, expand the camera aperture to match the image.
+
+    Crop Aperture:
+        If necessary, crop the camera aperture to match the image.
+
+    Adjust Aperture Width:
+        If necessary, change the camera aperture width to match the image.
+
+    Adjust Aperture Height:
+        If necessary, change the camera aperture height to match the image.
+
+    Adjust Pixel Aspect Ratio:
+        Change the aspect ratio of the image to match the camera.
+
+Data Window NDC:
+    #id: dataWindowNDC
+
+    Directs the renderer to only render within this window of the entire output image. You specify the window as `minX, minY, maxX, maxY`, where each number is a normalized value from `0` to `1`. `0, 0` is the bottom left, `1, 1` is the top right, `0.5, 0.5` is the center, and so on. The default is `0, 0, 1, 1` (no cropping). Note that you can use _negative_ values. For example, `-0.1, -0.1, 1.1, 1.1` will give you 10% overscan on each side.
+
+    You can use this window to temporarily _crop_ the render to a smaller region, for testing purposes.
+
+    Pixels are only rendered if they are _fully_ inside the window.
+
+    The normalized coordinates map to the image _after_ any adjustments by the __Aspect ratio conform policy__.
+
+Pixel Aspect Ratio:
+    #id: pixelAspectRatio
+
+    The aspect ratio (width/height) of image _pixels_ (_not_ the image itself).
+    The default is `1.0`, indicating square pixels.
+
+== Karma == (karma)
+
+=== Global ===
+
+~~~ Rendering ~~~
+
+::Image Mode:
+    #id: karma:global:imagemode
+    #kagroup: Rendering
+
+    Determines how the image will be rendered.
+
+    Progressive:
+        The entire image will be progressively rendered, so the whole image resolves at the same time.  This mode gives you a sense of what the whole image will look like without waiting for the render to complete.
+
+    Bucket:
+        Each bucket renders to completion before advancing to the next bucket.  This mode lets you see what the final quality will be like without waiting for the whole image to render.
+
+    NOTE:
+        When rendering for IPR, Karma will use progressive rendering until the IPR preview passes are complete.
+
+::Progressive Passes:
+    #id: karma:global:progressivepasses
+    #kagroup: Rendering
+
+    When rendering in __Bucket__ mode (see __Image Mode__), this is the number of progressive passes over the image to perform before switching to bucket mode.
+
+::Bucket Size:
+    #id: karma:global:bucketsize
+    #kagroup: Rendering
+
+    Karma breaks down an image into multiple buckets for rendering. This is the side length (in pixels) of the square bucket. The default is `32`, specifying a 32 pixel x 32 pixel bucket. Threads operate at the bucket level, so it might be useful to lower the bucket size if there are only a few buckets that are particularly expensive. That way the expensive areas can be divided across more threads.
+
+    For example, if the image is mostly empty, but there's a distant object that fits within single 32 x 32 bucket, then that object will only be rendered using 1 thread. If you switch to a 16 x 16 bucket, then the object might be split across 4 buckets and have 4 threads working on it.
+
+    Ideally changing the bucket size doesn't change the results, but Karma measures variance across pixels within the current bucket, so if you set it to a low value, for example `4`, Karma only has `4 x 4 = 16` pixels to look at, so Karma will tend to make very poor variance estimates. This can show up as black pixels, where pixel rendering terminated prematurely due to a bad variance estimate.
+
+::Bucket Order:
+    #id: karma:global:bucketorder
+    #kagroup: Rendering
+
+    Specifies which buckets are rendered first. Values can be:
+
+    `middle`:
+        Buckets start from the middle of the image.
+    `top`:
+        Buckets at the top of the image are rendered first.
+    `bottom`:
+        Buckets at the bottom of the image are rendered first.
+    `left`:
+        Buckets at the left side of the image are rendered first.
+    `right`:
+        Buckets at the right side of the image are rendered first.
+
+    Note: When rendering to [MPlay|/mplay], the user can click to focus on an area to render.
+
+::Cancel Render on No Working GPU Devices:
+    #id: karma:global:abortnogpudevice
+    #kagroup: Rendering
+
+    Enabling this option will cause karma to stop the render with an error if no working GPU devices are discovered.
+
+::Export Components:
+    #id: karma:global:exportcomponents
+    #kagroup: Image
+
+    A whitespace-separated list of shading component names that will be
+    computed for export. If you have defined new component labels in your
+    materials, these can be added to the list so that they are exported for
+    per-component export planes. If you are not using some components, remove
+    them from the list to improve render efficiency.
+
+    PBR light exports assume that this list is complete - that is, all
+    components created by shaders are listed. If there are unlisted components,
+    light exports may be missing illumination from these components.
+
+~~~ Sampling ~~~
+
+::Pixel Samples:
+    #id: karma:global:samplesperpixel
+    #kagroup: Sampling
+
+    The number of ray-samples sent through each pixel.  More samples will
+    result in a less noisy image. Also known as "primary samples".
+
+::Path Traced Samples:
+    #id: karma:global:pathtracedsamples
+    #kagroup: Sampling
+
+    The number of ray-samples sent through each pixel when using the path
+    traced convergence mode.  More samples will result in a less noisy image.
+
+::Screendoor Limit:
+    #id: karma:global:screendoorlimit
+    #kagroup: Sampling
+
+    :fig:[Image:/images/render/mug/sampling/VolumeSamplingStochastic.jpg]
+
+    The number of transparent samples to be shaded as a ray travels through
+    partially opaque objects. Increasing this value will result in less noise
+    in partially opaque objects and is generally less costly than increasing
+    __Pixel Samples__, __Volume Step Rate__, or __Min|Max Ray Samples__. This parameter will not have any effect on noise from indirect sources however.
+
+::Convergence Mode:
+    #id: karma:global:convergence_mode
+    #kagroup: Sampling
+
+    When set to __Path Traced__, a maximum of `1` indirect rays is generated per
+    bounce. When set to __Automatic__, the number of indirect rays is calculated
+    from an initial noise estimate, target noise threshold, and the maximum
+    number of camera rays. Also note that with __Automatic__, the number of
+    samples for direct lighting is adjusted based on noise estimate as well.
+
+::Russian Roulette Cutoff Depth:
+    #id: karma:global:russianroulette_cutoff
+    #kagroup: Sampling
+
+    Depth at which indirect rays start to get stochastically pruned based on
+    ray throughput.
+
+::Light Sampling Mode:
+    #id: karma:global:light_sampling_mode
+    #kagroup: Sampling
+
+    Whether Karma should perform uniform sampling of lights or whether
+    rendering should use the light tree. The light tree can be significantly
+    faster for scenes that have large numbers of lights.
+
+    Some lights cannot be added to the light tree, and will all be sampled by Karma:
+
+    * Dome Lights
+    * Distant Lights
+    * Point Lights
+    * Lights with Light Filters
+    * Lights with shaping controls (i.e. spot lights)
+
+::Light Sampling Quality:
+    #id: karma:global:light_sampling_quality
+    #kagroup: Sampling
+
+    This is a global control to improve sampling quality for all lights. This
+    acts as a multiplier on the individual light quality controls.  Increasing
+    the quality will improve direct light sampling as well as
+    shadows/occlusion.
+
+::Image Blur:
+    #id: karma:global:image_blur
+    #kagroup: Sampling
+
+    If you turn this off, Karma still calculates velocities, but sends all camera rays at shutter open, so the image will not have any apparent motion blur. This may be useful if you simply don't want any motion blur. For example, if you want to add motion blur in post/compositing, but you still need the renderer to be aware of motion blur so that it saves out the proper motion vectors to an AOV.
+
+~~~ Outline ~~~
+
+::Outlines:
+    #id: karma:global:outline_enable
+    #kagroup: Outlines
+
+    On/Off edge detection
+
+::Apply to Beauty:
+    #id: karma:global:outline_apply
+    #kagroup: Outlines
+
+    Apply lines to `beauty`, otherwise the result will be in `outline` AOV only.
+
+::Lines Types to AOVs:
+    #id: karma:global:outline_linesaovs
+    #kagroup: Outlines
+
+    Output __outline_contour__, __outline_crease__, __outline_depth__ lines types to separate AOVs.
+
+::Radius:
+    #id: karma:global:outline_radius
+    #kagroup: Outlines
+
+    defines a radius of the search, also could be interpreted as global lines thickness.
+
+::Primary:
+    #id: karma:global:outline_primary
+    #kagroup: Outlines
+
+    Primary rays edge detection on/off.
+
+::Primary Samples:
+    #id: karma:global:outline_primary_samples
+    #kagroup: Outlines
+
+    Initial number of samples per stencil per each primary ray.
+
+::Primary Stencils:
+    #id: karma:global:outline_primary_stencils
+    #kagroup: Outlines
+
+    Active in outline_mode=0, increase number of stencil samples x2  with each new step-value
+    per each primary ray.
+
+::Secondary Indirect:
+    #id: karma:global:outline_secondary
+    #kagroup: Outlines
+
+    Reflection/refraction rays edge detection on/off.
+
+::Secondary Samples:
+    #id: karma:global:outline_secondary_samples
+    #kagroup: Outlines
+
+    Initial number of samples per stencil per each reflect/refract ray.
+
+::Secondary Stencils:
+    #id: karma:global:outline_secondary_stencils
+    #kagroup: Outlines
+
+    Active in outline_mode=0, increase number of stencil samples x2  with each new step-value
+    per each reflect/refract ray
+
+::Depth Threshold Scale:
+    #id: karma:global:outline_depththreshold
+    #kagroup: Outlines
+
+    Global scale for __Depth Threshold__.
+
+::Intensity:
+    #id: karma:global:outline_intensity
+    #kagroup: Outlines
+
+    Lines intensity.
+
+::Fit Min:
+    #id: karma:global:outline_fitmin
+    #kagroup: Outlines
+
+    Remapping outlines: min limit to fit.
+
+::Fit Max:
+    #id: karma:global:outline_fitmax
+    #kagroup: Outlines
+
+    Remapping outlines: max limit to fit.
+
+
+::Depth Blend:
+    #id: karma:global:outline_depthblend
+    #kagroup: Outlines
+
+    A float parameter which blends between two following modes:
+    * 0.0 - uniform across the z coordinate
+    * 1.0 - varying across the z coordinate
+
+::Modes:
+    #id: karma:global:outline_mode
+    #kagroup: Outlines
+
+    Two sampling modes provided:
+    0 - determined stencil samples pattern (less noisy)
+    1 - random stencil samples pattern
+
+::Default Color:
+    #id: karma:global:outline_color
+    #kagroup: Outlines
+
+    Default color applied to outlines if there is `export_outline_color` AOV provided in the shader.
+
+::Debug:
+    #id: karma:global:outline_debug
+    #kagroup: Outlines
+
+    Output __id__, __thickness__, __color__ outline data to `export_outline_id`, `export_outline_thickness`, `export_outline_color` AOVs.
+
+~~~ Indirect Guiding ~~~
+
+::Enable Indirect Guiding:
+    #id: karma:global:guiding_enable
+    #kagroup: Indirect Guiding
+
+    When eabled, Karma collects radiance information on every shading point
+    during the render and uses it to guide indirect bounce rays, rather than
+    just relying on the BSDF sampling distribution. This can improve
+    "difficult" lighting (for example, caustics, and mostly indirect lighting)
+    but does add a bit of overhead. Before using this, you can try rendering
+    direct and indirect AOVs to see where the noise is. If the noise is mostly
+    caused by the direct lighting, there may be very little benefit.
+
+::Indirect Training Samples:
+    #id: karma:global:guiding_samples
+    #kagroup: Indirect Guiding
+
+    The number of primary samples that karma will collect radiance information
+    from. When set to 0, karma will collect information and refine guiding
+    field throughout the entire render. If greater than zero, it will only do
+    that until the specified number of samples and the remaining samples will
+    be rendered using the guiding field but without refining it any further.
+
+::Indirect Guiding Components:
+    #id: karma:global:guiding_components
+    #kagroup: Indirect Guiding
+
+    List of BSDF components that use guiding for sampling when indirect guiding
+    is enabled.
+
+::Indirect Guiding Deterministic:
+    #id: karma:global:guiding_deterministic
+    #kagroup: Indirect Guiding
+
+    Attempts to produce deterministic result at increased render cost. Note
+    that full determinism isn't possible with multi-threaded renders since
+    there may be tiny variations on geometry between runs (applies to any
+    multi-threaded geometry processing such as precomputing normals,
+    displacement, subdivision). This normally does not affect non-guided
+    renders, but can cause butterfly effect with indirect guiding since the
+    smallest variation may affect how the guiding field is built, which causes
+    indirect rays to go in different directions, which leads to even more
+    variation in the next iteration, and so on.
+
+::Indirect Guiding Render from Scratch Post-Training:
+    #id: karma:global:guiding_clearbuffers
+    #kagroup: Indirect Guiding
+
+    Clears AOVs when training is completed for indirect guiding so that the
+    pixel values accumulated during the training phase don't contribute to the
+    final render.
+
+~~~ Shading ~~~
+
+::Ray Bias:
+    #id: karma:global:raybias
+    #kagroup: Shading
+
+    The minimum distance used when testing if _secondary rays_ from a surface intersect with other objects in the scene. The distance is measure from surface along the direction of the ray. Objects within the ray bias distance are ignored.
+
+::Automatic Ray Bias:
+    #id: karma:global:autoraybias
+    #kagroup: Shading
+
+    Automatically compute ideal ray bias. Under Karma CPU, automatic bias
+    applies to everything except procedural mesh and continued rays for
+    partially opaque surfaces and nested dielectrics (the __Ray Bias__ property
+    is still used for those cases). Under Karma XPU, automatic bias applies to
+    polymesh path bounce and polymesh shadow rays only.  For everything else
+    (eg SSS, nested dielectrics, points, curves etc...) the 
+    __Ray Bias__ property is still used.
+
+::Constrain by Maximum Roughness:
+    #id: karma:global:constrainmaxrough
+    #kagroup: Shading
+
+    Roughness parameter in GGX BSDFs are clamped by the maximum roughness value
+    propagated down the ray chain in pathtracing. Enabling this option can cut
+    out a lot of noise in indirect specular (in particular, cases where glossy
+    surface is reflected by a rough specular surface) at the cost of a bit of
+    accuracy.
+
+::Color Limit:
+    #id: karma:global:colorlimit
+    #kagroup: Shading
+
+    The maximum value a shading sample is allowed to contribute to an LPE image
+    plane to reduce appearance of "fireflies" caused by undersampling of 
+    extremely bright light sources. Note that reducing this value can result in
+    an overall reduction in the amount of light in your scene.
+
+::Shared Color Limit:
+    #id: karma:global:colorlimitindlinked
+    #kagroup: Shading
+
+    When enabled, indirect bounces use __Color Limit__ value and __Indirect Color
+    Limit__ parameter is ignored.
+
+::Indirect Color Limit:
+    #id: karma:global:colorlimitindirect
+    #kagroup: Shading
+
+    Color limit applied to indirect bounce only. Note that this parameter is
+    ignored unless __Shared Color Limit__ toggle is disabled.
+
+::Automatic Headlight Creation:
+    #id: karma:global:autoheadlight
+    #kagroup: Shading
+
+    If there are no lights in the scene, a headlight is created by default. To
+    disable, turn off this checkbox. Note that this parameter is deprecated in
+    favor of __Headlight__ mode in the [USD Render ROP|Node:out/usdrender] or the `--headlight` command line argument in `husk`.
+
+::Background Holdouts Occlude Shadows
+    #id: karma:global:bgoccludeshadow
+    #kagroup: Shading
+
+    Prevent background holdouts from receiving shadows from non-holdouts if the
+    shadow rays are occluded by background holdouts. Disabling this can be
+    helpful in scenarios where the holdout mesh (and thus the cutout shape of
+    the shadow) doesn't match the shadows in the photo exactly, so you'd rather
+    render out the whole shadow and roto out unwanted parts in comp.
+
+~~~ Ambient Occlusion ~~~
+
+::Override Lighting:
+    #id: karma:global:override_lighting
+    #kagroup: Ambient Occlusion
+
+    Override lighting in the scene.  There are several options:
+
+    Off:
+        Use the lighting as defined on the USD stage.
+
+    Emissive Objects:
+        Disable all light sources so that only emissive objects (geometry lights) are enabled.
+
+    Headlight:
+        Disable all light sources and create a headlight.
+
+    Dome Light:
+        Disable all light sources and create a dome light.
+
+::Disable Lighting:
+    #id: karma:global:disable_lighting
+    #kagroup: Ambient Occlusion
+
+    Disable all lighting and material evaluation, using only the display color
+    to shade primitives.
+
+::Headlight AO Samples:
+    #id: karma:global:head_ao_samples
+    #kagroup: Ambient Occlusion
+
+    When rendering in __Headlight__ mode, perform this many ambient occlusion
+    samples per shade.
+
+::Headlight AO Distance:
+    #id: karma:global:head_ao_distance
+    #kagroup: Ambient Occlusion
+
+    When rendering in __Headlight__ mode with ambient occlusion shading, this
+    distance is used for occlusion testing.  Smaller values will result in
+    faster, but less accurate shading.
+
+::Headlight Fog Color:
+    #id: karma:global:head_depthcue_color
+    #kagroup: Ambient Occlusion
+
+    The color of the depthcue fog for disabled lighting.
+
+::Headlight Fog Alpha:
+    #id: karma:global:head_depthcue_alpha
+    #kagroup: Ambient Occlusion
+
+    The alpha for depthcue fog when lighting is disabled.
+
+::Headlight Fog Distance:
+    #id: karma:global:head_depthcue_z
+    #kagroup: Ambient Occlusion
+
+    The near/far distance for depth cue fog when lighting is disabled.  If the
+    far distance is less than the near distance, fog will be disabled.
+
+~~~ Dicing ~~~
+
+::Dicing Camera:
+    #id: karma:global:dicingcamera
+    #kagroup: Dicing
+
+    Specifies a camera that is used for dicing complicated surfaces.  This can
+    provide consistent dicing of surfaces when the viewing camera is moving.
+
+::Offscreen Quality:
+    #id: karma:global:offscreenquality
+    #kagroup: Dicing
+
+    This parameter controls the shading quality scale factor for geometry that
+    is not directly visible to the camera. For geometry that is outside the
+    field of view (i.e. visible only to secondary rays), karma will smoothly
+    reduce the shading quality based on the angle between the geometry and the
+    edge of the viewing frustum.  Smaller values can increase performance
+    particularly in scenes where the camera is within the displacement bound of
+    nearby geometry, where it permits the hidden primitives to be diced more
+    coarsely than those that are directly visible.
+
+::Dicing Quality Scale:
+    #id: karma:global:dicingqualityscale
+    #kagroup: Dicing
+
+    This parameter is a global multiplier for dicing quality of all objects.
+
+~~~ Image ~~~
+
+::Image Filters:
+    #id: karma:global:imagefilter
+    #kagroup: Image
+
+    [Image filters|/solaris/support/filters] post-process the filtered pixels to produce the final image. This parameter takes a string containing a JSON-encoded list of filters and their arguments. Usually you don't need to craft this value by hand, it's computed by the [Karma LOP|Node:lop/karma] from the values of filter-related parameters. See [Karma filters|/solaris/support/filters] for more information.
+
+::Pixel Filter:
+    #id: karma:global:pixelfilter
+    #kagroup: Image
+
+    Specifies the distribution of samples over pixels. A __Box Filter__ will
+    distribute samples randomly over the interior of each individual pixel.  A
+    __Gaussian Filter__ will distribute samples in a disk around the pixel center,
+    but with a Gaussian distribution (instead of a uniform distribution).
+
+::Pixel Filter Size:
+    #id: karma:global:pixelfiltersize
+    #kagroup: Image
+
+    This is the size of the Pixel Filter.  A Gaussian filter with a filter size
+    of `1.8` will be slightly less blurry than a Gaussian filter with a filter
+    size of `2.0`.
+
+::Sample Filter:
+    #id: karma:global:samplefilter
+    #kagroup: Image
+
+    Sample filters are used to modify samples before they are sent to pixel
+    filters.
+
+    This parameter specifies a list of filters.  These filters are specified as
+    a JSON list.
+
+::Pixel Oracle:
+    #id: karma:global:pixeloracle
+    #kagroup: Image
+
+    When rendering, a Pixel Oracle tells Karma which pixels need additional
+    sampling and which pixels are converged. This parameter tells karma which oracle to use.
+
+    `uniform`:
+        Uniformly distribute rays to each pixel.  Each pixel will always get the same number of ray-samples.
+
+    `variance`:
+        Distribute rays based on variance in the rendered image.
+
+::Use Background:
+    #id: karma:global:use_background
+    #kagroup: Image
+
+    Off:
+        Turns off __Background IPR Filter__.
+
+    Auto:
+        Turns on __Background IPR Filter__ only for IPR.
+
+    On:
+        Turns on __Background IPR Filter__ for both IPR and off-line rendering.
+
+::Background IPR Filter:
+    #id: karma:global:background_iprfilter
+    #kagroup: Image
+
+    JSON list of [image filters|/solaris/support/filters] specifically for background image preview and slap-comp of shadows and other holdout elements.
+
+::Export Components:
+    #id: karma:global:exportcomponents
+    #kagroup: Image
+
+    A whitespace-separated list of shading component names that will be
+    computed for export. If you have defined new component labels in your materials, these can be added to the list so that they are exported for per-component export planes. If you are not using some components, remove them from the list to improve render efficiency.
+
+    PBR light exports assume that this list is complete - that is, all
+    components created by shaders are listed. If there are unlisted components, light exports may be missing illumination from these components.
+
+::DCM Use Hit Distance:
+    #id: karma:global:dcm_usehitdist
+    #kagroup: Image
+
+    When enabled, Z and Zback channels in deep EXR use distance to the camera
+    instead of projected depth. This can be useful for deep compositing renders
+    with custom lens shaders that do not use perspective projection (e.g.
+    polar).
+
+~~~ IPR ~~~
+
+IPR is the abbreviation for __Interactive Photorealistic Rendering__ in the Solaris viewport when you turn on Karma CPU or Karma XPU. With IPR you get a fully rendered view of your scene that responds to any changes in perspective in real time. When the perspective no longer changes, the viewport rendering is increasingly refined until it reaches the adjusted number of samples.
+
+::Downsample Factor:
+    #id: karma:global:ipr_proxydepth
+    #kagroup: IPR
+
+    When Karma starts rendering, it initially renders a low resolution image and scales it up for display.  This parameter controls the amount of downsampling.  A value of `1` produces higher quality initial images, but is also less interactive.
+
+::Denoise Bucket Size:
+    #id: karma:global:ipr_proxy_for_imagefilter
+    #kagroup: IPR
+
+    This value is the number of downsample passes that are rendered before the denoise filter is applied on the image.
+
+::Reserve Threads:
+    #id: karma:global:ipr_reserve_threads
+    #kagroup: IPR
+
+    When rendering in the Solaris viewport, reserve this many threads for other Houdini tasks.
+
+::Continuous Dicing:
+    #id: karma:global:ipr_continuous_dicing
+    #kagroup: IPR
+
+    For faster feedback, Karma will dice subdivision and displacement surfaces on the first render, but not if the camera tumbles.  Continuous dicing will cause Karma to continually re-dice geometry when the view changes.  This is more accurate, but less interactive.
+
+~~~ Advanced ~~~
+
+::Cache Limit:
+    #id: karma:global:usecacheratio
+    #kagroup: Rendering
+
+    Whether to use a fixed size cache (`karma:global:cachesize`) or whether to use a proportion of physical memory (`karma:global:cacheratio`)
+
+::Cache Memory Ratio:
+    #id: karma:global:cacheratio
+    #kagroup: Rendering
+
+    The proportion of physical memory Karma will use for its unified cache.
+
+    For example, with the default `vm_cacheratio` of `0.25` and 16 GB of
+    physical memory, Karma will use 4 GB for its unified cache.
+
+    The unified cache stores dynamic, not loadable data used by the render
+    including the following:
+
+    * 2D `.rat` texture tiles
+    * 3D `.i3d` texture tiles
+    * 3D `.pc` point cloud pages (when not preloaded into memory)
+
+    Note:  This value is only used for off-line rendering, not IPR.
+
+::Cache Size (MB):
+    #id: karma:global:cachesize
+    #kagroup: Rendering
+
+    An explicit memory limit for the unified shading cache.  This is deprecated
+    in favor of using the __Cache Memory Ratio__.
+
+    Note:  This value is only used for off-line rendering, not IPR.
+
+::Override Object Settings:
+    #id: karma:global:overrideobject
+    #kagroup: Rendering
+
+    Normally, geometry settings specified in the [Render Settings LOP|Node:lop/rendersettings] provide default values for objects. Each object can override the value of the default. With this parameter, the defaults specified on the Render Settings primitive will override the setting on every object.
+
+    This property changes the behavior of corresponding properties on the __Default Geometry Settings__. Those properties act as fallbacks in case no local values exist directly on the prims, but by providing property names to the __Override Geometry Settings__ field, you can tell Karma to change the behavior from a fallback to an override, but only for those properties.
+
+    This parameter specifies a pattern of object property names whose values
+    will taken from the render settings, overriding any per-object settings.
+    For example, setting the pattern to `diffuselimit` will override the
+    diffuse limit for all objects with the value specified on the render
+    settings LOP.
+
+    You can use Houdini's standard [pattern matching|/network/patterns] syntax to override multiple properties at once. For example `dicingdepth*` would match `dicingdepthmin` and `dicingdepthmax`. An example for a more complicated pattern is `dicingdepth*,fakecaustic*,^fakecausticsopacity`.
+
+::Random Seed:
+    #id: karma:global:randomseed
+    #kagroup: Rendering
+
+    This is the random seed to use for the render.
+
+::Cancel Render on Missing Texture:
+    #id: karma:global:abortmissingtexture
+    #kagroup: Rendering
+
+    Enabling this option will cause karma to stop the render with an error if it encounters a missing texture map.
+
+::Diffuse Components:
+    #id: karma:global:diffusecomponents
+    #kagroup: Image
+
+    A space-separated list of component types that will behave like diffuse
+    bounces.  This will affect which reflection scope is used based on the ray
+    type and also which bounce limit to use.  Uncategorized component types are
+    assumed to be reflections.
+
+::Refract Components:
+    #id: karma:global:refractcomponents
+    #kagroup: Image
+
+    A space-separated list of component types that will behave like refract
+    bounces.  This will affect which reflection scope is used based on the ray
+    type and also which bounce limit to use.  Uncategorized component types are
+    assumed to be reflections.
+
+::Volume Components:
+    #id: karma:global:volumecomponents
+    #kagroup: Image
+
+    A space-separated list of component types that will behave like volume
+    bounces.  This will affect which reflection scope is used based on the ray
+    type and also which bounce limit to use.  Uncategorized component types are
+    assumed to be reflections.
+
+::SSS Components:
+    #id: karma:global:ssscomponents
+    #kagroup: Image
+
+    A space-separated list of component types that will behave like subsurface
+    scatter bounces.  This will affect which reflection scope is used based on
+    the ray type and also which bounce limit to use.  Not categorized component
+    types are assumed to be reflections.
+
+~~~ Texture Baking ~~~
+
+::Map Type:
+    #id: karma:global:uvunwrap_type
+    #kagroup: Texture Baking
+
+    Type of texture baking to do. Can choose between __UDIM__ and __PTex__ texture
+    baking.
+
+::Object ID:
+    #id: karma:global:uvunwrap_object_id
+    #kagroup: Texture Baking
+
+    Object ID for the object that will be unwrapped for texture baking. Texture
+    baking will look for the objects in the scene that have the corresponding
+    object ID per type (low resolution, cage and high resolution) and assigns
+    them accordingly. There should only be one object per type 
+
+::Tile:
+    #id: karma:global:uvunwrap_texture_tile
+    #kagroup: Texture Baking
+
+    Tile number that this scene will be texture baking. For __UDIM__ texture baking this is the UDIM index (between 1001 and 9999). For __PTex__ texture baking, faces are laid out onto paginated grids ordered from largest to smallest area. The tile number refers to which page is being baked currently.
+
+::PTex Minimum Resolution:
+    #id: karma:global:uvunwrap_ptex_min_res
+    #kagroup: Texture Baking
+
+    Minimum resolution of a single PTex face when doing __PTex__ texture baking.
+
+::PTex Maximum Resolution:
+    #id: karma:global:uvunwrap_ptex_max_res
+    #kagroup: Texture Baking
+
+    Maximum resolution of a single PTex face when doing __PTex__ texture baking.
+
+::PTex Small Face Percent:
+    #id: karma:global:uvunwrap_ptex_small_pct
+    #kagroup: Texture Baking
+
+    Used with __PTex Relative Scaling__. Refers to how many quads should
+    approximately have resolutions less than the minimum resolution in relative
+    scaling. This value is only an estimate based on the approximate
+    lengths/widths of each face.
+
+::PTex Relative Scaling:
+    #id: karma:global:uvunwrap_ptex_rel_scale
+    #kagroup: Texture Baking
+
+    Used to enable relative scaling for __PTex__. Relative scaling attempts to
+    adjust the resolution of the PTex faces rendered based on the size of the
+    meshes and __PTex Small Face Percent__. Relative scaling will
+    adjust the minimum resolution so that a percent of the faces have less
+    resolution than this minimum. This percent is the __PTex Small Face
+    Percent__.
+
+::PTex Scale:
+    #id: karma:global:uvunwrap_ptex_scale
+    #kagroup: Texture Baking
+
+    Used to adjust the scaling of PTex face resolutions when doing __PTex__ baking.
+
+
+=== Default Geometry Settings ===
+
+~~~ Motion Blur ~~~
+
+:include "rendergeometrysettings#karma:object:mblur":
+:include "rendergeometrysettings#karma:object:samplesfromstage":
+:include "rendergeometrysettings#karma:object:vblur":
+:include "rendergeometrysettings#karma:object:geosamples":
+:include "rendergeometrysettings#karma:object:xformsamples":
+:include "rendergeometrysettings#karma:object:blurstyle":
+:include "rendergeometrysettings#karma:object:instance_vblur":
+:include "rendergeometrysettings#karma:object:instance_samples":
+:include "rendergeometrysettings#karma:object:volumevblurmode":
+:include "rendergeometrysettings#karma:object:volumevblurscale":
+:include "rendergeometrysettings#karma:object:volumevblurlatticequality":
+
+~~~ Sampling ~~~
+
+:include "/nodes/lop/rendergeometrysettings#karma:object:diffusequality":
+:include "/nodes/lop/rendergeometrysettings#karma:object:reflectquality":
+:include "/nodes/lop/rendergeometrysettings#karma:object:refractquality":
+:include "/nodes/lop/rendergeometrysettings#karma:object:volumequality":
+:include "/nodes/lop/rendergeometrysettings#karma:object:sssquality":
+:include "/nodes/lop/rendergeometrysettings#karma:object:volumesteprate":
+:include "/nodes/lop/rendergeometrysettings#karma:object:volumeshadowsteprate":
+:include "/nodes/lop/rendergeometrysettings#karma:object:volumesamplingchannel":
+:include "/nodes/lop/rendergeometrysettings#karma:object:volumefilter":
+:include "/nodes/lop/rendergeometrysettings#karma:object:volumefilterwidth":
+:include "/nodes/lop/rendergeometrysettings#karma:object:varianceaa_thresh":
+:include "/nodes/lop/rendergeometrysettings#karma:object:varianceaa_minsamples":
+:include "/nodes/lop/rendergeometrysettings#karma:object:varianceaa_maxsamples":
+
+~~~ Limits ~~~
+
+:include "/nodes/lop/rendergeometrysettings#karma:object:diffuselimit":
+:include "/nodes/lop/rendergeometrysettings#karma:object:reflectlimit":
+:include "/nodes/lop/rendergeometrysettings#karma:object:refractlimit":
+:include "/nodes/lop/rendergeometrysettings#karma:object:volumelimit":
+:include "/nodes/lop/rendergeometrysettings#karma:object:ssslimit":
+:include "/nodes/lop/rendergeometrysettings#karma:object:limitcomponents":
+:include "/nodes/lop/rendergeometrysettings#karma:object:limitcolor":
+
+~~~ Volume ~~~
+
+:include "/nodes/lop/rendergeometrysettings#karma:object:volumeuniform":
+:include "/nodes/lop/rendergeometrysettings#karma:object:volumeuniformsamples":
+
+~~~ Shading ~~~
+
+:include "/nodes/lop/rendergeometrysettings#karma:object:rendervisibility":
+:include "/nodes/lop/rendergeometrysettings#karma:object:stencilmap":
+:include "/nodes/lop/rendergeometrysettings#karma:object:stencilthresh":
+:include "/nodes/lop/rendergeometrysettings#karma:object:cuspangle":
+:include "/nodes/lop/rendergeometrysettings#karma:object:holdoutmode":
+:include "/nodes/lop/rendergeometrysettings#karma:object:smoothp":
+:include "/nodes/lop/rendergeometrysettings#karma:object:custom_tracesets":
+:include "/nodes/lop/rendergeometrysettings#karma:object:lpetag":
+:include "/nodes/lop/rendergeometrysettings#karma:object:sss_traceset":
+:include "/nodes/lop/rendergeometrysettings#karma:object:internalreflectenable":
+:include "/nodes/lop/rendergeometrysettings#karma:object:thinwallatrefractlimit":
+:include "/nodes/lop/rendergeometrysettings#karma:object:lightsubset":
+:include "/nodes/lop/rendergeometrysettings#karma:object:dielectricpriority":
+:include "/nodes/lop/rendergeometrysettings#karma:object:bumpshadowterminator":
+:include "/nodes/lop/rendergeometrysettings#karma:object:causticsenable":
+:include "/nodes/lop/rendergeometrysettings#karma:object:causticsroughnessclamp":
+:include "/nodes/lop/rendergeometrysettings#karma:object:fakecausticsbsdfenable":
+:include "/nodes/lop/rendergeometrysettings#karma:object:fakecausticscolor":
+:include "/nodes/lop/rendergeometrysettings#karma:object:fakecausticsopacity":
+:include "/nodes/lop/rendergeometrysettings#karma:object:fakecausticsfresneldarken":
+
+~~~ Light ~~~
+
+:include "/nodes/lop/rendergeometrysettings#karma:object:treat_as_lightsource":
+:include "/nodes/lop/rendergeometrysettings#karma:object:isportal":
+:include "/nodes/lop/rendergeometrysettings#karma:object:portaldomelights":
+:include "/nodes/lop/rendergeometrysettings#inputs:karma:light:contributes_caustic":
+:include "/nodes/lop/rendergeometrysettings#inputs:karma:light:samplingmode":
+
+~~~ Geometry ~~~
+
+:include "/nodes/lop/rendergeometrysettings#karma:object:point_style":
+:include "/nodes/lop/rendergeometrysettings#karma:object:curve_style":
+:include "/nodes/lop/rendergeometrysettings#karma:object:curve_basis":
+:include "/nodes/lop/rendergeometrysettings#karma:object:width_scale":
+:include "/nodes/lop/rendergeometrysettings#karma:object:cull_backface":
+
+~~~ Dicing ~~~
+
+:include "/nodes/lop/rendergeometrysettings#karma:object:dicingquality":
+:include "/nodes/lop/rendergeometrysettings#karma:object:truedisplace":
+:include "/nodes/lop/rendergeometrysettings#karma:object:dicingdepthmin":
+:include "/nodes/lop/rendergeometrysettings#karma:object:dicingdepthmax":
+:include "/nodes/lop/rendergeometrysettings#karma:object:dicingpredisplace":
+
+~~~ Texture Baking ~~~
+
+:include "/nodes/lop/rendergeometrysettings#karma:object:uvunwrap_lowres_obj":
+:include "/nodes/lop/rendergeometrysettings#karma:object:uvunwrap_cage_obj":
+:include "/nodes/lop/rendergeometrysettings#karma:object:uvunwrap_highres_obj":
+:include "/nodes/lop/rendergeometrysettings#karma:object:baker_identifier_traceset":
+:include "/nodes/lop/rendergeometrysettings#karma:object:baker_visibility_traceset":
+:include "/nodes/lop/rendergeometrysettings#karma:object:baker_visibility_cull_backface":
+
+~~~ Outline ~~~
+
+:include "/nodes/lop/rendergeometrysettings#karma:object:outline_enable":
+:include "/nodes/lop/rendergeometrysettings#karma:object:outline_radius":
+:include "/nodes/lop/rendergeometrysettings#karma:object:outline_contour":
+:include "/nodes/lop/rendergeometrysettings#karma:object:outline_idthreshold":
+:include "/nodes/lop/rendergeometrysettings#karma:object:outline_crease":
+:include "/nodes/lop/rendergeometrysettings#karma:object:outline_creasethreshold":
+:include "/nodes/lop/rendergeometrysettings#karma:object:outline_depth":
+:include "/nodes/lop/rendergeometrysettings#karma:object:outline_depththreshold":
+:include "/nodes/lop/rendergeometrysettings#karma:object:outline_secondary":

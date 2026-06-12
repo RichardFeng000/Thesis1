@@ -1,0 +1,220 @@
+#type: node
+#context: sop
+#internal: crowdmotionpathavoid
+#icon: SOP/crowdmotionpathavoid
+#tags: crowds, agents
+#since: 20.0
+
+= Crowd MotionPath Avoid =
+
+"""Deforms motion paths to avoid other agents and obstacles."""
+
+This SOP applies an anticipatory avoidance model to deform motion paths to avoid future collisions with other agents or obstacles.
+This can be useful for resolving collisions in an automated manner. For precise control over individual agents' paths, use [Crowd MotionPath Follow|Node:sop/crowdmotionpathfollow] or [Crowd MotionPath Edit|Node:sop/crowdmotionpathedit].
+
+The `collisionignore` and `collisiongroup` string attributes can be used to filter the avoidance behavior between paths.
+These attributes can either be specified as point attributes on the agents (matching [POP Steer Avoid|Node:dop/popsteeravoid]) or as primitive attributes on the motion paths.
+If a path's `collisionignore` string pattern matches the `collisiongroup` of a neighboring path, the agent does not attempt to avoid the neighboring path.
+Since the `collisionignore` attribute can have a different value for each path, the neighboring path could still be configured to avoid the agent.
+
+See [SOP motion paths|/crowds/sopcrowds] for more information on the SOP Crowds MotionPath toolset.
+
+@parameters
+
+Group:
+    #id: group
+    The motion paths that are deformed to avoid other agents and obstacles.
+
+Particle Scale Multiplier:
+    #id: pscalemultiplier
+    The agent's `pscale` point attribute is used as the agent's size for collision detection.
+    This parameter scales the value of `pscale` in the calculation, allowing agents to be more or less tightly packed.
+    This parameter can be overridden by a `pscalemultiplier` point attribute on the agent.
+
+Visualize Particle Scale:
+    #id: visualizepscale
+    When turned on, guide geometry is displayed to visualize the collision radius of each agent.
+
+~~~ Avoidance ~~~
+    #id: enableavoidance
+    When __Avoidance__ is turned on, avoidance is applied to the motion paths.
+
+    TIP:
+        When __Avoidance__ is turned off, collision detection (for example, generating the __Collision Point Group__) is still performed, so this can be used to detect existing collisions without deforming the paths.
+
+    Iterations:
+        #id: iterations
+        The number of avoidance iterations to apply.
+
+        TIP:
+            Applying additional avoidance iterations may resolve the remaining collisions from prior iterations.
+            However, later iterations may have little effect if, for example, the __Steering__ parameters such as __Max Turn Rate__ are too restrictive.
+
+    Max Collision Time:
+        #id: maxcollisiontime
+        The maximum time to start avoiding potential collisions against neighbors or obstacles.
+
+    ~~~ Neighbors ~~~
+        #id: enableneighbors
+        When __Neighbors__ is turned on, avoidance is performed between neighboring agents.
+
+        Neighbor Distance:
+            #id: neighbordistance
+            The maximum distance an agent searches for nearby agents when anticipating collisions.
+
+        Max Neighbors:
+            #id: maxneighbors
+            The maximum number of nearby agents to consider when anticipating collisions.
+
+    ~~~ Obstacles ~~~
+        #id: enableobstacles
+        When __Obstacles__ is turned on, avoidance is performed between agents and geometry from the Obstacles input. The parameters in this section are available when there is geometry connected to the Obstacles input.
+
+        Obstacle Distance:
+            #id: obstacledistance
+            The maximum distance an agent searches for obstacles when anticipating collisions.
+
+        Collision Padding:
+            #id: obstaclepadding
+            An additional padding distance around the obstacle geometry.
+            This can be used to control how close agents can be to the obstacle.
+
+        Horizontal FOV:
+            #id: horizontalfov
+            The agent's horizontal field of view (in degrees) when detecting obstacles.
+
+        Vertical FOV:
+            #id: verticalfov
+            The agent's vertical field of view (in degrees) when detecting obstacles.
+
+        Ray Samples:
+            #id: fovsamples
+            The number of raycasts to perform within the agent's field of view when detecting obstacles.
+            A higher number provides more accurate results at the cost of performance.
+
+        Samples Seed:
+            #id: fovseed
+            When the __Horizontal FOV__ and __Vertical FOV__ are both non-zero, the __Ray Samples__ are sent in randomly sampled directions within the FOV cone.
+            __Samples Seed__ controls the random seed for the sampling.
+
+        Time Dependent:
+            #id: timedepobstacle
+            When turned on, the Obstacles input is cooked for each frame in the motion path's time range.
+            This allows the obstacle avoidance to be evaluated against time-dependent geometry.
+
+    ~~~ Steering ~~~
+
+        Steering Mode:
+            #id: steeringmode
+            Specifies how the agent's orientation can change.
+
+            2D:
+                The agent can only be steered around its up vector. The up vector is determined by combining the __Reference Up__ vector with the path's `transform` attribute.
+            3D:
+                The agent can be steered in any direction.
+
+        Speed Threshold:
+            #id: turnspeedthreshold
+            Specifies the minimum speed at which steering changes can be applied. This can prevent agents from spinning around while at a low speed.
+
+        Max Initial Rotation:
+            #id: maxinitialrotation
+            When turned on, allows the motion path's initial point to be immediately rotated by up to this angle (in degrees) from its original direction, regardless of the __Max Turn Rate__ and other steering limits.
+            This can be effective for avoiding collisions near the beginning of the motion path by changing the path's initial direction, rather than requiring the steering limits to be less restrictive (which affects the entire path's motion).
+
+        Max Turn Rate:
+            #id: maxturnrate
+            Specifies how quickly the agent can change its orientation (in degrees per second) by rotating about its up axis.
+
+        Turn Stiffness:
+            #id: turnstiffness
+
+            When turned on, the agent's turning follows a damped angular spring, where its acceleration varies based on the angle from the target direction and the current turn rate. This prevents sharp changes to the agent's orientation or turn rate, while still allowing the agent to adjust quickly to large changes in its target direction. __Turn Stiffness__ controls how quickly the agent accelerates based on the angle from its target direction, and __Max Turn Rate__ provides an upper limit for the angular velocity. 
+
+        Turn Damping:
+            #id: turndamping
+            When __Turn Stiffness__ is turned on, this is the damping for the angular spring. Larger values will avoid oscillation.
+
+        Goal Position:
+            #id: goalpos
+            Specifies the target position to steer the agent toward based on the __Goal Position Weight__.
+
+            Original End Point:
+                Steers the agent to the original end position of its motion path.
+                This produces more gradual steering changes than targeting the __Original Path__, but the agents will not follow their input motion paths as closely.
+
+            Original Path:
+                Steers the agent back to its original motion path, within the __Distance Variance__.
+
+        Goal Position Weight:
+            #id: goalposweight
+            Controls the importance of steering the agent toward the __Goal Position__.
+            If the value is 0, the motion path is steered entirely based on avoidance and does not have a target destination.
+
+        Distance Variance:
+            #id: distancevariance
+            When the __Goal Position__ is set to __Original Path__, this is the maximum difference between an agent's original and current distance to the curve.
+            Small values force an agent to maintain its original distance to the curve, but may involve more abrupt changes in the agent's motion.
+
+~~~ Collision Detection ~~~
+
+    Visualize Collisions:
+        #id: visualizecollisions
+        When turned on, highlights any points that are still colliding after applying avoidance.
+
+    Collision Point Group:
+        #id: collisionptgroup
+        When turned on, creates a point group containing any points on the motion paths in the __Group__ that are still colliding after applying avoidance.
+        This can be used for visualization or for determining the paths that should be edited further to resolve the collisions.
+
+~~~ Advanced ~~~
+
+    Substeps:
+        #id: substeps
+        The number of substeps to use for avoidance and collision detection.
+        Increasing the number of substeps may provide higher quality results, but incurs a performance cost.
+
+    Start Frame:
+        #id: startframe
+        The first frame at which avoidance is applied.
+        When turned on, applies avoidance to a specific time range of the motion paths.
+
+    End Frame:
+        #id: endframe
+        The last frame at which avoidance is applied.
+        When turned on, applies avoidance to a specific time range of the motion paths.
+
+    Reference Up:
+        #id: refup
+        The original up vector of the agent.
+        This is combined with the path's `transform` attribute to determine the axis that the agent is steered around when the __Steering Mode__ is __2D__.
+
+@inputs
+
+Motion Paths:
+    Polyline curves representing the paths of the agents over a time range.
+
+Agents:
+    A crowd of agents whose motion is represented by the Motion Paths.
+
+Obstacles:
+    Obstacle geometry that the motion paths should be deformed to avoid.
+
+@outputs
+
+Motion Paths:
+    Polyline curves representing the paths of the agents over a time range.
+
+Agents:
+    A crowd of agents whose motion is represented by the Motion Paths.
+
+@related
+- [SOP motion paths|/crowds/sopcrowds]
+- [Node:sop/crowdmotionpath]
+- [Node:sop/crowdmotionpathedit]
+- [Node:sop/crowdmotionpathevaluate]
+- [Node:sop/crowdmotionpathfollow]
+- [Node:sop/crowdmotionpathlayer]
+- [Node:sop/crowdmotionpathretime]
+- [Node:sop/crowdmotionpathtransition]
+- [Node:sop/crowdmotionpathtrigger]

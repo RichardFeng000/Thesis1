@@ -1,0 +1,81 @@
+= Configure Properties =
+#type: node
+#context: lop
+#internal: configureproperty
+#icon: LOP/configureproperty
+#group: attrs
+#since: 18.0
+
+"""Configures metadata on properties (relationships and attributes)."""
+
+
+== Overview ==
+
+This node modifies attribute _metadata_ (extra settings that can affect how the attribute is interpreted). To set an attribute's _value_, use [Edit Properties LOP|Node:lop/editproperties], [Attribute Wrangle LOP|Node:lop/attribwrangle], or other LOP nodes that author attributes interactively (such as [Edit LOP|Node:lop/edit]) or at a higher level.
+
+The metadata on properties is a "grab bag" of useful settings, such as:
+
+* Animation settings.
+
+* Color space.
+
+* Array size.
+
+* Space where studios or tools can store their own arbitrary per-property data.
+
+
+== Tips ==
+
+* This node will only author a bit of metadata if the corresponding parameter has its checkbox turned on. If the checkbox for a parameter is off, the node will not change any existing metadata corresponding to that parameter.
+
+* Metadata on attributes cannot meaningfully be animated.
+
+
+The Configure Properties node provides the ability to set metadata on USD properties (attributes and relationships). Property metadata changes the way that the USD system interprets the attribute values. This node can also be used to add custom data to properties. Custom data is a set of named values that can be attached to a property, primitive, or layer. These custom data values are ignored by USD, but may be useful for transmitting studio-specific data from one application to another.
+
+
+@parameters
+
+:include _primpattern:
+
+Properties:
+	A space separated list of property names which should be affected by this node. Normal Houdini string matching rules apply (accepting wildcards and using `^` to exclude patterns). The node compares this pattern against every property name on every selected primitive. This can mean the node affects a different set of properties on each primitive.
+
+Variability:
+	This is a hint to the USD system indicating whether the property can vary over time, or should be uniform over all time.
+
+Color Space:
+	For attributes with a color data type, this metadata affects how USD interprets the color value. See the USD documentation for further information on how USD uses this color space metadata.
+
+Interpolation:
+	For primvar attributes, the interpolation metadata controls how the primvar is applied to the geometry.
+
+	Constant (Detail):
+		The attribute should be an array with a single value which is applied to the entire geometry. Equivalent to Houdini *detail* attributes in SOPs.
+
+	Uniform (Primitive):
+		The attribute should be an array with a separate value for each polygon in a Mesh primitive, or curve in `BasisCurves` primitive (same length as the `faceVertexCounts` or `curveVertexCounts` attributes). Equivalent to Houdini *primitive* attributes in SOPs.
+
+	Vertex (Point):
+		The attribute should be an array with a separate value for each point in the primitive (same length as the `points` attribute). Equivalent to Houdini *Point* attributes in SOPs.
+
+	Varying (Vertex):
+		The attribute should be an array with a separate value for each point used by each polygon (same length as the `faceVertexIndices` attribute). This is equivalent to vertex interpolation on `BasisCurves` primitives. Equivalent to Houdini *vertex* attributes in SOPs.
+
+	Face Varying (Vertex):
+		The attribute should be an array with a separate value for each point used by each polygon (same length as the `faceVertexIndices` attribute). This is equivalent to vertex interpolation on `BasisCurves` primitives. Equivalent to Houdini *vertex* attributes in SOPs. This is the same as __Varying__ interpolation except for how the interpolation is performed on the surface or curve between vertices. See the USD documentation for more information.
+
+Element Size:
+	For a primvar attribute, this metadata controls how many elements of the array belong to each component of the geometry. This is necessary because primvar values are always flat arrays. 
+
+	As an example, suppose a single square exists in a `Mesh` primitive. A primvar with vertex interpolation should have four values (one for each corner). With an element size of `1`, this primvar attribute should have exactly four elements of whatever data type is set on the attribute (strings, vectors, colours, etc). With an element size of `5`, the primvar attribute value should be an array of 20 elements, of which 5 belong to each corner of the square.
+
+:include _custom_data:
+
+:include _asset_info:
+
+@related
+
+::[Node:lop/configurestage]
+::[Node:lop/configurelayer]
+::[Node:lop/configureprimitive]

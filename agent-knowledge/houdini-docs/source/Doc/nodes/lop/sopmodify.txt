@@ -1,0 +1,165 @@
+= SOP Modify =
+#type: node
+#context: lop
+#internal: sopmodify
+#icon: SOP/edit
+#group: geometry
+#since: 17.5
+
+"""Converts USD geometry into SOP geometry, runs the SOP subnet inside this node on the geometry, and converts the changes back to USD overrides."""
+
+
+== Overview ==
+
+This node can be used for animating transforms based on an RBD simulation, adding primvars or attributes to existing geometry, fracturing geometry, adding instances scattered over an existing surface, and so on.
+
+The top level controls on this node primarily reflect parameters promoted from the contained [LOP Import SOP|node:sop/lopimport] and [Unpack USD SOP|node:sop/unpackusd], and the [SOP Import LOP|Node:lop/sopimport]. You may dive inside this node to edit the SOP network where the source geometry is modified before being brought back into LOPs.
+
+
+== How to ==
+
+# Create a SOP Modify node and wire the previous node into its input.
+
+# Decide whether you want to edit/reshape the geometry, or just modify the transforms of the pieces.
+
+    * By default, the incoming geometry in the subnet is a [packed USD primitive|/model/primitives#usd]. Points in the packed USD primitive represent USD prims, and the point position and standard point instancing attributes represent each prim's transform. You can modify these to move/rotate/scale the prims without unpacking them. (This is common when working the RBD sims.)
+
+    * If you want to reshape the geometry, in the SOP Modify node's parameters, turn on __Unpack USD Primitives to Polygons__.
+
+    * Even if you want to reshape the geometry, you may not want to extract _all_ geometry as polygons. You can leave __Unpack USD Primitives to Polygons__ off, then use a [Unpack USD SOP|Node:sop/unpackusd] node in the subnet to only extract a limited set of geometry from the packed USD primitive.
+
+# In the network editor, double-click the SOP Modify node to dive inside.
+
+    The output of `Sub-Network Input #1` is the SOP geometry to modify.
+
+# Wire in nodes to modify the geometry.
+
+# At the end of the node chain, add an [Output SOP|Node:sop/output].
+
+# In the network editor, press ((U)) to go back up to the LOP network.
+
+
+== Tips ==
+
+* If you are trying to edit the shape of the geometry but SOP nodes don't seem to affect it, check what type of geometry you have. If you forgot to turn on __Unpack USD Primitives to Polygons__, the geometry will be inside a [packed USD primitive|/model/primitives#usd], which SOP nodes can't edit.
+
+    Either turn on __Unpack USD Primitives to Polygons__ on the SOP Modify node, or insert a [Unpack USD SOP|Node:sop/unpackusd] after `Sub-Network Input #1`. In the Unpack USD node's parameters, set __Geometry Type__ to __Polygons__.
+
+* If you turn on __Unpack USD Primitives to Polygons__ or add your own [Unpack USD|Node:sop/unpackusd] node in the subnet, the unpacked polygons have a `usdxform` matrix attribute with the local-to-world transform of the USD primitive from which the polygon was unpacked.
+
+* A common use for SOP Modify is to create primvars on a USD prim. To do this, set the __Topology Attributes__ parameter to __None__, and turn on __Unpack USD Primitives to Polygons__. In this mode, take care to not change the topology of any SOP primitives, or to reorder the SOP primitives. Many SOP operations can have this effect, such as [For Each SOPs|Node:sop/block_begin] in a __Merge__ mode. When using such SOPs, it is often possible to create an `id` attribute before the problem SOPs, and use an [Attribute Copy SOP|Node:sop/attribcopy] afterwards to copy the new attribute values onto the original primitive ordering using the `id` values.
+
+* When you dive inside the SOP Modify, all of the primitives from the input scene are visible, except the primitives you are editing.
+
+
+@parameters
+
+== Export to SOPs ==
+
+These parameters control how/what USD geometry is converted to SOPs for editing.
+
+:include _primpattern:
+
+:include /nodes/sop/lopimport#pathattrib:
+
+:include /nodes/sop/lopimport#nameattrib:
+
+:include /nodes/sop/lopimport#timesample:
+
+:include /nodes/sop/lopimport#importframe:
+
+:include /nodes/sop/lopimport#staticimportframe:
+
+:include /nodes/sop/lopimport#importtraversal:
+
+:include /nodes/sop/lopimport#viewportlod:
+
+:include /nodes/sop/lopimport#pivot:
+
+:include /nodes/sop/lopimport#purpose:
+
+Unpack USD Primitives to Polygons:
+    #id: unpacktopolygons
+
+    Convert the [packed USD primitive|/model/primitives#usd] into polygons before sending it through the subnetwork for editing. If you only want to modify the transforms of pieces, you can edit the attribute values on the points in the packed USD primitive. If you want to reshape the imported geometry, you must turn this on (or add a [Unpack USD SOP|Node:sop/unpackusd] with __Geometry type__ set to "Polygons" at the top of the subnet inside).
+
+Create Path Attribute:
+    #id: unpack_pathattrib
+
+    Creates a SOP primitive attribute containing the scene graph path of the original USD primitive.
+
+Create Name Attribute:
+    #id: unpack_nameattrib
+
+    Creates a SOP primitive attribute containing the name of the original USD primitive.
+
+:include /nodes/sop/unpackusd#transfer_attrs:
+
+:include /nodes/sop/unpackusd#import_primvars:
+
+:include /nodes/sop/unpackusd#importinheritedprimvars:
+
+:include /nodes/sop/unpackusd#importattributes:
+
+:include /nodes/sop/unpackusd#nontransformingprimvars:
+
+:include /nodes/sop/unpackusd#translatesttouv:
+
+
+== Import From SOPs ==
+
+These parameters control how the modified SOP geometry imported back into USD.
+
+Perform Layer Break Before Import:
+    #id: layerbreak
+
+    Adds a [Layer Break|Node:lop/layerbreak] before importing the geometry back into USD. This is useful when you want to generate a USD layer that contains only edits, to be used as an overlay.
+
+:include sopimport#asreference:
+
+:include sopimport#copycontents:
+
+:include sopimport#adjustxformsforinput:
+
+Apply Inverse USD Transform to Unpacked Geometry:
+    If you turn on __Unpack USD Primitives to Polygons__ or add your own [Unpack USD SOP|Node:sop/unpackusd] node in the subnet, the unpacked polygons have a `usdxform` matrix attribute with the local-to-world transform of the USD primitive from which the polygon was unpacked. When this is on, before importing back into USD this node applies the inverse of the `usdxform` attribute. This ensures the point positions imported back into LOPs do not include the transformations of the USD primitives (which would result in those transforms being double-applied).
+
+:include sopimport#bindmaterials:
+
+:include sopimport#reftype:
+
+:include sopimport#refprim:
+
+:include sopimport#refprimpath:
+
+:include reference#primpath:
+
+:include reference#instanceable:
+
+:include sopimport#parentprimkind:
+
+:include reference#parentprimtype:
+
+:include /nodes/manager/sopnet#showlopstage:
+
+~~~
+
+:include sopimport#group:
+
+:include sopimport#grouptype:
+
+:include sopimport#pathprefix:
+
+:include sopimport#savepath:
+
+~~~ Primitive Definition ~~~
+
+:include _sopimport_shared#primdef_block/:
+
+~~~ Geometry Handling ~~~
+
+:include _sopimport_shared#geohandling_block/:
+
+~~~ Import Data ~~~
+
+:include _sopimport_shared#importdata_block/:

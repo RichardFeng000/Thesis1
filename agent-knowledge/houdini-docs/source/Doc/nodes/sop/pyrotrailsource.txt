@@ -1,0 +1,645 @@
+#type:     node
+#context:  sop
+#internal: pyrotrailsource
+#icon:     SOP/pyrotrailsource
+#since: 18.5
+
+= Pyro Trail Source =
+
+"""Creates points suitable for sourcing into pyro simulations to create trails for explosions."""
+
+== Overview ==
+
+This node generates point clouds that travel along curves created
+by [Pyro Trail Path|Node:sop/pyrotrailpath] or [Ballistic Path|Node:sop/ballisticpath] nodes. The generated point clouds represent emission from projectiles moving along the trajectories and can be used to source into a pyro simulation.
+
+[Image:/images/sop/pyro_trail.svg]
+
+WARNING:
+    This node uses the `time` point attribute to determine projectile locations for each frame. Thus, this attribute must be present on the incoming geometry.
+    
+=== Trail Source Types ===(types)
+
+# The node allows you to generate trails around the input points in a spherical shape, from which the trails will be launched outward. To achieve this, set __Shape__ to __Sphere__.
+
+    [Image:/images/sop/pyro_scatter_from_burst_centric.svg]
+    
+    :col:
+        [Image:/images/pyro/plume.jpg]
+    
+    :col:
+        [Image:/images/pyro/plume2.jpg]
+
+# It can also generate trails along the direction of the burst (as set by __Direction__), which allows you to start trails from the mushroom cloud as it rises. [Pyro Trail Path SOP|Node:sop/pyrotrailpath] will output such trails when __Shape__ is set to __Line__.
+
+    [Image:/images/sop/pyro_scatter_from_burst_line.svg]
+    
+    :col:
+        [Image:/images/pyro/volcano.jpg]
+        
+    :col:
+        [Image:/images/pyro/volcano2.jpg]
+
+
+== Trail Components ==(components)
+
+A trail is made of a replicated set of points or what we call _trail components_.
+Each trail component represents a source attribute for pyro simulations. For each component, one of the following source attributes can be selected, which creates the corresponding point attributes.
+
+[Image:/images/sop/pyro_trail_sources.svg]
+
+* Density (`density`), represented as grey color.
+* Temperature (`temperature`), represented as blue color.
+* Divergence (`divergence`), represented as orange color.
+* Burn (`burn`), represented as yellow color.
+* Color (`Cd`), which you determine.
+* Alpha (`Alpha`), represented by purple color.
+
+The output of this node will be a mix of trail components, each responsible for
+capturing its own specified attribute. These attributes should be rasterized
+into volumes using the
+[Volume Rasterize Attributes SOP|Node:sop/volumerasterizeattributes], at which
+point they can be sourced into a pyro simulation or rendered directly as
+secondary effects. The __Source Attribute__ (`source_name` by default) is
+created on points to ensure that each component only contributes to
+rasterization of its own attribute. For example, the `temperature` attribute
+will be set to `0` for points from the _burn_ component, so using these _burn_
+points during `temperature` rasterization would lower the values in the final
+volume.
+
+The velocity (`v`) attribute is a special exception. By default, `v` is
+appended to the __Source Attribute__ of each point, signaling that all points
+should be used when rasterizing the velocity field. You can use
+__Cull Velocity__ in the __Quick Setups__ menu if you prefer to have only one
+burst component contribute to velocity rasterization.
+
+NOTE:
+    Turn on __Prefix Attribute Name__ to prefix the source attribute's name with
+    `trail_`. This is useful for differentiating between sources created by this
+    node and the [Pyro Burst Source SOP|Node:sop/pyroburstsource].
+
+TIP:
+    Run the __Source Volume__ option from the __Quick Setups__ menu to quickly
+    create a [Volume Rasterize Attributes|Node:sop/volumerasterizeattributes]
+    node that is automatically appended and updated based on the parameters on
+    this node.
+
+The rasterized volumes can be sourced into a pyro simulation or rendered directly as secondary effects.
+
+=== Source Volume ===
+
+If you want the trails to interact with the explosion, you need to source the generated volumes into the pyro simulation. This way, smoke sourced by the trails can be pushed by the simulated explosion, and the projectile's motion can pull puffs of smoke from the main blast. You can alternatively run a secondary simulation, which lets  you capture the effect of the main explosion on trails, without the trails affecting the explosion.
+
+=== Render Volume ===
+
+In many cases, especially when the explosion is in the background, you can forego simulating the trails and render them directly. In this case, turn on __Scale Over Duration__ and __Scale Along Trailing__ with __Scale Further Using Age__ (found in the __Trail Components__ tab). These options will fade the trails in various ways and make the volume more suitable for rendering.
+
+== Customizing Trails ==
+
+You can generate trail components for an arbitrary number of paths with one node. By default, all trails will have the same properties, as set by the node's parameters (such as __Point Separation__, __Length__, etc.). To vary these properties for each path, select the __Set Varying__ option on the menu next to the corresponding parameter. This will use a different random value in the provided range for each input point. These generated random numbers are seeded with a primitive number by default; to use a custom integer attribute instead, set __Randomization By__ to __Seed Attribute__. This will ensure that randomized properties will remain the same for an input curve even if primitives are shuffled or removed from the input, provided the value of the __Seed Attribute__ stays the same.
+
+You can also manually override parameter values with attributes. For example, if the input geometry has a `trailingsep` primitive attribute, its value can be used instead of the global __Point Separation__. This allows you to finely control particle separation for each input curve independently. To do this, the menu next to the corresponding parameter must also be set to __Use Attribute__.
+
+TIP:
+    You can use the [Smallicon:BUTTONS/randomize] randomization button on the right side of the menu to put down an attribute adjust node that creates or affects the relevant primitive attribute.
+
+Parameters that can be controlled by primitive attributes are listed in the table below.
+
+Parameter Name ||
+    Range || 
+       Attribute Name  || 
+             Attribute Type || 
+Point Separation |
+    0 to ∞ |
+        `trailingsep` |
+            float
+
+Length |
+    0 to ∞ |
+        `trail_length` |
+            float
+
+Radius |   
+    0 to ∞ |      
+        `trail_radius` |
+            float
+
+Start Frame | 
+    -∞ to ∞ |
+        `startframe` |
+            float
+
+Speed | 
+    0 to ∞ |
+        `speed` |
+            float
+
+Fade by Age |
+    0 to ∞ |
+        `fade_startage` |
+            float
+
+WARNING:
+    It is important that the number of incoming curves stays constant over time. Additionally, attributes controlling trail properties (listed above) should never be animated over time.
+
+Primitives attributes corresponding to the name of the trail components will act as a multiplier on that source value. This provides fine control over each trail's source values. A source attribute with a value of `0` will not create the corresponding trail component. For example, you can set the `density` attribute to `0` on some selected primitives, and those trails will not generate a _density_ component. It is also safe to animate these attributes to control emission per trail over time.
+
+Trail Component ||
+       Attribute Name ||
+             Attribute Type ||
+Density |
+        `density` |
+            float
+Temperature |
+        `temperature` |
+            float
+Divergence |
+        `divergence` |
+            float
+Burn |
+        `burn` |
+            float
+Color |
+        `Cd` |
+            vector
+Alpha |
+        `Alpha` |
+            float
+
+@parameters
+
+~~ General ~~
+
+Group:
+    #id: group
+    The subset of the input primitives to use for source generation. Leave this blank to use all incoming paths.
+    
+Guide Display:
+    #id: guidedisplay
+    Set this menu to __Trail Path__ to see the incoming ballistic paths alongside the generated source points.
+ 
+Quick Setups:
+    #id: quicksetups    
+    This menu lets you run some simple scripted setups to help with the most common tasks.
+
+    Source Volume:
+        Creates a [Volume Rasterize Attributes|Node:sop/volumerasterizeattributes] node that is linked and automatically updated based on the parameters on this node.
+
+    Cull Velocity:
+        Creates an [Attribute Wrangle|Node:sop/attribwrangle] node downstream
+        that modifies the __Source Attribute__ to ensure that a single trail
+        component will contribute to velocity rasterization.
+
+    Pyro Simulation:
+        Creates a simple setup to quickly simulate the trails.   
+    
+Initialize:
+    #id: initsetup
+    __Force Uniform__ will set all parameter override menus to __Set Uniform__. This is useful if you want all trail properties to be controlled by the parameter interface. __Use Attribute__ will look for incoming attributes and corresponding parameters will be set to __Use Attribute__.
+       
+Additional Guides:
+    #id: guidepath
+    Bursts usually disappear soon after their creation, which can makes it difficult to visualize them together with the trails. Turn this on to see pyro bursts as guides while displaying this node to help synchronize the animation of different elements. It can accept a white-space separated list of [Pyro Burst Source|Node:sop/pyroburstsource] nodes.
+    
+Randomization By:
+    #id: randomization
+    Controls how the random selection is seeded for parameters that are using
+    __Set Varying__. Topology changes on the input geometry can shift element
+    numbers, causing different random selection to be used. __Seed Attribute__
+    lets you provide an integer attribute to make sure the random value is not
+    dependent on element order.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+    
+Seed Attribute:
+    #id: randattrib
+    Name of the integer primitive attribute to use for seeding random selection
+    for parameters that are using __Set Varying__.
+    
+== Trail Shape ==
+
+~~ Trailing ~~
+
+Point Separation:
+    #id: trailingsep
+    Sets the point density of generated points. Smaller values will create
+    denser point clouds, which will also yield more details in the rasterized
+    volumes. Larger values are suitable for background elements.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+    
+    Variation:
+        #id: trailingsep_var
+        Sets the maximum allowed variation for point separation. The generated
+        values will fall between `Point Separation - Variation` and
+        `Point Separation + Variation`.
+
+    Seed:
+        #id: trailingsep_seed
+        Controls random selection for variation. Change this value if the current variation is undesirable.
+    
+Length:
+    #id: len
+    Sets the length of the trails in world units. Larger values produce longer
+    trails behind the leading point.
+
+    TIP:
+        Use __Correct Length Stepping__ on a component to make sure its trail
+        length is no shorter than the distance traveled in a single frame.
+        
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+
+    Variation:
+        #id: len_var
+        Sets the maximum allowed variation in world units. Trail lengths will be
+        between `Length - Variation` and `Length + Variation`.
+        
+    Seed:
+        #id: len_seed
+        Controls random selection for variation. Change this value if the current variation is undesirable.
+    
+Radius:
+    #id: rad
+    Sets the thickness of the trails. Use the __Radius Along Trailing__ ramp to
+    control the thickness of the trail along its length.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+
+    Variation:
+        #id: rad_var
+        Sets the maximum allowed variation for radii. The generated values will
+        be between `Radius - Variation` and `Radius + Variation`. 
+        
+    Seed:
+        #id: rad_seed
+        Controls random selection for variation. Change this value if the current variation is undesirable.
+    
+Radius Along Trailing:
+    #id: radtrailingramp
+    Controls the thickness of the trail along its length. Going from right to
+    left, the vertical axis of the ramp controls the trail thickness at the tip and
+    end, respectively. Use __Radius__ to scale the overall thickness of the trails. 
+    
+~~ Shape Noise ~~
+
+Enable Trailing Noise:
+    #id: shape_enablenoise
+    By default, the whole trail will very strictly follow its path. Turn this parameter on to add noise to point positions along the trail. When this option is turned on, generated source points will move more chaotically around their path.
+    
+Amplitude:
+    #id: shape_noiseamp
+    Sets the strength of the applied noise.
+    
+Noise Rolloff:
+    #id: shape_noiserolloff
+    Controls the affect of the noise across the length of the trail. When this is set to `0`, the noise will be applied uniformly across the entire length of the trail. Increase this value to reduce the effect of noise near the front of the trail.
+    
+Size:
+    #id: shape_noisesize
+    Controls base feature size of the generated noise. The value applies to each axis.
+    
+Offset:
+    #id: shape_noiseoffset
+    The offset into the noise field. Change this value if the current noise pattern is undesirable.
+    
+== Trail Animation ==
+
+~~ Animation ~~
+
+Start Frame:
+    #id: startframe
+    Controls when projectiles start moving along the paths. The menu next to this parameter is set to __Shift Forward__ by default, since a `startframe` primitive attribute will exist on paths created by a [Pyro Trail Path|Node:sop/pyrotrailpath] node. If this attribute does not exist, a default value of `0` will be assumed, which will then be affected by the __Offset__.
+
+    NOTE:
+        Source points will only be generated on frames following it, since the trail has no length on its start frame.
+
+    NOTE:
+        Float type `time` point attribute is used to tell the position of the projectile on the path at a given time. When the trail is generated with [Pyro Trail Path|Node:sop/pyrotrailpath] or [Ballistic Path|Node:sop/ballisticpath], `time` is set to start with the value of `0`. The purpose of the `startframe` primitive attribute is to offset the `time` attribute to make trails start at the given frame.
+        
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+
+    Offset:
+        #id: startframe_offset
+        Offsets the existing `startframe` attribute by this amount when the menu is set to __Shift Forward__ or __Shift Backward__. This allows you to adjust the start frames without modifying attribute values. If this primitive attribute does not exist on the input, this parameter directly controls the start frames.
+        
+    Variation:
+        #id: startframe_var
+        Sets the maximum allowed variation. The generated start frames will be
+        between `Start Frame` and `Start Frame + Variation`. 
+        
+    Seed:
+        #id: startframe_seed
+        Controls random selection for variation. Change this value if the current variation is undesirable.
+    
+Speed Scale:
+    #id: speedscale
+    Sets how fast the projectiles move along their paths. Lowering this value
+    will make the projectiles travel slower.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+ 
+    Variation:
+        #id: speedscale_var
+        Sets the maximum allowed variation for speed scales. The generated
+        values will be between `Speed Scale` and `Speed Scale + Variation`. 
+        
+    Seed:
+        #id: speedscale_seed
+        Controls random selection for variation. Change this value if the current variation is undesirable.
+    
+== Trail Components ==
+
+~~ Source Value ~~
+
+Default Value:
+    #id: sourcevalue
+    A global scale on all source attribute values, except color sources (`Cd`).
+    
+Scale Over Duration:
+    #id: enablesourcedurationscale
+    Provides a ramp to scale the source attribute value over the duration of the trail. This will not apply to color sources (`Cd`). Enabling this can make a trail fade away as it reaches the end of its path. 
+
+    :video:
+        #src: /videos/trail_scaleoverduration.mp4
+
+Scale Along Duration Ramp:
+    #id: sourcedurationramp
+    Controls the scale of the source attribute values as the trails move along their paths. The left and right sides of this ramp correspond to the start and end of a trail.
+    
+Scale Along Trailing:
+    #id: enablesourcetrailingscale
+    Provides a ramp to scale the source attribute value over the length of the trail. This will not apply to color sources (`Cd`). Enabling this can make the tip of the trail emit more strongly than its end.
+
+    :video:
+        #src: /videos/trail_scaleoverlength.mp4
+    
+Scale Along Trailing Ramp:
+    #id: sourcetrailingramp
+    Controls the scale of the source attribute values along the extent of the trail. The left side of the ramp corresponds to the trail's end, while the right side applies to its tip.
+    
+Scale Further Using Age:
+    #id: enablesourcescalewithage
+    Turn on this checkbox to automatically fade away the source attribute values as a trail moves along the path. Once the normalized age exceeds __Fade by Age__, sources will start getting scaled down. This scale gets smaller as the age increases, reaching `0` at the end of the path.
+
+    :video:
+        #src: /videos/trail_fadewithage.mp4
+            
+Fade Age:
+    #id: fadeage
+    This parameter sets the age from which on the trails start to fade from the end, towards the tip of the trail. This is a `0` to `1` value, where `0` means the launch of the trail and `1` means the age when the trail dies off.
+ 
+    Variation:
+        #id: fadeage_var
+        Sets the maximum allowed variation. The variation will be between
+        `Fade Age - Variation` and `Fade Age + Variation`.
+        
+    Seed:
+        #id: fadeage_seed
+        Controls random selection for variation. Change this value if the current variation is undesirable.
+    
+~~ Pyro Sources ~~
+
+Number of Sources:
+    #id: number_of_sources
+    Sets the number of source components that are created for each burst.
+
+~~~ Source ~~~
+
+Create Source:
+    #id: source_create#
+    The corresponding burst component will only be created when __Create Source__ is turned on. Turn this off to quickly disable a component.
+
+Attribute:
+    #id: source_attrib#
+    Sets the source attribute for this burst component. Burst points that have a value of `0` for this attribute will not generate a burst component.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+
+Prefix Attribute Name:
+    #id: source_doprefix#
+    This will prefix the source attribute with the `burst_`. This is useful for differentiating between sources creating with this operator and those generated by the [Pyro Trail Source SOP|Node:sop/pyrotrailsource].
+
+Source Value Scale:
+    #id: source_scale#
+    Scales the value of the source attribute for this burst component. Use the __+/-__ button to quickly randomize the value per incoming point.
+
+    Variation:
+        #id: source_var#
+        Sets the maximum allowed variation. The generated values will be between `Source Value Scale - Variation` and `Source Value Scale + Variation`.
+
+    Seed:
+        #id: source_seed#
+        Controls random selection for variation. Change this value if the current variation is undesirable.
+
+Enable Noise:
+    #id: source_noiseenable#
+    Changes the source value for the generated source points by a noise pattern.
+
+Noise Operation:
+    #id: source_noiseop#
+    Sets how the noise pattern is combined with the source value. When this is set to __Add Noise__, the generated noise values will be between negative __Amplitude__ and positive __Amplitude__, and will be added to the source value. The values are between `0` and __Amplitude__ when this is set to __Multiply__, and the final source value is obtained by multiplying it with noise.
+
+Amplitude:
+    #id: source_noiseamp#
+    Sets the strength of the noise.
+
+Size:
+    #id: source_noisesize#
+    Controls base feature size of the generated noise. The value applies to each axis.
+
+Offset:
+    #id: source_noiseoffset#
+    The offset into the noise field. Change this value if the current noise pattern is undesirable.
+
+Roughness:
+    #id: source_noiserough#
+    The scale increment between iterations of fractal noise. Higher values of __Roughness__ produce finer details in the noise, while lower values yield a smoother noise field.
+
+Base Color:
+    #id: source_dobasecolor#
+    Sets a constant color value for generated source points. The __Base Color__ can be varied per trailing by enabling __Hue Shift__, __Saturation__, or __Value__.
+
+Color:
+    #id: source_basecolor#
+    Sets the base color value for the source points. __Hue Shift__ will be with respect to this color.
+
+Hue Shift:
+    #id: source_dohueshift#
+    When this checkbox is turned on, the hue is varied per trailing. Shifting by `0` produces the chosen __Color__, and other values correspond to moving along the color wheel.
+
+Hue Shift Min:
+    #id: source_hueshiftcolormin#
+    The minimum amount of hue shift. Each trailing will be given a hue shift between this minimum and __Hue Shift Max__.
+
+Hue Shift Max:
+    #id: source_hueshiftcolormax#
+    The maximum amount of hue shift. Each trailing will be given a hue shift between __Hue Shift Min__ and this maximum.
+
+Seed:
+    #id: source_hueshiftcolorseed#
+    Controls random selection for variation. Change this value if the current variation is undesirable.
+
+Saturation:
+    #id: source_dosat#
+    When this checkbox is turned on, color saturation is varied per trailing. Higher saturation results in more vibrant colors.
+
+Saturation Min:
+    #id: source_satcolormin#
+    The minimum color saturation to use. Each trailing will be given a saturation value between this minimum and __Saturation Max__.
+
+Saturation Max:
+    #id: source_satcolormax#
+    The maximum color saturation to use. Each trailing will be given a saturation value between __Saturation Min__ and this maximum.
+
+Seed:
+    #id: source_satcolorseed#
+    Controls random selection for variation. Change this value if the current variation is undesirable.
+
+Value:
+    #id: source_dovalue#
+    When this checkbox is turned on, the value of the color will be varied per trailing. Value controls color brightness, with lower values producing darker colors.
+
+Value Min:
+    #id: source_valuecolormin#
+    Minimum value to use for colors. Each trailing will be given a value between this minimum and __Value Max__.
+
+Value Max:
+    #id: source_valuecolormax#
+    The maximum value to use for colors. Each trailing will be given a value between __Value Min__ and this maximum.
+    The maximum to decrease the intensity from __Color__.
+
+Seed:
+    #id: source_valuecolorseed#
+    Controls random selection for variation. Change this value if the current variation is undesirable.
+
+Noise Color:
+    #id: source_donoisecolor#
+    Sets the color value based on a noise pattern. The generated one-dimensional noise pattern is mapped through the __Color Over Noise__ ramp.
+
+Mix Strength:
+    #id: source_noisecolormix#
+    Use __Mix Strength__ to blend between the base color and the color generated by the noise pattern. The default value of `1` means that the noise color will overwrite the base color.
+
+Size:
+    #id: source_colornoisesize#
+    Controls base feature size of the generated noise. The value applies to each axis.
+
+Offset:
+    #id: source_colornoiseoffset#
+    The offset into the noise field. Change the value of the __Offset__ if the current noise pattern is undesirable.
+
+Roughness:
+    #id: source_colornoiserough#
+    The scale increment between iterations of fractal noise. Higher values of __Roughness__ produce finer details in the noise, while lower values yield a smoother noise field.
+
+Color Over Noise:
+    #id: source_colornoiseramp#
+    A one-dimensional noise value is generated for each point. This ramp specifies how this single number is converted to a color. The left and right sides of this ramp correspond to noise values of `0` and `1`, respectively.
+
+~~ Trail Overrides # ~~
+
+Correct Length Stepping:
+    #id: source_dolencorrect#
+    When the trail length is smaller than the distance the trails travel from one frame to the next, the trail volume will not be continuous. Turn on this checkbox to ensure that the length of the trail is at least this minimum distance for this trail component.
+    
+Length Scale:
+    #id: source_lenscale#
+    Scales the length of this trail component. This value acts as a
+    component-specific multiplier on top of __Length__.
+    
+    Variation:
+        #id: source_lenscale_var#
+        Sets the maximum allowed variation for length scales. The generated 
+        values will fall between `Length Scale - Variation` and
+        `Length Scale + Variation`.
+        
+    Seed:
+        #id: source_lenscale_seed#
+        Controls random selection for variation. Change this value if the current variation is undesirable.
+    
+Radius Scale:
+    #id: source_radscale#
+    Scales the thickness of this trail component. This value acts as a
+    component-specific multiplier on top of __Radius__.
+        
+    Variation:
+        #id: source_rad_var#
+        Sets the maximum allowed variation for radius scales. The generated
+        values will fall between `Radius Scale - Variation` and
+        `Radius Scale + Variation`.
+        
+    Seed:
+        #id: source_rad_seed#
+        Controls random selection for variation. Change this value if the current variation is undesirable.  
+    
+== Output Attributes ==
+
+This tab controls additional attributes that can be generated by this node. Source Attributes are the ones needed for rasterization, while Generic Attributes control other attributes you might need for custom adjustments.
+
+~~ Source Attributes ~~
+
+Source Attribute:
+    #id: srcnameattrib
+    When this checkbox is turned on, this string attribute will be created to isolate only the relevant points for each output volume. For example, when rasterizing the `burn` attribute, only points whose __Source Attribute__ value has `burn` in it will be considered.
+
+Particle Scale:
+    #id: pscale
+    When this checkbox is turned on, a `pscale` point attribute will be created to store the representative size of each generated source point. __Particle Scale__ acts as a multiplier for values of this attribute.
+    
+Velocity:
+    #id: vscale
+    When this checkbox is turned on, output points will have a `v` point attribute storing their velocity. __Velocity__ acts as a multiplier for values of the `v` attribute.
+    
+Add Velocity Noise:
+    #id: vaddnoise
+    Adds noise to the generated velocity values. Use this to break up the velocity field and produce more interesting motion during the simulation.
+
+Amplitude:
+    #id: vnoiseamp
+    Sets how much to change the generated velocity values. When set to `0`, the noise will have no effect.
+    
+Size:
+    #id: vnoisesize
+    Controls base feature size of the generated noise. The value applies to each axis.
+    
+Offset:
+    #id: vnoiseoffset
+    The offset into the noise field. Change the value of the __Offset__ if the current noise pattern is undesirable.
+    
+Roughness:
+    #id: vnoiserough
+    The scale increment between iterations of fractal noise. Higher values will produce finer details in the noise, while lower values will result in a smoother noise field.
+    
+~~ Generic Attributes ~~
+
+Copy Input Attributes:
+    #id: doattribcopy
+    Copies custom created point attributes from the input points to the generated points. This will ignore copying all internally used attributes.
+    
+Attributes:
+    #id: copyattribs
+    Only copy attributes whose names match this pattern. The default `*` copies all attributes. This will ignore copying all internally used attributes.
+       
+Normalized Age:
+    #id: agenattrib
+    The point attribute storing a zero to one value, which starts to increase from `0` when the burst component is created until `1` when the burst component is killed. 
+    
+Trailing Position:
+    #id: trailingposattrib
+    The point attribute storing the position of each source point along its trailing.
+    
+Rest Position:
+    #id: restattrib
+    When this checkbox is turned on, it creates an attribute to store the position of each point at the start of the burst. Unlike `P`, the rest position will not change as the burst points move.
+    
+Randomization Attribute:
+    #id: createrandattrib
+    When this checkbox is turned on, the `burstid` point attribute will be created to store the value used by the __Randomization By__ parameter.
+
+@related
+- [Pyro Trail Path|Node:sop/pyrotrailpath]
+- [Pyro Burst Source|Node:sop/pyroburstsource]
+- [Pyro Scatter From Burst|Node:sop/pyroscatterfromburst]
+- [Ballistic Path|Node:sop/ballisticpath]
+- [Extract Point From Curve|Node:sop/extractpointfromcurve]
+

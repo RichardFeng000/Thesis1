@@ -1,0 +1,83 @@
+#type:     node
+#context:  sop
+#internal: neighborsearchcl
+#icon:     SOP/neighborsearchcl
+#since: 19.0
+
+= Neighbor Search CL =
+
+"""Finds neighboring points using OpenCL."""
+
+The Neighbor Search CL SOP finds the neighboring points to the input points using OpenCL, usually much more quickly than the [pcfind|/vex/functions/pcfind] VEX function. Note that this SOP only support uniform radius points, and requires several point attributes present to work correctly:
+
+Type ||
+    Name ||
+        Description ||
+
+`float` |
+    `pscale` |
+        The size of the points.  This value must be the same for all input points.
+
+`integer` |
+    `phase` |
+        Indicates whether a point should be included in the search, as dictated by the __Source Phase__ and __Destination Phase__ parameters.
+
+`integer` |
+    `isgrain` |
+        If the `phase` attribute is missing, this attribute will be used instead.
+
+`integer array` |
+    `neighbors` |
+        This SOP will fill this array with any neighbor particles within the __Radius Scale__.
+
+There are additional per-particle point attributes that can be used to control this node's behavior:
+
+Type ||
+    Name ||
+        Description ||
+
+`string` |
+    `name` |
+        Used when __Ignore Neighbors with Same Name or Piece__ is enabled.  This attribute is used if present before `piece`.
+
+`integer` |
+    `piece` |
+        Used when __Ignore Neighbors with Same Name or Piece__ is enabled.
+
+@parameters
+
+Radius Scale:
+    #id: radiusscale
+
+    The size of the neighborhood around each point to search for neighbors. This value is a scale on the particles' `pscale` attribute.
+
+Source Phase:
+    #id: srcphase
+
+    Only points with this `phase` attribute values will be considered as neighbors.  The default value of -1 will consider all points.
+
+Destination Phase:
+    #id: dstphase
+
+    Only fill in the `neighbors` array for points with this `phase` attribute value.  The default value of -1 will find neighbors for all points.
+
+Ignore Neighbors with Same Name or Piece:
+    #id: ignorepiece
+
+    If enabled, look at the `name` or `piece` attribute for the current point and skip any neighbors with the same value. The `name` attribute is used if both exist.
+
+Leave on GPU:
+    #id: leaveongpu
+
+    Fill the `neighbors` array, but do not transfer the values back to the CPU.  Enabling this option means CPU code (e.g. VEX) and the Geometry Spreadsheet will not see the values, but OpenCL code can access the array without the cost of copying large neighbor arrays back to the CPU.
+
+    Note that in SOPs the GPU buffers are cleared outside of compiled
+    blocks; so if Leave on GPU is set you will need to have the OpenCL
+    SOP that uses it be in the same compiled SOP as it was created.
+
+@related
+    - [Node:sop/grainsource]
+    - [Node:dop/gasparticlefluiddensitycl]
+    - [Node:dop/gasparticlefluidforcescl]
+    - [pcfind|/vex/functions/pcfind]
+

@@ -1,0 +1,150 @@
+= Attribute Classify =
+
+#type: node
+#context: top
+#internal: attributeclassify
+#icon: TOP/attributeclassify
+#tags: attribute
+#since: 21.0
+
+"""Creates a new attribute to classify work items by their unique attribute values"""
+
+This node creates a new integer `class` attribute for each unique combination of  existing attributes on the input work items. For example, if you have 100 input work items with a `scale` and `color` attribute, you can use this node to identify each distinct combination of scale and color.
+
+@top_attributes
+
+This node create a single attribute named `class` by default. The name of the attribute can be changed using the __Class Attribute__ parameter.
+
+::`class`:
+    #type: int
+
+    An integer that corresponds to the class for the work item. The class value starts at 0, and increases for reach unique input attribute configuration.
+
+@parameters
+
+~~~ Create ~~~
+
+:include processor_common#pdg_workitemgeneration:
+
+Classify When:
+    #id: classifywhen
+
+    When on, set it to an expression that's evaluated for each upstream work item. Work items will only be considered when creating class attributes if the expression evaluates to a non-zero value.
+
+
+~~~ Classify ~~~
+
+Class Attribute:
+    #id: classattrib
+
+    The name of the integer attribute that's created to store the class number for each work item.
+
+Create Class For:
+    #id: classtype
+
+    Determines how the attributes used for classifiation should be grouped.
+
+    Each Matching Attribute:
+	Each classification attribute is processed individually. A work item can be in multiple classes, one for each attribute value. For example, if there are four input work items with attributes `a` and `b` that are being classified, then each unique value for either `a` or `b` results in a new class.
+
+	a ||
+	 b ||
+	  class
+	`0` |
+	    `0` |
+		`0, 1`
+	`0` |
+	    `1` |
+		`0, 2`
+	`4` |
+	    `0` |
+		`3, 1`
+	`4` |
+	    `1` |
+		`3, 2`
+
+    All Matching Attributes:
+	All classification attributes are processed as a single unique combination. A work item is always in exaclty one distinct class.
+
+	a ||
+	 b ||
+	  class
+	`0` |
+	    `0` |
+		`0`
+	`0` |
+	    `1` |
+		`1`
+	`4` |
+	    `0` |
+		`2`
+	`4` |
+	    `1` |
+		`3`
+
+On No Match:
+    #id: unmatched
+
+    Determines how work items that are missing the classification attributes should be handled.
+
+    Exclude Work Item:
+	The work item is excluded completely, as if it had been filtered out.
+
+    Exclude Class Attribute:
+	The work item passes through the node without having the __Class Attribute__ added to it.
+
+    Use Default Class:
+	The work item is assigned to the  __Default Class__.
+
+    Use Unmatched Class:
+	A new class is created at the end of the class numbers to hold all unmatched work items.
+
+Default Class:
+    #id: defaultclass
+
+    When __On No Match__ is set to __Use Default Class__, specifies the default class number for unmatched work items.
+
+~~~ Attributes ~~~
+
+Specify Names Using:
+    #id: attribsource
+
+    Determines how the list of attribute names used for classification is specified.
+
+    Attribute Patrern:
+	Attribute names are specified using an [attribute pattern|/tops/attributes#pattern].
+
+    String Attribute:
+	Attribute names are specfied as a list in an existing string attribute, for example `wedgeattribs`.
+
+    Attribute List:
+	Attribute names are specified using a multi-parm list.
+
+On Missing Attribute:
+    #id: missing
+
+    Determines whether a missing attribute should cause the node to report an error, a warning, or silently be ignored.
+
+Attribute Pattern:
+    #id: attribpattern
+
+    When __Specify Names Using__ is set to __Attribute Pattern__, specifies the [pattern|/tops/attributes#pattern] to use for generating the list of attribute name(s) for classification.
+
+Attribute Name:
+    #id: attribname
+
+    When __Specify Names Using__ is set to __String Attribute__, specifies the name of the string attribute that contains one or more attribute name to use for classification.
+
+Attribute Names:
+    #id: attriblist
+
+    When __Specify Names Using__ is set top __Attribute List__, specifies the number of attributes in the list.
+
+Attribute Name:
+    #id: attriblistname
+
+    An attribute name list entry.
+
+@related
+- [Node:top/filterbyattribute]
+- [Node:top/partitionbyattribute]

@@ -1,0 +1,333 @@
+= hou.LopNetwork =
+#type: homclass
+#cppname: HOM_LopNetwork
+#superclass: hou.OpNode
+#group: nodes
+
+"""Represents a lighting node."""
+
+@methods
+
+== Cooking ==
+
+::`displayNode(self)` -> Node:
+    #cppname: HOM_LopNetwork::displayNode
+
+    Return the LOP node inside this network with its display flag on.
+    Otherwise, return None.
+
+::`viewerNode(self)` -> Node:
+    #cppname: HOM_LopNetwork::viewerNode
+
+    Return the LOP node inside this LOP network with its display flag on.
+    This method exists to mirror the matching [Hom:hou.LopNode#viewerNode]
+    method. But unlike that method, in a LOP network, unless there are no
+    child nodes at all, there will always be a node with the display flag
+    set, so this method will return the same values as the `displayNode`
+    method.
+
+::`isDebugFlagSet(self)` -> `bool`:
+    #cppname: HOM_LopNetwork::isDebugFlagSet
+
+    Returns True if the node's debug flag is turned on.  Returns False
+    otherwise.
+
+::`setDebugFlag(self, on)`:
+    #cppname: HOM_LopNetwork::setDebugFlag
+
+    Turns the node's debug flag on or off. The debug flag on a LOP node is
+    used to force the node to create its own USD Layer and apply its edits
+    in that new layer. This makes it easier to track which scene graph
+    modifications were made by which LOP node. Setting this flag will also
+    affect the performance of the LOP Network since composition of the USD
+    stage takes longer if there are more layers.
+
+    Raises [Hom:hou.PermissionError] if the node is unwritable.
+
+== Selection ==
+
+::`setSelection(self, selection, currentprim = None)`:
+    #cppname: HOM_LopNetwork::setSelection
+
+    Accepts a tuple of strings holding the scene graph locations which should
+    become the selection in the LOP Network parent of this LOP node. This
+    selection will be reflected in the Scene Graph Tree pane and the LOP
+    viewport.
+
+    The optional `currentprim` string can be supplied to have
+    the Scene Graph Details pane show the information for a primitive at a
+    specific path. The `currentprim` is usually in the selection list, but
+    it doesn't need to be. Passing `None` for `currentprim` will set the
+    current primitive to be the first primitive in the selection list.
+
+::`selection(self)` -> `tuple` of `str`:
+    #cppname: HOM_LopNetwork::selection
+
+    Return a tuple of strings representing all the scene graph locations
+    currently selected in the LOP Network parent of this LOP node. This is
+    the same selection that will be showing in the Scene Graph Tree pane and
+    the LOP viewport.
+
+::`selectionWithInstanceIds(self)` -> `tuple` of `str`:
+    #cppname: HOM_LopNetwork::selection
+
+    Return a tuple of strings representing all the scene graph locations
+    of the instances currently selected in the LOP Network parent of this LOP node.
+
+::`selectionCurrentPrim(self)` -> `str`:
+    #cppname: HOM_LopNetwork::selectionCurrentPrim
+
+    Return a string with the path to the scene graph primitive that should be
+    displayed in the Scene Graph Details pane. Set this value with
+    the [Hom:hou.LopNetwork.setSelection] method.
+
+::`selectionRules(self)` -> `dict` of `str` to [Hom:hou.LopSelectionRule]:
+    #cppname: HOM_LopNetwork::selectionRules
+
+    Return a dictionary mapping string names to [Hom:hou.LopSelectionRule]
+    objects that match the selection rules stored on the LOP Network that owns
+    this LOP node.
+
+::`clearSelectionRules(self)`:
+    #cppname: HOM_LopNetwork::clearSelectionRules
+
+    Deletes all selection rules stored on the LOP Network that owns this LOP
+    node.
+
+::`setSelectionRule(self, name, rule)`:
+    #cppname: HOM_LopNetwork::setSelectionRule
+
+    Stores a named selection rule on the LOP Network that owns this LOP node.
+    The `rule` parameter must be a [Hom:hou.LopSelectionRule] or `None`. Use
+    `None` to remove a single named rule from the LOP Network.
+
+    The selection rule `name` can be a slash-separated path, in which case the
+    selection rule will appear in the Scene Graph Tree pane as part of a
+    nested hierarchy. This in no way affects the operation of the rule,
+    serving only as a way of organizing sets of rules.
+
+== Viewport Stage Manipulation ==
+
+::`viewportOverrides(self, lop, output_index = 0)` -> [Hom:hou.LopViewportOverrides]:
+    #cppname: HOM_LopNetwork::viewportOverrides
+
+    Return a [Hom:hou.LopViewportOverrides] object that allows editing of the
+    current session-only modifications which should be applied to any scene
+    being viewed in a Scene Graph Tree pane or a Scene Viewer pane.
+
+    The `lop` must be a [Hom:hou.LopNode] object. The cooked stage from this
+    LOP Node is used to perform the requested edit operations in the returned
+    [Hom:hou.LopViewportOverrides] object. The `output_index` controls which
+    output of this LOP node will be used to author the stage presented through
+    the [Hom:hou.LopViewportOverrides#stage] method. The `layer_index`
+    parameter controls which specific session sublayer is to be modified.
+
+::`namedViewportOverrides(self)` -> `tuple` of `str`:
+    #cppname: HOM_LopNetwork::namedViewportOverrides
+
+    Returns a list of the named session overrides saved on the LOP Network.
+    The names returned from this method can be passed to the
+    `loadNamedViewportOverrides` method to load a particular set of
+    overrides saved with the `saveNamedViewportOverrides` method.
+
+::`loadNamedViewportOverrides(self, name)`:
+    #cppname: HOM_LopNetwork::loadNamedViewportOverrides
+
+    Loads the session overrides saved under the specified name on the LOP
+    Network. This set of overrides will be applied to any viewport pointed
+    at this LOP Network. These named session override sets can be created
+    with the `saveNamedViewportOverrides` method.
+
+::`saveNamedViewportOverrides(self, name, overrides=None)`:
+    #cppname: HOM_LopNetwork::saveNamedViewportOverrides
+
+    Saves the current set of session overrides to the LOP Network under the
+    specified name. This set of overrides will be saved to the hip file, and
+    can be restored with the `loadNamedViewportOverrides` method.
+
+::`copyViewportOverrides(self, saved_name)` -> `hou.LopViewportOverrides`:
+    #cppname: HOM_LopNetwork::copyViewportOverrides
+
+::`setViewportOverrides(self, overrides)`:
+    #cppname: HOM_LopNetwork::setViewportOverrides
+
+::`viewportOverridesLayer(self, layer_id)` -> `pxr.Sdf.Layer`:
+    #cppname: HOM_LopNetwork::viewportOverridesLayer
+
+    Return a `pxr.Sdf.Layer` object that holds the specified viewport overrides
+    layer. This layer should be treated as read only. To modify a viewport
+    overrides layer, use the `viewportOverrides` method. The layer_id must
+    be one of the [Hom:hou.lopViewportOverridesLayer] values. Each layer is
+    used to hold a different type of edit. In strongest to weakest order the
+    available layers are:
+
+    Custom:
+	Reserved for use by tools created by users. Houdini itself will
+	not author opinions on this layer. Use the
+	[Hom:hou.LopViewportOverrides#layer] method to access and edit this
+	layer.
+
+    Purpose:
+        Used to isolate and display specific geometry based on its "purpose"
+        attribute. Other purposes for the same geometry will be hidden.
+
+    SoloGeometry:
+	Used to express "soloing" opinions on geometry, for making all
+	geometry invisible except for a specific set.
+
+    SoloLights:
+	Used to express "soloing" opinions on lights, for deactivating all
+	lights except for a specific set.
+
+    Base:
+	Used for most edits performed in the scene graph tree, such as
+	deactivating or hiding individual primitives.
+
+::`viewportLoadMasks(self)` -> [Hom:hou.LopViewportLoadMasks]:
+    #cppname: HOM_LopNetwork::viewportLoadMasks
+
+    Returns the load masking configuration for the viewport currently set on
+    the LOP Network. This controls payload loading, stage population masking,
+    and layer muting on any viewport pointed at this LOP Network.
+
+::`setViewportLoadMasks(self, payload_config)`:
+    #cppname: HOM_LopNetwork::setViewportLoadMasks
+
+    Sets a new load masking configuration on the LOP Network.
+
+::`namedViewportLoadMasks(self)` -> `tuple` of `str`:
+    #cppname: HOM_LopNetwork::namedViewportLoadMasks
+
+    Returns a list of the named load masking configurations saved on the LOP
+    Network. The names returned from this method can be passed to the
+    `loadNamedViewportLoadMasks` method to load a particular load masking
+    configuration saved with the `saveNamedViewportLoadMasks` method.
+
+::`loadNamedViewportLoadMasks(self, name)` -> [Hom:hou.LopViewportLoadMasks]:
+    #cppname: HOM_LopNetwork::loadNamedViewportLoadMasks
+
+    Returns the load masking configuration saved under the specified name on
+    the LOP Network. Raises a [Hom:hou.OperationFailed] exception if there
+    is no load masking configuration stored under the specified name.
+
+::`saveNamedViewportLoadMasks(self, name)`:
+    #cppname: HOM_LopNetwork::saveNamedViewportLoadMasks
+
+    Saves the supplied load masking configuration to the LOP Network under
+    the specified name. This configuration will be saved to the hip file, and
+    can be restored with the `loadNamedViewportLoadMasks` method.
+
+== Scene Graph Tree Expansion State ==
+
+::`expansionState(self)` -> `hou.LopExpansionState`:
+    #cppname: HOM_LopNetwork::expansionState
+
+::`setExpansionState(self, expansion_state)`:
+    #cppname: HOM_LopNetwork::setExpansionState
+
+::`saveNamedExpansionState(self, name, expansion_state)`:
+    #cppname: HOM_LopNetwork::saveNamedExpansionState
+
+::`loadNamedExpansionState(self, name)` -> `hou.LopExpansionState`:
+    #cppname: HOM_LopNetwork::loadNamedExpansionState
+
+::`namedExpansionStates(self)` -> `tuple` of `str`:
+    #cppname: HOM_LopNetwork::namedExpansionStates
+
+::`setPrimitiveExpansionLocked(self, path, expanded_subpaths, preserve_descendant_expansion=True)` -> `bool`:
+    #cppname: HOM_LopNetwork::setPrimitiveExpansionLocked
+
+    Locks the expansion state effect of a branch of the scene graph tree. The
+    `path` parameter specifies the root prim which is locked, and will appear
+    in the `expansionLockedPrimitives` set. The `expanded_subpaths` iterable
+    of `str` or `pxr.Sdf.Path` objects is the set of all prims at or descended
+    from `path` which should be treated as being "expanded". For a prim to be
+    treated as "expanded" by the expansion effect, every prim between the root
+    `path` and the final prim must appear in this set.
+
+    Prims in the `expanded_subpaths` which are not descendants of `path` are
+    ignored.
+
+    Setting `preserve_descendant_expansion` to `False` causes this method to
+    remove all descendants of the `path` from the list of expansion locked
+    and expansion locked expanded prims before setting the newly requested
+    expansion locking and expanded states.
+
+    The effect of this method is the same as fetching the
+    [Hom:hou.LopExpansionState] object using `expansionState`, calling
+    [Hom:hou.LopExpansionState#setPrimitiveExpansionLocked] on that object,
+    then calling `setExpansionState`. But calling this method directly on the
+    LOP Network will be much faster in scenarios with large, complex
+    expansion states.
+
+::`setPrimitiveExpansionUnlocked(self, path, preserve_descendant_expansion=True)` -> `bool`:
+    #cppname: HOM_LopNetwork::setPrimitiveExpansionUnlocked
+
+    Removes the `path` from the `expansionLockedPrimitives` set. This also
+    removes this prim and all its descendants from the
+    `expansionLockedExpandedPrimitives` set.
+
+    Setting `preserve_descendant_expansion` to `False` causes this method to
+    remove all descendants of the `path` from the list of expansion locked
+    and expansion locked expanded prims before setting the newly requested
+    expansion locking and expanded states.
+
+    The effect of this method is the same as fetching the
+    [Hom:hou.LopExpansionState] object using `expansionState`, calling
+    [Hom:hou.LopExpansionState#setPrimitiveExpansionUnlocked] on that object,
+    then calling `setExpansionState`. But calling this method directly on the
+    LOP Network will be much faster in scenarios with large, complex
+    expansion states.
+
+== Post-Layers ==
+
+::`postLayerNames(self)` -> `tuple` of `str`:
+    #cppname: HOM_LopNetwork::postLayerNames
+
+    Returns the names of all post-layers authored on the LOP Network. These
+    names can be passed to the other post-layer methods on this object to
+    uniquely identify a specific post-layer to operate on. The list is ordered
+    from strongest to weakest in terms of its effect on the composed stage.
+
+::`postLayer(self, name)` -> `pxr.Sdf.Layer` or `None`:
+    #cppname: HOM_LopNetwork::postLayer
+
+    Returns a non-editable `pxr.Sdf.Layer` object that can be used to inspect
+    the contents of a post-layer without triggering any change notifications
+    as would occur when calling `editablePostLayer`. If there is no post-layer
+    with the specified name, `None` is returned instead.
+
+::`removePostLayer(self, name)`:
+    #cppname: HOM_LopNetwork::removePostLayer
+
+    Removes a post-layer from the LOP Network. If the specified name does not
+    identify an existing post-layer, this method does nothing.
+
+::`editablePostLayer(self, name, lop, output_index=0)` -> [Hom:hou.LopPostLayer]:
+    #cppname: HOM_LopNetwork::editablePostLayer
+
+    Return a [Hom:hou.LopPostLayer] object which can be used to manipulate the
+    contents of a post-layer on this LOP Network. If the specified layer does
+    not exist, it will be created as the weakest post-layer. If it does exist,
+    the current contents of the layer are composed onto the stage accessible
+    through the `LopPostLayer` object. In either case, all stronger post-layers
+    will be composed on the stage accessible through the `LopPostLayer`.
+
+    The `lop` (a [Hom:hou.LopNode]) and `output_index` parameters define the
+    USD stage on which the post layer is composed, and provides the context in
+    which and USD API calls can be run. This LOP stage is accessible through the
+    [Hom:hou.LopPostLayer#stage] method.
+
+    A `LopPostLayer` object must be used to begin a `with` block. When the
+    block exits the `LopPostLayer` object is destroyed, and the modified
+    post-layer is saved to the LOP Network.
+
+    The following code creates a post layer called `pl1` on the `/stage` LOP
+    network containing a Null LOP named `null1`, and adds a sphere prim:
+    {{{
+    #!python
+    from pxr import UsdGeom
+    with hou.node('/stage').editablePostLayer('pl1', hou.node('/stage/null1')) as pl:
+        s = pl.stage()
+        UsdGeom.Sphere.Define(s, '/postlayer/sphere1')
+    }}}

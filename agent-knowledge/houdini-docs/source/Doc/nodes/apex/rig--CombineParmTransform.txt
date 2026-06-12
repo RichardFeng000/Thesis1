@@ -1,0 +1,106 @@
+#type: node
+#context: apex
+#namespace: apex
+#internal: rig::CombineParmTransform
+#icon: APEX/rig-CombineParmTransform
+#version: 2.0
+#tags: apex
+#since: 21.0
+
+= rig::CombineParmTransform =
+
+"""Constructs a local matrix by combining a local rest matrix with a set of transformation parameters."""
+
+Constructs a local space matrix from a local space rest matrix and a set of transformation parameters using transform composition logic, which is intuitive for animating a transform relative to its rest pose.
+
+:note: Motivation
+    A local rest matrix describes the initial position, orientation, and size of an object. Animating an object with respect to its rest position using traditional matrix multiplication may produce unexpected or undesirable effects, especially for the scale of the rest transform:
+
+    * If the rest matrix is scaled, in addition to scaling the object, the object's position may change. If the object had previously been animated, this would change the result of that animation when the intended behavior was simply to affect the size of the object.
+
+    * If the rest matrix is scaled nonuniformly, the object may change shape when it rotates due to unintentional shearing.
+
+== Transformation Modes == (transformation_modes)
+
+This node provides three "modes" of combining transform parameters with a local space rest matrix:
+
+Mode ||
+    Transformation Behavior ||
+
+0 |
+    Pre-transform
+    {{{
+        local = scale * restlocal.scale * (shear + restlocal.shear) *
+                    rotate * translate * restlocal.rotate * restlocal.translate
+    }}}
+
+    This mode has a similar behavior to a traditional parent-child transformation (with the component parameters representing the child, and the rest matrix representing the parent), but the rest matrix's scaling and shearing are applied in the parameter's local space.
+
+1 |
+    Post-transform
+    {{{
+        local = restlocal.scale * scale * (restlocal.shear + shear) *
+                    restlocal.rotate * rotate * restlocal.translate * translate
+    }}}
+
+    The rest transform is applied first, then the rotation and translation parameters are applied using the rest transform's position as its pivot point (essentially layering the rotation and translation on top of the rest transform). The scale and shear parameters are combined with the local transform's scale and shear in the same manner as "Pre-transform" mode.
+
+2 |
+    Override Transform
+    {{{
+        local = scale * shear * rotate * translate
+    }}}
+
+    Forms a transformation from the parameter components and ignores the rest matrix.
+
+@inputs
+
+::restlocal:
+    #type: Matrix4
+    The local space rest matrix to combine with the transformation parameters.
+
+::t:
+    #type: Vector3
+    The translation.
+
+::r:
+    #type: Vector3
+    The rotation represented as Euler angles, in degrees.
+
+::s:
+    #type: Vector3
+    The scale.
+
+::sh:
+    #type: Vector3
+    The shear factors (XY, XZ, and YZ).
+
+::p:
+    #type: Vector3
+    The pivot position from which to apply the transformation parameters. The default is the origin.
+
+::pr:
+    #type: Vector3
+    The pivot orientation (represented as XYZ Euler angles, in degrees) from which to apply the transformation parameters. The default is no rotation.
+
+::xord:
+    #type: Int
+    The transformation order of the transformation parameters. The default is scale -> rotate -> translate. See [transformation order|TransformObject#transformation_construction].
+
+::rord:
+    #type: Int
+    The rotation order. The default is X -> Y -> Z. See [rotation order|TransformObject#transformation_construction].
+
+::mode:
+    #type: Int
+    The [transformation mode|#transformation_modes], which affects how the transformation parameters are combined with the rest matrix. The default is "Pre-transform".
+
+@outputs
+
+::localxform:
+    #type: Matrix4
+    The combined output transform.
+
+@related
+- [Node:apex/rig--ExtractParmTransform]
+- [Node:apex/TransformObject]

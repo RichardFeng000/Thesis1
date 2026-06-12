@@ -1,0 +1,197 @@
+#type:     node
+#context:  sop
+#internal: vellumconstraints_grain
+#icon:     SHELF/vellum_grains
+#since: 17.0
+
+= Vellum Configure Grain =
+
+"""Configures geometry for Vellum Grain constraints."""
+
+The Vellum Configure Grain SOP configures the incoming geometry to be solved as grains or fluid in the Vellum Solver system.  The two main options are either to convert the incoming geometry into points by treating it as a volume and filling it with grains or fluid particles; or tag existing points on the input to have grain-like behavior.
+
+NOTE:
+    Grains and fluid often require more substeps than other Vellum constraint types.  It is recommended any attached Vellum solver be raised to at least 5 substeps for stability.
+
+NOTE:
+    For more control over filling a volume with grains, look at the [Grain Source|Node:sop/grainsource] node.
+
+@parameters
+
+Create Points from Volume:
+    #id: createpoints
+
+    Treat the incoming geometry as a closed volume and fill it with points.
+    These points are then configured as grains or fluid, according to the __Type__ parameter.
+
+Group:
+    #id: group
+
+    The subset of incoming points to configure for grain-like interaction.
+
+Group Type:
+    #id: grouptype
+
+    In case the group is named or numeric, this can disambiguate what
+    type of group it is.
+
+Use Convex Hull:
+    #id: doconvex
+
+    Create points inside the convex hull of the input geometry.
+
+Method:
+    #id: method
+
+    Controls the method used for creating points.  __Regular Grid__ creates a regular grid of particles that 
+    can be jittered with __Jitter Scale__.  __Sphere Packing__ scatters points within the volume and adjusts their positions to avoid overlap.
+
+Type:
+    #id: type
+
+    The type of particle to create: __Grain__ or __Fluid__.
+
+Particle Size:
+    #id: grainsize
+
+    Diameter of the particles. The `pscale` attribute will be set to
+    one half this.
+
+Packing Density:
+    #id: packingdensity
+    
+    Allows for over packing of the input geometry. Increasing this value
+    helps fill the volume completely with __Fluid__ particles. However, __Grain__
+    particles might be packed too close together for values over 1, causing an initial
+    expansion during the simulation.
+
+Jitter Scale:
+    #id: jitterscale
+
+    Controls jittering of point positions.  
+
+    Because relaxation can never accurately separate all particles, note
+    that the final `pscale` will be reduced to minimize overlap.
+
+:include grainsource#dithersurface:
+:include grainsource#dithernormal:
+:include grainsource#ditherangle:
+
+Isovalue:
+    #id: isovalue
+
+    The crossing point of the SDF values that is considered the surface.
+
+Max Radius Scale:
+    #id: radiusmaxscale
+
+    The largest sphere can be larger than the __Particle Size__ up to this specified scale.  Note that enabling this parameter can create non-uniform radius particles.
+
+Min Spheres:
+    #id: spheresmin
+
+    At least this many spheres must be generated.  Note that three particles are required to get plausible rotations in a simulation.
+
+Max Spheres:
+    #id: spheresmax
+
+    No more than this number of spheres are generated.
+    
+Point Count:
+    #id: scatter
+
+    Maximum number of interior points to consider for the sphere placement.
+    
+Overlapping:
+    #id: Overlapping
+
+    When enabled, spheres will be allowed to overlap/intersect.
+
+== Physical Attributes ==
+
+Mass:
+    #id: domass
+
+    The method used for computing particle mass. __Set Uniform__ will set all particles to the specified mass. __Calculate Uniform__ will compute the particle mass based on the __Density__ parameter.
+
+Density:
+    #id: density
+
+    The density of the material used for computing particle mass when __Mass__ is set to __Calculate Uniform__.
+
+Phase:
+    #id: phase
+
+    When __Type__ is set to __Fluid__, identifies the phase of the fluid.  Fluids set to different phases will solve for viscosity and surface tension separately, giving the appearance of separate fluids.
+
+Viscosity:
+    #id: viscosity
+
+    Sets the `viscosity` point attribute, which acts as a multiplier on the __Viscosity__ parameter on the Vellum Solver.
+
+
+Surface Tension:
+    #id: surfacetension
+
+    Sets the `surfacetension` point attribute, which acts as a multiplier on the __Surface Tension__ parameter on the Vellum Solver.
+
+Friction:
+    #id: friction
+
+    Sets the `friction` point attribute, which acts as a multiplier on the __Friction__ parameter on the Vellum Solver.
+
+DynamicFriction:
+    #id: dynamicfriction
+
+    Sets the `dynamicfriction` point attribute, which acts as a multiplier on the __Dynamic Friction__ parameter on the Vellum Solver.
+
+Attraction Weight:
+    #id: attractionweight
+
+    Sets the `attractionweight` point attribute, which acts as a multiplier on the __Attraction Weight__ parameter on the Vellum Solver.
+
+Replusion Weight:
+    #id: replusionweight
+
+    Sets the `replusionweight` point attribute, which acts as a multiplier on the __Replusion Weight__ parameter on the Vellum Solver.
+
+Define Pieces:
+    #id: piecemode
+
+    Split the object into disjoint pieces when generating particles.
+
+    From Attribute:
+	This integer or string attribute's unique values are used to define each piece.
+
+    From Connectivity:
+	Connectivity of the input geometry is used to define the pieces.
+
+Transfer Piece Attribute:
+    #id: addpieceattrib
+
+    When __Define Pieces__ is enabled, output the source piece attribute to each generated particle.
+
+Display as Spheres:
+    #id: spherepoints
+
+    Adds a detail attribute so the grains will display as lit spheres in the viewport.
+
+Add Sprite Material:
+    #id: showsprite
+
+    Adds a sprite material so the grains will display as spheres in the viewport.
+
+Show All Points:
+    #id: showallpoints
+
+    Points that are attached to primitives do not draw their sprites by
+    default. This will cause them to still draw the sprite, useful
+    if combining two constraint types within the same point.
+
+@related
+    - [Node:sop/grainsource]
+    - [Node:sop/vellumdrape]
+    - [Node:sop/vellumconstraints]
+    - [Node:sop/vellumsolver]
+    - [Node:sop/vellumio]
+

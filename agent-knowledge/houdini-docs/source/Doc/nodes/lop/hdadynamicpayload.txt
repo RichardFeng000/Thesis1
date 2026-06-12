@@ -1,0 +1,157 @@
+= HDA Dynamic Payload =
+#type: node
+#context: lop
+#internal: hdadynamicpayload
+#icon: LOP/hdadynamicpayload
+#group: geometry
+#since: 18.5
+
+"""Cooks a OBJ or SOP asset on disk and imports the animated geometry output as a USD payload."""
+
+
+== Overview ==
+
+This node does not require that asset you to use to generate geometry be loaded in the current Houdini session. The node can load and cook the asset definition just from the `.hda` file's location on disk.
+
+You can specify parameter values to set on the asset before cooking it. This is very powerful since it lets you create many payload variations from a single asset. When you update the parameter settings on this node, it automatically updates and recooks the asset.
+
+If the imported asset is time-dependent, the node updates the imported geometry based Houdini current time. This node has time sample caching options so you can avoid loading the same frame multiple times.
+
+:include /solaris/glossary#payloads:
+
+
+== How to ==
+
+:task: Update the parameters of an imported asset:
+	
+	# Append an HDA Dynamic Payload node to your network.
+
+	# In the parameter editor, set the __HDA File__ to the file path of the asset you want to import.
+	
+	# Go to the __Geometry__ tab and click __Generate Parameters__.
+	
+	# When you change the parameters on the __Geometry__ tab, the node will recook the asset and update the geometry in the viewer.
+
+
+== Tips and notes ==
+
+* This node imports geometry from the SOP level. You can specify an object asset, but the node will grab the geometry from the SOP network inside. So any parameter settings that change object-level transformations do not affect the imported geometry. For example, setting the Translate parameter on the object will not offset the imported geometry.
+
+* Changing the parameters you set on the asset invalidates any cached time samples (this includes time-varying expressions such as `$F`).
+
+	While you're tweaking the geometry parameters and checking the output in the viewer, you should disable or limit the size of the cache, so the node isn't doing unnecessary work.
+
+* While you're tweaking the geometry parameters and checking the output in the viewer, you should turn on __Keep Houdini Engine Open__ for faster interaction. Once you've settled on the parameters you want to cook with, you can turn the option off, so the node only runs Houdini Engine when needed.
+
+
+@parameters
+
+== Payload ==
+
+~~~ Destination Primitive ~~~
+
+:include reference#primpath:
+
+:include reference#primkind:
+
+Primitive Purpose:
+	#id: purpose
+
+	Set the primitive's purpose. Purposes are a way to control what gets rendered. The viewer/renderer only shows primitives tagged with one of a specified set of purposes. If you set up purposes on your primitives, then you can control visibility of all primitives with the same purpose at render time by setting what purposes are visible in the render settings.
+
+	Default:
+		No set purpose, rendered by default.
+
+	Render:
+		Should be used to tag high-resolution geometry that should appear in final renders.
+
+	Proxy:
+		Should be used to tag faster/cheaper/lower-resolution proxy geometry. This may be used for test renders.
+
+	Guide:
+		Should be used to tag "guide geometry" that should appear in an interactive viewer but not a rendered image. For example, collision geometry for a simulation.
+
+:include reference#parentprimtype:
+
+:include reference#instanceable:
+
+~~~ HDA ~~~
+
+HDA File:
+	#id: hdafile
+
+	The file path of the digital asset file to load.
+	
+Operator Type:
+	#id: optype
+
+	If the library file in __HDA File__ contains more than one asset, this controls which asset to load and cook. If this is blank, the node just uses the first asset in the file. 
+	
+Reload:
+	#id: reload
+
+	Click the reload the asset definition from disk. You should do this if you overwrite the `.hda` file with a new definition of the asset.
+
+~~~ Import Options ~~~
+
+~~~ Primitive Definition ~~~
+
+	:include _sopimport_shared#otherprimhandling:
+	:include _sopimport_shared#defineonlyleafprims:
+	:include _sopimport_shared#packedhandling:
+	:include _sopimport_shared#nurbscurvehandling:
+	:include _sopimport_shared#kindschema:
+	:include _sopimport_shared#pathattr:
+
+~~~~ Geometry Handling ~~~~
+
+	:include _sopimport_shared#reversepolygons:
+
+~~~~ Import Data ~~~~
+
+	:include _sopimport_shared#topologyhandling:
+	:include _sopimport_shared#attribs:
+	:include _sopimport_shared#indexattribs:
+	:include _sopimport_shared#constantattribs:
+	:include _sopimport_shared#scalarconstantattribs:
+	:include _sopimport_shared#staticattribs:
+	:include _sopimport_shared#customattribs:
+	:include _sopimport_shared#translateuvtost:
+
+~~~~ Time Sample Caching ~~~~
+
+	Caching Mode:
+		How to cache time samples of animated geometry. Loading a time sample for the first time can be slow, but subsequent loads are faster when the time sample is cached.
+		
+		None:
+			Do not cache any time samples. Choosing this option also clears any currently cached samples.
+
+		Continuous:
+			Cache time samples as they are needed. 
+			
+		Range:
+			Cache a specified range of time samples all at once. This "front-loads" the caching time, but once the cache is warmed up, interactions will be much faster than if you were caching frame-by-frame.
+
+			Do not use this mode while you are tweaking parameters on the __Geometry__ tab, since changing those parameters invalidates the cache, and the node will keep trying to re-cache the full frame range on every change.
+
+	Time Start/End/Interval:
+		When __Caching Mode__ is __Range__, the start frame, end frame, and interval to cache.
+
+~~~~ Houdini Engine Options ~~~~
+
+Keep Houdini Engine Open:
+    #id: keepengineopen
+
+    Turn this on while you're tweaking the geometry parameters and checking the output in the viewer, for faster interaction. Once you've settled on the parameters you want to cook with, you can turn this off, so the node only runs Houdini Engine when needed.
+
+== Geometry ==
+
+Generate Parameters:
+    #id: generateparms
+
+    After you choose an asset to import (__HDA File__ on the __Payload__ tab), click this button to duplicate the imported asset's parameter interface on this tab. You can then use this tab to control what parameter settings to cook the asset with.
+
+@related
+
+:: [Node:lop/sopimport]
+:: [Node:lop/reference]

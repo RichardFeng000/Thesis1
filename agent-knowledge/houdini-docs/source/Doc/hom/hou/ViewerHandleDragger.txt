@@ -1,0 +1,86 @@
+= hou.ViewerHandleDragger =
+#type: homclass
+#cppname: HOM_ViewerHandleDragger
+#superclass: hou.ViewerDragger
+#group: view
+
+"""Represents a dragger usable with [Python viewer handles|/hom/python_handles]."""
+
+You will typically implement drag operations in the viewer handle `onMouseEvent` handler. The example 
+below demonstrates how to translate the geometry bound to a viewer handle by dragging the handle's pivot.
+
+NOTE:   
+    The `hou.ViewerHandleDragger` class is not compatible with COP Python handles. For creating interactive mouse-based manipulations within the 2D image space of COP Python handles, use the `drawable2d.Dragger2D` class instead.
+   
+{{{
+#!python
+import hou
+
+def __init__(self, **kwargs):
+    self.__dict__.update(kwargs)
+
+    #creates the handle dragger
+    self.handle_dragger = hou.ViewerHandleDragger("dragger")
+
+def onMouseEvent( self, kwargs ):
+    """ Called when a gadget is being picked and dragged.
+    """
+
+    # The handle context containing pick/locate info on the active gadget
+    hcontext = self.handle_context
+
+    # The handle parameters
+    hparms = kwargs["handle_parms"]
+
+    # Tegular mouse event info
+    ui_event = kwargs["ui_event"]
+    reason = ui_event.reason()
+                                
+    if hcontext.gadget() == Handle.GADGET_PIVOT:
+        # The pivot is used by the user to move the handle.
+        if reason == hou.uiEventReason.Start:
+            # Get the current translation values from the handle 
+            # parameters
+            handle_pos = hou.Vector3(hparms["tx"]["value"], hparms["ty"]["value"],
+                hparms["tz"]["value"])
+
+            # Start the handle translate from the current handle pivot position. 
+            self.handle_dragger.startDrag(ui_event, handle_pos)
+                
+        elif reason == hou.uiEventReason.Changed or reason == hou.uiEventReason.Active:            
+            # drag the bound geometry interactively (while the LMB is down).
+            drag_values = self.handle_dragger.drag(ui_event)
+                    
+            # Update the handle parameters with the delta position returned by 
+            # the dragger.
+            hparms["tx"]["value"] += drag_values["delta_position"][0]
+            hparms["ty"]["value"] += drag_values["delta_position"][1]
+            hparms["tz"]["value"] += drag_values["delta_position"][2]
+
+            # Set the handle transform matrix
+            self.xform = hu.updateTransform(self.xform, t=[hparms["tx"]["value"], 
+                hparms["ty"]["value"], hparms["tz"]["value"]])
+        
+            if reason == hou.uiEventReason.Changed:
+                # We are done, exit the drag.
+                self.handle_dragger.endDrag()                   
+            
+        # Consume the event
+        return True
+
+    return False
+
+}}}
+
+@methods
+::`__init__(self, name)`:
+    #cppname: HOM_ViewerHandleDragger::HOM_ViewerHandleDragger
+
+    Creates a viewer handle dragger object. 
+
+    `name`:
+        A name to identify the dragger.
+
+@related 
+    [Hom:hou.ViewerHandleContext]
+    [Hom:hou.ViewerStateDragger]

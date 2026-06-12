@@ -1,0 +1,351 @@
+#type:      node
+#context:   sop
+#icon:      SOP/shallowwatersolver
+#internal:  shallowwatersolver
+#since:     19.5
+
+= Shallow Water Solver =
+
+""" Runs shallow water simulations on height fields. """
+
+The Shallow Water Solver SOP can simulate bulk behavior of water on height
+fields. It can be used both for large-scale scenarios, like flooding a valley in
+terrain, or to simulate small-scale effects, such as a stream flowing into a
+storm drain. Water is represented by its depth at each point; as such, the
+Shallow Water Solver is not able to capture spray or splashes.
+
+This operator uses an explicit method to integrate the dynamics on the OpenCL
+device. Although this is fast, it can suffer from stability problems when
+working at higher resolutions. There are several safety features that can be
+enabled on the solver to mitigate such stability issues.
+
+- __Max Wave Speed__ should first be clamped to values that make sense for the
+scenario being simulated (taking the scene scale into consideration).
+- Small amounts of __Velocity Diffusion__ can help to stabilize the simulation.
+This parameter controls the fluid's viscosity, so setting it too high can also
+have the effect of "thickening" the liquid.
+- __Max Surface Speed__ is purely a safety limit on how fast the water depth may
+change. You can use it to prevent the simulation from visibly blowing up.
+However, it can also result in unphysical behavior (such as water not being
+conserved), and should thus be used with caution.
+- Instability is caused primarily by taking time steps that are too large.
+Consequently, the best way to combat it is to reduce size of the time steps.
+You can do this by increasing the number of __Substeps__--though note that this
+has an associated runtime cost.
+
+The Shallow Water Solver is fairly faithful across different resolutions. Thus,
+it's recommended to start at a lower resolution (corresponding to larger
+__Voxel Size Scale__ values), which will also let you get away with fewer
+__Substeps__. Once the desired motion is achieved with these lower quality
+settings, you can ramp down the __Voxel Size Scale__ and run a full resolution
+simulation. You will also have to increase __Substeps__ to ensure that the
+simulation remains stable. As a rough rule of thumb, if you decrease
+__Voxel Size Scale__ by a factor of `X`, then you should multiply __Substeps__
+by `X` to retain stability.
+
+@inputs
+
+Height Fields:
+    Height field layers used for simulation. The purpose of the incoming layers
+    can be set in the __Bindings__ tab.
+
+    The exception is the hard-coded `vel` vector volume. If it exists, it will
+    be treated as the starting velocities for the simulation. Additionally, if
+    forces are set to be applied (that is, __Forces Frequency__ is enabled), the
+    `vel` vector field acts like the goal velocity field. Specifically,
+    simulation velocities will be driven towards these goal values inside the
+    __Force Mask Layer__.
+
+@outputs
+
+Height Fields with Simulated Water:
+    Input height fields, along with simulation results for the __Water Layer__.
+
+@parameters
+
+Reset Simulation:
+    #id: resimulate
+    Clears the entire simulation cache.   Ctrl-click to also jump to the
+    start frame.
+
+Start Frame:
+    #id: startframe
+    The simulation will begin at this frame on the Houdini playbar.
+
+== Setup ==
+
+Input Water Height Is Absolute:
+    #id: inputwaterabs
+    When this toggle is enabled, incoming values in the __Water Layer__ are
+    assumed to contain location of the water surface; in this case, height of
+    the water column at each voxel is the difference between __Water Layer__ and
+    __Seabed Layer__. If this is disabled, then __Water Layer__ should contain
+    height of the water column at each voxel.
+
+Input Terrain Includes Water Height:
+    #id: inputheightwithwater
+    When enabled, __Seabed Layer__ is assumed to also incorporate the water; in
+    this case, height values for the bottom collider are the difference between
+    __Seabed Layer__ and __Water Layer__. If this is disabled, __Seabed Layer__
+    should be the pure bottom collider.
+
+Up Axis:
+    #id: normal
+    Normal axis for the height fields. This applies to inputs and outputs.
+
+Gravity:
+    #id: gravity
+    #contentfrom: /nodes/dop/gasintegrateshallowwaterequations#gravity
+
+Velocity Diffusion:
+    #id: veldiffusion
+    Controls the amount of blurring done to the velocity field. Larger values
+    will make the liquid more viscous. Small amounts of diffusion can also help
+    to stabilize a simulation.
+
+Time Scale:
+    #id: timescale
+    A scaling factor for time inside the solver. `1` is normal speed, greater
+    than `1` speeds up the simulation, while less than `1` slows it down.
+
+Boundaries:
+    #id: boundarytype
+    Controls behavior of waves that hit the domain boundaries. When set to
+    __Reflective__, waves will bounce off of boundaries and move back in the
+    direction they came from. __Periodic__ results in waves wrapping around the
+    domain and continuing their motion on the other side.
+
+~~ Damping Layer ~~
+
+Enable Damping Layer:
+    #id: damp_enable
+    Waves normally reflect when they hit the boundaries or continue moving on
+    the other side (as set by the __Boundaries__ parameter). A damping layer can
+    be used to slow down waves as they approach the boundary, making it appear
+    as if waves are freely exiting the domain. Turning on this parameter allows
+    you to selectively add such damping layers on the four sides of the 
+    simulation region. 
+
+Damp Water Depths:
+    #id: damp_water
+    When this toggle is enabled, water depths are also decayed within the
+    damping layers. This prevents accumulation of water in the damping layer and
+    can be used to let water to seamlessly flow out. __Damp Water Depths__
+    should be turned off if water is meant to remain in the domain (for example,
+    when working on a sea patch); otherwise, water will be siphoned off on the
+    damped sides.
+
+-X Axis:
+    #id: damp_xm
+    Toggles the damping layer on the negative `X` side. This parameter is not
+    available if __Up Axis__ is __X__.
+
++X Axis:
+    #id: damp_xp
+    Toggles the damping layer on the positive `X` side. This parameter is not
+    available if __Up Axis__ is __X__.
+
+-Y Axis:
+    #id: damp_ym
+    Toggles the damping layer on the negative `Y` side. This parameter is not
+    available if __Up Axis__ is __Y__.
+
++Y Axis:
+    #id: damp_yp
+    Toggles the damping layer on the positive `Y` side. This parameter is not
+    available if __Up Axis__ is __Y__.
+
+-Z Axis:
+    #id: damp_zm
+    Toggles the damping layer on the negative `Z` side. This parameter is not
+    available if __Up Axis__ is __Z__.
+
++Z Axis:
+    #id: damp_zp
+    Toggles the damping layer on the positive `Z` side. This parameter is not
+    available if __Up Axis__ is __Z__.
+
+Layer Size:
+    #id: damp_size
+    #contentfrom: /nodes/dop/gasintegrateshallowwaterequations#dampinglayer
+
+Damping Strength:
+    #id: damp_strength
+    #contentfrom: /nodes/dop/gasintegrateshallowwaterequations#dampingstrength
+
+~~ Constraint Updates ~~
+
+Additive Sourcing:
+    #id: sourceadd
+    When enabled, scaled values in the __Source Layer__ will be added to the
+    __Water Layer__ during the simulation. If this toggle is disabled,
+    __Source Layer__ instead acts like a minimum water level (that is,
+    __Water Layer__ is not allowed to fall below the prescribed source).
+
+Source Scale:
+    #id: sourcescale
+    A multiplier applied to values in the __Source Layer__ before using them to
+    inject new water into the simulation.
+
+Source Frequency:
+    #id: update_source
+    Specifies how frequently to update sources used in the simulation from the
+    __Source Layer__. __Initialize Only__ copies the field at the start of the
+    simulation and uses it throughout; this is the fastest option and should be
+    used with a static source (or if animation can be delegated to
+    __Source Scale__). __Once per Frame__ refreshes the simulation source on the
+    first substep of each frame; this should be used with changing sources
+    whenever possible. __Every Substep__ is the slowest option, and should be
+    avoided, except for special cases with very rapidly changing sources.
+
+Sink Frequency:
+    #id: update_sink
+    Specifies how frequently to update the simulation sink from the
+    __Sink Layer__. The sink will be used to remove water from the simulation in
+    relative amounts. For example, value of `0.1` indicates that the amount of
+    water in the voxel should be reduced by `10%` in one frame at the canonical
+    frame rate of 24 per second.
+
+    __Initialize Only__ copies the field at the start of the simulation and uses
+    it throughout; this is the fastest option and should be used with a static
+    sink. __Once per Frame__ refreshes the simulation sink on the first substep
+    of each frame; this should be used with changing sinks whenever possible.
+    __Every Substep__ is the slowest option, and should be avoided, except for
+    special cases with very rapidly changing sinks.
+
+Forces Frequency:
+    #id: update_forces
+    When enabled, the simulation velocities in areas marked by the
+    __Force Mask Layer__ are driven towards the goal velocities contained in the
+    incoming `vel` vector layer. Where __Force Mask Layer__ is `0`, no forces
+    are applied. Larger values, up to `1`, speed up the rate at which the
+    simulation velocities match the goal values in `vel`.
+
+    __Initialize Only__ copies the force mask and goal velocity fields at the
+    start of the simulation and uses them throughout. This is the fastest option
+    and should be used with a static force field. __Once per Frame__ refreshes
+    the simulation sink on the first substep of each frame; this should be used
+    with changing force fields whenever possible. __Every Substep__ is the
+    slowest option, and should be avoided, except in special cases with very
+    rapidly changing force fields.
+
+~~ Speed Limits ~~
+
+Max Wave Speed:
+    #id: maxwavespeed
+    #contentfrom: /nodes/dop/gasintegrateshallowwaterequations#maxvel
+
+Max Surface Speed:
+    #id: maxsurfacespeed
+    #contentfrom: /nodes/dop/gasintegrateshallowwaterequations#maxsurfvel
+
+== Simulation ==
+
+Voxel Size Scale:
+    #id: voxelsizescale
+    Controls resolution of the simulation. More precisely, this value acts as a
+    multiplier on voxel size of the incoming height fields; their product forms
+    the voxel size used for simulation. As such, larger values of this parameter
+    correspond to lower resolutions.
+
+Substeps:
+    #id: substeps
+    Each frame of the simulation is subdivided into this number of substeps when
+    performing the solve. Larger values produce more accurate results, but take
+    longer to run. If the simulation is unstable, __Substeps__ need to be
+    increased.
+
+Global Substeps:
+    #id: globalsubstep
+    Controls global substeps at the simulation level. __Global Substeps__ are
+    best used when you need to export the substepped geometry. They will use
+    more memory per frame, but all substeps will be kept rather than just the
+    final results for each frame.
+
+Cache Memory (MB):
+    #id: cachemaxsize
+    Controls whether or not the simulation is cached to memory. If turned on,
+    the value represents the maximum size of the memory cache.
+
+== Output ==
+
+Output Water Height Is Absolute:
+    #id: outputwaterabs
+    When this toggle is enabled, output __Water Layer__ will contain location of
+    the water surface. If this is turned off, then __Water Layer__ will hold
+    height of the water column at each voxel.
+
+Output Terrain Includes Water Height:
+    #id: outputheightwithwater
+    When enabled, output __Seabed Layer__ will be adjusted to include the water
+    (that is, __Water Layer__ will be added to it).
+
+Visualization:
+    #id: viz
+    Controls visualization of the height fields in the viewport. If set to
+    __Unchanged__, incoming visualization settings will be preserved. When this
+    parameter is set to __Color by Water Layer__ or __Color by Height Layer__,
+    then the height fields will be tinted by values in the respective layer.
+
+Visualize Range:
+    #id: vizrange
+    Controls tinting of the height fields when __Visualization__ is set to
+    __Color by Water Layer__ or __Color by Height Layer__. First value in this
+    range is mapped to white, and the second value is mapped to blue.
+
+Output Velocity (vel):
+    #id: outputvel
+    When enabled, the `vel` vector field will be exported by the solver. This
+    field stores the flow velocities.
+
+Output Acceleration (accel):
+    #id: outputaccel
+    When enabled, the acceleration vector field (`accel`) will be exported by
+    the solver. This field stores the _Lagrangian_ accelerations--the change in
+    velocity in the frame of the liquid.
+
+    NOTE:
+        Toggling this parameter will invalidate the cache, since these
+        accelerations need to be computed during the simulation.
+
+Output Vorticity (vorticity):
+    #id: outputvorticity
+    The solver's output will contain the `vorticity` layer when this option is
+    enabled. Vorticity is curl of the velocity field, and it measures the amount
+    of local spinning at every voxel.
+
+== Bindings == 
+
+Seabed Layer:
+    #id: heightlayer
+    Name of the input layer containing the collision terrain.
+
+Water Layer:
+    #id: waterlayer
+    Name of the water layer. This layer in the output contains the simulation
+    results. If this layer exists in the input, it will be used as the initial
+    state.
+
+Source Layer:
+    #id: sourcelayer
+    Name of the input layer containing water sources. You can use the
+    __Source Layer__ to inject new water into the simulation.
+
+Sink Layer:
+    #id: sinklayer
+    Name of the input layer containing water sinks. You can use the
+    __Sink Layer__ to remove water from the simulation.
+
+Force Mask Layer:
+    #id: forcemasklayer
+    Name of the input layer containing the force mask. Values of `0` in this
+    layer mark places where no forces are applied. Larger values (up to `1`)
+    speed up the rate at which the simulation velocities match the goal
+    velocities in the incoming `vel` vector field. You must enable
+    __Forces Frequency__ under __Constraint Updates__ for force application to
+    take place.
+
+    NOTE:
+        If there is no incoming `vel` vector field, then `0` goal velocities
+        will be used. This will act as a drag force that slows down the flow.
+

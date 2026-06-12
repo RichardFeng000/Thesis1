@@ -1,0 +1,85 @@
+#type: node
+#context: vop
+#internal: hmtlxfacingratio
+#icon: VOP/hmtlxfacingratio
+#since: 19.5
+
+"""Generate a smooth roll-off between two vectors."""
+
+= MtlX Facing Ratio =
+
+This node is used to output a smooth roll-off between two vectors. It can be used for an edge falloff effect in materials, or for artistic control beyond a simple [dot product|Node:vop/mtlxdotproduct] operation.
+
+:video:
+    #src: /videos/solaris/karma/hmtlxfacingratio_parameters.mp4
+    #loop: true
+
+== How To == (how_to)
+    #display: collapsible collapsed
+
+    :task: Create an edge falloff color for Karma:
+
+        # Inside of a Material Library, create a Karma Material Builder, name it *my_falloff_mtl* and dive inside.
+
+        # Replace the MtlX Surface with a MtlX Standard Surface.
+
+        # Create a [Karma Ray Import|Node:vop/kma_rayimport] node.
+
+            # Set the _Variable_ to _Ray Direction_ (`ray:direction`). This ray represents the direction from the eye to the surface.
+
+            # Set the _Type_ to _Vector3_
+
+        # Create a [MtlX Multiply|Node:vop/mtlxmultiply] and set it's input to the Karma Ray Import node.
+
+            # Set the _Signature_ to *Vector 3 (FA)* and __Input 2__ to -1, which will reverse the ray direction so it points towards the eye.
+
+        # Create a MtlX Facing Ratio node.
+
+            # Connect the __in1__ input, to the MtlX Multiply node's output.
+
+            # Create a [MtlX Normal|Node:vop/mtlxnormal] node, and wire it to the Facing Ratio node's __in2__ input.
+
+        # Create a [MtlX Mix|Node:vop/mtlxmix], and connect the Facing Ratio's output to it's __Mix__ input. Select any two colors.
+
+        # Connect the Mix node's output to the __Base Color__ input on the Standard Surface. The material network inside of *my_falloff_mtl* should look similar to this:
+
+          :fig: [Image:/images/nodes/vop/hmtlxfacingratio_karma_nodegraph.png]
+
+        # Assign your *my_falloff_mtl* material to some geometry, and adjust the Facing Ratio parameters to taste.
+
+@parameters
+
+Input 1:
+    #id: in1
+
+    First input vector. For an edge falloff shader, this vector should point towards the eye/camera.
+
+Input 2:
+    #id: in2
+
+    Second input vector. For an edge falloff shader, this input should be the surface normals.
+
+Bias:
+    #id: bias
+
+    Push or pull the facing ratio towards 1 or 0.
+
+Gain:
+    #id: gain
+
+    Sharpen or soften the facing ratio.
+
+Gamma:
+    #id: gamma
+
+    Apply a gamma curve to the output.
+
+Invert:
+    #id: invert
+
+    Invert the output signal.
+
+Face Forward:
+    #id: forward
+
+    Values are always facing towards __Input 1__. This is equivalent to the absolute value of the dot product of the two input vectors.

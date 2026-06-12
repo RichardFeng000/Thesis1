@@ -1,0 +1,171 @@
+= Python Script =
+#type: node
+#context: lop
+#internal: pythonscript
+#icon: MISC/python
+#group: util
+#since: 17.0
+
+"""Lets you write Python code in the node to use the USD API to directly manipulate the stage."""
+
+
+== Overview ==
+
+For technical or integration tasks that would be difficult to express using LOP nodes, you can use this node to access the full power of the [USD API|https://graphics.pixar.com/usd/docs/USD-Developer-API-Reference.html] to read and modify the scene graph tree, the power of [HOM|/hom/hou/] to access and control the rest of Houdini, as well as the full power of Python and its libraries to access external data and integrate with your pipeline and other systems.
+
+This node is often useful to script custom pipeline-specific tasks.
+
+See [Pixar's Python API tutorials|https://graphics.pixar.com/usd/docs/USD-Tutorials.html] for help with the APIs.
+
+
+== Scripting the stage ==
+
+* Call `hou.pwd()` to get a reference to this node as a [Hom:hou.Node]. You can get _either_ the current stage through this reference (see below). You can also use it to access spare parameters you might add to this node.
+
+* Call `hou.pwd().editableStage()` to get an editable `pxr.Usd.Stage` object. This represents the output of this node, including any changes you make using the API.
+
+    (The USD Edit Target is automatically set to the active layer for you. *Do not change the edit target*. Doing so will have unpredictable negative consequences.)
+    
+* Call `hou.pwd().inputs()[0].stage()` to read from an input stage, then stash any evaluated prim patterns or other values, *before* calling `hou.pwd().editablestage()`. When this happens in the wrong order, Houdini will still usually run the code, but will not be as efficient.
+
+
+== Examples ==
+
+:box: Add new prims to the stage
+
+    {{{
+    #!python
+    stage = hou.pwd().editableStage()
+    xform = stage.DefinePrim('/shapes', 'Xform')
+    cube = stage.DefinePrim('/shapes/cube1', 'Cube')
+    }}}
+
+:box: Loop over every prim in the scene graph tree
+
+    {{{
+    #!python
+    stage = hou.pwd().editableStage()
+    for prim in stage.Traverse():
+        # Access or edit the prim
+        pass
+    }}}
+
+:box: Use USD's high-level APIs to manipulate complex attributes
+
+    {{{
+    #!python
+    from pxr import UsdGeom
+
+    stage = hou.pwd().editableStage()
+    cube = stage.GetPrimAtPath("/shapes/cube1")
+
+    # Change attributes directly
+    cube.GetAttribute("size").Set(1.5)
+
+    # APIs can have useful shortcuts
+    cube_api = UsdGeom.Cube(cube)
+    color = cube_api.GetDisplayColorAttr()
+    color.Set([(0, 0, 1.0)])
+
+    # Use the XformCommonAPI to manipulate transforms instead of messing
+    # with matrix attributes directly
+    UsdGeom.XformCommonAPI(cube).SetTranslate((4, 5, 6))
+    }}}
+
+:box: Loop over all lights, copying their exposure into their intensity and clearing the exposure
+
+    {{{
+    #!python
+    from pxr import UsdLux
+
+    stage = hou.pwd().editableStage()
+
+    # UsdLux has a special API for finding all lights in the scene efficiently
+    api = UsdLux.ListAPI(stage.GetPseudoRoot())
+    for lightprim in light api.ComputeLightList():
+        exposure_attr = lightprim.GetAttribute("exposure")
+        intensity_attr = lightprim.GetAttribute("intensity")
+
+        intensity = intensity_attr.Get()
+        exposure = exposure_attr.Get()
+        if exposure:
+            intensity_attr.Set(intensity * (exposure ** 2))
+            exposure_attr.Set(0)
+    }}}
+
+:box: Reduce the intensity of all lights to half their current values, using a
+[Hom:hou.LopSelectionRule].
+
+    {{{
+    #!python
+    node = hou.pwd()
+
+    # First, find all the light prims on our input.
+    # We must do this before getting our editable stage to
+    # avoid an expensive recook of the input node.
+    ls = hou.LopSelectionRule()
+    ls.setPathPattern('{ usd_istype(0, @primpath, "UsdLuxLight") }')
+    paths = ls.expandedPaths(node.inputs()[0])
+
+    # Now that we have our set of prim path, we can get the
+    # editable stage and start making changes.
+    stage = node.editableStage()
+    for path in paths:
+        prim = stage.GetPrimAtPath(path)
+        intensity = prim.GetAttribute('intensity')
+        intensity.Set(intensity.Get() * 0.5)
+    }}}
+
+== Scripting the active layer instead == (editlayer)
+
+* *Instead of* manipulating the stage using `Usd` APIs, you can edit the active layer using lower-level `Sdf` APIs. *You cannot do both in the same script*.
+
+* You probably only want to do this if you have a reason to prefer the lower-level APIs. `pxr.Usd` methods are higher level methods that can be much easier to use. They perform more error checking and data validation. However the `pxr.Sdf` APIs can be dramatically faster, especially when creating new USD primitives.
+
+* To get an editable `pxr.Sdf.Layer` reference to the active layer, call `hou.pwd().editableLayer()`. If you do this, do _not_ also call `hou.pwd().editableStage()` in the same script (doing so will just return `None`).
+
+* The returned editable layer is not on any USD stage while the python LOP is
+ cooking, so there is no need to use `Sdf.ChangeBlock` objects to batch change
+ notifications when making edits.
+
+* After calling `editableLayer`, you may call `hou.pwd().uneditableStage()` to
+ get access to a read-only `Usd.Stage`. This stage will be the output of the
+ node connected to this node's input. But unlike calling `hou.pwd().stage()`
+ or `hou.pwd().input(0).stage()`, this approach will not trigger recursion
+ errors or warnings about getting a read lock for an already locked stage. The
+ returned stage can be used to access information about the current state of
+ the stage to inform the edits being made to the editable layer. Because the
+ editable layer is not composed onto this non-editable stage, changes made to
+ the layer will not affect the content of this stage.
+
+
+== Tips == (tips)
+
+* When you are editing code, the node will cook if you click outside the editor, or press ((Alt + Enter)).
+
+* You can add [spare parameters|/network/spare] onto the node to give the node a graphical interface. For example, you could add a text box named `primpath` that takes a primitive path. Then you can access the parameter value in the script:
+
+    {{{
+    #!python
+    node = hou.pwd()
+    primpath = node.evalParm("primpath")
+    }}}
+
+* If you make a useful Python Script node you want to share, you can turn a node instance into a LOP digital asset. Right-click the node in the network editor and choose __Create Digital Asset...__. The script is stored as part of the digital asset, and the node functions the same way, but as an asset that can be shared and versioned.
+
+* The pop-up menu button to the right of the editor pulls snippets from any `PythonScripts.txt` files in the Houdini path. You can create a `$HOUDINI_USER_PREFS_DIR/PythonScripts.txt` file and add snippets to have them appear in this menu. Read `$HFS/houdini/PythonScripts.txt` to see the required file format.
+
+* If your script needs to "find all prims that...", instead of using the USD traversal methods, consider using [Hom:hou.LopSelectionRule]. This object implements Houdini's [USD prim pattern matching|/solaris/pattern]. It generates a list of `Sdf.Path` objects. You can turn an `Sdf.Path` into a `Usd.Prim` object using `stage.GetPrimAtPath(pathstring)`. When using this approach you can either evaluate the selection rule on the input node, or directly on the `Usd.Stage` returned by `pwd().editableStage()`. If using the input node, evaluate the selection rule before getting this node's editable stage to avoid an expensive duplication of the input stage.
+
+* It is almost always a bad idea to call [Hom:hou.setContextOption] from within the script of a Python LOP. This causes a global context option to be created. Global context options are accessible anywhere in the hip file, which means cooking this LOP and running its script can potentially cause nodes anywhere else in the hip file to become dirty, if they use this context option. Further, the global context option will only be set when the node cooks, but changing the global context option value in the [context option editor|/ref/contextoptions] or using Python code (in a python shell or in another Python LOP) will not dirty this node, and so it will not recook and reset the option value as might be expected. Instead, setting context options locally within a LOP network should be done using the [Edit Context Options LOP|Node:lop/editcontextoptions].
+
+* You must not edit the root layer of the stage. Although this root layer is accessible through the Python API, the LOP cooking architecture requires that it be free to manage that root layer free from interference from any single LOP node. The most common use case that leads to this mistake is wanting to add a sublayer to the root layer, which can instead be done using the [Hom:hou.LopNode#addSubLayer] method.
+
+
+@parameters
+
+Python Code:
+    The Python code to run when cooking this node. See the main help above for tips and examples.
+
+Maintain State:
+    When enabled, the underlying Python interpreter will not be cleared between cooks. This may give some performance gains, but can also lead to unexpected behavior. It is generally recommended to leave this disabled.

@@ -1,0 +1,83 @@
+#type: node
+#context: vop
+#internal: mtlximage
+#icon: COMMON/materialx
+
+"""Samples data from a single image, or from a layer within a multi-layer image."""
+
+= MtlX Image =
+
+[Image:/images/nodes/vop/mtlximage.jpg]
+
+Samples data from a single image, or from a layer within a multi-layer image. When used in the context of rendering a geometry, the image is mapped onto the geometry based on geometry UV coordinates, with the lower-left corner of an image mapping to the (0,0) UV coordinate (or to the fractional (0,0) UV coordinate for tiled images).
+
+== Tips ==
+
+* When reading normal maps, set the type to `vector3`, to ensure colorspace is not applied to the incoming data.
+
+* MaterialX nodes don't currently support non-uniform string inputs. Karma can substitute this node with a [USD UV Texture|Node:vop/usduvtexture]; this lets you control an image path with a string primvar.
+
+* Color space parameters are not yet supported by UsdMaterialX. See the [user guide|/solaris/kug/materials] chapter on Materials, for more details on how Karma currently handles color spaces and texture maps.
+
+* This node looks for `primvars:st` by default. If you have multiple sets of texture coordinates, use [MtlX Geometry Property Value|Node:vop/mtlxgeompropvalue] to specify the texture coordinates primvar.
+
+* You can also use an [Edit Properties LOP|Node:lop/editproperties] to connect the hidden `karma_blur`, `karma_pixelblur`, and `karma_width` quality inputs. The inputs let you directly apply blurring filters to the loaded image.
+
+@parameters
+
+Layer:
+    #id: layer
+
+    If the file has multiple layers, then the 'default' layer will be used, or 'rgba' if there is no 'default' layer. If no value for layer is provided and the input file has multiple layers, then the 'default' layer will be used, or 'rgba' if there is no 'default' layer.
+
+    NOTE:
+
+        The number of channels defined by the type of the _image_ must match the number of channels in the named layer.
+
+~~~~ Common Image Parameters ~~~~
+
+:include _materialx#mtlx_common_image_parms/:
+
+=== Karma Texture Controls === (karma)
+    #class: section
+
+Starting with Houdini 20.5, this node has a recipe for adding some Karma-specific Texture Map controls.
+
+Texture Blur:
+
+    :include /vex/functions/_imagefilter_variadic#vargblur/:
+
+Texture Width:
+
+    :include /vex/functions/_imagefilter_variadic#vargwidth/:
+
+CPU MIP Interpolation:
+
+    :box:
+        #display: rounded orange
+
+        Karma CPU support only
+
+    :include /vex/functions/_imagefilter_variadic#varglerp/:
+
+CPU Linear Filter:
+
+    :box:
+        #display: rounded orange
+
+        Karma CPU support only 
+
+    :include /vex/functions/_imagefilter_variadic#vargfilter/:
+
+
+@outputs
+
+Out:
+    #id: out
+
+    Output from the texture image.
+
+@related
+
+- [MtlX Tiled Image|Node:vop/mtlxtiledimage]
+- [USD UV Texture|Node:vop/usduvtexture]

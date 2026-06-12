@@ -1,0 +1,326 @@
+#type: node
+#context: dop
+#internal: crowdsolver
+#icon: CROWDS/crowdsolver
+#tags: crowds
+#version: 3.0
+#since: 15.5
+
+= Crowd Solver =
+
+"""Updates agents according to their steer forces and animation clips."""
+
+@parameters
+
+== Particle Motion ==
+
+=== Velocity ===
+
+Controls how the agent's velocity can be manipulated by the solver.
+
+Max Force:
+    Specifies the maximum force that can be applied to the agent.
+    This parameter can be overridden by a `maxforce` point attribute.
+
+Drag:
+    Specifies the strength of a [drag|Node:dop/popdrag] that is applied to the agent's velocity.
+
+Constrain by Max Turn Rate:
+    When turned on, the __Max Turn Rate__ and __Min Speed__ parameters will be used to limit how quickly the agent's velocity can change direction.
+    This can prevent agents from sliding sideways or backwards when a strong force is applied.
+
+Project Forces:
+    When turned on, forces will be projected onto the plane defined by the agent's `up` vector.
+    This can be used to prevent 3D forces from causing agents to move vertically.
+
+=== Orientation Update ===
+
+Controls how the agent's orientation is updated based on its `v` and `up` vectors.
+
+Min Speed:
+    Specifies the agent's minimum speed before its orientation can change. This can prevent agents from spinning around while at a low speed.
+
+Max Turn Rate:
+    #id: maxturnrate
+    Specifies how quickly the agent can change its orientation (in degrees per second) by rotating about its up axis.
+    This parameter can be overridden by a `maxturnrate` point attribute.
+
+Constrain Turn Acceleration:
+    #id: constrainturnaccel
+    When turned on, the agent's turning will follow a damped angular spring, where its acceleration varies based on the angle from the target direction and the current turn rate.
+    This prevents sharp changes to the agent's orientation or turn rate, while still allowing the agent to adjust quickly to large changes in its target direction.
+    The __Max Turn Rate__ and __Max Acceleration__ parameters provide upper limits for the angular velocity and acceleration, respectively.
+
+Turn Stiffness:
+    #id: turnstiffness
+    Controls how quickly the agent accelerates based on the angle from its target direction.
+
+    This parameter is only available when __Constrain Turn Acceleration__ is turned on.
+
+Turn Damping:
+    #id: turndamping
+    Specifies the damping for the angular spring. Larger values will avoid oscillation.
+
+    This parameter is only available when __Constrain Turn Acceleration__ is turned on.
+
+Max Acceleration:
+    #id: turnaccelmax
+    Specifies the maximum angular acceleration of the agent when turning.
+
+Max Tilt Rate:
+    #id: maxtiltrate
+    Specifies how quickly the agent's up vector can rotate (in degrees per second).
+    This parameter can be overridden by a `maxtiltrate` point attribute.
+
+Constrain Tilt Acceleration:
+    #id: constraintiltaccel
+    When turned on, the agent's tilting will follow a damped angular spring, where its acceleration varies based on the angle from the target up vector and the current tilt rate.
+    This can produce significantly smoother motion when, for example, adjusting the agent's up vector to follow the terrain normal.
+
+Tilt Stiffness:
+    #id: tiltstiffness
+    Controls how quickly the agent accelerates based on the angle from its target up vector.
+
+    This parameter is only available when __Constrain Tilt Acceleration__ is turned on.
+
+Tilt Damping:
+    #id: tiltdamping
+    Specifies the damping for the angular spring. Larger values will avoid oscillation.
+
+    This parameter is only available when __Constrain Tilt Acceleration__ is turned on.
+
+Max Acceleration:
+    #id: tiltaccelmax
+    Specifies the maximum angular acceleration of the agent when tilting.
+
+Adjust Up Vector:
+    Specifies how the solver should adjust the agent's up vector during the simulation.
+
+    Unchanged:
+        The solver will not modify the agent's `up` point attribute.
+
+    Set Perpendicular to Velocity:
+        Updates the up vector to remain perpendicular to the velocity vector.
+        This may be useful for situations such as birds flying around in space.
+
+    Set to Terrain Normal:
+        Updates the up vector to match the terrain normal. This requires that __Enable Terrain Projection__ is turned on.
+        This may be useful for situations such as insects crawling on walls.
+
+Reference Direction:
+    #id: refdir
+    The agent's axis, aligned to follow the velocity vector. For example, setting this to `1,0,0` will align the agent's X-axis with its velocity.
+
+Reference Up:
+    #id: refup
+    The original up vector of the agent. This parameter is used with __Reference Direction__ when updating the agent's orientation.
+
+=== Locomotion Constraint ===
+
+Provides advanced controls for how agents with a locomotive animation clip follow the motion specified by the clip's locomotion channel.
+
+Strength:
+    Specifies how strong of an influence the locomotion channel's target velocity has on the particle's velocity (equivalent to the __Air Resistance__ of a [drag force|Node:dop/popdrag]).
+
+Sim Influence:
+    Reduces the effect of other forces in the crowd simulation on locomotive agents.
+
+=== Particle Update ===
+
+Update Particles:
+    Specifies whether the embedded POP solver is turned on. This should be turned off when using this solver as a microsolver.
+
+:include /nodes/dop/popsolver#doage:
+
+:include /nodes/dop/popsolver#doreapparticles:
+
+== Avoidance ==
+
+Enable Avoidance Force:
+    When turned on, enables a force that causes the agents to avoid each other based on their anticipated time to collision.
+
+:include standard_pop_parms#guideParms/:
+
+Agent Group:
+    Specifies a subgroup of agents that are affected by the avoidance force.
+
+Weight:
+    Specifies the [weight|/crowds/weights] of the avoidance force. Higher values will cause the avoidance force to take precedence over other forces.
+
+:include /nodes/dop/popsteeravoid#particlescale:
+
+:include /nodes/dop/popsteeravoid#forcescale:
+
+:include /nodes/dop/popsteeravoid#lookaheadtime:
+
+:include /nodes/dop/popsteeravoid#ndist:
+
+:include /nodes/dop/popsteeravoid#maxneighbors:
+
+== Look At ==
+
+Controls how agents' heads are adjusted to look at targets created by [Agent Look At|Node:dop/agentlookat] nodes.
+
+Apply Look Ats:
+    When turned on, enables the skeleton adjustment for look ats.
+
+Look At Solver:
+    Specifies which solver is used to select a look at target and adjust the agent's skeleton. This option is provided for compatibility with existing scenes.
+
+    Simple (Deprecated):
+        [Agent Look At Apply 2.0|Node:dop/agentlookatapply-2.0]
+
+    Advanced:
+        [Agent Look At Apply 3.0|Node:dop/agentlookatapply]
+
+    The above versions of Agent Look At Apply must be used in combination with the corresponding versions of [Agent Look At|Node:dop/agentlookat].
+
+Agent Group:
+    Specifies a subgroup of agents that are affected.
+
+:include /nodes/dop/agentlookatapply#guide:
+
+:include /nodes/dop/agentlookatapply#mintargetscore:
+
+:include /nodes/dop/agentlookatapply#mintargetscoreattrib:
+
+:include /nodes/dop/agentlookatapply#numjoints:
+
+:include /nodes/dop/agentlookatapply#headturnstiffness:
+
+:include /nodes/dop/agentlookatapply#headrotationweight:
+
+:include /nodes/dop/agentlookatapply#eyeturnstiffness:
+
+:include /nodes/dop/agentlookatapply#eyerotationweight:
+
+:include /nodes/dop/agentlookatapply#immediateadjust:
+
+:include /nodes/dop/agentlookatapply-2.0#eyeoffset:
+
+:include /nodes/dop/agentlookatapply-2.0#limitheadturn:
+
+:include /nodes/dop/agentlookatapply-2.0#headturnangle:
+
+:include /nodes/dop/agentlookatapply#outputattribs:
+
+== Terrain ==
+
+:include /nodes/dop/agentterrainadaptation#showguide:
+
+:include /nodes/dop/agentterrainadaptation#guidescale:
+
+:include /nodes/dop/agentterrainadaptation#lockedscale:
+
+:include /nodes/dop/agentterrainadaptation#guidecolor:
+
+:include /nodes/dop/agentterrainadaptation#enablefootlocking:
+
+:include /nodes/dop/agentterrainadaptation#adjusthips:
+
+:include /nodes/dop/agentterrainadaptation#hipoffset:
+
+:include /nodes/dop/agentterrainadaptation#hipshiftperframe:
+
+:include /nodes/dop/agentterrainadaptation#kneedampingthreshold:
+
+Enable Terrain Projection:
+    #id: enableterrainprojection
+    When turned on, projects the agent particles on the given terrain.
+
+Agent Group:
+    Specifies a subgroup of agents to apply the terrain projection to.
+
+Source:
+    Source for the terrain object (SOP path or DOP object).
+
+    SOP:
+        Use the SOP specified in the __SOP Path__ parameter.
+
+    DOP Data:
+        Use the DOP specified in the __DOP Object__ parameter.
+
+    First Context Geometry:
+        Use the SOP connected to the DOP network's first input.
+
+    Second Context Geometry:
+        Use the SOP connected to the DOP network's second input.
+
+    Third Context Geometry:
+        Use the SOP connected to the DOP network's third input.
+
+    Fourth Context Geometry:
+        Use the SOP connected to the DOP network's fourth input.
+
+:include /nodes/dop/agentterrainprojection#terrainsoppath:
+
+DOP Object:
+    The DOP object to use as the terrain geometry (when the terrain source is set to __DOP Data__).
+
+DOP Data:
+    The data attached to the __DOP Object__ (when the terrain source is set to __DOP Data__).
+
+:include /nodes/dop/agentterrainprojection#terraingroup:
+
+Mode:
+    Controls the direction of the agent projection.
+
+    Direction Vector:
+        Use the vector specified by the __Direction__ parameter.
+
+    Up Attribute:
+        Use the agent's `up` attribute.
+
+Direction:
+    Direction of the agent projection when __Mode__ is set to __Direction Vector__.
+
+:include /nodes/dop/agentterrainprojection#samplingmethod:
+
+:include /nodes/dop/agentterrainprojection#projectsamples:
+
+:include /nodes/dop/agentterrainprojection#offset:
+
+Stick to Deforming Geometry:
+    When turned on, records the primitive number and UVW coordinates where the agent was projected onto the terrain.
+    If the terrain geometry is deforming, this allows the solver to move the agent to the corresponding position on the deformed geometry at the start of the next frame.
+
+:include /nodes/dop/agentterrainadaptation#enableterrainadaptation:
+
+Agent Group:
+    Specifies a subgroup of agents to apply terrain adaptation to.
+
+:include /nodes/dop/agentterrainadaptation#leanangle:
+
+:include /nodes/dop/agentterrainadaptation#backwardlean:
+
+:include /nodes/dop/agentterrainadaptation#forwardlean:
+
+== Attributes ==
+
+Provides options for creating attributes that may be useful when debugging a simulation.
+
+Agent Speed:
+    When turned on, creates an `agentspeed` point attribute that contains the agent's current speed.
+
+Agent Angular Speed:
+    When turned on, creates an `agentangularspeed` point attribute that contains the agent's current angular speed.
+
+== Substeps ==
+
+:include /nodes/dop/popsolver#timescale:
+
+:include /nodes/dop/popsolver#minimumsubsteps:
+
+:include /nodes/dop/popsolver#substeps:
+
+:include /nodes/dop/popsolver#cflcond:
+
+:include /nodes/dop/gassubstep#quantize:
+
+Frames Before Solve:
+    Delays the actual simulation for a specified number of frames after object creation.
+    Steps such as terrain adaptation will still occur during these frames.
+
+@related
+- [Node:sop/agentprep]
+- [Node:dop/crowdstate]

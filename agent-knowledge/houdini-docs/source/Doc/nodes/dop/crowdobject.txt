@@ -1,0 +1,124 @@
+#type: node
+#context: dop
+#internal: crowdobject
+#icon: CROWDS/agent
+#tags: crowds
+#since: 14.5
+
+= Crowd Object =
+
+"""Creates a crowd object with required agent attributes to be used in the crowd simulation."""
+
+The result is ready for use by the [Crowd Solver|Node:dop/crowdsolver].
+
+@parameters
+
+Creation Frame Specifies Simulation Frame:
+    When turned off, the creation frame refers to global Houdini frames (`$F`). When turned on, the creation frame refers to simulation specific frames (`$SF`). 
+
+    The simulation specific frames are affected by the offset time and scale time at the DOP network level.
+
+Creation Frame:
+    The frame number on which the object is created. The object is created only when the current frame number is equal to this value. This means the DOP network must evaluate a timestep at the specified frame, or the object will not be created. 
+
+:include standard_objcreation#solvefirstframe:
+
+:include standard_objcreation#object_name:
+
+Display Geometry:
+    When turned on, the agents are displayed in the viewport. You may want to turn this off if __Show Guide Geometry__ is on, so that the collision shapes (from __Show Guide Geometry__) are not hidden by the agents' skin geometry. 
+
+Enable Ragdoll Data:
+    When turned on, creates the point attributes required for solving the agent with the [Bullet solver|Node:dop/bulletrbdsolver].
+
+== Crowd ==
+
+    ~~~ Initial Geometry ~~~
+
+        Source:
+            #id: initialgeometrysource
+            The source of the __Initial Geometry__.
+            This may be a SOP path or a SOP connected to one of the DOP network's inputs.
+
+        Initial Geometry:
+            The path to a SOP containing the initial geometry for the crowd object.
+
+        Use Object Transform:
+            When turned on, the transform of the object containing the __Initial Geometry__ is applied to the geometry.
+
+    ~~~ Attributes ~~~
+
+        Add ID Attributes:
+            When turned on, assigns a value to each agent for the `id` point attribute, and updates the `nextid` detail attribute.
+
+        Life Expectancy:
+            The life expectancy of the agent, in seconds. This is used when __Reap Particles__ on the [Crowd Solver DOP|Node:dop/crowdsolver] is turned on.
+
+    ~~~ Clip Transition Graph ~~~
+
+        Source:
+            #id: clipgraphsource
+            The source of the __Clip Transition Graph__ geometry.
+            This may be a SOP path or a SOP connected to one of the DOP network's inputs.
+
+        Clip Transition Graph:
+            The path to a SOP containing geometry that describes how clips are allowed to [transition to each other|Node:dop/crowdtransition#cliptransitiongraph].
+            If the clip transition graph geometry is not explicitly provided, it is loaded from the agent definition.
+
+    ~~~ Clip Properties ~~~
+
+        Source:
+            #id: clippropertiessource
+            The source of the __Clip Properties__ geometry.
+            This may be a SOP path or a SOP connected to one of the DOP network's inputs.
+
+        Clip Properties:
+            #id: clipproperties
+            The path to a SOP containing geometry that describes advanced options for how [clips should be played back|Node:sop/agentclipproperties].
+
+    ~~~ Target Geometry ~~~
+
+        Source:
+            #id: targetgeometrysource
+            The source of the __Target Geometry__.
+            This may be a SOP path or a SOP connected to one of the DOP network's inputs.
+
+        Target Geometry:
+            The path to a SOP containing the target geometry for agents whose `crowdanimated` point attribute is non-zero.
+
+        Use Object Transform:
+            When turned on, the transform of the object containing the __Target Geometry__ is applied to the geometry.
+
+:include standard_bulletdata_parm:
+
+== Physical ==
+
+Density:
+    #channels: /density
+
+    The density of the object. The mass of an object is its volume times its density.
+
+Rotational Stiffness:
+    #channels: /inertialtensorstiffness
+
+    When an object receives a glancing blow, it often acquires a spin. The amount of spin depends on the shape and mass distribution of the object, known as the
+    _inertial tensor_. __Rotational Stiffness__ is a scale factor applied to this spin. A higher stiffness makes the object less liable to spinning, and a lower value makes it more ready to spin.
+            
+Bounce:
+    The elasticity of the object. If two objects with a __Bounce__ of 1.0 collide, they will rebound without losing energy. If two objects with a __Bounce__ 0.0 collide, they will come to a standstill.
+
+Friction:
+    The coefficient of friction of the object. If __Friction__ has a value of 0, the object is frictionless.
+
+@outputs
+
+Output:
+    The simulation object created by this node is sent through this single output.
+
+@locals
+
+:include standard_locals:
+
+@related
+- [Node:dop/crowdsolver]
+

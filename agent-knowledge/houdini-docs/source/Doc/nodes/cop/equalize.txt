@@ -1,0 +1,145 @@
+#type:     node
+#context:  cop
+#internal: equalize
+#icon:     COP/equalize
+
+= Equalize =
+
+"""Equalizes colors by stretching or shifting their range."""
+
+This node adjusts colors by shifting or scaling them. You can use this node to re-anchor the colors or make them fit a given range.
+
+This node is useful when you need to fit an unknown input range into a specific range.
+
+NOTE:
+    Changes to the input can cause unwanted effects in procedural setups if some frames suddenly have extreme values. This means it's usually better to use a [Remap COP|Node:/cop/remap] with a fixed range. The Remap COP is also faster because it doesn't do the range computation.
+
+@parameters
+
+Signature:
+    #id: signature
+    
+    The layer type that the source accepts.
+
+    See [Signatures|/copernicus/glossary#signatures] for more information.
+    
+:include /nodes/cop/_parameter_descriptions#mask/:
+
+Equalize By:
+    #id: mode
+    
+    The method used to equalize the colors.
+
+    Stretch to Black and White:
+        Map the minimum and maximum values found in the image to the __Black__ and __White__ values.
+        
+    Move Minimum to Black:
+        Adjust the colors so the minimum value is the __Black__ value.
+        
+    Move Maximum to White:
+        Adjust the colors so the maximum value is the __White__ value.
+        
+    Move Average to Value:
+        Adjust the colors so the average luminance matches the given __Target Average__.
+        
+    Scale to Maximum Length:
+        Scale the colors so the maximum luminance matches the given __White__ value.
+        
+    
+Fit Method:
+    #id: fitmethod
+
+    The method used to move a certain color to a goal value.
+
+    NOTE:
+        This parameter doesn't apply when __Equalize By__ is set to `Stretch to Black and White` or `Scale to Maximum Length`.
+    
+    Shifting Values:
+        Match the goal value by adding the difference to all pixels.
+        
+    Scaling Values:
+        Match the goal value by scaling all pixels by the ratio.
+    
+Luminance Type:
+    #id: lum
+    
+    The luminance type to apply to the colors.
+
+    SGI Luminance:
+        This is a historical luminance computation used in Houdini, which is believed to originate with SGI.
+
+        `lum = 0.3086 * red + 0.6094 * green + 0.0820 * blue`
+        
+    NTSC Luminance:
+        The standard NTSC luminance computation, which is a common luminance option.
+
+        `lum = 0.299 * red + 0.587 * green + 0.114 * blue`
+        
+    HDTV Luminance:
+        The HDTV standard luminance from BT 709.
+
+        `lum = 0.2126 * red + 0.7152 * green + 0.0722 * blue`
+        
+    Average:
+        An average of the channels.
+        
+    Maximum Channel:
+        The maximum of the channels.
+        
+    Minimum Channel:
+        The minimum of the channels.
+        
+    Magnitude / Length:
+        The length of the vector formed by taking the channels as components. For a mono input, this is the absolute value.
+        
+    Hue:
+        Convert to HSV and return the hue channel.
+        
+    Saturation:
+        Convert to HSV and return the saturation channel.
+        
+    Value:
+        Convert to HSV and return the value channel.
+        
+    Red:
+        Extract the red, or x, channel.
+        
+    Green:
+        Extract the green, or y, channel.
+        
+    Blue:
+        Extract the blue, or z, channel.
+        
+    Alpha:
+        Extract the alpha, or w, channel.
+    
+Black:
+    #id: black
+
+    The value to use for black, which is usually `0`.
+    
+White:
+    #id: white
+
+    The value to use for white, which is usually `1`.
+    
+Target Average:
+    #id: goalavg
+
+    When __Equalize By__ is `Move Average to Value`, this is the goal average value.
+    
+@inputs
+    source:
+        The layer or vdb to equalize.
+
+    active:
+        An optional layer or vdb of pixels that contribute to computing the range of the equalization. Pixels with a value greater than `0.5` are considered.
+
+    :include /nodes/cop/_input_descriptions#mask/:
+
+@outputs
+    equalize:
+        The equalized layer or vdb.
+
+@related
+- [Node:cop/remap]

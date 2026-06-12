@@ -1,0 +1,215 @@
+#type: node
+#context: out
+#internal: gltf
+#icon: COMMON/gltf
+#since: 17.0
+
+= glTF =
+
+The glTF ROP can export your scene as a GLTF file. See the following link for further information about the [glTF format|https://www.khronos.org/gltf/].
+
+NOTE:
+    See the following link for an [overview of importing and exporting GLTF files to and from Houdini|/io/gltf].
+
+The glTF ROP can do the following:
+
+* Export cameras.
+* Export lights via the `KHR_lights_punctual` Khronos extension.
+* Export mesh names and node names.
+* Export Object-level Null nodes as glTF Null nodes.
+* Export Object-level transform animations.
+* Export SOP animations to glTF, including packed primitives and instances.
+* Support ambient occlusion textures.
+* Support frame ranges and takes.
+* Optimize exported file sizes for geometry that requires point splitting.
+* Create intermediate directories.
+* Maintain the vertex order if the mesh being exported only has one glTF primitive.
+* Culls empty geometry nodes when the [Cull Empty Node|#cullempty] parameter is turned on.
+* Preserves the original textures specified on the material when the __[Texture Source|#texturesource]__ parameter is set to __Copy Original Textures__.
+* Preserves the original file formats of material textures when the __[Texture Format|#imageformat]__ parameter is set to __Original Format or PNG__ or __Original Format or JPEG__.
+* Supports connecting inputs to the node to create a dependency graph.
+
+
+@parameters
+
+:include standard#execute:
+
+:include standard#renderdialog:
+
+:include standard#valid_frame_range:
+
+:include standard#f:
+
+:include standard#take:
+
+Output File:
+    #id: file
+    The path of the file to generate.  The extension determines the type of file to generate.
+
+    A path with a `.glb` extension generates a single binary GLB file and stores all resources internally.
+
+    A path with a `.gltf` extension may store some resources externally.  Exported resources are stored in the same folder as the file and are referenced relatively. 
+
+Export Type:
+	#id: exporttype
+	The file format to export. 
+
+    Detect From Filename:
+        The file format is dependent on the extension in __Output File__.
+
+    glTF:
+        Export as a file with the `.gltf` format, and store some resources externally.
+
+    glb:
+        Export as a single binary file with the `.glb` format.
+
+Create Intermediate Directories:
+    #id: mkpath
+    When turned on, creates intermediate directories for the output file if the specified __Output File__ path contains directories that _do not_ yet exist. For example, if you specify `$HIP/output/gltf_output/owl/tropical_screech.gltf` as the __Output File__ path, and the `/gltf_output` and `/owl` directories do not exist, then the `/gltf_output` and `/owl` directories will be created automatically when you export your character.
+
+    When turned off, and the __Output File__ path contains directories that do not exist, then the export will silently fail.
+
+Use SOP Path:
+    #id: usesoppath
+    When turned on, exports a single geometry detail specified in __SOP Path__ instead of exporting objects contained under a root object.
+
+SOP Path:
+    #id: soppath
+    The path to the geometry detail to include in the glTF scene.
+
+Root Object:
+    #id: root
+    The root object of the scene. All objects contained under this node will be included in the glTF scene.
+
+Objects:
+    #id: objects
+    A pattern/bundle of objects to include in the glTF scene.
+
+Force Objects:
+    #id: forceobjects
+    The objects that match the names or patterns of this
+    parameter should always appear in the scene, even if their display flag is off.
+    
+    NOTE:
+        This overrides the __Objects__ and __Exclude Objects__ parameters.
+
+Exclude Objects:
+    #id: excludeobjects
+    Do not include objects in the scene if they match the names or patterns given by this parameter. This overrides the __Objects__ parameter.
+
+Copyright:
+    #id: copyright
+    Sets the copyright information in the exported GLTF file.
+
+Texture Source:
+    #id: texturesource
+    Controls the origin of the textures that are included in the exported GLTF file.
+
+    Export from Material:
+        New texture images will be exported based on the parameters of the
+        material shader and the parameters on the GLTF output node.
+
+    Copy Original Textures:
+        Any supported texture images specified in the material shader will be
+        copied directly to the exported GLTF file, preserving the exact images
+        that were used to build the material.
+
+Texture Format:
+    #id: imageformat
+    Controls the file format of the exported material textures.
+
+    Original Format or PNG:
+        Textures will be exported in their original formats or as a PNG if a
+        texture's format is not specified or is unsupported by GLTF.
+
+    Original Format or JPEG:
+        Textures will be exported in their original formats or as a JPEG if a
+        texture's format is not specified or is unsupported by GLTF.
+
+    PNG:
+        Textures will be exported as PNGs.
+
+    JPEG:
+        Textures will be exported as JPEGs.
+
+Texture Quality:
+    #id: imagequality
+    The level of compression to apply to outputted textures.  Only applies to lossy image formats (__Texture Format__ is set to __Original Format or JPEG__ or __JPEG__).
+
+Max Texture Resolution:
+    #id: maxresolution
+    If any texture is larger than this resolution, then downsize it to this resolution.  Useful for quickly reducing the file size.
+
+Rescale Texture as Power of Two:
+    #id: poweroftwo
+    When turned on, rescales exported images so that the final image has dimensions that are powers of two (for example, 512x1024, 2048x2048).
+    
+    This is required by some low-spec glTF implementations as well as WebGL implementations in older browsers.
+
+Animation Name:
+    #id: animationname
+    The name of the exported animation.
+
+Flip Normal Map Y:
+    #id: flipnormalmapy
+    When turned on, inverts the y-coordinate on the normal texture map for each exported mesh.  glTF's orientation expects an upwards facing y-axis.
+
+Cull Empty Nodes:
+    #id: cullempty
+    When turned on, any object node with no descendants containing geometry is ignored.
+
+Export Custom Attributes:
+    #id: exportcustom
+    When turned on, all public attributes are exported. When turned off, only attributes defined in the glTF standard are exported.
+
+    Attributes are exported with their original types whenever possible.  However, glTF allows a maximum of 32 bits for floats and integers.  Integers are also required to be unsigned. Attempting to export a datatype larger than this will narrow the type and print a warning.
+
+    Exported custom attribute names are the original names plus an `_` (underscore) prefix.
+
+    As glTF only supports point attributes, name collisions will be resolved using the normal attribute resolution order.
+
+Export Node Names:
+    #id: exportnames
+    Assigns Houdini node names to the name field of glTF objects. The name attribute on packed primitives will also be exported.
+
+    Names are assigned to materials, transformation nodes, and geometry.
+
+Export Mesh Names:
+    #id: exportmeshnames
+    When turned on, mesh names will be exported to the GLTF mesh name fields. The __Mesh Names Source__ parameter controls the naming of the mesh.
+
+Mesh Names Source:
+    #id: meshnamessource
+
+    Node Name:
+        The GLTF mesh name will be assigned the name of the SOP node of the exported mesh.
+
+    Attribute:
+        The GLTF mesh name will be assigned the name stored in the attribute specified by the __Mesh Name Attribute__ parameter. It can be any type of attribute, but it must have a consistent value.
+
+Mesh Name Attribute:
+    #id: meshnamesattribute
+
+    The name of the attribute that contains the mesh name's value.
+
+Export Materials:
+    #id: exportmaterials
+    When turned on, this option exports Principled Shader materials. Materials are exported as a combination of emissive maps, normal maps, and pbrMetallicRoughness materials. All associated textures and images used by the material are exported alongside the material. Some Principled Shader options such as ambient occlusion and subsurface scattering are not exported.  
+
+    Materials that do not use the Principled Shader will be ignored.
+
+Export Cameras:
+    #id: exportcameras
+    When turned on, includes camera objects matching the __Objects__ pattern/bundle in the glTF scene.
+
+Export Lights:
+    #id: exportlights
+    When turned on, includes light objects matching the __Objects__ pattern/bundle in the glTF scene. 
+
+    Importers for this scene will need to support the KHR_lights_punctual glTF extension in order to include the lights. This extension only supports 3 light types: directional, point, and spot.
+
+~~~ Scripts ~~~
+
+#contentfrom: standard#scripts_tab
+
+

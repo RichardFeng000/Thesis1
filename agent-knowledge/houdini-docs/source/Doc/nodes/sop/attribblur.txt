@@ -1,0 +1,160 @@
+= Attribute Blur =
+
+#type: node
+#context: sop
+#internal: attriblur
+#icon: SOP/attribblur
+#tags: reshape, model, cleanup, core, smooth, attribute, blur
+#since: 16.0
+
+"""Blurs out (or "relaxes") points in a mesh or a point cloud."""
+
+This node blurs any floating-point attributes, including position, color and texture coordinates.
+
+Blurring point positions effectively smooths the geometry if points lie on a surface.
+
+* For a high quality smooth, use the [Smooth node|Node:sop/smooth].
+
+* To smooth by increasing the number of points, use the [Subdivide node|Node:sop/subdivide].
+
+* To smooth by brushing over the object, use the [Sculpt tool|Node:sop/sculpt] and set one of the mouse buttons to __Smooth__.
+
+TIP:
+    In order to maintain good performance on time dependent meshes, there is a second input that can be used to specify the geometry at one frame in time (rest geometry). This will be used to construct the necessary temporary data that OpenCL uses to compute the Laplacian smooth. You can use this to improve performance on time varying geometries.
+
+== Using Attribute Blur ==
+
+# Select the points you want to smooth.
+            
+# Put down an [Attribute Blur|/nodes/sop/attribblur] node.
+            
+You can change the blurring specifications in the [parameter editor|/ref/panes/parms].
+
+
+
+@parameters
+
+Group:
+    #id: group
+
+    Subset of points to smooth.
+
+Attributes:
+    #id: attributes
+
+    The attributes to blur. Multiple attributes can be blurred at the same time.  If the field is blank, the node does nothing.
+
+Method:
+    #id: method
+
+    Lets you choose different blurring models that have different effects on the point attributes. 
+
+    Uniform:
+        Blur attributes evenly regardless of their distance from one another.
+
+    Edge Length:
+        Blur attributes accounting for the fact that some points are closer than others.
+        This option preserves relative distances between points, which is especially useful when points on the input are unevenly distributed.
+
+Blurring Iterations:
+    #id: iterations
+
+    The number of times the input geometry is blurred.  The higher the number, the more blurring.
+
+Mode:
+    #id: mode
+
+    The mode chooses how to specify the size (or "strength") of each blurring iteration.
+
+    Laplacian:
+        Each iteration has the same size specified by the __Step Size__ parameter
+
+    Volume Preserving:
+        Iteration sizes are chosen to blur based on a noise frequency chosen by the __Cutoff Frequency__ parameter
+    
+    Custom:
+        Lets the user provide the sizes of odd and even iterations manually.
+
+Step Size:
+    #id: stepsize
+
+    Size of each iteration when __Mode__ is set to __Laplacian__.
+
+Cutoff Frequency:
+    #id: frequency
+
+    Noise frequency to remove. The larger this value, the more it will keep the original shape of the geometry. This option controls the blur strength in __Volume Preserving__ mode.
+
+Odd Step Size:
+    #id: oddstepsize
+    
+    Size of each odd iteration. The first iteration has this size.
+
+Even Step Size:
+    #id: evenstepsize
+
+    Size of each even iteration. The second iteration has this size.
+
+Weight Attribute:
+    #id: weightattrib
+
+    Optional point attribute used as a multiplier to each point displacement. The larger the weight, the stronger the blurring.
+
+Alpha Attribute:
+    #id: alphaattrib
+
+    If enabled, performs mask-aware blurring using the point attribute specified. Points with an alpha value of 0 have no influence
+    on neighboring points, while points with an alpha value of 1 apply the full blurring effect to neighbors.
+
+Pin Border Points:
+    #id: pinborder
+    
+    Fixes all points on unshared edges on a polygonal surface.  These points will not be blurred.
+    This option can help prevent holes on a surface geometry from being enlarged when blurring point positions.
+
+Influence Type:
+    #id: influencetype
+
+    Blurring relies on each point being able to see what its neighbors' attributes are.
+    This parameter determines how points see their neighbors.  
+    
+    Connectivity:
+        Neighbors are determined by mesh connectivity.  Each point mixes its attribute value with the value of its neighbors to achieve blurring.
+
+    Proximity:
+        Neighbors are determined by proximity.  Each point has a maximum number of neighbors given by the __Max Neighbors__ parameter, where each neighbor must be within a certain distance away given by the __Proximity Radius__ parameter.
+
+Proximity Radius:
+    #id: proxrad
+
+    Determines how far points influence each other when __Influence Type__ is set to proximity.
+
+Max Neighbors:
+    #id: maxneigh
+    
+    Determines the maximum number of neighbors each point is permitted to have.  Large numbers of neighbors may reduce performance.
+
+Enable Blending:
+    #id: enableblending
+
+    If this checkbox is turned on, blends the blurred result with the original input additively. The blending amount is controlled by __Original Blend Amount__ and __Blurred Blend Amount__.
+
+Original Blend Amount:
+    #id: originalblend
+
+    The original attribute values are multiplied by this value before being added to the result. This is ignored if __Enable Blending__ is turned off.
+
+Blurred Blend Amount:
+    #id: blurblend
+
+    The blurred attribute values are multiplied by this value before being added to the result. This is ignored if __Enable Blending__ is turned off.
+
+@related
+
+- [Node:sop/smooth]
+- [Node:sop/deltamush]
+- [Node:sop/divide]
+- [Node:sop/fit]
+- [Node:sop/sculpt]
+- [Node:sop/subdivide]
+

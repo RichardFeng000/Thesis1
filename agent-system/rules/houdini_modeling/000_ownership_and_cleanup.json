@@ -1,0 +1,33 @@
+{
+  "id": "houdini_modeling.ownership_and_cleanup",
+  "title": "Houdini Modeling: Ownership and Cleanup Safety",
+  "enabled": true,
+  "description": "Mandatory ownership rules that make generated Houdini nodes traceable and safe to clean up without touching user scene content.",
+  "rules": [
+    {
+      "id": "HMS-000",
+      "title": "Owner-Scoped Generated Nodes",
+      "severity": "blocking",
+      "summary": "Every generated run must use a stable owner metadata key and must only delete or structurally modify nodes owned by the current run.",
+      "requirements": [
+        "Generated Houdini Python must explicitly import hou.",
+        "Generated Houdini Python must define OWNER_KEY = 'fxhoudinimcp.owner'.",
+        "Generated Houdini Python must define a unique OWNER_VALUE for the current run.",
+        "Every current-run /obj node, including geo containers, cameras, and lights, must be marked with setUserData(OWNER_KEY, OWNER_VALUE).",
+        "Cleanup or destroy operations must be guarded by node.userData(OWNER_KEY) == OWNER_VALUE."
+      ],
+      "forbidden": [
+        "Deleting nodes not owned by the current run.",
+        "Renaming nodes not owned by the current run.",
+        "Changing user data on nodes not owned by the current run.",
+        "Using ad hoc owner metadata keys other than fxhoudinimcp.owner."
+      ],
+      "audit_checks": [
+        "Static code audit verifies import hou.",
+        "Static code audit verifies OWNER_KEY uses fxhoudinimcp.owner.",
+        "Static code audit verifies setUserData(OWNER_KEY, OWNER_VALUE) appears for generated nodes.",
+        "Static code audit verifies destroy calls are visibly owner-guarded."
+      ]
+    }
+  ]
+}

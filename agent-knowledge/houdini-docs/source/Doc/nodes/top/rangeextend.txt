@@ -1,0 +1,91 @@
+= Range Extend =
+
+#type:     node
+#context:  top
+#internal: rangeextend
+#icon:     TOP/rangeextend
+#since:    18.5
+
+"""Extend the frame range of upstream work items and adds new work items as necessary"""
+
+You can use this node to extend the frame range of the upstream work items. For example, if you have a ROP Geometry node that cooks a simulation from frames 1 to 100, you can use this node to extend the range to frames 1 to 120. The last 20 work items of the new frame range will depend on the frame 100 work item from the initial frame range.
+
+You can also use this node to shift the frame range by a constant factor using the __Pre Shift__ and __Post Shift__ parameters.
+
+By default the output file from frame 100 will also be copied onto the new frames 101 through 120. By setting the __Copy Outputs For__ parameter you can instead choose to have no output files copied into the new frames.
+
+NOTE:
+    This node requires that the input work items have a frame value and range attribute, so that TOPs can tell where a given work item lies within a larger frame range. The name of the range attribute is specified using the __Range Attribute__ parameter. Other nodes that generate work items over a frame range will add set the range as an attribute to the work items, for example the [Range Generate|Node:top/rangegenerate] or [ROP Fetch|Node:top/ropfetch] nodes.
+
+    Additionally, this node requires access to the full list of input work items in order to function correctly. If the node is dynamic, i.e. __Generate When__ is set to __Each Upstream Item is Cooked__, then work item indices may not be unique or contiguous.
+
+TIP:
+    The `$HH/help/files/pdg_examples/top_multishot` example shows how you can use this node to shift and extend frame range data.
+
+@top_attributes
+
+::`range`:
+   #type: float
+
+    When __Update Range Attribute__ is enabled this attribute will be updated to the extended value range.
+
+@parameters
+
+:include processor_common#pdg_workitemgeneration:
+
+Extend Values Of:
+    #id: extend
+
+    Determines if the node should extend the frame range of input work items or if the values should be stored in a custom attribute.
+
+Attribute Name:
+    #id: attribute
+
+    If __Extend Values Of__ is set to __Custom Attribute__ this parameter specifies the attribute name.
+
+Range Attribute:
+    #id: rangeattribute
+
+    The name of the attribute that determines the overall range start, stop and step values on the upstream items. TOPs needs to know this information so it can tell where a given work item falls within its frame range. Nodes like the [Range Generate|Node:top/rangegenerate] and [ROP Fetch|Node:top/ropfetch] will write a `range` attribute onto work items automatically.
+
+Update Range Attribute:
+    #id: updaterange
+
+    When this parameter is enabled the range attribute specified using the __Range Attribute__ parameter will have its value updated to match the new extended frame range.
+
+Specify Range Using:
+    #id: method
+
+    Determines how the new range of values should be specified.
+
+Range:
+    #id: newrange
+
+    When __Specify Range Using__ is set to __Custom Range__ this parameter determines the new range of values.
+
+Start/End Offset:
+    #id: offsetrange
+
+    When __Specify Range Using__ is set to __Start/End Offset__ this values in this parameter are used to extend the upstream frame range by a fixed amount. Rather than directly specifying a new range the values of this parameter are used to offset the existing frame range.
+
+    The new range will be: `[upstream_start - start_offset, upstream_end + start_end, upstream_step]`.
+
+Pre Shift:
+    #id: preshift
+
+    Frame values on upstream work items will be shifted by this value, before the frame range is extended.
+
+Post Shift:
+    #id: postshift
+
+    Frame values on the work items in this node will be offset by the value of this parameter, after extending the frame range, creating the work items and adding dependencies on upstream items.
+
+Copy Output Files:
+    #id: copyoutputs
+
+    Determines which work items should have output files copied onto them from the upstream items. 
+
+@related
+- [Node:top/filterbyrange]
+- [Node:top/rangegenerate]
+- [Node:top/ropfetch]

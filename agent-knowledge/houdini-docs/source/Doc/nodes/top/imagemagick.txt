@@ -1,0 +1,454 @@
+= ImageMagick =
+
+#type:      node
+#context:   top
+#internal:  imagemagick
+#icon:      TOP/imagemagick
+#since: 17.5
+
+"""Provides easy access to ImageMagick functionality such as mass image convert, resize, and image mosaics."""
+
+
+== Overview ==
+
+This node creates work items that call functions in the ImageMagick library to manipulate images. The __Operation__ parameter chooses between different built-in methods of editing or combining images.
+
+Before you can use this node, you _must_ have [ImageMagick|#install] installed on your system.
+
+NOTE:
+    We recommend that you use ImageMagick v7 or higher.
+
+== Tips and notes ==
+
+* This node will perform the given operation for the list of output result files on each incoming work item, *even when it's a montage or composite*.
+
+    If you have multiple incoming work items each representing one file you want to montage or composite (for example, you generate work items from files using [File Pattern|Node:top/filepattern] and then want to merge them into an image mosaic), insert a [Wait for All node|Node:top/waitforall] before this node to merge them into a single work item.
+
+* *When resizing/converting*, if you have multiple incoming work items each representing one file, by default (no Wait for All) the node will perform the operations in parallel. However, it's *much* faster to convert all files in one process by enabling batching. This avoids the overhead of scheduling and executing separately for each file.
+
+* Montage (image mosaic) works best when all input images are the same size. You can pipeline two ImageMagick nodes, one to resize all input images to the same size, and one to create the montage.
+
+* You can access the full set of ImageMagick options by writing a custom command line. For example, you can change the background for overlays from black to transparent (`-background 'rgba(0,0,0,0)'`), or change the pixel filter used when resizing.
+
+
+== Installation == (install)
+
+Before you can use this node, you must install the [ImageMagick software|http://www.imagemagick.org/], either from the website (Mac/Windows) or using a package manager (Linux).
+
+NOTE:
+    We recommend that you install ImageMagick v7 or higher.
+
+* *You must manually install ImageMagick on each machine where work items will run*. (If you're using the local scheduler, you must install ImageMagick on the local machine. If you're using a render farm, you must install ImageMagick on all host machines on the farm.)
+
+* *The work items must be able to find the ImageMagick executable*.
+
+    * The `imagemagick` executable should be on the command path for the remote user.
+
+        _or_
+
+    * You can define a `PDG_IMAGEMAGICK` environment variable. This should contain the path to the ImageMagick executable.
+
+        _or_
+
+    * You can define a `PDG_IMAGEMAGICK_DIR` environment variable. This should contain the path to the folder where the ImageMagick executables are located. This variable should be used instead of `PDG_IMAGEMAGICK` when your installation of ImageMagick has separate executables for each subcommand (`montage`, `convert`, etc.).
+
+        _or_
+
+    * You can manually enter the path to the executable in the __ImageMagick Path__ parameter.
+
+TIP:
+    The `$HH/help/files/pdg_examples/top_imagemanipulation` example shows how you can use this node to create work items that modify images using the ImageMagick utility.
+
+@top_attributes
+
+::`operation`
+    #type: integer
+
+    The ImageMagick operation that will be performed (`convert`, `composite`, `montage`, `compare`, `import`, or `conjure`)
+
+::`batchmode`
+    #type: integer
+
+    The selected batch mode.
+
+::`cookwhen`
+    #type: integer
+
+    The selected __Cook Batch When__ setting.
+
+::`inputsort`
+    #type: integer
+
+    The selected __Sort Input Files By__ setting.
+
+::`inputsource`
+    #type: integer
+
+    The selected __Input Source__ setting.
+
+::`inputfiletag`
+    #type: string
+
+    The [file tag|/tops/filetags] of the input files to use in the operation. 
+
+::`inputfilepath`
+    #type: string
+
+    The file path of the input file to the operation.
+
+::`enablemode`
+    #type: integer
+
+    Indicates whether the `-mode` argument is enabled.
+
+::`mode`
+    #type: string
+
+    The value of the `-mode` argument.
+
+::`overlaymode`
+    #type: integer
+
+    The selected overlay mode.
+
+::`overlayattribute`
+    #type: string
+
+    The name of the attribute array with the labels for each input image to the montage.
+
+::`montagecolumnsswitch`
+    #type: integer
+
+    Indicates whether or not a column count should be specified in the ImageMagick montage command.
+
+::`montagecolumns`
+    #type: integer
+
+    Specifies the number of columns when executing an ImageMagick montage command.
+
+::`montagerowsswitch`
+    #type: integer
+
+    Indicates whether or not a row count should be specified in the ImageMagick montage command.
+
+::`montagerows`
+    #type: integer
+
+    Specifies the number of rows when executing an ImageMagick montage command.
+
+::`compositeop`
+    #type: string
+
+    The selected composite operation.
+
+::`enablebackground`
+    #type: integer
+
+    Indicates whether the `-background` argument is enabled.
+
+::`background`
+    #type: string
+
+    The value of the `-background` argument.
+
+::`enableresolution`
+    #type: integer
+
+    Indicates whether the `-resize` argument is enabled.
+
+::`imgwidth`
+    #type: integer
+
+    The width component of the `-resize` argument.
+
+::`imgheight`
+    #type: integer
+
+    The height component of the `-resize` argument.
+
+::`preservear`
+    #type: integer
+
+    Whether the aspect ratio should be preserved when resizing the image.
+
+::`enableimgquality`
+    #type: integer
+
+    Indicates whether the `-quality` argument is enabled.
+
+::`imgquality`
+    #type: integer
+
+    The value of the `-quality` argument.
+
+::`imagemagickbinary`
+    #type: integer
+
+    The selected method for discovering the ImageMagick binary.
+
+::`customimagemagickbinary`
+    #type: string
+
+    The file path to the ImageMagick binary when __ImageMagick Binary__ is set to __Custom Path__.
+
+::`outputfile`
+    #type: file
+
+    The output file that should result from the operation. 
+
+::`imagemagickarguments`
+    #type: string
+
+    The ImageMagick arguments built by the node based on the parameter configuration.
+
+::`enablecustomarguments`
+    #type: integer
+
+    Indicates that the work item job should use the user-supplied custom arguments. 
+
+::`customarguments`
+    #type: string
+
+    The user-supplied custom arguments which will be used to construct the ImageMagick command when the __Custom ImageMagick Arguments__ field is enabled.
+
+@parameters
+
+== Node ==
+
+~~~~ Work Items ~~~~
+
+    :include processor_common#pdg_workitemgeneration:
+
+    :include processor_common#pdg_cachemode:
+
+    :include processor_common#pdg_cooktype:
+
+    :include processor_common#pdg_useserviceblock:
+
+    :include processor_common#pdg_servicename:
+
+    Batch Mode:
+        #id: batchmode
+
+        Determines the batch mode of generated work items.
+
+        Off:
+            No batching is performed. Each work item is submitted as its own individual job.
+
+        All Items in One Batch:
+            All work items are submitted as a single batch job and take place in a single `python` session. This is useful for batch processing images (such as performing a file conversion on a folder of images).
+
+    Cook Batch When:
+        #id: cookwhen
+
+        Determines when batches of work items are scheduled.
+
+        All Items are Ready:
+            The batch is only scheduled once all dependencies on all work items in the batch are satisfied.
+
+        First Item is Ready:
+            The batch is scheduled as soon as the dependencies for its first work item are ready. The ImageMagick job script communicates back to PDG as the job is running to check the status of the dependencies before cooking each work item in the batch. This incurs slightly more network overhead and requires ongoing communication between the job and PDG.
+
+~~~~ Input ~~~~
+
+    Input Source:
+        #id: inputsource
+
+        Specifies the input source.
+
+        Upstream Output Files:
+            Sets the input to the output files from the upstream work item with the tag specified by the __File Tag__ parameter.
+
+        Custom File Path:
+            Sets the input to the file path specified by the __File Path__ parameter.
+
+    File Tag:
+        #id: inputfiletag
+
+        Specifies the [file tag|/tops/filetags] of the input source.
+
+        This parameter is only available when __Input Source__ is set to __Upstream Output Files__.
+
+    File Path:
+        #id: inputfilepath
+
+        Specifies the input file path.
+
+        This parameter is only available when __Input Source__ is set to __Custom File Path__.
+
+~~~~ Output ~~~~
+
+    Output File Path:
+        #id: outputfilepath
+
+        Specifies the file path of the output.
+
+    File Tag:
+        #id: outputfiletag
+
+        Specifies the [file tag|/tops/filetags] of the output.
+
+Operation:
+    #id: operation
+
+    Chooses the ImageMagick operation to use (`convert`, `composite`, `montage`, `compare`, `import`, `conjure`).
+
+Sort Input Files By:
+    #id: inputsort
+
+    Chooses how the input files should be sorted.
+
+    None:
+        No sorting will be performed on the input files.
+
+    Natural Filename:
+        Uses a natural sort order based on the input filenames.
+
+~~~~ Montage ~~~~
+
+    Mode:
+        #id: mode
+
+        Specifies the value of the __mode__ argument.
+
+    Overlay:
+        #id: overlaymode
+
+        Chooses what should be used as overlay text for each image in the montage.
+
+        None:
+            No overlay will be used.
+
+        Input Filename:
+            Each image in the montage will be captioned with its source filename.
+
+        Attribute Array:
+             This option allows procedural text to be used as an overlay for each image in the montage. The __Attribute Array Name__ attribute must be set when this option is selected.
+
+    Attribute Array Name:
+        #id: overlayattribute
+
+        The value of this parameter should be set to the name of a string attribute which contains an array of labels. The number of entries in the string attribute must be equal to the number of inputs.
+
+    Columns:
+        #id: montagecolumns
+
+        When enabled, this controls the number of tile columns in the produced montage image. If neither the Columns or Rows parameter is enabled, ImageMagick will auto-layout the montage image.
+
+    Rows:
+        #id: montagerows
+
+        When enabled, this controls the number of tile rows in the produced montage image. If neither the Columns or Rows parameter is enabled, ImageMagick will auto-layout the montage image.
+
+~~~~ Composite ~~~~
+
+    Composite Operation:
+        #id: compositeop
+
+        Chooses the ImageMagick composite operation.
+
+~~~~ Options ~~~~
+
+    Background:
+        #id: background
+
+        Specifies the `-background` argument.
+
+    Width:
+        #id: imgwidth
+
+        Specifies the width component of the `-resize` argument.
+
+    Height:
+        #id: imgheight
+
+        Specifies the height component of the `-resize` argument.
+
+    Preserve Aspect Ratio:
+        #id: preservear
+
+        When __Preserve Aspect Ratio__ is enabled, ImageMagick will preserve the aspect ratio of the input image(s). When this is disabled, the __Width__ and __Height__ values will be used with no attempt to preserve the original aspect ratio of the image(s). 
+
+    Image Quality Percentage:
+        #id: imgquality
+
+        Specifies the `-quality` argument.
+
+    Extra Arguments:
+        #id: extraargs
+
+        This multiparameter can be used to specify additional arguments that will be added to the ImageMagick command line that is executed.
+
+    Argument Name:
+        #id: argumentname#
+
+        Specifies the name of the additional argument.
+
+    Argument Source:
+        #id: valuetype#
+
+        Chooses the source of the additional argument.
+
+        Attribute Name:
+            The argument will be set to the value of an attribute with the name specified by the __Attribute Name__ parameter.
+
+        Custom Value:
+            The argument will be set to a custom value specified by the __Argument Value__ parameter.
+
+    Attribute Name:
+        #id: attribname#
+
+        When the __Argument Source__ is set to __Attribute Name__, this parameter is used to specify the name of the attribute to use.
+
+    Argument Value:
+        #id: customvalue#
+
+        When the __Argument Source__ is set to __Custom Value__, this parameter is used to specify the value of the argument.        
+
+~~~~ ImageMagick ~~~~
+
+    ImageMagick Binary:
+        #id: imagemagickbinary
+
+        Chooses the method for finding the ImageMagick binary on the job machine.
+
+        System Path:
+            ImageMagick will be invoked assuming that it is on the system path.
+
+        $PDG_IMAGEMAGICK_DIR:
+            ImageMagick will be found by using the value of a `PDG_IMAGEMAGICK_DIR` environment variable that must be set on the job's machine. The value of the environment variable should be set to the directory where the ImageMagick executables are located. This method is useful for machines that have installations of ImageMagick that have separate executables for each subcommand (`montage`, `convert`, etc.).
+
+        $PDG_IMAGEMAGICK:
+            ImageMagick will be found by using the value of the `PDG_IMAGEMAGICK` environment variable that must be set on the job's machine. The value of the environment variable should be set to the filepath of the `magick` executable. If you have an installation of ImageMagick with separate executables for each subcommand, the `PDG_IMAGEMAGICK_DIR` option should be used instead.
+
+        Custom Path:
+            ImageMagick will be invoked using the file path specified in the __Imagemagick Binary Path__ parameter.
+
+    ImageMagick Binary Path:
+        #id: customimagemagickbinary
+
+        This should be used to specify the path to the ImageMagick exectutable when __ImageMagick Binary__ is set to __Custom Path__.
+
+    Custom ImageMagick Arguments:
+        #id: customarguments
+
+        This parameter can be used to construct an entirely custom command line to be executed. When this parameter is enabled, the custom set of arguments specified here will be used to call ImageMagick, rather than the set of arguments automatically constructed by the node. The arguments should begin after the ImageMagick subcommand. For example, to run a custom `magick montage` command, all the arguments that occur after `magick montage` should be supplied via this parameter.
+
+== Schedulers ==
+
+:include processor_common#topscheduler:
+
+:include processor_common#pdg_schedulewhen:
+
+:include processor_common#pdg_workitemlabel:
+
+:include processor_common#pdg_workitemlabelexpr:
+
+:include processor_common#pdg_workitempriority:
+
+:include processor_common#pdg_workitempriorityexpr:
+
+:include processor_common#pdg_commandtype:
+
+:include processor_common#pdg_command:
+

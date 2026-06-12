@@ -1,0 +1,316 @@
+#type:     node
+#context:  sop
+#internal: testgeometry_otto
+#icon:     SOP/testgeometry_otto
+#since:    21.0
+
+= Test Geometry: Otto =
+
+"""Creates Otto, a production quality test character."""
+
+This node provides Otto, a realistic, production quality male character complete with a biped rig and anatomically-correct muscle geometry. You can use him as a starting point for creating your own human-like creatures and bipeds, and adding muscles to your bipedal characters.
+
+You can use a [Topo Transfer SOP|Node:sop/topotransfer] and the [Test Geometry: Otto Muscle Transfer|/muscles/muscle_muscletransfer] recipe to transfer Otto's muscles to your own bipedal characters.
+
+The [Test Geometry: Otto Muscle and Tissue Simulation|/muscles/muscle_ottomuscletissuesim] recipe provides a custom muscle and tissue simulation setup which you can use on Otto or any on character whose muscles have been transferred from Otto.
+
+NOTE:
+    The Otto geometry, textures, rig, and ML model are loaded into this node from your SHFS folder, which is new with Houdini 21. For more information and troubleshooting, see [SHFS|/ref/shfs].
+
+@parameters
+
+Rotate:
+    #id: r
+    
+    Rotation of the geometry about its center.
+    
+Translate:
+    #id: t
+
+    Position of the center of the feet.
+    
+Uniform Scale:
+    #id: scale
+    
+    Uniform scaling.
+    
+Output:
+    #id: output
+
+    Geometry style for the first output.
+
+    Skin Surface:
+        Externally visible geometry of the character such as skin, eyes, teeth, nails.
+        
+    All Geometry:
+        Output all geometry available for the character including both externally visible geometry and muscles, skeleton, and organs. The exact geometry to be output can be specified using the toggles that appear when in this mode.
+
+    APEX Scene:
+        APEX scene containing the full character that can immediately be
+        animated using an [APEX Scene Animate SOP|Node:sop/apex--sceneanimate]. With the Otto test geometry node selected and displayed, click [Icon:TOOLS/pose] Animate on the left toolbar. An APEX Scene Animate SOP is automatically placed in the network editor, and the [animate state|/character/kinefx/animatestate] is entered into.
+
+    APEX Character:
+        Full character with rig. To animate this character output, the character must first be added to an APEX scene using an [APEX Scene Add Character SOP|Node:sop/apex--sceneaddcharacter], which gives the character a name. After that, the scene must be piped into an [APEX Scene Animate SOP|Node:sop/apex--sceneanimate], where animation can be performed in the [animate state|/character/kinefx/animatestate]. See [setting up for the animate state|/character/kinefx/animationworkflow] for more information.
+        
+    
+Character Name:
+    #id: charactername
+    The name of the new packed folder that is created for the APEX Scene Output. The character elements from the Otto geometry are packed into this new folder. 
+
+    NOTE:
+        A `.char` extension is automatically added to the name of the new packed folder if none is specified in this parameter.
+    
+    
+Level of Detail:
+    #id: meshlod
+    The resolution of the output Skin Surface geometry.
+
+    Render:
+        High resolution, render quality geometry.
+        
+    Proxy:
+        Lower resolution geometry, best for uses that require fast processing.
+        
+    
+Add Material:
+    #id: addmat
+    When turned on, assigns the default MaterialX material with embedded texture maps.
+    
+Add Shorts:
+    #id: addshorts
+    Output Otto's shorts geometry with the Skin Surface.
+    
+Add Bone Capture Attribute:
+    #id: addbonecapture, #id:allgeo_addbonecapture
+    Outputs the `boneCapture` point deform on the geometry to allow for KineFX joint deformation. This attribute is automatically applied to APEX outputs.
+
+Unpack:
+    #id: allgeo_unpack
+    Unpack the geometry when the __Output__ is __All Geometry__.
+    
+== Packed Folder Contents ==
+Allows you to choose which geometry you want output into packed folders for APEX Scene or APEX Character outputs.
+
+Level of Detail:
+    #id: apex_meshlod
+    The resolution of the output APEX geometry for all non-simulation geometries.
+    
+    Render:
+        High resolution, render quality geometry.
+        
+    Proxy:
+        Lower resolution geometry, best for animating.
+
+    NOTE:
+        Currently __ML Deformation__  is only available on the __Render__ LOD.
+    
+Skin Mesh:
+    #id: apex_skinmesh
+    Output the externally visible geometry of the character such as skin, eyes, teeth, nails. This is packed into the `Base.shp` subfolder of the character folder. The resolution is determined by the __Level of Detail__.
+    
+Shorts Mesh:
+    #id: apex_shortsmesh
+    Outputs Otto's shorts. This is packed into the `Base.shp` subfolder of the character folder. The resolution is determined by the __Level of Detail__.
+    
+Skeleton Mesh:
+    #id: apex_skeletonmesh
+    Outputs Otto's skeletal bone meshes. This is packed into the `Base.shp` subfolder of the character folder. The resolution is determined by the __Level of Detail__.
+    
+Organ Mesh:
+    #id: apex_organmesh
+    Outputs Otto's organ geometry. This is packed into the `Base.shp` subfolder of the character folder. The resolution is determined by the __Level of Detail__.
+    
+    
+Muscle Simulation Primitives:
+    #id: apex_addmuscleprim
+    Outputs Otto's muscle, skeleton, organs, and skin simulation meshes. These are packed into the `SimMuscles.shp`, `SimSkeleton.shp`, `SimOrgans.shp` and `SimSkin.shp` subfolders of the character folder, respectively. The resolution is predetermined and is _not_ affected by the __Level of Detail__. The muscles come with a customised `axialramp` attribute which allow for accurate tendons, muscle ends, and muscle fiber direction initialization. This attribute is visible once the `SimMuscles.shp` subfolder is unpacked.
+    
+    
+== ML Deformation ==
+
+Configure ML Deformation:
+    #id: addmldeform
+    Apply the pre-trained ML weights to either the output animation or to be used in an [APEX Scene Animate SOP|Node:sop/apex--sceneanimate]. Only affects the __Skin Mesh__.
+
+    NOTE:
+        Currently __ML Deformation__  is only available when __Level of Detail__ is set to __Render__ .
+    
+    
+== Configure Ragdoll ==
+
+Configure Ragdoll:
+    #id: doconfigureragdoll
+    When __Output__ is set to __APEX Scene__ or __APEX Character__, turning on this option adds all the necessary ragdoll configurations so that the character can be used with the [ragdoll tool|/character/kinefx/animatestateragdoll] in the animate state.
+        
+Ragdoll Character Name:
+    #id: ragdollcharname
+    When __Configure Ragdoll__ is turned on, this is the name for the ragdoll character in the animate state ragdoll tool.
+    
+Limits Configure Attribute:
+    #id: ragdolllimitsattribute
+    The name of the configuration point attribute that stores the rotation and translation limits for the Ragdoll tool. These are calculated inside this SOP from an embedded joint limit MotionClip.
+    
+== Configure FBIK ==
+
+Configure FBIK:
+    #id: doconfigurefbik
+    When __Output__ is set to __APEX Scene__ or __APEX Character__, turning on this option adds a full body IK configuration so that the character can be used with the full body IK tool in the animate state.
+    
+Joint Configuration Attribute:
+    #id: fbikjointconfigattrib
+    The name of the dictionary point attribute that stores the configurations for running a full-body inverse kinematics solver. These are configured inside this SOP.
+    
+Target Configuration Attribute:
+    #id: fbiktargetconfigattrib
+    The name of the dictionary point attribute that stores the configurations of how the joint’s goal transform behaves in a full-body inverse kinematics solver. These are configured inside this SOP.
+    
+== All Geometry Output Toggles ==   
+When __Output__ is set to __All Geometry__ the exact meshes to output can be set with the following toggles.
+
+~~ Render Geometry ~~
+
+Render Geometry:
+    #id: georender
+    Allows you to quickly toggle the output of Render resolution meshes off or on.
+    
+Skin:
+    #id: georender_skin
+    Output the high resolution skin mesh.
+    
+Fingernails:
+    #id: georender_fingernails
+    Output the high resolution finger and toenails.
+    
+Eyes:
+    #id: georender_eyes
+    Output the eyeballs, corneas, pupils, caruncles and tear ducts.
+    
+Mouth:
+    #id: georender_mouth
+    Output the high resolution gums, gumline, teeth and tongue.
+    
+Skeleton:
+    #id: georender_skeleton
+    Output the high resolution, anatomically correct bones of the skeleton.
+    
+Organs:
+    #id: georender_organs
+    Output the high resolution internal organs, trachea and neck volume.
+    
+Shorts:
+    #id: georender_shorts
+    Output the high resolution, double-sided shorts.
+    
+~~ Simulation Geometry ~~
+
+Simulation Geometry:
+    #id: geosim
+    Allows you to quickly toggle the output of Simulation resolution meshes off or on.
+    
+Skin:
+    #id: geosim_skin
+    Ouput the high resolution skin mesh, with the `tissue` group required for the [Tissue Solidify Otis SOP|Node:sop/tissuesolidifyotis]. This group is visible once the geometry is unpacked.
+    
+Skeleton:
+    #id: geosim_skeleton
+    Output the proxy bones of the skeleton, with the ribcage and spine simplified into single meshes to simplify and speed up collisions with muscles during the simulation.
+    
+Organs:
+    #id: geosim_organs
+    Output the trachea and neck volume meshes for simulation. 
+
+    NOTE:
+        The neck volume intersects with muscles in the area and is not used in the [Test Geometry: Otto Muscle and Tissue Simulation Recipe|/muscles/muscle_ottomuscletissuesim]
+    
+Muscles:
+    #id: geosim_muscles
+    Output the simulation muscle geometry. The muscles come with a customised `axialramp` attribute which allow for accurate tendons, muscle ends, and muscle fiber direction initialization. This attribute is visible once the geometry is unpacked.
+    
+~~ Proxy Geometry ~~
+
+Proxy Geometry:
+    #id: geoproxy
+    Allows you to quickly toggle the output of Proxy resolution meshes off or on.
+    
+Skin:
+    #id: geoproxy_skin
+    Output the low resolution skin mesh.
+    
+Fingernails:
+    #id: geoproxy_fingernails
+    Output the low resolution finger and toenails.
+    
+Eyes:
+    #id: geoproxy_eyes
+    Output the eyeballs, corneas, pupils, caruncles and tear ducts.
+    
+Mouth:
+    #id: geoproxy_mouth
+    Output the low resolution gums, gumline, teeth and tongue.
+    
+Skeleton:
+    #id: geoproxy_skeleton
+    Output the low resolution, proxy bones of the skeleton, with the ribcage and spine simplified into single meshes.
+    
+Organs:
+    #id: geoproxy_organs
+    Output the low resolution internal organs, trachea and neck volume.
+    
+Shorts:
+    #id: geoproxy_shorts
+    Output the low resolution, single-sided shorts.
+    
+== Animation ==
+
+Add Animation:
+    #id: addanimation
+    Output animation on the third output. When __Output__ is set to __APEX Scene__, the animation is applied to the first output too.
+    
+Animation:
+    #id: animation
+    Embedded animation clip to output.
+
+    Body Builder:
+        Otto showing off his muscles like a body builder for 170 frames.
+    
+=== Clip Parms ===
+
+Output Motion Clip:
+    #id: outputclip
+    Output a motion clip on the third output rather than a single pose.
+
+    A [Motion Clip Evaluate SOP|Node:sop/kinefx--motionclipevaluate] must be used to pick a
+    specific pose for deformation; but this allows layering of the clip
+    with other motion clip tools.
+    
+Frame:
+    #id: frame
+    Frame to extract for the animation pose. Only valid when __Output Motion Clip__ is disabled.
+    
+
+@outputs
+
+Geometry:
+    Otto geometry as determined by the various settings on this node.
+    When __Output__ is set to __APEX Scene__, this includes a rig that can be
+    animated. When __Output__ is set to __APEX Character__, this is a character that must first be added to a scene before it can be animated.
+
+Capture Pose:
+    KineFX rest skeleton.
+
+Animated Pose:
+    KineFX animated skeleton, provided __Animation__ is enabled.
+
+@related
+    - [Test Geometry: Otto Muscle and Tissue Simulation|/muscles/muscle_ottomuscletissuesim]
+    - [Test Geometry: Otto Muscle Transfer|/muscles/muscle_muscletransfer]
+    - [Muscle setup|/muscles/musclesetup]
+    - [Animate state|/character/kinefx/animatestate]
+    - [Animation workflow|/character/kinefx/animationworkflow]
+    - [APEX Scene Add Character|Node:sop/apex--sceneaddcharacter]
+    - [APEX Scene Animate|Node:sop/apex--sceneanimate]
+    - [Test Geometry: Electra|Node:sop/testgeometry_electra]
+    - [Test Geometry: Capybara|Node:sop/testgeometry_capybara]
+    - [Test Geometry: Crag|Node:sop/testgeometry_crag]
+    - [Test Geometry: Tommy|Node:sop/testgeometry_tommy]
+

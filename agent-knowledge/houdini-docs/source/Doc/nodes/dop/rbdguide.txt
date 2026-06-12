@@ -1,0 +1,101 @@
+= RBD Guide =
+#type: node
+#context: dop
+#internal: rbdguide
+#icon: SHELF/rbd_guided
+#tags: rbd
+#since: 18.5
+
+"""Guide Bullet Packed Primitives."""
+
+
+== Overview ==
+
+This DOP node is used in conjunction with the RBD Guide Setup SOP node. It uses input geometry to guide the bullet simulation, acting as a virtual constraint system.
+It modifies the velocity and angular velocity attributes to match the guided pieces' position and rotation to their guide geometry counterpart. It also handles unguiding, or breaking pieces free from the guiding process, when certain thresholds are met. 
+
+This node should be added as a pre-solve process since it affects the RBD's velocity or target velocity. The solver integrates it as it handles collisions. While unguiding (breaking free from the guides) can be performed in the pre-solve, it is generally better to do it post-solve right after the integration step.
+
+@parameters
+
+== Guiding ==
+
+Enable:
+    Enables the guiding of the RBD Bullet primitives.
+
+:include /nodes/sop/rbdbulletsolver#guide_method:
+
+:include /nodes/sop/rbdbulletsolver#guide_airresist:
+
+:include /nodes/sop/rbdbulletsolver#guide_drag:
+
+:include /nodes/sop/rbdbulletsolver#guide_blend:
+
+Time Scale:
+    Needs to match the bullet simulation time scale in order for the correct velocity and angular velocity to be applied.
+
+
+== Un-Guiding ==
+
+Enable:
+    Enables the un-guiding of guided pieces, allowing them to break free from the guides.
+
+~~~ Instantaneous ~~~
+
+:include /nodes/sop/rbdbulletsolver#guide_linearthreshold:
+
+:include /nodes/sop/rbdbulletsolver#guide_angularthreshold:
+
+:include /nodes/sop/rbdbulletsolver#guide_distancethreshold:
+
+
+~~~ Accumulated ~~~
+
+:include /nodes/sop/rbdbulletsolver#guide_acclinearthreshold:
+
+:include /nodes/sop/rbdbulletsolver#guide_accangularthreshold:
+
+:include /nodes/sop/rbdbulletsolver#guide_accdistancethreshold:
+
+
+~~~ Guided Neighbors ~~~
+
+Use Neighbors:
+    Enables un-guiding pieces whose neighbors within a guided cluster have all become unguided. 
+
+:include /nodes/sop/rbdbulletsolver#guide_guide_minneighbors:
+
+
+== Inputs ==
+
+Guide Source:
+    Specifies the source of the guide geometry.
+
+SOP Path:
+    The SOP geometry to use as guide.
+
+Geometry Source:
+    Specifies the source of the RBD geometry.
+
+SOP Path:
+    When unguiding, point this parameter to the SOP geometry that has been previously through the RBD Guide Setup in order to allow the RBD piece's attributes to be animated and updated during the course of the simulation (__strength__ for example). 
+
+
+== Guide Options ==(guide)
+
+Show Guided Geometry:
+    Displays guide geometry in the viewport representing the guided RBD objects.
+
+Guided Color:
+    Specifies the color for the RBD objects being guided.
+
+Unguided Color:
+    Specifies the color for the RBD objects not being guided.
+
+
+@related
+
+- [Node:sop/rbdguidesetup]
+- [Node:sop/rbdbulletsolver]
+
+

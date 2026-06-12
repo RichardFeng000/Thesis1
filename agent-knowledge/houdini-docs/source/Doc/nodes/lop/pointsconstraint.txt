@@ -1,0 +1,161 @@
+= Points Constraint =
+#type: node
+#context: lop
+#internal: pointsconstraint
+#icon: OBJ/rivet
+#tags: constraints
+#since: 18.0
+
+"""Position and Orient primitives using point positions from a geometry."""
+
+
+== Overview ==
+    
+    This node rivets an object to the centroid of a set of points.
+
+    This node can also optionally add a look at constraint to the riveted object.
+
+
+:include _constraints#about:
+
+
+== Tips ==
+
+* The constraint LOP nodes work by converting USD geometry into SOPs, then applying constraint CHOP nodes to the SOP geometry, then applying changes back onto the USD primitives as overrides. Because of this, the nodes sometimes use SOP terminology (for example, "point groups" and "primitive groups"), even though they work with USD data. Future versions of Houdini may change this to be clearer.
+
+:include _snippet_token:
+
+
+@parameters
+
+~~~ Frame Range/Subframes ~~~
+
+:include _sampling#sampling_block/:
+
+:include _sampling#subframe_sampling_block/:
+
+~~~ Source ~~~
+
+Type:
+    Whether the source (the thing to be constrained) is a regular primitive, or a point instance.
+
+:include _constraints#source:
+
+:include _constraints#sourceinstances:
+
+~~~ Points ~~~
+
+Target Source:
+    Where to get the points to constrain to, either the first input or the second input.
+
+Type:
+    Whether the points are in a regular primitive, or a point instance.
+
+:include _constraints#target:
+
+:include _constraints#targetinstance:
+
+:include _constraints#hidetarget:
+
+~~~ Constraint Options ~~~
+
+:include _constraints#importtime:
+
+Maintain Local Offset:
+    When this is off (the default), the source object snaps to the constraint position. When this is on, the object maintains the same relative distance between itself and the constraint position.
+
+Mode:
+    Whether to get the points from a point geometry subset, or from the points of a polygon face subset.
+
+Group:
+    The name of a geometry subset containing the points to constrain to.
+
+Weights:
+    The weights assigned to the first three points in the group.
+
+    This lets you fine tune the exact position of the rivet origin on the plane constructed from the first three points.
+    For example, the weights `0.5, 0.5, 0` will place the origin half way between the first and the second point.
+
+    The weights should not add up to 0. Any points beyond the third always have weight 1.
+
+Use Snippet:
+    Set the __Group__ and __Weights__ using a VEX snippet. The snippet should write the group into a `group` string variable, and the weights into a `weights` vector variable. The snippet is evaluated for each source prim. `@ptnum` is the index of the current prim being constrained. You can use `npoints(0)` to get the total number of prims being constrained. You can use `@Frame` and `@Time` to make the snippet time-dependent.
+
+
+~~~ Orientation ~~~
+
+Look At Mode:
+    How to compute the look at direction for the riveted object.
+
+    None:
+        Don't rotate the source object to look at anything.
+
+    Direction Attribute from Points:
+        Use the average of a vector attribute on the points.
+
+    Direction Vector from P0 to P1:
+        Use the direction from the first point in the group to the second point.
+
+    Normal Vector from P0,P1,P2 Plane:
+        Use the direction perpendicular to the plane of a triangle formed by the first three points in the group.
+
+    From Primitive:
+        Rotate the source object to point at a specific prim.
+
+:include followpathconstraint#lookatsource:
+
+:include followpathconstraint#lookatxform:
+
+Look Up Mode:
+    How to compute the up vector.
+    
+    Up Vector Attribute from Points:
+        Use the average of a vector attribute on the points.
+
+    Direction Vector from P0 to P1:
+        Use the direction from the first point in the group to the second point.
+
+    Normal Vector from P0,P1,P2 Plane:
+        Use the direction perpendicular to the plane of a triangle formed by the first three points in the group.
+
+    X Axis:
+        Use the world +X direction as the up vector.
+
+    Y Axis:
+        Use the world +Y direction as the up vector.
+
+    Z Axis:
+        Use the world +Z direction as the up vector.
+
+    From Primitive:
+        Rotate the source prim so its up vector points at a specific prim as it moves along the curve.
+
+    Custom:
+        Use the vector in the __Up Vector Attribute from Points__ parameter.
+
+:include followpathconstraint#upvectorsource:
+
+:include followpathconstraint#upvectorxform:
+
+:include followpathconstraint#lookataxis:
+
+:include followpathconstraint#lookupaxis:
+
+Direction Attribute:
+    When __Look At Mode__ is __Direction Attribute from Points__, the name of a vector attribute on the points to average to get the look at direction.
+
+Up Attribute:
+    When __Look Up Mode__ is __Up Vector Attribute from Points__, the name of a vector attribute on the points to average to get the up vector.
+
+Roll:
+    Roll angle (in degrees) around the look at direction.
+
+:include followpathconstraint#userollsnippet:
+
+
+@related
+
+- [Node:lop/followpathconstraint]
+- [Node:lop/lookatconstraint]
+- [Node:lop/parentconstraint]
+- [Node:lop/surfaceconstraint]

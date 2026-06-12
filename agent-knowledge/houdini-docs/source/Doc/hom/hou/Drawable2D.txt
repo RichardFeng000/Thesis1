@@ -1,0 +1,278 @@
+= hou.Drawable2D=
+#type: homclass
+#cppname: HOM_Drawable2D
+#superclass: hou.Drawable
+#group: view
+
+"""Drawable for drawing 2D entities."""
+
+== Overview ==
+The `hou.Drawable2D` API provides a unified solution for drawing shape entities in both compositing 
+and scene viewers within a 2D context. It supports rendering of various geometric primitives, from 
+simple lines to complex freeform shapes, as either wireframes or filled areas. Full picking and 
+locating functionality is integrated across both viewer types.
+
+NOTE:
+    `hou.Drawable2D` shape entities are constrained to the XY plane (z=0) in `Front` and `Perspective` views. 
+    Primarily intended for COP Python states and handles, they can also be utilized in other contexts like SOPs 
+    and LOPs. A current limitation prevents the concurrent use of `hou.Drawable2D` and `hou.GeometryDrawable`.
+
+@methods
+::`__init__(self, scene_viewer, type, name, label=None, pickable=False, params=None)`:
+    #cppname: HOM_Drawable2D::HOM_Drawable2D
+
+    Creates a new drawable object of a specified type. The newly created drawable is initially hidden.
+
+    WARNING:
+        `hou.Drawable2D` objects must be created within the [`onEnter`|/hom/python_states#lifecycle] event of a Python state or Python handle. 
+        Creating them outside of this context may lead to unexpected behavior or the drawable not functioning correctly.
+
+    `scene_viewer`:
+        A reference to the viewer where the drawable will be displayed, either a [Hom:hou.SceneViewer] or 
+        [Hom:hou.CompositorViewer].
+
+    `type`:
+        A [Hom:hou.drawable2DType] value indicating the type of drawable to create (e.g., Arc, Line, Shape).
+
+    `name`:
+        A string used to uniquely identify this drawable object.
+
+    `label`:
+        An optional string to set a display label for the drawable. Defaults to an empty string.
+
+    `pickable`:
+        A boolean value indicating whether the drawable can be picked and located. Set to `False` to disable interaction. Defaults to `True`.
+
+    `params`:        
+        An optional dictionary containing parameters to configure the drawable's appearance and behavior. See
+        [Hom:hou.Drawable2D#setParams] for a detailed list of available parameters for each drawable type.
+
+::`setParams(self, params)`:
+    #cppname: HOM_Drawable2D::setParams
+
+    Sets the parameters of the drawable entity using a dictionary. The `params` dictionary can include 
+    attributes common to all drawable types (e.g., position, color) and those specific to the drawable's 
+    type (e.g., `radius` for an Arc, `points` for a Line or Shape).
+
+    Common parameters available for each drawable type:
+
+    Common ||
+        Description ||
+            #width: 50%
+            Type ||
+    `color` | 
+        The main color of the drawable, as an RGB or RGBA value.|
+            Sequence of 3 or 4 ints or doubles, [Hom:hou.Color]. Defaults to `hou.Color(1, 1, 1, 1)`.
+    `locate_color` | 
+        The locate color (or highlight) of the drawable, as an RGB or RGBA value.|
+            Sequence of 3 or 4 ints or doubles, [Hom:hou.Color]. Defaults to `hou.Color(0, 0, 0, 0)`.
+
+    Specific parameters for each drawable type:
+
+    Arc ||
+        Description ||
+            #width: 50%
+            Type ||
+    `end_angle` |
+        The ending angle of the arc in degrees.|
+            int or double. Defaults to `0.0`
+    `end_cap`|
+        The cap style at the end of the arc.|
+            [Hom:hou.drawable2DCapStyle]. Defaults to `hou.drawable2DCapStyle.Butt`.
+    `end_cap_color` | 
+        The end cap color, as an RGB or RGBA value.|
+            Array of 3 or 4 ints or doubles, [Hom:hou.Color]. Defaults to `hou.Color(0, 0, 0, 1)`.
+    `fill` |
+        Whether to fill the arc area.|
+            int or bool. Defaults to `False`.
+    `inner_radius` |
+        The inner radius of the arc.|
+            int or double. Defaults to `0`.
+    `position` |
+        The position where the entity is placed in the viewer (XY plane).|
+            Array of 2 ints or doubles, [Hom:hou.Vector2]. Defaults to `hou.Vector2(0,0)`.
+    `radius` |
+        The radius of the arc.|
+            int or double. Defaults to `0.5`.
+    `start_angle` |
+        The starting angle of the arc in degrees.|
+            int or double. Defaults to `0`.
+    `start_cap`|
+        The cap style at the start of the arc.|
+            [Hom:hou.drawable2DCapStyle]. Defaults to `hou.drawable2DCapStyle.Butt`.
+    `start_cap_color` | 
+        The start cap color, as an RGB or RGBA value.|
+            Array of 3 or 4 ints or doubles, [Hom:hou.Color]. Defaults to `hou.Color(0, 0, 0, 1)`.
+    `thickness` | 
+        The arc thickness value (1 to 5)|
+            int, double. Defaults to `2`
+
+    Circle ||
+        Description ||
+            Type ||
+    `fill` |
+        Whether to fill the circle area. |
+            int or bool. Defaults to `False`.
+    `inner_radius` |
+        The inner radius of the circle.|
+            int or double. Defaults to `0`.
+    `position` |
+        The position where the entity is placed in the viewer (XY plane).|
+            Array of 2 ints or doubles, [Hom:hou.Vector2]. Defaults to `hou.Vector2(0,0)`.
+    `radius` |
+        The radius of the circle.|
+            int or double. Defaults to `0.5`.
+    `thickness` | 
+        The circle thickness value (1 to 5)|
+            int, double. Defaults to `2`.
+
+    Line ||
+        Description ||
+            Type ||
+    `end_cap`|
+        The cap style at the end of the arc.|
+            [Hom:hou.drawable2DCapStyle]. Defaults to `hou.drawable2DCapStyle.Butt`.
+    `end_cap_color` | 
+        The end cap color, as an RGB or RGBA value.|
+            Array of 3 or 4 ints or doubles, [Hom:hou.Color]. Defaults to `hou.Color(0, 0, 0, 1)`.
+    `points`|
+        An array containing the points defining the line. The first two values describe the 
+        starting point (x0, y0), and the next two describe the ending point (x1, y1). | 
+            Array of 4 ints or doubles. Defaults to `[0, 0, 1, 0]`.
+    `start_cap`|
+        The cap style at the start of the line.|
+            [Hom:hou.drawable2DCapStyle]. Defaults to `hou.drawable2DCapStyle.Butt`.
+    `start_cap_color` | 
+        The start cap color, as an RGB or RGBA value.|
+            Array of 3 or 4 ints or doubles, [Hom:hou.Color]. Defaults to `hou.Color(0, 0, 0, 1)`.
+    `style`|
+        The style of a line drawable.|
+            [Hom:hou.drawable2DLineStyle]. Defaults to `hou.drawable2DLineStyle.Solid``.
+    `thickness` | 
+        The line thickness value (1 to 5)|
+            int, double. Defaults to `2`.
+
+    Marker ||
+        Description ||
+            Type ||
+    `position` |
+        The position where the entity is placed in the viewer (XY plane).|
+            Array of 2 ints or doubles, [Hom:hou.Vector2]. Defaults to `hou.Vector2(0,0)`.
+    `size` |
+        Enumerator value to set the size of the marker. | 
+            [Hom:hou.drawable2DMarkerSize]. Defaults to `hou.drawable2DMarkerSize.Small`.
+    `thickness` | 
+        The marker thickness value (1 to 5)|
+            int, double. Defaults to `2`.
+    `style`|
+        The style of marker.|
+            [Hom:hou.drawable2DMarkerStyle]. Defaults to `hou.drawable2DMarkerStyle.Cross`.
+
+    Rect ||
+        Description ||
+            Type ||
+    `radius` |
+        Corner radius parameter for rounded corners.|
+            int or double. Defaults to `0`.
+    `fill` |
+        Whether to fill the rectangle area. |
+            int or bool. Defaults to `False`.
+    `position` |
+        The position where the entity is placed in the viewer (XY plane).|
+            Array of 2 ints or doubles, [Hom:hou.Vector2]. Defaults to `hou.Vector2(0,0)`.
+    `size` |
+        Sets the width and height of the rectangle. Pass a single value for a square. | 
+            int, double, Array of 2 ints or doubles, [Hom:hou.Vector2]. Defaults to `hou.Vector2(0.5,0.5)`.
+    `thickness` | 
+        The rectangle thickness value (1 to 5)|
+            int, double. Defaults to `2`.
+
+    Shape ||
+        Description ||
+            Type ||
+    `close` |
+        If `True`, an extra vertex is automatically added to connect the last and first 
+        points, closing the shape. | 
+            int or bool. Defaults to `False`.
+    `points` |
+        The vertices describing the shape, defined as a flattened sequence of point 
+        coordinates (e.g., `x0, y0, x1, y1, ...`).
+    `thickness` | 
+        The shape thickness value (1 to 5)|
+            int, double. Defaults to `2`.
+
+    Text ||
+        Description ||
+            Type ||
+    `position` |
+        The position where the entity is placed in the viewer (XY plane).|
+            Sequence of 2 ints or doubles, [Hom:hou.Vector2]. Defaults to `hou.Vector2(0,0)`.
+    `size` |
+        The text font size.|
+            int or double. Defaults to `11`.
+    `text` |
+        The text value.|
+            string
+
+::`params(self) -> dict[str, Any]`:
+    #cppname: HOM_Drawable2D::params
+
+    Returns the parameter dictionary currently stored in a [Hom:hou.Drawable2D] object. 
+    See [Hom:hou.Drawable2D#setParams] for details on the dictionary's contents.
+
+::`draw(self, handle, params=None)`:
+    #cppname: HOM_Drawable2D::draw
+
+    Draws the drawable in a viewport. This method is typically called during the Python state's
+    [`onDraw`|/hom/python_states#lifecycle] or [`onDrawInterrupt`|/hom/python_states#lifecycle]
+    event to render the drawable in the current viewport.
+
+    `handle`:
+        An opaque identifier generated by Houdini for rendering the drawable. This `handle` value is
+        provided to the Python state's `onDraw` callback and should be passed directly to this `draw`
+        method of the drawable object.
+
+    `params`:
+        An optional dictionary of parameters to override the drawable's current settings specifically for
+        this draw call. These parameters are the same as those used by [Hom:hou.Drawable2D#setParams].
+
+
+::`type(self)` -> [Hom:hou.drawable2DType]:
+    #cppname: HOM_Drawable2D::type
+
+    Returns the type of this drawable.
+
+::`mapToModel(self, x, y, z=0)` -> [Hom:hou.Vector3]:
+    #cppname: HOM_Drawable2D::mapToModel
+
+    Maps a screen-space mouse position (x, y, z) to a corresponding point in the drawable's local model space.
+    This is particularly useful for positioning and interacting with 2D drawables within both 2D and 3D viewports.
+
+    NOTE:
+        The `z` parameter is often `0` for interactions constrained to the 2D plane.
+
+    Returns a [Hom:hou.Vector3] representing the mapped point in the drawable's model space.
+
+    `x`:
+        The mouse's X-coordinate in screen space.
+
+    `y`:
+        The mouse's Y-coordinate in screen space.
+
+    `z`:
+        The mouse's Z-coordinate in screen space (typically `0` for 2D drawables).
+
+
+::`setPickable(self, value)`:
+    #cppname: HOM_Drawable2D::setPickable
+
+    Sets whether this drawable can be picked and located by user interactions.
+
+    `value`:
+        A boolean value. Set to `True` to enable picking and locating for this drawable. Set to `False` to disable interaction.
+
+::`isPickable(self)` -> bool:
+    #cppname: HOM_Drawable2D::isPickable
+
+    Returns `True` if this drawable is currently enabled for picking and locating, `False` otherwise.
+

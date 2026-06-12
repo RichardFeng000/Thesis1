@@ -1,0 +1,713 @@
+#type:     node
+#context:  top
+#internal: deadlinescheduler
+#icon:     TOP/deadlinescheduler
+#since: 17.5
+
+= Deadline Scheduler =
+
+"""The PDG scheduler for Thinkbox's Deadline software."""
+
+== Overview ==
+
+This scheduler node utilizes Thinkbox's Deadline to schedule and execute PDG work items on a Deadline farm.
+
+To use this scheduler, you need to have the Deadline client installed and working on your local machine. Additionally, you must also have Deadline set-up on your farm machines to receive and execute jobs. 
+
+NOTE:
+    The Deadline Scheduler TOP supports Deadline 10 and greater.
+
+    It is recommended that Deadline 10.1.17.4 or greater is used.  Version
+    10.1.17.4 released a fix for a regression introduced in Deadline 10.1.15.X
+    that broke job submissions from PDG.
+
+== Scheduling ==
+
+This node can do two types of scheduling using a Deadline farm:
+
+* The first type of scheduling runs an instance of Houdini on a local submission machine that coordinates the PDG cook on the farm and waits until the cook has completed. This allows you to cook the entire TOP graph, only part of the TOP graph, or a specific node. 
+
+    With this scheduling type, the node schedules a job containing many tasks, each task scheduled for a generated work item, and if necessary, schedules a second Message Queue (MQ) job to run the MQ server that receives the work item results over the network. For more information on MQ, see the [Message Queue|#messagequeue] section below.
+
+    If the __Schedule Work Items as Jobs__ parameter is checked on, then the node schedules jobs for the generated work items, rather than tasks, with each job containing exactly one task.  The node also schedules an additional Message Queue (MQ) job if necessary.  Please see the __Schedule Work Items as Jobs__ documentation to learn about when you may want to schedule work items as jobs instead of as tasks.
+
+* The second type of scheduling uses [Submit as Job|#submitgraph]. 
+
+    With this scheduling type, the node schedules a hython session that opens up the current `.hip` file and cooks the entire TOP network. If the TOP network uses the Deadline scheduler node(s), then additional jobs might also be scheduled on the farm, and those jobs will follow the scheduling behavior mentioned above.
+
+
+== PDGDeadline plugin ==
+
+By default, this Deadline scheduler requires and uses the custom `PDGDeadline` plugin (located in `$HFS/houdini/pdg/plugins/PDGDeadline`) that ships with Houdini. You do _not_ have to set-up the plugin to enable it as it should work out-of-the-box. Please note that the rest of this documentation page assumes that you are using the `PDGDeadline` plugin.
+
+On Windows, Deadline processes require executables to have the `.exe` suffix. To meet this requirement, you can append `\$PDG_EXE` to executables. 
+
+The `PDGDeadline` plugin evaluates the `\$PDG_EXE` specified in work item executables as follows:
+:platform:Windows
+    `$PDG_EXE` is replaced by `.exe`.
+
+    For example, `hython` will be framed between `$HFS` and `\$PDG_EXE` and evaluated on Windows as:
+
+    `\$HFS/bin/hython\$PDG_EXE` -> `C:/Program Files/Side Effects Software/Houdini 17.5.173/bin/hython.exe`
+
+:platform:Mac
+    `$PDG_EXE` is removed.
+
+:platform:Linux
+    `$PDG_EXE` is removed.
+
+If you set the `PATH` environment in a work item, then the path separators in the task's specification file are replaced with `__PDG_PATHSEP__` to support cross-platform farms. And when you run that task on the farm, the `PDGDeadline` plugin converts `__PDG_PATHSEP__` to the local OS path separator. Please note though, if the work item's `PATH`is set, then it will override the local machine's `PATH` environment.
+
+== Installation ==
+
+# Install the Deadline client on the machine from which you will cook the TOP network. Refer to Thinkbox's instructions for how to install Deadline on each platform.
+
+# Make sure of the following:
+
+    * The `deadlinecommand` executable is working. See the `$DEADLINE_PATH` note below.
+
+    * The Deadline repository is accessible on the machine where the TOPs network will cook (either the repository is local, or the network mount/share it's on is available locally).
+
+    * If you are using a mixed farm set-up (for example, a farm with any combination of Linux, macOS, and Windows machines), then set the following path mapping for each OS:
+
+        * Navigate to Deadline's `Configure Repository Options` > `Mapped Paths`.
+
+        * On *Windows*:
+            * Set up path mapping for `$HFS` to the Houdini install directory on Deadline Worker machines.
+
+            * Set up path mapping for `$PYTHON` to `<expanded HFS path>/bin/python.exe` or your local Python installation.
+
+        * On *macOS* and *Linux*:
+
+            * Set up path mapping for `$HFS` to the Houdini install director, or override the default parm values for Hython and Python in the Job Parms interface.
+
+                [Image:/images/nodes/top/deadline_hfs_config_repo.png]
+
+                Use `\` in front of `$HFS` to escape Houdini's local evaluation. Using `\$HFS` makes sure that the node evaluates the variable on the farm machine running the job.
+
+                [Image:/images/nodes/top/deadline_hfs_mapping_h.png]
+
+            * Repeat for any other variable that needs to be evaluated on the farm machine.
+
+# Set the `$DEADLINE_PATH` variable to point to the Deadline installation directory.
+
+    * If `DEADLINE_PATH` is not set:
+
+        * You can add the Deadline installation directory to the system path.
+
+        * On *macOS*, the node falls back to checking the standard Deadline install directory.
+
+
+@top_attributes
+
+::`deadline_job_task_id`:
+    #type: string
+
+    When the schedule submits a work item to Deadline, it adds this
+    attribute to the work item in order to track the Deadline job and task IDs.
+
+
+@parameters
+
+== Scheduler ==
+
+Global parameters for all work items.
+
+~~~~ Deadline ~~~~
+
+    Verbose Logging:
+        #id: deadline_verboselog
+
+        When on, information is printed out to the console that could be useful for debugging problems during cooking.
+
+    :include _scheduler_common#pdg_waitforfailures:
+
+    :include _scheduler_common#pdg_maxtasks:
+
+    Ignore Command Exit Code:
+        #id: deadline_ignorecmdexitcode
+
+        When on, Deadline ignores the exit codes of tasks so that they always succeed, even if the tasks return non-zero exit codes (like error codes).
+
+    Force Reload Plugin:
+        #id: deadline_forcereloadplugin
+
+        When on, Deadline reloads the plugin between frames of a job. This can help you deal with memory leaks or applications that do _not_ unload all job aspects properly.
+
+        By default, __Force Reload Plugin__ is _off_.
+
+    Task File Timeout:
+        #id: task_file_timeout
+
+	The maximum number of milliseconds that Deadline will wait for the task file to appear.  If the timeout is reached, then the task will fail.
+    
+    Monitor Machine Name:
+        #id: deadline_monitormachinename
+
+        Specifies the name of the machine to launch the Deadline Monitor on when jobs are scheduled.
+
+    ~~~~ Advanced ~~~~
+
+	Schedule Work Items as Jobs:
+	    #id: deadline_scheduleworkitemsasjobs
+
+	    The Deadline Scheduler schedules work items as tasks organized
+	    under a single job by default.  This scheduling mode requires
+	    Deadline to append tasks to an active job, which can trigger
+	    a known race condition in Deadline when there is high activity
+	    on the farm.  The race condition can cause Deadline to drop tasks
+	    submitted by the Deadline Scheduler TOP node.
+
+	    To workaround issues with dropped tasks, you can check on the
+	    __Schedule Work Items as Jobs__ parameter.  This will cause
+	    the Deadline Scheduler to schedule work items as jobs organized
+	    under a single job batch, with each job containing exactly one
+	    task.
+
+	    Note that a few Deadline Scheduler parameters no longer apply
+	    when scheduling work items as jobs:
+	    - The __Task Submit Batch Max__ and __Tasks Check Batch Max__
+	      parameters do not apply.  Use the __Job Submit Batch Max__
+	      and __Jobs Check Batch Max__ parameters instead.
+	    - The __Pre Job Script__ and __Post Job Script__ parameters do 
+	      not apply.  Use the __Pre Batch Script__ and 
+	      __Post Batch Script__ parameters instead.
+	    - The __Concurrent Tasks__ and __Limit Concurent Tasks to CPUs__
+	      parameters do not apply and do not have suitable replacements.
+
+        Job Submit Batch Max:
+            #id: deadline_maxsubmitjobs
+
+            When __Schedule Work Items as Jobs__ is checked on, this parameter sets the maximum number of jobs that can be submitted at a time to Deadline. Increase this value to submit more jobs, or decrease this value if your number of jobs are affecting UI performance in Houdini.
+
+        Jobs Check Batch Max:
+            #id: deadline_maxcheckjobs
+
+            When __Schedule Work Items as Jobs__ is checked on, this parameter sets the maximum number of jobs that can be checked in at a time in Deadline. Increase this value to check more jobs, or decrease this value if your number of jobs are affecting UI performance in Houdini.
+
+        Task Submit Batch Max:
+            #id: deadline_maxsubmittasks
+
+            When __Schedule Work Items as Jobs__ is checked off, this parameter sets the maximum number of tasks that can be submitted at a time to Deadline. Increase this value to submit more tasks, or decrease this value if your number of tasks are affecting UI performance in Houdini.
+
+        Tasks Check Batch Max:
+            #id: deadline_maxchecktasks
+
+            When __Schedule Work Items as Jobs__ is checked off, this parameter sets the maximum number of tasks that can be checked in at a time in Deadline. Increase this value to check more tasks, or decrease this value if your number of tasks are affecting UI performance in Houdini.
+
+        ~~~~ Repository ~~~~
+
+            Repository Path:
+                #id: deadline_repository
+
+                When on, overrides the system default Deadline repository with the one you specify.
+
+                If you have a single Deadline repository or you want to use your system's default Deadline Repository, you should leave this field empty. Otherwise, you can specify another Deadline repository to use, along with SSL credentials if required. 
+
+            Connection Type:
+                #id: deadline_connectiontype
+
+                The type of connection to the repository.
+
+                Direct:
+                    Lets you specify the path to the mounted directory. For example: `//testserver.com/DeadlineRepository`. 
+
+                Proxy:
+                    Lets you specify the URL to the repository along with the port and login information.
+
+        ~~~~ PDG Deadline Plugin ~~~~
+
+            Plugin:
+                #id: deadline_plugin
+
+                When on, allows you to specify a custom Deadline plugin to execute each PDG work item. When off, the PDGDeadline plugin that ships with Houdini is used.
+
+                Do _not_ turn on this parameter unless you have written a custom Deadline plugin that supports the PDG cooking process. The other plugins shipped with Deadline will _not_ work out-of-the-box.
+
+                If you want to control the execution of the PDG work items' processes, then you can write a custom Deadline plugin and specify it here along with the __Plugin Directory__ below. The custom plugin must utilize the task files written out for each work item, and set the evaluated environment variables in the process. For reference, please see the `PDGDeadline.py`.
+
+            Plugin Directory:
+                #id: deadline_plugindirectory
+
+                Specifies the path to the custom Deadline plugin listed in the __Plugin__ parameter field.
+
+                This parameter is only available when __Plugin__ is turned _on_.
+
+            Copy Plugin to Working Directory:
+                #id: deadline_copyplugin
+
+                When on, copies the Deadline plugin files from the local Houdini installation or specified custom path to the PDG working directory so that farm machines can access them. 
+
+                Do _not_ turn on this parameter if you are using an override path and the plugin is already available on the farm.
+
+~~~~ Paths ~~~~
+
+    Local Shared Path:
+        #id: pdg_workingdir
+
+        Specifies the root path on your local machine that points to the directory where the job generates intermediate files and output. The intermediate files are placed in a subdirectory. 
+
+        Use this parameter if your local and farm machines have the same path configuration.
+    
+    Remote Shared Path:
+        #id: remotesharedroot
+
+        When on, overrides the path to the mounted directory on the Deadline Worker machines that the working directory is rooted at and lets you specify a different path. 
+
+        This path can include variables that allow the node to resolve to platform-specific paths (if using a multi-platform farm). If using the default value of `$PDG_DIR`, then `$PDG_DIR` should be mapped to the actual mounted value for each operating system used by Workers in Deadline's path mapping. You can also set this path to a value that Workers are already using in an existing farm.
+
+        Use this parameter if your farm machines have different path configurations than your local submission machine. This is required for mixed farms where the mounted paths are different due to OS differences.
+
+    :include _scheduler_common#pdg_workitemdatasource:
+
+    :include _scheduler_common#pdg_deletetempdir:
+
+    :include _scheduler_common#pdg_compressworkitemdata:
+
+    :include _scheduler_common#pdg_validateoutputs:
+
+    :include _scheduler_common#pdg_checkexpectedoutputs:
+
+    :include _scheduler_common#pdg_mapmode:
+
+    :include _scheduler_common#pdg_mapzone:
+
+== Job Spec == 
+
+~~~~ Job Description ~~~~
+
+    Job description properties that will be written to a Deadline job file.
+
+    Batch Name:
+        #id: deadline_jobbatchname
+
+        (Optional) Specifies the batch name under which to group the job.
+
+    Job Name:
+        #id: deadline_jobname
+
+        (Required) Specifies the name of the job.
+
+    Comment:
+        #id: deadline_jobcomment
+
+        (Optional) Specifies the comment to add to all jobs.
+
+    Job Department:
+        #id: deadline_jobdept
+
+        (Optional) Specifies the default department (for example, Lighting) for all jobs. This allows you to group jobs together and provide information to the farm operator.
+
+~~~~ Job Options ~~~~
+
+    Pool:
+        #id: deadline_jobpool
+
+        Specifies a named pool to use to execute the job. 
+
+        By default, __Pool__ is `none`.
+    
+    Group:
+        #id: deadline_jobgroup
+
+        Specifies a named group to use to execute the job. 
+
+        By default, __Group__ is `none`.
+    
+    Priority:
+        #id: deadline_jobpriority
+
+        Specifies the priority for all new jobs. The minimum value is `0` and the maximum value is a setting from Deadline's repository options (usually `100`).
+
+        By default, __Priority__ is `50`.
+
+    Concurrent Tasks:
+        #id: deadline_concurrenttasks
+
+        When __Schedule Work Items as Jobs__ is checked off, this parameter specifies the number of tasks to run simultaneously for each Deadline Worker. 
+
+        By default, __Concurrent Tasks__ is `1` (one task at a time).
+
+    Limit Concurrent Tasks to CPUs:
+        #id: deadline_limitconcurrenttasks
+
+        When __Schedule Work Items as Jobs__ is checked off, this parameter limits the number of concurrent tasks to the number of CPUs on the Deadline Worker or the current __CPU Affinity__ settings in Deadline when checked on.
+
+    Machine Limit:
+        #id: deadline_machinelimit
+    
+        Specifies the maximum number of Deadline Worker machines that can execute this job. 
+
+        By default, __ Machine Limit__ is `0` (no limit).
+
+    Machine List:
+        #id: deadline_machinelist
+    
+        Specifies a restricted list of Deadline Workers that can execute this job. The kind of list that is written out is determined by the __Machine List is A Blacklist__ parameter below.
+
+        If the __Machine List is A Blacklist__ parameter is _off_, the list is written out as `Whitelist` in the job info file. If __Machine List is A Blacklist__ is _on_, it is written out as `Blacklist`.
+
+    Machine List is a Blacklist:
+        #id: deadline_machinelistblack
+
+        When on, the __Machine List__ is written out as `Blacklist`. This means that the listed machines are _not_ allowed to execute this job. When off, only the machines in the list are allowed to execute this job.
+
+    Limits:
+        #id: deadline_limits
+
+        Specifies the Deadline Limits (Resource or License type) required for the scheduled job. The limits are created and managed through the __Deadline Monitor__ in Deadline.
+
+    On Job Complete:
+        #id: deadline_onjobcomplete
+
+        Determines what happens to with the job's information when it finishes. 
+
+        By default, __On Job Complete__ is __Nothing__. 
+
+        For more information, see Deadline's documentation.
+
+~~~~ Job File Key-Values ~~~~
+
+    Job Key-Values:
+        #id: deadline_jobfilekvpair
+
+        Lets you add custom key-value options for this job. These are written out to the job file required by the Deadline plugin.
+
+~~~~ Plugin File Key-Values ~~~~
+
+    Plugin File Key-Values:
+        #id: deadline_pluginfilekvpair
+
+        Lets you add custom key-value options for the plug-in. These are written out to the plugin file required by the Deadline plugin.
+
+== Submit as Job ==
+    #id: submitgraph
+
+    Allows you to schedule a standalone job (a job that does _not_ require Houdini to be running) on your Deadline farm that cooks the current TOP network.
+
+    The parameters below determine the behavior of this job.
+
+    Submit:
+        #id: submitjob
+
+        Cooks the current TOP network as a standalone job in a `hython` session on your Deadline farm.
+
+    Job Name:
+        #id: deadline_submitjobname
+
+        Specifies the name to use for the job.
+
+    Job Verbosity:
+	#id: submitjobverbosity
+
+	Specifies the verbosity level of the standalone job.
+
+    Output Node:
+       #id: submitjobnode
+
+       When on, specifies the path to the node to cook. If a node is not specified, the display node of the network that contains the scheduler is cooked instead.
+
+    Save Task Graph File:
+        #id: submitjobfile
+
+        When on, the submitted job will save a task graph `.py` file once the cook completes.
+
+    ~~~~ Job Parms ~~~~
+
+    Use MQ Job Options:
+        #id: deadline_submitjobusemqspecs
+
+        When on, the node uses the job settings specified by the [MQ Job Options|#mqjoboptions] parameters.
+
+    ~~~~ Data Layer Server ~~~~
+
+        :include _scheduler_common#enabledatalayerserver:
+
+        :include _scheduler_common#usedatalayerport:
+
+        :include _scheduler_common#createremotegraph:
+
+        :include _scheduler_submit#submitjobwhenfinished:
+
+== Message Queue ==
+    #id: messagequeue
+
+    The Message Queue (MQ) server is required to get work item results from the jobs running on the farm. Several types of MQ are provided to work around networking issues such as firewalls.
+
+    Type:
+        #id: mqusage
+
+        The type of Message Queue (MQ) server to use.
+
+        Local:
+            Starts or shares the MQ server on your local machine.
+
+            If another Deadline scheduler node (in the current Houdini session) already started a MQ server locally, then this scheduler node uses that MQ server automatically. 
+
+            If there are _not_ any firewalls between your local machine and the farm machines, then we recommend you use this parameter.
+
+        Farm:
+            Starts or shares the MQ server on the farm as a separate job. 
+
+            The [MQ Job Options|mqjoboptions] allow you to specify the job settings. 
+
+            If another Deadline scheduler node (in the current Houdini session)  already started a MQ server on the farm, then this scheduler node uses that MQ server automatically. 
+
+            If there are firewalls between your local machine and the farm machines, then we recommend you use this parameter.
+
+        Connect:
+            Connects to an already running MQ server. 
+
+            The [MQ server|/ref/utils/mqserver] needs to have been started manually. This is the manual option for managing the MQ and useful for running MQ as a service on a single machine to serve all PDG Deadline jobs.
+
+    Address:
+        #id: mqaddr
+
+        Specifies the IP address to use when connecting to the MQ server.
+
+        This parameter is only available when __Type__ is set to __Connect__.
+
+    Task Callback Port:
+        #id: taskcallbackport
+
+        Sets the TCP Port used by the Message Queue Server for the XMLRPC callback API. This port must be accessible between farm blades.
+
+        This parameter is only available when __Type__ is set to __Connect__.
+
+    Relay Port:
+        #id: mqrelayport
+
+        Sets the TCP Port used by the Message Queue Server connection between PDG and the blade that is running the Message Queue Command. This port must be reachable on farm blades by the PDG/user machine.
+
+        This parameter is only available when __Type__ is set to __Connect__.
+    
+    ~~~~ MQ Job Options ~~~~
+        #id: mqjoboptions
+
+        These parameters are only available when __Type__ is set to __Farm__.
+
+        Batch Name:
+            #id: deadline_mqjobbatchname
+
+            When on, specifies a custom Deadline batch name for the MQ job. When off, the MQ job uses the job batch name.
+
+        Job Name:
+            #id: deadline_mqjobname
+
+            (Required) Specifies the name for the MQ job.
+
+        Comment:
+            #id: deadline_mqjobcomment
+
+            (Optional) Specifies a comment to add to the MQ job.
+
+        Department:
+            #id: deadline_mqjobdept
+
+            (Optional) Specifies the default department (for example, Lighting) for the MQ job. This allows you to group jobs together and provide information to the farm operator.
+
+        Pool:
+            #id: deadline_mqjobpool
+
+            Specifies the pool to use to execute the MQ job.
+
+            By default, __Pool__ is `none`.
+    
+        Group:
+            #id: deadline_mqjobgroup
+
+            Specifies the group to use to execute the MQ job.
+
+            By default, __Group__ is `none`.
+    
+        Priority:
+            #id: deadline_mqjobpriority
+
+            Sets the priority for the MQ job. The minimum priority is `0`. The maximum priority comes from a setting in Deadline's repository options (for example, this is usually `100`).
+
+            By default, __Priority__ is `50`.
+
+        Machine Limit:
+            #id: deadline_mqmachinelimit
+    
+            Specifies the maximum number of Deadline Worker machines that can execute this MQ job.
+
+            By default, __Machine Limit__ is `0` (no limit).
+
+        Machine List:
+            #id: deadline_mqmachinelist
+    
+            Specifies a restricted list of Deadline Workers that can execute this MQ job. The kind of list that is written out is determined by the __Machine List is A Blacklist__ parameter below.
+
+            If the __Machine List is A Blacklist__ parameter is _off_, the list is written out as `Whitelist` in the job info file. If __Machine List is A Blacklist__ is _on_, it is written out as `Blacklist`.
+
+        Machine List is a Blacklist:
+            #id: deadline_mqmachinelistblack
+
+            When on, the __Machine List__ is written out as `Blacklist`. This means that the listed machines are _not_ allowed to execute this MQ job. When off, only the machines in the list are allowed to execute this MQ job.
+
+        Limits:
+            #id: deadline_mqlimits
+
+            Specifies the Deadline Limits (Resource or License type) required for the scheduled MQ job. The limits are created and managed through the __Deadline Monitor__ in Deadline.
+
+        On Job Complete:
+            #id: deadline_mqonjobcomplete
+
+            Determines what happens to with the MQ job's information when it finishes. 
+
+            By default, __On Job Complete__ is __Nothing__. 
+
+            For more information, see Deadline's documentation.
+
+== RPC Server ==
+
+Parameters for configuring the behavior of RPC connections from out of process jobs back to a scheduler instance.
+
+:include _scheduler_common#pdg_rpcignoreerrors:
+
+:include _scheduler_common#pdg_rpcmaxerrors:
+
+:include _scheduler_common#pdg_rpctimeout:
+
+:include _scheduler_common#pdg_rpcretries:
+
+:include _scheduler_common#pdg_rpcbackoff:
+
+:include _scheduler_common#pdg_rpcbatch:
+
+:include _scheduler_common#pdg_rpcrelease:
+
+== Job Parms ==
+
+Job-specific parameters that affect all submitted jobs, but can be overridden on a node-by-node basis.  
+For more information, see [Scheduler Job Parms / Properties|/tops/schedulers#jobparms].
+
+~~~~ Paths ~~~~
+
+    HFS:
+        #id: deadline_hfs
+
+        Specifies the rooted path to the Houdini installation on all Deadline Worker machines.
+
+        If you are using variables, they are evaluated locally unless escaped with `\`. For example, `$HFS` would be evaluated on the local machine, and then the result value would be sent to the farm. 
+
+        To force evaluation on the Worker instead (like for a mixed farm set-up), use `\$HFS` and then set the following (for example) in Deadline's Path Mapping:
+    
+            `$HFS` = `C:/Program Files/Side Effects Software/Houdini 17.5.173`.
+
+    Python:
+        #id: deadline_python
+
+        Specifies the rooted path to Python that should point to the required Python version installed on all Worker machines (for example, `$HFS/bin/python`).
+
+        If you are using variables, then you should map them in Deadline's Path Mapping. For example, if you are using default values, then you would path map `$HFS`. And if on Windows, you would also add `.exe` or `\$PDG_EXE` (for a mixed farm setup) to the path mapping. So that mapping would look something like: `$HFS/bin/python\$PDG_EXE` -> `C:/Program Files/Side Effects Software/Houdini 17.5.173/bin/python.exe`.
+
+    :include _scheduler_common#pdg_hythonbin:
+
+    :include _scheduler_common#pdg_hythonbincustomuniversal:
+
+~~~~ Scripts ~~~~
+
+    Pre Batch Script:
+        #id: deadline_prebatchscript
+
+        When __Schedule Work Items as Jobs__ is checked on, this parameter
+	specifies the path to the Python script to run when the job batch
+	starts.  Note that the machine cooking the PDG graph executes
+	the script, which is not necessarily a worker node on the Deadline
+	farm.  This differs from the __Pre Job Script__ parameter, which
+	guarantees that a Deadline worker node executes the script.
+    
+    Post Batch Script:
+        #id: deadline_postbatchscript
+    
+	When __Schedule Work Items as Jobs__ is checked on, this parameter
+	specifies the path to the Python script to run after the job batch
+	finishes.  Note that the machine cooking the PDG graph executes
+	the script, which is not necessarily a worker node on the Deadline
+	farm.  This differs from the __Post Job Script__ parameter, which
+	guarantees that a Deadline worker node executes the script.
+
+    Pre Job Script:
+        #id: deadline_prebatchscript
+
+	When __Schedule Work Items as Jobs__ is checked off, this parameter
+	specifies the path to the Python script to run when the job starts.
+	This parameter sets the Deadline __PreJobScript__ job property.
+    
+    Post Job Script:
+        #id: deadline_postbatchscript
+    
+	When __Schedule Work Items as Jobs__ is checked off, this parameter
+	specifies the path to the Python script to run after the job 
+	finishes. This parameter sets the Deadline __PostJobScript__ job
+	property.
+
+    Pre Task Script:
+        #id: deadline_pretaskscript
+
+	Specifies the Python script to run before executing the task.
+	This parameter sets the Deadline __PreTaskScript__ task property.
+
+    Post Task Script:
+        #id: deadline_posttaskscript
+
+	Specifies the Python script to run after executing the task.
+	This parameter sets the Deadline __PostTaskScript__ task property.
+
+~~~~ Task Environment ~~~~
+
+    Inherit Local Environment:
+        #id: deadline_inheritlocalenv
+
+        When on, the environment variables in the current session of PDG are copied into the task's environment.
+
+    Houdini Max Threads:
+        #id: deadline_usehoudinimaxthreads
+
+        When on, sets the `HOUDINI_MAXTHREADS` environment to the specified value. By default, __Houdini Max Threads__ is set to `0` (all available processors).
+
+        Positive values limit the number of threads that can be used, and those values are clamped to the number of available CPU cores. A value of `1` disables multi-threading entirely, as it limits the scheduler to only one thread.
+
+        For negative values, the value is added to the maximum number of processors to determine the threading limit. For example, a value of `-1` would use all CPU cores except `1`.   
+
+    Unset Variables:
+        #id: deadline_envunset
+
+        Specifies a space-separated list of environment variables that should be unset in or removed from the scheduler's task environment.
+    
+    Environment File:
+        #id: deadline_env_file
+
+        :include /nodes/top/_scheduler_task_env_common:pdg_env_file_txt:
+
+    Environment Variables:
+        #id: deadline_envmulti
+
+        Allows you to add custom environment variables to each task.
+
+~~~~ GPU Affinity Overrides ~~~~
+
+    OpenCL Force GPU Rendering:
+        #id: deadline_openclforcegpu
+
+        For OpenCL nodes only. Sets the GPU affinity based on the current Worker's GPU setting and user specified GPUs.
+
+    GPUs Per Task:
+        #id: deadline_gpuspertask
+
+        For Redshift and OpenCL nodes. Specifies the number of GPUs to use per task. This value must be a subset of the Worker's GPU affinity settings in Deadline.
+
+    Select GPU Devices:
+        #id: deadline_gpusselectdevices
+
+        For Redshift and OpenCL nodes. Specifies a comma-separated list of GPU IDs to use. The GPU IDs specified here must be a subset of the Worker's __GPU affinity__ settings in Deadline.
+
+@related
+
+- [Node:top/localscheduler]
+- [Node:top/hqueuescheduler]
+- [Node:top/tractorscheduler]
+- [Node:top/pythonscheduler]
+- [MQ Server|/ref/utils/mqserver]

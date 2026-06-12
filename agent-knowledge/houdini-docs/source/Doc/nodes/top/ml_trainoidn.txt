@@ -1,0 +1,190 @@
+= ML Train OIDN =
+
+#type: node
+#context: top
+#internal: ml_trainoidn
+#icon: TOP/ml_trainoidn
+#since: 21.0
+
+"""Trains an OIDN model using preprocessed training and validation datasets."""
+
+== Overview ==
+
+This node is a wrapper around the OIDN training script used to train an OIDN
+denoising filter model on preprocessed training and validation datasets. Generally,
+you should use this node with [Preprocess OIDN|Node:top/partitionbyexpression].
+
+@parameters
+
+== Training ==
+
+~~~ Dataset ~~~
+
+Input Directory:
+    #id: inputdirectory
+
+    The input directory that contains the preprocessed dataset.
+
+:include _oidn_common#trainingdataset:
+
+:include _oidn_common#validationdataset:
+
+Output Directory:
+    #id: outputdirectory
+
+    The directory to output training results.
+
+Output Name:
+    #id: outputname
+    
+    The desired name for the training result.
+
+~~~ Training ~~~
+
+Epochs:
+    #id: epochs
+
+    The number of training epochs.
+
+Validation Rate:
+    #id: validationrate
+
+    The interval the model is evaluated with the validation dataset.
+
+Checkpoint Rate:
+    #id: checkpointrate
+
+    The interval the model checkpoints are created to save training progress.
+
+Loss Function:
+    #id: loss
+
+    The loss function to use.
+
+MS-SSIM Weights:
+    #id: msssimweights
+
+    When __Loss Function__ is __MS-SSIM__ or __L1 MS-SSIM__, the MS-SSIM scale
+    weights.
+
+Learning Rate:
+    #id: learningrate
+
+    When on, specifies a custom initial learning rate. By default, the
+    initial learning rate used in the one cycle learning rate scheduler is set
+    to 25. Otherwise, an initial learning rate of `Max Learning Rate/Initial Learning Rate`
+    is used.
+
+Max Learning Rate:
+    #id: maxlearningrate
+
+    Wwhen on, specifies a custom maximum learning rate. By default, the max
+    learning rate is set to `3.125e-6 * Batch Size`.
+
+Learning Rate Warmup:
+    #id: learningratewarmup
+
+    The percentage of the learning rate schedule cycle spent increasing the 
+    learning rate (warm-up).
+
+Precision:
+    #id: precision
+
+    The precision to perform training with. By default, training is performed
+    with mixed precision (FP16 and FP32), allowing for faster training
+    and less memory usage.
+
+Tile Size:
+    #id: tilesize
+
+    The size of the cropped image tiles.
+
+Batch Size:
+    #id: batchsize
+
+    The total batch size of all devices. The batch size should be divisible by
+    the number of devices.
+
+Worker Threads:
+    #id: workerthreads
+
+    The number of data loader worker threads per device.
+
+Seed:
+    #id: seed
+
+    When on, specifies the initial seed value for the PyTorch random number
+    generator.
+
+~~~ Model ~~~
+
+:include _oidn_common#filter:
+
+:include _oidn_common#inputfeatures:
+
+:include _oidn_common#transferfunction:
+
+:include _oidn_common#cleanauxfeatures:
+
+:include _oidn_common#deterministic:
+
+~~~ Export ~~~
+
+Export Model File:
+    #id: enableexport
+
+    When on, the trained model is exported to a `.tza` or
+    `.zip` file when training finishes.
+
+Export Directory:
+    #id: exportdirectory
+
+    The directory that contains exported model files.
+
+Export File Name:
+    #id: exportfile
+
+    The file name to export the model. The file name must end in either `.tza`
+    or `zip`. The extension will determine how the model is exported.
+
+Export Epoch:
+    #id: exportepoch
+
+    When on, overrides the epoch the model is exported. When off, the model from the final training epoch
+    is exported.
+
+== Environment ==
+
+:include _oidn_common#device:
+
+:include _oidn_common#deviceid:
+
+:include _oidn_common#devicecount:
+
+:include _python_venv_common#venvpath:
+
+:include _python_venv_common#pythonbin:
+
+:include _python_venv_common#python:
+
+:include _python_venv_common#venvsymlink:
+
+:include _python_venv_common#usepipcache:
+
+== Schedulers ==
+
+:include processor_common#topscheduler:
+
+:include processor_common#pdg_schedulewhen:
+
+:include processor_common#pdg_workitemlabel:
+
+:include processor_common#pdg_workitemlabelexpr:
+
+:include processor_common#pdg_workitempriority:
+
+:include processor_common#pdg_workitempriorityexpr:
+
+@related
+
+- [Node:top/ml_preprocessoidn]

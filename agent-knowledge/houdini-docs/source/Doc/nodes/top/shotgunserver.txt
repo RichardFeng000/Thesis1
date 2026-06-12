@@ -1,0 +1,215 @@
+#type:     node
+#context:  top
+#internal: shotgunserver
+#icon:     TOP/shotgunserver
+#since: 18.0
+
+= ShotGrid Server Begin =
+
+"""Starts a persistent ShotGrid command server"""
+
+This node can be used to create ShotGrid Server work items. Session work items in
+this node are associated with a long running ShotGrid process.
+
+NOTE:
+    The ShotGrid API is not provided with Houdini and must be installed manually.
+
+To install the ShotGrid API, perform the following steps:
+- Download the latest release from [https://github.com/shotgunsoftware/python-api/releases|https://github.com/shotgunsoftware/python-api/releases]
+  and extract it.
+- Copy the shotgun_api3 folder to a location in Houdini's python path. This can
+  be found by running the following command in a command prompt or terminal:
+  `hython -c 'import sys; print(sys.path)'` or by running
+  `import sys; print(sys.path)` in Houdini's python shell.
+
+In order to authenticate to ShotGrid, one of the following three methods are
+required.
+
+NOTE:
+    As Shotgun is migrating to the new name ShotGrid, the existing
+    `$PDG_SHOTGUN_*` environment variables and `shotgun.json` have been
+    deprecated and will be removed in a future release. Please migrate to their
+    ShotGrid equivalents, `$PDG_SHOTGRID_*` and `shotgrid.json` respectively.
+
+- Create a shotgrid.json file in `$HOUDINI_USER_PREF_DIR` or
+  within a defined `$PDG_SHOTGRID_AUTH_DIR` with the following syntax:
+
+  <code>
+  {
+      "script_name": "",
+      "api_key": ""
+  }
+  </code>
+- Create a shotgrid.json file in `$HOUDINI_USER_PREF_DIR` or
+  within a defined `$PDG_SHOTGRID_AUTH_DIR` with the following syntax:
+
+  <code>
+  {
+      "session_token": ""
+  }
+  </code>
+- Define `$PDG_SHOTGRID_LOGIN` and `$PDG_SHOTGRID_PASSWORD` environment variables.
+- Define `$PDG_SHOTGRID_SCRIPT_NAME` and `$PDG_SHOTGRID_API_KEY` environment
+  variables.
+- Define the `$PDG_SHOTGRID_SESSION_TOKEN` environment variables.
+
+The order of precedence for authentication is `$PDG_SHOTGRID_LOGIN`, then
+`$PDG_SHOTGRID_SCRIPT_NAME`, `$PDG_SHOTGRID_SESSION_TOKEN`, and then to try and
+use shotgrid.json. This is so that an override can be specified in the
+environment.
+
+Using shotgrid.json is recommended as exposing credentials in the environment
+can be a security risk.
+
+See [command servers|/tops/servers] for additional details on the use of command
+chains.
+
+@top_attributes
+::`loopiter`:
+    #type: [int]
+
+    This attribute is inherited from the [Feedback Begin|Node:top/feedbackbegin]
+    node.
+
+    The loop iteration number, within the set of work items associated with
+    the loop. This attribute can be an array of values when using nested feedback
+    loops, since the iteration number at each level is preserved. The loop
+    iteration value for the outer most loop is stored in `loopiter[0]`, the next
+    level is stored in `loopiter[1]`, and so on.
+
+::`loopnum`:
+    #type: int
+
+    This attribute is inherited from the [Feedback Begin|Node:top/feedbackbegin]
+    node.
+
+    Tracks which loop the work item is associated with. This attribute is
+    relevant when generating multiple independent loops in the same feedback
+    begin node, for example by driving the feedback begin node with a
+    [Wedge|Node:top/wedge] node.
+
+::`loopsize`:
+    #type: int
+
+    This attribute is inherited from the [Feedback Begin|Node:top/feedbackbegin]
+    node.
+
+    The total number of iterations in the loop.
+
+@parameters
+
+~~~~ Work Item Generation ~~~~
+
+:include processor_common#pdg_workitemgeneration:
+
+Session Count from Upstream Items:
+    #id: iterationsfromupstream
+
+    When this toggle is enabled, the node will create a single server work item
+    and a session with the server for each upstream work item. Otherwise, a
+    server item will be created for each upstream work item.
+
+Number of Sessions:
+    #id: iterations
+
+    The number of sessions to create with the server. Each session work item
+    will cook in serial with other sessions using the same server. The chain of
+    work items starting from this session item down to the Command Server End
+    node will cook to completion before starting the next session.
+
+Server Port:
+    #id: commandport
+
+    The TCP port number the server should bind to (when __Connect to existing
+    server__ if off), _or_ the port to use to connect to an existing server (when
+    __Connect to existing server__ is on). The default value `0` tells the system
+    to dynamically choose an unused port, which is usually what you want. If you
+    want to keep the ports in a certain range (and can guarantee the port numbers
+    will be available), you can use an expression here such as `9000 + @pdg_index`.
+
+:include processor_common#copyinputsfor:
+
+:include processor_common#loopsequential:
+
+:include processor_common#pdg_feedbackpattern:
+
+:include processor_common#pdg_feedbackfiles:
+
+~~~~ Server Configuration ~~~~
+
+Server Type:
+    #id: pdg_cooktype
+
+    Determines whether this node should create a block that uses [Services|/tops/services] or a Shared Server. Note that Shared Servers are deprecated in Houdini 20.0.
+
+Service Name:
+    #id: pdg_servicename
+
+    When __Server Type__ is set to __Service__, this parameter determines the name of the service to use for work items in the block
+
+:include processor_common#pdg_servicereset:
+
+Connect to Existing Server:
+    #id: externalserver
+
+    When this toggle is enabled, the work item will connect to an existing server
+    rather than spawning a new one.
+
+Server Address:
+    #id: externalhost
+
+    The existing server address, when __Connect to Existing Server__ is enabled.
+
+Load Timeout:
+    #id: timeout
+
+    The timeout used when performing an initial verification that the shared
+    server instance can be reached. When this timeout passes without a successful
+    communication, the work item for that server will be marked as failed
+
+ShotGrid URL:
+    #id: url
+
+    The URL to the ShotGrid instance to communicate with. The default value is
+    `$PDG_SHOTGRID_URL`, which expects that the environment variable will be
+    defined when the work item executes. However this can be set to an absolute
+    path if it's known.
+
+HTTP Proxy:
+    #id: httpproxy
+
+    The URL of a proxy server to communicate with the ShotGrid instance.
+
+Custom CA Certs:
+    #id: cacerts
+
+    A path to a custom list of SSL certificate authorities to use while
+    communicating with the ShotGrid instance.
+
+~~~~ Loop Attribute Names ~~~~
+
+These parameters can be used to customize the names of the work item attributes
+created by this node.
+
+Iteration:
+    #id: iterattribute
+
+    The name of the attribute that stores the work item's iteration number.
+
+Number of Iterations:
+    #id: sizeattribute
+
+    The name of the attribute that stores the total iteration count.
+
+Loop Number:
+    #id: numattribute
+
+    The name of the attribute that stores the loop number.
+
+@related
+- [Node:top/shotguncreate]
+- [Node:top/shotgundelete]
+- [Node:top/shotgunupdate]
+- [Node:top/shotgunupload]
+- [Node:top/shotgundownload]
+- [Node:top/shotgunfind]

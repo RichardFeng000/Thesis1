@@ -1,0 +1,140 @@
+#type: node
+#context: sop
+#namespace: apex
+#internal: sceneaddprop
+#icon: SOP/apex-sceneaddprop
+#tags: character, animation, apex
+#since: 20.0
+
+= APEX Scene Add Prop =
+
+"""Adds a prop with a single control to an animation scene."""
+
+This SOP adds a prop geometry as a packed character to either a new or existing APEX animation scene, and allows you to configure the prop for ragdoll. See [animation workflow|/character/kinefx/animationworkflow] for an example of how to use this node.
+
+@parameters
+
+Prop Name:
+    #id: charactername
+    The name of the packed character folder that is created on the scene geometry (Character Scene input). The folder contains a prop rig and the source geometry from the Prop Geometry input. 
+
+    NOTE:
+        A `.char` extension is automatically added to the name of the packed character folder if none is provided in __Prop Name__. 
+
+Animation:
+    #id: animate
+    If the prop has animation, this determines how to treat the animation.
+
+    Static:
+        The incoming prop is not animated.
+
+    Animated:
+        The incoming geometry are packed primitives with animated transforms. Examples of this are the [Crag test geometry|Node:sop/testgeometry_crag] or an [RBD simulation|/dyno/rbd]. The prop will have a control for each packed piece along with a locator for the whole prop.
+
+        NOTE:
+            Animated geometry is set to inactive by default so that it follows the animation in the animate state [ragdoll tool|/character/kinefx/animatestateragdoll]. This can be overridden within the ragdoll tool by turning on __Character Active__ in the animate state [parameters HUD|/character/kinefx/animatestatesettings#paramshud], __Ragdoll > Animation__ tab.
+    
+    Deforming: 
+        The incoming geometry has animated point positions. The prop will have a single control for the whole shape. 
+
+        NOTE:
+            Deforming geometry cannot be used in the animate state [ragdoll tool|/character/kinefx/animatestateragdoll]. 
+
+Import Prop Collection:
+    #id: multiprop
+    When __Animation__ is set to __Static__, turning this on lets you import multiple props at once. The easiest way to do this is to connect all your props to a [Merge Packed SOP|Node:sop/mergepacked], then connect the Merge Packed SOP to the second input of this node.
+
+~~~ Control ~~~
+
+    Add Skin Control:
+        #id: use_skin
+        When turned on, adds a [skin control|/character/kinefx/animatestate#skincontrols] for the input geometry.
+
+    Visible:
+        #id: visible
+        When turned on, displays the control that drives the input geometry.
+
+    Color:
+        #id: color
+        The color of the control that drives the input geometry.
+
+    Shape:
+        #id: shapeoverride
+        The shape of the control that drives the input geometry. 
+
+~~~ Rest Position ~~~
+
+    Center:
+        #id: t
+        The world rest position of the control for the input geometry. 
+
+    Rotate:
+        #id: r
+        The world rest orientation of the control for the input geometry. 
+
+~~~ Shape Offset ~~~
+
+    Shape Center:
+        #id: shape_t
+        The translate offset of the control shape from the rest position of the control. 
+
+    Shape Rotate:
+        #id: shape_r
+        The orientation offset of the control shape from the rest position of the control. 
+
+    Shape Uniform Scale:
+        #id: shape_scale
+        The uniform scale offset of the control shape from the rest position of the control. 
+
+~~~ Ragdoll ~~~
+    When __Ragdoll__ is turned on, a collision shape is created for the prop to be used in the animate state [ragdoll tool|/character/kinefx/animatestateragdoll#ragdollprops]. The ragdoll parameters are not available when __Animation__ is set to __Deforming__.
+
+    Active:
+        #id: active
+        When turned on, the prop is affected by the ragdoll solver.
+
+    Collision Shape:
+        #id: convexhull
+        Generates a collision shape using either the __Shrinkwrap__ or  __Convex Decomposition__ algorithm.     
+
+    Max Concavity:
+        #id: maxconcavity
+        When __Collision Shape__ is set to __Convex Decomposition__, this determines the maximum distance from a point on the geometry to its closest convex hull edge. Reducing this value produces convex hulls that are a closer fit to the input geometry, but the geometry may be split into more segments.
+
+    Treat as Solid:
+        #id: treatassolid
+        When __Collision Shape__ is set to __Convex Decomposition__, turning this on treats non-manifold geometries as solid when possible. The concavity of the geometry is measured from the outer side, and the segmented geometry is capped if the clipping plane does not go through a boundary. The input geometry boundaries are not capped, so extreme holes will still cause the geometry to be segmented as if it was hollow.
+
+        TIP:
+            If the input geometry is open, running it through the [PolyCap SOP|Node:sop/polycap] may give better results than the __Treat as Solid__ option because __Treat as Solid__ only tries to preserve the volume during segmentation but is still affected by holes.
+
+    Reduce Polygons:
+        #id: dopolyreduce
+        When turned on, uses the [PolyReduce SOP|Node:sop/polyreduce] to reduce the number of polygons on the input geometry. Lowering the number of polygons improves performance but could cause the collision shapes to be invalid.
+    
+    Display Collision Shape:
+        #id: displayhull
+        When turned on, displays the collision shape that is used by the ragdoll solver.
+
+    Color:
+        #id: shapecolor
+        The color of the collision shape. This has no impact on the simulation and serves mostly as a visual aid if you have multiple ragdoll characters or props.
+
+@inputs
+
+Character Scene:
+    The existing animation scene geometry that the prop character is added to.
+
+Prop Geometry:
+    The source geometry that is packed to a character with a single control.
+
+@outputs
+
+Character Scene:
+    A packed folder hierarchy that represents the animation scene.
+
+@related
+- [Animation workflow|/character/kinefx/animationworkflow]
+- [Ragdoll in the animate state|/character/kinefx/animatestateragdoll]
+- [Skin controls|/character/kinefx/animatestate#skincontrols]
+- [Node:sop/apex--sceneanimate]

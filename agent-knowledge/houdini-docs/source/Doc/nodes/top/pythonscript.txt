@@ -1,0 +1,285 @@
+#type: node
+#context: top
+#internal: pythonscript
+#icon: MISC/python
+#tags: python
+#since: 17.5
+
+= Python Script =
+
+"""Creates work items that run a Python script."""
+
+This node creates work items that run a Python script (in-process or a scheduled job) during the work item generation phase. You can configure this behavior with the [Evaluate Script During|#inprocess] menu.
+
+If the script is configured to run during the generation step, then the code is 
+evaluated immediately after the work item is created. No additional work is
+done while the work item is cooking. You can use this mode to create attributes
+programmatically instead of using the [Icon:SOP/attribcreate.svg] [Attribute Create|Node:top/attributecreate] node.
+
+If you select one of the other evaluation modes, then the work item evaluates the script code when it cooks. In-process scripts can access a larger amount of information about the PDG graph as well as other objects and settings within the current Houdini session. If you run the script out-of-process, then the script is limited to accessing the attributes of the work item it is associated with and anything the script can import.
+
+The node always creates exactly one work item per upstream item, with the contents of the [Python Code|#script] field as the work to be done for that item. To generate a custom work item configuration, you should use the [Icon:MISC/python.svg] [Python Processor|Node:top/pythonprocessor] node instead.
+
+TIP:
+    The `$HH/help/files/pdg_examples/top_pythonscript` example shows how you can use this node to interact with both in-process and out-of-process work items.
+
+@parameters
+
+== Script ==
+
+:include processor_common#pdg_workitemgeneration:
+
+Evaluate Script During:
+    #id: pdg_cooktype
+
+    Determines when the script code stored on this node is evaluated. 
+
+    Generate:
+        Runs the script when the work item is generating.
+
+    Cook (In-Process):
+        Runs the script during the cook stage in the same process as the Houdini session.
+
+    Cook (Out-of-Process):
+        A [scheduler|#schedulers] runs the script out-of-process during the cook stage.
+
+    Cook (Service):
+        A [service|/tops/services] runs the script during the cook stage.
+
+:include processor_common#pdg_useserviceblock:
+
+:include processor_common#pdg_servicename:
+
+~~~ Python Executable ~~~
+
+    The following parameters configure which Python executable to use to run the script code and what arguments to pass to the executable.
+
+    These parameters are _only_ available when the node is configured to run out-of-process by the __Cook (Out-of-Process)__ option in the [Evaluate Script During|#inprocess] menu.
+
+    Python Bin:
+        #id: pythonbin
+
+        Determines which Python executable to use to run the script.
+
+        Hython:
+            Use `hython` to run the script.
+
+        PDG Python:
+            Use PDG Python to run the script.
+
+        Custom:
+            Use a custom Python executable to run the script.
+
+	Virtual Environment:
+	    Run the script on the Python interepter associated with a virtual environment.
+
+    Custom Python Bin:
+        #id: python
+
+        Determines the path to the Python executable.
+
+        This parameter is only available when __Python Bin__ is set to __Custom__.
+
+    Venv Path:
+	#id: pythonvenv
+
+	When __Python Bin__ is set to __Virtual Environment__, specifies the path to the virtual environment to use when running the script.
+
+    Python Arguments:
+        #id: pythonargs
+
+        Specifies the extra arguments to pass to the Python executable itself to configure the behavior of the interpreter.
+
+	By default, the node includes `-u` as an argument for out-of-process Python tasks which disables standard output buffering.
+
+    Script Arguments:
+        #id: extraargs
+
+        Specifies the arguments to pass to the Python script. These values are accessible in the script through `sys.argv[1:]`.
+
+    Reset Python Path Variables:
+        #id: resetpython
+
+        When on, resets the `PYTHONHOME` and `PYTHONPATH` variables that are defined by Houdini in the external Python process. This is necessary when using a Python version that is incompatible with the one that is built into Houdini.
+
+    Load as Native Work Item:
+	#id: nativeworkitem
+
+	By default, PDG loads work items as a `pdgjson.WorkItem` object which mimics the in-process Python API using a thin Python wrapper around the work item's JSON data. This type of work item can be loaded in any Python interpreter, not just a Houdini-based one. When cooking Out-of-Process using `hython` as the interepter, you can turn on this toggle to load a full in-process work item for the duration of the job.
+
+    Extra Module Paths:
+	#id: pythonpaths
+
+	Specifies extra paths that should be added to Python's module search path, i.e. `PYTHONPATH`, during the evaluation of the script.
+
+    Path Type:
+	#id: pathsource
+
+	The type of the path to add.
+
+    Custom Path:
+	#id: custompath
+
+	An absolute path to a Python site-packages directory thats contains Python modules.
+
+    Venv Path:
+	#id: venvpath
+
+	An absolute path to the root of a virtual environment. The node itself will find the correct Python module path inside of the environment based on the platform and version of Python running the script.
+
+~~~ Batching ~~~
+
+    Batch Type:
+	#id: batchtype
+
+	Determines whether or not batching should be on, and what type of batch the node should create.
+
+	None:
+	    Work items in the node cook normally, and are not batched.
+
+	Fixed Size:
+	    A batch with a fixed size determined by the __Batch Size__ parameter, is created each time this node generates tasks.
+
+	Dynamic Size:
+	    A batch with an unspecified size is created each time this node generates tasks. The script code itself will determine how big the batch is, by adding sub items to the batch as the script executes.
+	
+	Upstream Frame Range:
+	    A batch that matches the topology of the upstream work items found on the node's input. Each contiguous frame range of upstream work items results in a new batch in this node.
+
+    Run Script Code:
+	#id: scripttype
+
+	Determines whether the __Python Code__ should be run once per sub item in the batch, with PDG managing the batch's life time, or if the code manually manages the batch sub items.
+
+    Batch Size:
+	#id: batchsize
+
+	When __Batch Type__ is set to __Fixed__, determines the number of sub items in the batch.
+
+    Cook Batch When:
+	When __Batch Type__ is set to __Upstream Frame Range__, determines when the batching should begin cooking.
+
+    Setup Script:
+	#id: prescript
+
+	When __Run Script Code__ is set to __Once per Sub Item__, specify a block of Python code that runs once, before the batching itself begins processing.
+
+~~~ Variable Expansion ~~~
+
+Expand Variables in Script:
+    #id: expandscript
+
+    By default, PDG evaluates the script parameter as a raw string. This means any `$variables` or expressions in back ticks are preserved and included as part of the script. When on, PDG applies variable/expression expansion immediately when it evaluates the script. Variables or expressions enclosed in back ticks are replaced with their evaluated values in the final script.
+
+Expand Variables in String Attributes:
+    #id: expandstrings
+
+    When on, PDG will expand `$variables` in the string attributes when loading work items into the standalone Python process. Variable expansion includes any environment variable, as well as PDG-specific tokens like `PDG_DIR` or `PDG_TEMP`.
+
+    This parameter is only available when __Evaluate Script During__ is set to __Cook (Out-of-Process)__.
+
+~~~ Python Script Code ~~~
+
+Define Script Using:
+    #id: scriptsource
+
+    Determines how the Python script code should be specified. By default the script is specified using the __Python Code__ parameter, but it's also possible to refer to an external `.py` file by setting this parameter to __External Parameter__.
+
+Python Code:
+    #id: script
+    
+    The Python code that is run for each work item.
+    
+    When running out-of-process, the Python interpreter specified by [Python Bin|#pythonbin] or [Custom Python Bin|#pythonsaves] saves the code to disk and executes it. The script has access to the `work_item` variable which provides an API to access the name, index, frame, and attributes of the work item associated with the script. Additionally, you can use the `intData`, `floatData`, and `strData` helper functions to query attributes on the work item.
+
+    The script also has access to the `graph` variable, which can be used to look up global attributes. For out-of-process work items the `graph` object only has methods for querying attribute data, but for in-process work item the variable is set to the [Py:pdg.Graph] that the work item belongs to.
+
+    When running in-process or during the generation stage, the Python interpreter embedded in Houdini runs the code. In addition to the `work_item` variable, the `self` and `parent_item` variables are also available. The `self` variable is a reference to the node that owns the work item and the `parent_item` variable is a reference to the parent or `None`.
+
+== Caching and Output Files == (cacheandoutput)
+
+:include processor_common#pdg_cachemode:
+
+Copy Inputs to Outputs:
+    #id: copyoutputs
+
+    Determines whether or not work items in this node should copy input files to their output file list.
+
+    Never:
+        Never copy inputs files the output file list.
+
+    Always:
+        Always copy inputs files the output file list.
+
+    If Script Doesn't Add Outputs:
+        By default, input files are only copied if the Python Script does _not_ add any new output files on its own.
+
+Expected Outputs From:
+    #id: expectedoutputsfrom
+
+    Determines how expected output files should be specified.
+
+    None:
+	Expected outputs aren't added to the work items produced by the node.
+
+    Attribute:
+	Expected outputs are added to each work item using the path(s) in the specified string or file attribute. 
+
+    File List:
+	Expected outputs are added from an explicit list of file paths in a multiparm.
+
+    Custom Script:
+	A script is invoked for each work item, which should assign any expected outputs to that work item.
+
+Attribute Name:
+    #id: expectedoutputattr
+
+    Specifies the name of the attribute that contains the file paths(s).
+
+    This parameter is only available when __Expected Outputs From__ is set to __Attribute Name__, 
+
+Custom File Tag:
+    #id: expectedoutputtag
+
+    When on, the custom tag value will be assigned to all output files. Otherwise, PDG will use the existing tag for the file if one has been set, or pick one automatically based on the file extension if a tag does not exist.
+
+Expected Outputs:
+    #id: expectedoutputfiles
+
+    Determines the number of file list entries.
+
+    This parameter is only available when __Expected Outputs From__ is set to __File List__.
+
+Output File:
+    #id: expectedoutputfile
+
+    Specifies the path to the file.
+
+Expected Outputs Script:
+    #id: expectedscript
+
+    The script that's evaluated for each work item, and can be used to assign expected outputs using the [Py:pdg.WorkItem#addExpectedOutput] API method. The script can reference attributes that already exist on the work item.
+
+    This parameter is only available when __Expected Outputs From__ is set to __Custom Script__.
+
+== Schedulers ==
+    #id: schedulers
+
+:include processor_common#topscheduler:
+
+:include processor_common#pdg_schedulewhen:
+
+:include processor_common#pdg_workitemlabel:
+
+:include processor_common#pdg_workitemlabelexpr:
+
+:include processor_common#pdg_workitempriority:
+
+:include processor_common#pdg_workitempriorityexpr:
+
+:include processor_common#pdg_commandtype:
+
+:include processor_common#pdg_command:
+
+@related
+- [Node:top/pythonprocessor]

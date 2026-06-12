@@ -1,0 +1,156 @@
+= RBD Destruction =
+
+#type: node
+#context: lop
+#internal: rbddestruction
+#icon: LOP/rbddestruction
+#since: 18.5
+#tags: simulation, destruction
+
+"""An example for a fracturing simulation in USD, also useful as a canned effect."""
+
+
+== Overview ==
+
+* This node demonstrates a good network for doing a fracture/crumble simulation in LOPs. It ensures the simulated geometry is placed in the same hierarchy it originated from or below, so as to preserve material bindings and other primvar inheritance.
+
+* You can dive into the SOP network inside this node to see how the effect works and how it is exported to the parent network as USD. You can use this node as a starting point for doing more elaborate simulations in LOPs.
+
+* See the [RBD destruction overview|/destruction/overview] and the node help for the [RBD Material Fracture SOP|Node:sop/rbdmaterialfracture], [RBD Configure SOP|Node:sop/rbdconfigure], and [RBD Bullet Solver SOP|Node:sop/rbdbulletsolver] for more information.
+
+
+@parameters
+
+~~~ Input ~~~
+
+Primitives:
+    #id: primpattern
+
+    A space-separated list of USD geometry prims to fracture.
+
+Import Frame:
+    #id: importtime
+
+    What frame to grab the destruction geometry at. The default is `$RFSTART`, the fractional first frame of the current frame range.
+
+Collisions Primitives:
+    #id: collisionprimpattern
+
+    A space-separated list of USD geometry prims that the fractured geometry can collide with.
+
+Import Frame:
+    #id: importtime2
+
+    What frame to grab the collision geometry at. The default is `$FF`, the current fractional frame number, allowing the collision geometry to be animated.
+
+~~~ Output ~~~
+
+Mode:
+    #id: outputmode
+
+    Specify whether to output the static fractured geo only, the fractured geo and its transforms, or transform a previously fractured geo only.
+
+Output Type:
+    #id: outputtype
+
+    What type of prim(s) to create in the USD to represent the fractured pieces.
+
+    Transforms:
+        Create individual USD geometry prims for each fractured piece as children of the original USD geometry. Transforms are authored as animated attributes on their parent XForm prim while the mesh topology itself remains static. This benefits disk space consumption and motion blur, however it can create many new primitives which can have a significant impact on the stage performance.
+
+    Native Instances:
+        Create USD instances referencing the fractured geometry.
+
+    Point Instancer:
+        Create a USD point instancer node that copies the fractured geometry onto points representing the position/rotation/scale of each piece.
+
+    Deforming Mesh:
+        Replace the USD geometry prims with a deforming representation of the fractured mesh where the mesh deforms at each timestep to depict the simulated pieces.
+
+    Dynamic Skinning:
+        Create the fractured geometry as a static mesh and a `USDSkel` representing the pieces' transforms to skin the fractured mesh. 
+
+    Procedural:
+        Create the fractured geometry as a static mesh and a `husk` procedural under each mesh prim to transform the mesh pieces. This is the preferred method as it minimizes the impact on the stage while having a minimal cost on disk space. 
+
+Static Save Path:
+    #id: savepath
+    When the fractured imported geometry is static, specify the layer save path, as the transforms are applied to another layer.
+
+Instancer Path:
+    #id: instancerpath
+
+    When __Output Type__ is __Point Instancer__, create the point instancer prim at this path.
+
+Create Simulation Proxy:
+    #id: createsimproxy
+
+    When fracturing the geometry, this node can author the proxy geometry as `simproxy` geometry, a more lightweight representation of the high resolution render geometry. This can be used by other tools such as the [Edit LOP|Node:lop/edit] for better performance when using Edit's physics-based layout option.
+
+Reference Frame:
+    The reference frame for the fractured geometry to be dynamically skinned onto the `USDSkel`.
+
+Delete Pieces:
+    Delete geometry pieces when points with the matching pieceattribute are missing.
+
+Block Geometry Properties:
+    #id: blockgeometryproperties
+
+    When __Output Type__ is __Transforms__ or __Native Instances__, the node puts the fractured geometry in child prims under the original USD geometry prims. Without this option, the original source geometry will still exist in the scene with the fractured pieces. Turn this on to author blocks on the geometry properties of the original prims to hide the source geometry.
+
+Bind Geometry Subset Materials:
+    #id: bindgeomsubsetmaterials
+
+    When fracturing geometry, this node creates geometry subsets containing the newly exposed "internal" faces of the fractured geometry. Turn this on to bind the materials from the original source primitives to these geometry subsets.
+
+Points Locations:
+    When __Output Type__ is __Procedural__, choose where the simulation points to drive the procedural should be stored.
+    
+    Primitive:
+	   The simulation points are stored on the stage as an invisible points prim.
+    
+    File Cache:
+	   The simulation points are stored in a file on disk. 
+ 
+Point Primitive:
+    When __Points Location__ is set to __Primitive__, set the path for the points prim to be created.
+
+Point Cache:
+    When __Points Location__ is set to __File Cache__, set the file path for the simulation points.
+
+Preview Procedural:
+    Enable the preview of the procedural in the viewport. This does make the stage time-dependent while working in the interactive session.
+
+Frame:
+    #id: outputframe
+
+    The frame at which to create the output. The default is `$FF`, the current fractional frame number.
+
+~~~ Cache Procedural ~~~
+
+    This subsection is only visible when you set __Output Type__ to __Procedural__.
+
+    Start/End/Inc:
+        #id: cacherange
+
+        When __Points Location__ is set to __Primitive__, set the frame range for the time samples for the points prim's attributes and primvars to be created.
+
+    :include rbddestruction#outputframe:
+
+~~~ Cache Skeleton Animation ~~~
+
+    This subsection is only visible when you set __Output Type__ to __Dynamic Skinning__.
+
+    Cache Behavior:
+        #id: behavior
+
+        Specify when and how the skeletons' animations are combined into the cache. 
+
+    :include rbddestruction#cacherange:
+    :include rbddestruction#blockgeometryproperties:
+    :include rbddestruction#bindgeomsubsetmaterials:
+
+    Animate Scales:
+        When off, scaling will be ignored.
+
+    :include rbddestruction#outputframe:

@@ -1,0 +1,331 @@
+= hou.SimpleDrawable =
+#type: homclass
+#cppname: HOM_SimpleDrawable
+#superclass: hou.Drawable
+#group: view
+
+"""Represents extra geometry to draw in the viewer alongside user content (for example, as guide geometry)."""
+
+
+== Overview ==
+
+You can attach geometry to a viewer in a Drawable object, causing the geometry to appear in the viewer 
+even though the geometry is not actually part of the scene. This is useful to show _guide geometry_ in 
+a [custom Python state|/hom/python_states].
+
+`hou.SimpleDrawable` basic support is ideal for simple guide geometries. For an advanced API for creating 
+and drawing guide geometries, see [Hom:hou.GeometryDrawable] and [Hom:hou.GeometryDrawableGroup].
+
+{{{
+#!python
+import hou
+# Create an empty geometry object
+geo = hou.Geometry()
+# Get the verb from the Box node
+box_verb = hou.sopNodeTypeCategory().nodeVerb("box")
+# Set the verb's parameters
+box_verb.setParms({
+    "t": hou.Vector3(0.5, 0.5, -0.5),
+    "scale": 0.5,
+})
+# Execute the verb and put its output in the Geometry object
+box_verb.execute(geo, [])
+
+# Grab a reference to the viewer
+scene_viewer = hou.ui.paneTabOfType(hou.paneTabType.SceneViewer)
+# Create a Drawable object
+drawable = hou.SimpleDrawable(scene_viewer, geo, "my_guide")
+# Set the Drawable display mode as wireframe (this is the default)
+drawable.setDisplayMode(hou.drawableDisplayMode.WireframeMode)
+# Enable and show the drawable geometry
+drawable.enable(True)
+drawable.show(True)
+# Tumble the view to see the geometry
+}}}
+
+{{{
+#!python
+import hou
+# Create a geometry from the Sphere node
+sphere_verb = hou.sopNodeTypeCategory().nodeVerb("sphere")
+geo = hou.Geometry()
+sphere_verb.execute(geo, [])
+    
+# Add color and alpha attributes to the sphere
+color_attrib = geo.addAttrib(hou.attribType.Prim, "Cd", (1.0, 1.0, 1.0))
+alpha_attrib = geo.addAttrib(hou.attribType.Prim, "Alpha", 1.0)
+    
+color = hou.Color(1.0, 0.0, 0.0)
+for prim in geo.prims():
+    prim.setAttribValue(color_attrib, color.rgb())
+    prim.setAttribValue(alpha_attrib, 0.7)
+    
+# Create a Drawable object
+scene_viewer = hou.ui.paneTabOfType(hou.paneTabType.SceneViewer)
+drawable = hou.SimpleDrawable(scene_viewer, geo, "my_sphere")   
+# Set the Drawable display mode with the current viewport shading mode
+drawable.setDisplayMode(hou.drawableDisplayMode.CurrentViewportMode)
+# Set the size of the sphere
+drawable.setTransform(hou.hmath.buildScale(0.5, 0.5, 0.5))
+drawable.enable(True)
+drawable.show(True)
+}}}
+
+== Tips and notes ==
+
+* The SimpleDrawable object keeps a reference to the Geometry object you pass. You can change the Geometry object's contents and the next time the viewer redraws it will draw the new contents.
+
+* When you create the SimpleDrawable object, it is disabled and hidden. You need to call `enable(True)` and then `show(True)` for the geometry to appear.
+
+* Even after they are activated and shown, SimpleDrawable geometry does not appear in the viewer until the next redraw (for example, when the user changes the view).
+
+    You can force an individual viewport to redraw using [Hom:hou.GeometryViewport#draw].
+
+    {{{
+    #!python
+    scene_viewer.curViewport().draw()
+    }}}
+
+* You can generate the contents of a Geometry object from scratch using verbs, or grab a copy of the output of a SOP node using [Hom:hou.SopNode#geometry].
+
+* You can also use [Hom:hou.drawablePrimitive] to specify a `built-in` shape to generate the content of a SimpleDrawable object.
+
+* `enabling`/`disabling` a drawable may cause performances issues if performed too often, especially with large geometries. It's good practice to use `show` instead of `enable` for hiding and showing a drawable.
+
+* It's also good practice to `disable` drawables when they are not actively used in a viewer.
+
+* Add a Vertex or Point *uv* attribute to the `hou.SimpleDrawable` geometry to draw in the *UV view*:
+    {{{
+    #!python
+    sops = hou.sopNodeTypeCategory()        
+    verb = sops.nodeVerb("sphere")
+    verb.setParms(parms)
+    geo = hou.Geometry()
+    verb.execute(geo, [])
+
+    # add uv vertex attribute to the drawable.
+    geo.addAttrib(hou.attribType.Vertex, "uv", (0,0))            
+
+    # add color and alpha attributes
+    color_attrib = geo.addAttrib(hou.attribType.Prim, "Cd", (1.0, 1.0, 1.0))
+    for prim in geo.prims():
+        prim.setAttribValue(color_attrib, StrokeCursor.COLOR.rgb())
+
+    # create a wireframe brush
+    brush = hou.SimpleDrawable(self.scene_viewer, geo, '%s_%s' % (self.state_name, "sphere"))
+    brush.setDisplayMode(hou.drawableDisplayMode.WireframeMode)
+    }}}
+
+@related
+    - [Hom:hou.TextDrawable]
+    - [Hom:hou.GeometryDrawable]
+    - [Hom:hou.GeometryDrawableGroup]
+
+@methods
+::`__init__(self, scene_viewer, geometry, name)`:
+    #cppname: HOM_SimpleDrawable::HOM_SimpleDrawable
+
+    Creates a drawable object for drawing a geometry in a viewport. The new drawable is hidden and disabled by default.
+
+    `scene_viewer`:
+        A [Hom:hou.SceneViewer] reference to the viewer the guide geometry will appear in.
+
+    `geometry`:
+        Either a [Hom:hou.Geometry] object containing the geometry to draw, or a [Hom:hou.drawablePrimitive] value specifying a shape to draw.
+
+    `name`:
+        A string to identify this drawable object. This should be unique across all drawables in the current session.
+
+    In a custom state, you can base the SimpleDrawable's name on the state name to try to ensure uniqueness. For example:
+
+    {{{
+    #!python
+    class MyState(object):
+        def __init__(self, state_name, scene_viewer):
+            self.state_name = state_name
+            self.scene_viewer = scene_viewer
+
+            geo = hou.Geometry()
+            verb = hou.sopNodeTypeCategory().nodeVerb("box")
+            verb.execute(geo, [])
+            self._box = hou.SimpleDrawable(
+                self.scene_viewer, geo,
+                # Use the state name as the basis for the drawable's name
+                self.state_name + "_box"
+            )
+    }}}
+
+::`enable(self,value)`:
+    #cppname: HOM_SimpleDrawable::enable
+
+    Enables or disables the drawing of the geometry. This method is typically called first for the `show` method to take effect. 
+
+    `value`:
+        `True` to enable or `False` to disable the drawing.
+
+::`enabled(self,value)` -> `bool`:
+    #cppname: HOM_SimpleDrawable::enabled
+
+    Returns True if the drawable is enabled or not.
+
+::`setDisplayMode(self, mode)`:
+    #cppname: HOM_SimpleDrawable::setDisplayMode
+
+    Sets the display mode of the geometry. 
+
+    `mode`:
+        A [Hom:hou.drawableDisplayMode] value.
+
+::`displayMode(self)`: -> [Hom:hou.drawableDisplayMode]
+    #cppname: HOM_SimpleDrawable::setDisplayMode
+
+    Returns the display mode of the geometry.
+
+::`setXray(self, value)`:
+    #cppname: HOM_SimpleDrawable::setXray
+
+    Sets the xray rendering flag on the drawable. 
+
+    `value`:
+        `True` to enable or `False` to disable xray rendering.
+
+::`isXray(self)`: -> `bool`
+    #cppname: HOM_SimpleDrawable::isXray
+
+    Returns True if the drawable will render with xray rendering.
+
+::`setShowMaterials(self, value)`:
+    #cppname: HOM_SimpleDrawable::setShowMaterials
+
+    Enables or disables materials for the drawable. The drawable geometry must have a valid shop_materialpath attribute.
+
+    `value`:
+        `True` to enable or `False` to disable materials.
+
+::`isShowMaterials(self)`: -> `bool`
+    #cppname: HOM_SimpleDrawable::isShowMaterials
+
+    Returns True if the drawable is drawn with materials.
+
+::`setCastShadows(self, value)`:
+    #cppname: HOM_SimpleDrawable::setCastShadows
+
+    Enables or disables the shadow casting flag for the drawable.
+
+    `value`:
+        `True` to enable or `False` to disable shadow casting.
+
+::`isCastShadows(self)`: -> `bool`
+    #cppname: HOM_SimpleDrawable::isCastShadows
+
+    Returns True if the drawable is set to cast shadows.
+
+
+::`setWireframeColor(self, color)`:
+    #cppname: HOM_SimpleDrawable::setWireframeColor
+
+    Updates the color of the geometry when the drawable display mode is set to [Hom:hou.drawableDisplayMode#WireframeMode]. The change will appear the next time the viewer redraws.
+
+    `color`:
+        A [Hom:hou.Color] value to specify the primitive color.
+
+::`wireframeColor(self)` -> [Hom:hou.Color]:
+    #cppname: HOM_SimpleDrawable::wireframeColor
+
+    Returns the current wireframe color.
+
+::`setUseWireframeColor(self, value)`:
+    #cppname: HOM_SimpleDrawable::setUseWireframeColor
+
+    Turns on or off usage of the drawable's wireframe color.  The default is True. The change will appear the next time the viewer redraws.
+
+    `value`:
+        `True` to turn on or `False` to turn off wireframe color usage.
+
+::`useWireframeColor(self)` -> `bool`:
+    #cppname: HOM_SimpleDrawable::useWireframeColor
+
+    Returns whether the current wireframe color is being used.
+
+::`setGeometry(self, geometry)`:
+    #cppname: HOM_SimpleDrawable::setGeometry
+
+    Sets the drawable with a new geometry. The changes will appear the next time the viewer redraws.
+
+    `geometry`:
+        A [Hom:hou.Geometry] object.
+
+::`geometry(self)`: -> [Hom:hou.Geometry]:
+    #cppname: HOM_SimpleDrawable::geometry
+
+    Returns the drawable's geometry object. The returned geometry is `read-only`.
+    
+::`setVisibleInViewport(self, viewport)`:
+    #cppname: HOM_SimpleDrawable::setVisibleInViewport
+    
+    Restricts the drawable to be only visible in `viewport`. The drawable can be made visible in more than one viewport by calling this once per viewport.
+
+::`setVisibleInAllViewports(self)`:
+    #cppname: HOM_SimpleDrawable::setVisibleInAllViewports
+    
+    Remove all per-viewport visibility restrictions, so that the drawable is shown in all viewports.
+
+::`isVisibleInViewport(self, viewport)` -> `bool`:
+    #cppname: HOM_SimpleDrawable::isVisibleInViewport
+    
+    Query to see if this drawable is visible in `viewport`.
+
+::`setDrawOutline(self, value)`:
+    #cppname: HOM_SimpleDrawable::setDrawOutline
+
+    Turns on or off the outline drawing flag for the drawable.
+
+    `value`:
+        `True` to turn on or `False` to turn off outline drawing.
+
+::`isDrawOutline(self)`: -> `bool`
+    #cppname: HOM_SimpleDrawable::isDrawOutline
+
+    Returns True if the drawable is set to have outlines.
+
+::`setOutlineColor(self, color)`:
+    #cppname: HOM_SimpleDrawable::setOutlineColor
+
+    Updates the color of the outline of the drawable. Outlines are only displayed if the flag on the drawable has been turned on.
+
+    `color`:
+        A [Hom:hou.Color] value to specify the outline color in RGB (Alpha is set to 1), or a [Hom:hou.Vector4] value to specify the outline color in RGBA.
+
+::`outlineColor(self)` -> [Hom:hou.Vector4]:
+    #cppname: HOM_SimpleDrawable::outlineColor
+
+    Returns the outline color of the drawable in RGBA format.
+
+::`setSeparateOutline(self, value)`:
+    #cppname: HOM_SimpleDrawable::setSeparateOutline
+
+    Turns on or off the separate outline drawing flag for the drawable.
+    By default, when multiple outlined objects overlap, only the silhouette of their combination is outlined. Use this flag to outline each object separately.
+    Note: Separate outlines are expensive and can impact performance.
+
+    `value`:
+        `True` to turn on or `False` to turn off separate outline drawing.
+
+::`isSeparateOutline(self)`: -> `bool`
+    #cppname: HOM_SimpleDrawable::isSeparateOutline
+
+    Returns True if the drawable is set to have separate outlines.
+
+::`setOutlineOnly(self, value)`:
+    #cppname: HOM_SimpleDrawable::setOutlineOnly
+
+    Turns on or off the outline only flag on the drawable.
+    When outline only is turned on, only the outline of the drawable is drawn, and the drawable itself is not drawn.
+
+    `value`:
+        `True` to turn on or `False` to turn off outline only drawing.
+
+::`isOutlineOnly(self)`: -> `bool`
+    #cppname: HOM_SimpleDrawable::isOutlineOnly
+
+    Returns True if the drawable is set to only have its outline drawn.

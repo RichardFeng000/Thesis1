@@ -1,0 +1,132 @@
+= File Decompress =
+
+#type:      node
+#context:   top
+#internal:  filedecompress
+#icon:      TOP/filedecompress
+#since: 17.5
+
+"""Decompresses archive files specified by incoming work items into individual files."""
+
+This node looks in the `output` attribute on each incoming work items for file paths [tagged|/tops/filetags] `file/archive`. If the file name's extension is supported (`.zip`, `.tar.gz`), the node extracts the files inside the archive into a given directory.
+
+The node can also decompress gzipped files with the `.gz` extension, and writes the decompressed data to a file with the same name minus the `.gz` extension.
+
+(Nodes that produce file results (for example, [File Pattern|Node:top/filepattern] or [File Compress|Node:top/filecompress]) should automatically tag archive files as `file/archive` based on the extension.)
+
+If you just want to extract files from one or more pre-existing archive files, do the following:
+
+# Create a [File Pattern node|Node:top/filepattern].
+
+    * Set the __Pattern__ to match the archive(s) you want to extract. For example, `$PDG_DIR/sources/*.zip`.
+
+    * Make sure __Split results into separate items__ is on.
+
+    The node will generate work items for each archive, with its `output` attribute set to the archive path. The path should automatically be tagged `file/archive` based on the extension.
+
+# Connect a File Decompress node. Turn on __Output file__ and set it to the directory you want to extract files into.
+
+WARNING:
+    The File Decompress node sets each work item's `output` to the path of the directory it extracted into, not to the list of extracted files, as you might expect.
+
+
+@top_attributes
+
+::`input_archives`
+    #type: string
+
+    A list of input archives that will be decompressed.
+
+::`output_dirs`
+    #type: string
+
+    A list of directories where archives will be extracted into.
+
+
+@parameters
+
+== Node ==
+
+:include processor_common#pdg_workitemgeneration:
+
+:include processor_common#pdg_cooktype:
+
+Files to Decompress:
+    #id: mode
+
+    Determines whether the node should create work items that extract archives from input tasks, or from a custom file path.
+
+Source Tag:
+    #id: sourcetag
+
+    When __Files to Decompress__ is set to __Upstream Output Files__, this parameter determines the file tag used to match the upstream outputs.
+
+Path:
+    #id: path
+
+    When __Files to Decompress__ is set to __Custom Path__, this parameter determines the path to the file that should be decompressed. This path can contain expressions that resolve to a different value for each work item.
+
+Output Folder:
+    #id: extractpath
+
+    Turn this on and set it to the path to the directory you want to extract files into. The node will create the directory if it does not exist.
+
+Add Extracted Files to Outputs:
+    #id: addoutputs
+
+    When this toggle is enabled, the extracted output file paths are added as output files on the work item.
+
+== Caching and Output Files == (cacheandoutput)
+
+:include processor_common#pdg_cachemode:
+
+Expected Outputs From:
+    #id: expectedoutputsfrom
+
+    Determines how expected output files should be specified.
+
+Attribute Name:
+    #id: expectedoutputattr
+
+    Specifies the name of the attribute that contains the file paths(s).
+
+    This parameter is only available when __Expected Outputs From__ is set to __Attribute Name__, 
+
+Custom File Tag:
+    #id: expectedoutputtag
+
+    When on, the custom tag value will be assigned to all output files. Otherwise, PDG will use the existing tag for the file if one has been set, or pick one automatically based on the file extension if a tag does not exist.
+
+Expected Outputs:
+    #id: expectedoutputfiles
+
+    Determines the number of file list entries.
+
+    This parameter is only available when __Expected Outputs From__ is set to __File List__.
+
+Output File:
+    #id: expectedoutputfile
+
+    Specifies the path to the file.
+
+== Schedulers ==
+
+:include processor_common#topscheduler:
+
+:include processor_common#pdg_schedulewhen:
+
+:include processor_common#pdg_workitemlabel:
+
+:include processor_common#pdg_workitemlabelexpr:
+
+:include processor_common#pdg_workitempriority:
+
+:include processor_common#pdg_workitempriorityexpr:
+
+:include processor_common#pdg_commandtype:
+
+:include processor_common#pdg_command:
+
+@related
+
+- [Node:top/filecompress]

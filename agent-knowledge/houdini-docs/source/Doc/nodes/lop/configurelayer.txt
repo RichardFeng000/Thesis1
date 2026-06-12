@@ -1,0 +1,113 @@
+= Configure Layer =
+#type: node
+#context: lop
+#internal: configurelayer
+#icon: LOP/configurelayer
+#group: layers
+#since: 18.0
+
+"""Edits metadata on a layer."""
+
+
+== Overview ==
+
+This node edits metadata that affects how a USD layer functions.
+
+* Some of the metadata is stored on the layer root prim and is saved with the layer on disk.
+
+* Some metadata is stored in the `/HoudiniLayerInfo` prim and controls _how_ the layer is written to disk. This primitive is not saved to any USD output.
+
+
+== Tips ==
+
+* This node will only author a bit of metadata if the corresponding parameter has its checkbox turned on. If the checkbox for a parameter is off, the node will not change any existing metadata corresponding to that parameter.
+
+
+@parameters
+
+Save Path:
+	Where the file will be saved if and when the USD is written to disk (by a [USD Render ROP|Node:out/usd]). (This is stored in `/HoudiniLayerInfo` and is not saved to any USD output.)
+
+	This path can be altered by an [output processor|/solaris/output#processors] if you have them configured on the render node. For example, it is common in Houdini to have file paths relative to `$HIP`, but in USD they should be relative to the root layer file. By default, an output processor on the USD Render ROP does this transformation automatically.
+
+Default Primitive:
+	Sets the [default primitive|/solaris/glossary#default_prim] for this layer. If another USD file references this layer, but does not explicitly name a primitive, it is given the _default primitive_. This sets the default primitive for this layer. It must be a root prim (`/prim_name`) and it must exist in this layer.
+
+Comment:
+	Sets a comment on this layer. This comment has no meaning to USD, but may be used to describe the purpose of the layer, or any other information you may wish to associate with the layer.
+
+Start Time:
+	Sets the start time of the playable range for this layer. (This is not enforced in any way, and the layer may not have any animation. This may be used by [Houdini's viewer|/solaris/view] and tools such as `usdview`.)
+
+End Time:
+	Sets the end time of the playable range for this layer. (This is not enforced in any way, and the layer may not have any animation. This may be used by [Houdini's viewer|/solaris/view] and tools such as `usdview`.)
+
+Time Codes per Second:
+	Applies a scaling factor to time samples stored in the layer. You can use this to non-destructively speed up or slow down animation in the layer.
+
+Frames per Second:
+	For data specified in relation to frames, how many frames fit in a second. (For example, 24 for film, or 30 for NTSC television.)
+
+~~~
+
+Up Axis:
+	#id: upaxis
+
+	Which axis (Y or Z) was treated as "up" when this layer was created. This is not used to transform the layer. It serves as a hint that can help identify the cause of orientation problems when you combine USD layers.
+
+Meters per Unit:
+	#id: metersperunit
+
+	The scale at which the scene was modeled. For example, Houdini scenes are often modeled at meter scale (`1.0`) for physical accuracy, while Maya modelers often work at centimeter scale (`0.01`). Like __Up axis__, Houdini doesn't act on this information (it can't automatically scale layers because it can't know which of all the attributes in the scene represent lengths, distances, movement vectors, and so on). It just serves as a hint to help identify the cause of scaling problems when combining USD layers.
+
+~~~
+
+Color Configuration:
+        Sets the default color configuration to be used to interpret the per-attribute color spaces in the composed USD stage. This is specified as an asset path which can be resolved to the color configuration file.
+
+Color Management System:
+        Sets the name of the color management system used to interpret the color configuration file pointed at by the active __Color Configuration__.
+
+~~~
+
+Render Settings:
+	Path to the `rendersettings` prim in the Scene Graph Tree. This prim is only available when a [Render Settings LOP|Node:lop/rendersettings] or a [Karma Render Settings LOP|Node:lop/karmarendersettings] is present in the scene. By default the path is `/Render/rendersettings`. 
+
+~~~
+
+:include _custom_data:
+
+~~~
+
+:include _stage_variables:
+
+~~~
+
+Also Set Metadata on Stage Root Layer:
+	USD layers each have their own metadata that is controlled through this node. But in addition, USD stage's root layer (which cannot be directly accessed in LOPs) also has metadata which may be the same as or different from any specific layer used to compose the stage. This option allows the metadata described by this node to be copied to the stage's root layer as well as being set on the active layer.
+
+	It is almost always desirable to have the metadata on each component layer match the metadata of the stage's root layer, so this option is on by default.
+
+Flatten Input:
+	Prior to configuring the active layer, you can explicitly combine a series of layers created by earlier nodes in the chain.
+
+	Do not flatten:
+		Don't do anything with other layers.
+
+	Flatten input layers:
+		Flatten all layers in the layer stack into a single layer, and then configure the metadata of that layer.
+
+	Flatten input stage:
+		Flatten the entire stage. This is a much more destructive operation than layer flattening. It bakes overrides, references, and sublayers into a single monolithic tree. Only do this if for some reason you need to incorporate all stage data into a single output file.
+
+Start New Layer:
+	This node is often used to perform the final configuration of a layer's metadata before creating a new layer to be modified by following LOP nodes. Turn this on to explicitly start a new in-memory active layer that subsequent nodes will use.
+
+Set Input Active Layer to Explicit:
+        When this node starts a new layer, the previous active layer can be marked as an explicit layer, even if a __Save Path__ has not been set. Forcing this layer to be marked explicit ensures it will be written to it's own file on disk by the USD ROP, using an automatically generated save path if necessary.
+
+@related
+
+::[Node:lop/configurestage]
+::[Node:lop/configureprimitive]
+::[Node:lop/configureproperty]

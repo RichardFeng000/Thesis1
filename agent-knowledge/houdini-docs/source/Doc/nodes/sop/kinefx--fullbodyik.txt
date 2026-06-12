@@ -1,0 +1,115 @@
+#type:     node
+#context:  sop
+#namespace: kinefx
+#internal: fullbodyik
+#icon: SOP/kinefx-fullbodyik
+#tags: soprigging, rigging, motion, retargeting, fbik, solvers, kinefx
+#since: 18.5
+
+= Full Body IK =
+
+"""Transfer a motion to a SOP-based skeleton using full-body inverse kinematics algorithm."""
+
+@attributes
+
+[Full Body IK Configure Targets|/nodes/sop/kinefx--fbikconfiguretargets] and [Configure Joints|/nodes/sop/kinefx--configurejoints] 
+can be used to set up per-joint properties for the IK solver.
+
+:include _kinefx_common#fbik_targetconfig:
+
+This *Configuration Attribute* dictionary point attribute stores the configurations. 
+For more details on the valid keys, see the `jointoptions` parameter for [Vex:solvephysfbik] and
+[Vex:solvefbik].
+
+@parameters
+
+Group:
+    The group of points to affect.
+
+Root Constrain:
+    #id: constrainroot
+
+    When on, specifies the joint on the _target skeleton_ that will be constrained to its driver prior to the full-body IK solve. This can be useful when retargeting to an animation in which the character turns around more that 180 degrees from the rest pose.
+
+    NOTE:
+        The joint you specify needs to be mapped to a joint on the _source skeleton_ for the retarget.
+
+Solver:
+    #id: solver
+
+    FABRIK (Forward and Backward Reaching Inverse Kinematics):
+        A very fast, simple Full Body IK solver. This solver prefers to be very densely mapped with a high number of iterations to converge nicely and can behave less stably than the Physical Full Body IK solve. This solver is widely used across many different platforms so can be suitable for applications where compatibility is important or where the more physically based solve might be unsuitable.
+
+    Physical Full Body IK (Default):
+        A sophisticated and robust algorithm for solving the Full Body problem on a skeleton, this solver supports Center of Mass calculations and can provide an intuitive solve from very few target transforms. This solver prefers to be sparsely mapped with far fewer iterations that the FABRIK solve.
+
+        NOTE:
+            Increasing the iterations often requires a higher value to be set on the 'Damping' parameter.
+
+Iterations:
+    #id: iterations
+    The number of iterations of the solve to perform.
+
+Damping:
+    #id: damping
+    Damping factor for the solver.
+    Larger values will produce more stable results when, for example, a target is unreachable.
+    A value that is too large, however, will require more iterations to converge.
+    Around 0.5 is typically a suitable initial value.
+
+Tolerance:
+    #id: tolerance
+    The margin of error that we allow the solver to work within. Once achieved, the solver can exit early from its iterations (setting this to 0 will force the solver to always perform the full number of iterations).
+
+Pin Root:
+    #id: pinroot
+    Pin the translation of any points without a parent.
+
+:include _kinefx_common#mapusing:
+
+:include _kinefx_common#mappingattribname:
+
+:include _kinefx_common#attribtomatch:
+
+Delete Mapping Attributes:
+    #id: deletemappingattrs
+    Clean up the attributes used to configure the solver.
+
+Compute Local Transform:
+    #id: computelocaltransform
+    Recompute the local transforms after the solve.
+
+Configuration Attribute:
+    #id: configurationattrib
+    The name of the dictionary point attribute that stores the configurations.
+    See the [Configure Joints SOP |Node:sop/kinefx--configurejoints].
+
+Configure:
+    See the [Full Body IK Configure Targets SOP |Node:sop/kinefx--fbikconfiguretargets].
+
+@inputs
+
+    Target Skeleton:
+        The skeleton which we wish to run the Full Body IK solve onto. Typically this would be the skeleton of the character we wish to transfer animation onto having first mapped the two skeletons to each other use the [Map Points SOP|Node:sop/kinefx--mappoints].
+
+        NOTE:
+            This input does not necessarily have to be static, an animated input can also be modified based upon the driver transforms on the third input.
+
+    Source Skeleton:
+        The driver transforms for the Full Body IK solve.
+
+@outputs
+
+First Output:
+    The skeleton on the first input with the result of the Full Body IK applied.
+
+Second Output:
+    The unmodified __Source Skeleton__.
+
+@related
+- [Node:sop/kinefx--configurejoints]
+- [Node:sop/kinefx--fbikconfiguretargets]
+- [Node:sop/kinefx--fktransfer]
+- [Node:sop/kinefx--rigpose]
+- [Node:sop/kinefx--rigmatchpose]
+- [Node:sop/kinefx--mappoints]

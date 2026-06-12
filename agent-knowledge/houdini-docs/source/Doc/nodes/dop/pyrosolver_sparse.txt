@@ -1,0 +1,716 @@
+#type: node
+#context: dop
+#internal: pyrosolver_sparse
+#icon: DOP/pyrosolver_sparse
+#tags: pyro
+#since: 18.0
+
+= Pyro Solver (Sparse) =
+
+"""Performs a sparse pyro simulation on the given object. This solver can be used to create both fire and smoke."""
+
+See [Pyro look development|/pyro/pyro_look] for information on using the parameters to achieve different flame and smoke looks.
+
+This node is an extension of the [Smoke Solver (Sparse)|Node:dop/smokesolver_sparse]. It considers an extra simulation field (`flame`, which captures the presence of flames) and adds some extra shaping parameters to allow for more control over the emergent look.
+
+:include smokesolver_sparse#setup:
+
+:include smokesolver_sparse#sparse:
+
+== Flame Field ==
+
+The `flame` field stores the remaining lifetime of reactants (such as fuel) that are transported by the flow. This field is replenished through [sourcing|/dyno/fluid_sourcing], and the solver takes care of reducing its values and generating the desired outputs (per settings under the __Flames__ tab). Depending on how close reactants are to depletion, they can 
+- emit soot (enable __Emit Smoke__ to affect the `density` field),
+- increase temperature (enable __Add Temperature__ to affect the `temperature`
+field),
+- cause expansion (turn on __Add Expansion__ to affect the `divergence` field).
+
+Additionally, `flame` can be used as the __Emission Field__ for visualization (on the [Smoke Object (Sparse)|Node:dop/smokeobject_sparse]) or the __Fire Intensity Field__ for rendering (on the
+[Pyro Shader|Node:vop/pyroshader]).
+
+For example, you may want reactants that release a lot of temperature as they are "young", then start emitting soot as they are used up. Assuming `flame` is being sourced with a value of 1, you can accomplish this by setting the __Flame Range__ under __Temperature__ to `0.5-1`, so that reactants generate a temperature output throughout the first half of their life. The __Flame Range__ under __Smoke__ can be set to `0.1-0.4` and remapped using a hill ramp. Then reactants will leave smoke behind during that part of their life; as long as the __Flame Ramp__ evaluates to 0 at both of its endpoints, soot will be generated only within the specified __Flame Range__.
+
+@inputs
+
+:include smokesolver_sparse#input0:
+
+:include smokesolver_sparse#input1:
+
+:include smokesolver_sparse#input2:
+
+:include smokesolver_sparse#input3:
+
+@parameters
+
+== Simulation ==
+
+:include smokesolver_sparse#calcspeed:
+
+:include smokesolver_sparse#timescale:
+
+:include smokesolver_sparse#viscosity:
+
+:include smokesolver_sparse#wind:
+
+:include smokesolver_sparse#advreflect:
+
+=== Temperature ===
+
+:include smokesolver_sparse#tempdiffusion:
+
+:include smokesolver_sparse#tempcooling:
+
+:include smokesolver_sparse#temperature0:
+
+:include smokesolver_sparse#temperature1:
+
+:include smokesolver_sparse#buoyancylift:
+
+==== Gravity ====
+
+:include smokesolver_sparse#grav/:
+
+===== Density Influences Gravity =====
+
+Enable Density Influences Gravity:
+    #id: enable_density_gravity
+    Enable this to apply the gravity force on the fluid, scaled based on the density (or some other specified simulation field). With default settings of the parameters in this tab, it has the effect of making denser regions of the fluid fall faster.
+
+Gravity Scale:
+    #id: density_gravity_scale
+    Scales the overall gravity force applied to the fluid.
+
+Density Field:
+    #id: density_field
+    Specifies the fluid simulation field that will be used to scale the gravity force.
+
+Density Range:
+    #id: density_range
+    The range of values of the __Density Field__ that get mapped to `0-1`.
+
+Density Ramp:
+    #id: density_ramp
+    Ramp that controls the strength of gravity to be applied, based on the remapped __Density Field__.
+
+Terminal Velocity:
+    #id: terminal_velocity
+    Parts of the fluid with a velocity in the direction of gravity greater than or equal to this value will not have any gravity force applied to it. Enable this if you find that the fluid is accelerating due to gravity more than desired. Increase this value if you find that the gravity force deactivates too early.
+
+== Flames ==
+
+Parameters in this tab of the solver control evolution of the `flame` field and its effect on the simulation. Three possible outputs can be generated from `flame`: soot (`density` field), heat (`temperature` field), and expansion (`divergence` field). Each of these sets has an amount, a flame range, and the option to remap the flame field. The `flame` value is first fitted from the respective flame range to the `0-1` range; if remapping is turned on, the ramp is then evaluated at the fitted value. This number is then multiplied by the amount parameter to get the output, which is finally merged with the target field.
+
+Flame Lifespan:
+    #id: flames_lifespan
+    The number of seconds it takes to use up a value of 1 in the `flame` field.
+
+=== Smoke ===
+
+Emit Smoke:
+    #id: soot_doemit
+    When enabled, density is added to the simulation in the specified __Flame Range__.
+
+Emission Amount:
+    #id: soot_amount
+    Amount of density output from the `flame` field. This parameter acts as a multiplier for the remapped `flame` value.
+
+Merge Method:
+    #id: soot_mergemethod
+    Controls how the output of the `flame` field is mixed with the `density` field.
+
+    Max:
+        Larger of the two values is taken. This merge method ensures that `density` does not keep accumulating.
+    Add:
+        Output of the `flame` field is scaled by the timestep and added to the `density` field.
+        
+Flame Range:
+    #id: soot_controlrange
+    The range of values in the `flame` field that will generate an output. The
+    `flame` field is first fitted from this range to `0-1`; if __Remap Flame__
+    is enabled, the __Flame Ramp__ is then evaluated at this value. The final
+    output is the product of this remapped `flame` value and
+    __Emission Amount__.
+
+Remap Flame:
+    #id: soot_remapcontrol
+    When enabled, __Flame Ramp__ is evaluated at the refitted flame value (from
+    __Flame Range__ to `0-1`) to generate the output.
+
+Flame Ramp:
+    #id: soot_controlramp
+    Ramp that controls outputs at different `flame` field values.
+
+Use Control Field:
+    #id: soot_usecontrolfield
+    #contentfrom: gasburn#smoke_usecontrol
+
+Control Field:
+    #id: soot_controlfield
+    #contentfrom: gasburn#smoke_controlfield
+
+Control Range:
+    #id: soot_controlfieldrange
+    #contentfrom: gasburn#smoke_controlrange
+
+Remap Control Field:
+    #id: soot_remapcontrolfield
+    #contentfrom: gasburn#smoke_remapcontrol
+
+Control Field Ramp:
+    #id: soot_controlfieldramp
+    #contentfrom: gasburn#smoke_controlramp
+
+=== Temperature ===
+
+Add Temperature:
+    #id: temperature_doadd
+    When enabled, temperature is added to the simulation in the specified __Flame Range__.
+
+Temperature Amount:
+    #id: temperature_amount
+    Amount of temperature output from the `flame` field. This parameter acts as a multiplier for the remapped `flame` value.
+
+Merge Method:
+    #id: temperature_mergemethod
+    Controls how the output of the `flame` field is mixed with the `temperature` field.
+
+    Pull:
+        Wherever output from the `flame` field exceeds the `temperature` value, `temperature` is pushed towards the output. This merge method ensures that `temperature` does not keep accumulating.
+    Add:
+        Output of the `flame` field is scaled by the timestep and added to the `temperature` field.
+
+Strength:
+    #id: temperature_pullstrength
+    How strongly the `temperature` field values are pushed towards the hotter `flame` output when __Merge Method__ is set to __Pull__.
+
+Flame Range:
+    #id: temperature_controlrange
+    The range of values in the `flame` field that will generate an output. The `flame` field is first fitted from this range to `0-1`; if __Remap Flame__ is enabled, the __Flame Ramp__ is then evaluated at this value. The final output is the product of this remapped `flame` value and __Temperature Amount__.
+
+Remap Flame:
+    #id: temperature_remapcontrol
+    When enabled, __Flame Ramp__ is evaluated at the refitted flame value (from __Flame Range__ to `0-1`) to generate the output.
+
+Flame Ramp:
+    #id: temperature_controlramp
+    Ramp that controls outputs at different `flame` field values.
+
+Use Control Field:
+    #id: temperature_usecontrolfield
+    #contentfrom: gasburn#temperature_usecontrol
+
+Control Field:
+    #id: temperature_controlfield
+    #contentfrom: gasburn#temperature_controlfield
+
+Control Range:
+    #id: temperature_controlfieldrange
+    #contentfrom: gasburn#temperature_controlrange
+
+Remap Control Field:
+    #id: temperature_remapcontrolfield
+    #contentfrom: gasburn#temperature_remapcontrol
+
+Control Field Ramp:
+    #id: temperature_controlfieldramp
+    #contentfrom: gasburn#temperature_controlramp
+
+=== Expansion ===
+
+Add Expansion:
+    #id: div_doadd
+    When enabled, goal divergence is added to the simulation in the specified __Flame Range__, causing expansion.
+
+Expansion Rate:
+    #id: div_amount
+    Amount of divergence from the `flame` field. Larger values result in a more violent expansion. Negative values cause the gas to be sucked inwards (instead of blown outwards).
+
+Flame Range:
+    #id: div_controlrange
+    The range of values in the `flame` field that will generate an output. The `flame` field is first fitted from this range to `0-1`; if __Remap Flame__ is enabled, the __Flame Ramp__ is then evaluated at this value. The final output is the product of this remapped `flame` value and __Expansion Rate__.
+
+Remap Flame:
+    #id: div_remapcontrol
+    When enabled, __Flame Ramp__ is evaluated at the refitted flame value (from __Flame Range__ to `0-1`) to generate the output.
+
+Flame Ramp:
+    #id: soot_controlramp
+    Ramp that controls outputs at different `flame` field values.
+
+Use Control Field:
+    #id: div_usecontrolfield
+    #contentfrom: gasburn#div_usecontrol
+
+Control Field:
+    #id: div_controlfield
+    #contentfrom: gasburn#div_controlfield
+
+Control Range:
+    #id: div_controlfieldrange
+    #contentfrom: gasburn#div_controlrange
+
+Remap Control Field:
+    #id: div_remapcontrolfield
+    #contentfrom: gasburn#div_remapcontrol
+
+Control Field Ramp:
+    #id: div_controlfieldramp
+    #contentfrom: gasburn#div_controlramp
+
+== Shape ==
+
+The shape of the resultant smoke can be greatly changed by tweaking the
+settings that are located in this section. Depending on values of these
+parameters, simulation results may fall anywhere between simple laminar
+smoke flow to small fires to huge explosions.
+
+_Dissipation_ reduces the density of smoke over time, so that it fades and
+eventually disappears. It is important to set an appropriate value for the
+__Clamp Below__ parameter when performing a sparse simulation. Otherwise,
+tiny density values will linger and unnecessarily inflate the active
+simulation region.
+
+_Disturbance_ and _shredding_ apply random forces to break up the
+simulation. Former exerts linear accelerations and is useful for breaking up
+smooth smoke caps. The latter rotates velocities to redirect the flow.
+Shredding is effective at adding chaotic motion without speeding up or
+slowing down the flow; it is especially useful for fire simulations, which
+are dominated by vertical licks when no shredding is used.
+
+_Turbulence_ can be used to add powerful large-scale noise to the simulation
+velocities.
+
+_Wind_ simulates a passive wind force that can be used to blow the smoke in
+a desired direction. This force is treated separately by advection, so the
+simulation velocity field will not reflect the presence of this wind.
+
+Each shaping operation has a checkbox to turn it on and a scaling factor to
+specify how strongly to apply it. There is also a tab containing further
+parameters for each built-in operator. A common theme here is the control
+field, which can be used to spatially attenuate strength of the shaping
+operator. When enabled, value of the __Control Field__ is fitted from the
+__Control Range__ to `0-1`; this is further passed through the
+__Control Ramp__ if __Remap Control Field__ is enabled. The remapped control
+value is then applied as a scaling factor on top of the global strength.
+
+Dissipation:
+    #id: dissipation
+    Causes smoke to disappear over time. Low values cause smoke to disappear
+    more slowly. A value of `0.1`, for example, means that `10%` of the
+    smoke will disappear every twenty-fourth of a second, whereas a value of
+    `1` will make all smoke disappear immediately.
+
+    See the [Dissipation tab|#dissipationtab] below.
+
+Disturbance:
+    #id: disturbance
+    Introduces random forces to the simulation to add higher frequency
+    details without changing the general motion or the overall shape. This
+    operator is useful for breaking up undesirable smooth features in the
+    smoke.
+
+    See the [Disturbance tab|#disturbancetab] below.
+
+Shredding:
+    #id: shredding
+    Randomly redirects the flow without speeding it up or slowing it down.
+    This operator is especially useful for flame simulations, where it can
+    be used to emulate random motion of licks characteristic to fire.
+
+    See the [Shredding tab|#shreddingtab] below.
+
+Turbulence:
+    #id: turbulence
+    Adds "churning" noise to the velocity field. You should generally use
+    this operator to add powerful large-scale noise, and rely on disturbance
+    and shredding for smaller features.
+
+    See the [Turbulence tab|#turbulencetab] below.
+
+Wind:
+    #id: wind
+    Adds a passive wind to the simulation. This force is treated separately
+    by advection, so the simulation velocity field will not reflect the
+    presence of this wind.
+
+    See the [Wind tab|#windtab] below.
+
+=== Dissipation === (dissipationtab)
+
+Clamp Below:
+    #id: dissipation_clampbelow
+    When this option is turned on, density values that fall below the
+    provided threshold are driven all the way down to `0`. It is recommended
+    to leave this enabled for sparse simulations, for otherwise tiny density
+    values will keep the active region unnecessarily large.
+
+==== Control Settings ====
+
+:include control_settings_no_influence:
+
+=== Disturbance === (disturbancetab)
+
+Threshold Field:
+    #id: disturbance_thresholdfield
+    Disturbance is meant to mimic random motion in the air surrounding the
+    smoke. To this end, it is applied only where the value of the
+    __Threshold Field__ falls below __Cutoff__.
+
+Cutoff:
+    #id: disturbance_threshold
+    Disturbance is applied only where value of the __Threshold Field__ falls
+    below this __Cutoff__.
+
+Mode:
+    #id: disturbance_mode
+    #contentfrom: gasdisturb#mode
+
+Reference Scale:
+    #id: disturbance_refscale
+    Variance of the aggregated force over a region of this size will be
+    equal to __Disturbance__ amount when __Mode__ is set to __Continuous__.
+    Provides a scale for normalizing the force against voxel size. A larger
+    value for this parameter will increase magnitude of the applied force.
+
+    TIP:
+        You should set this parameter to a reasonable value for your scene
+        scale and leave it there. The global __Disturbance__ amount can be
+        used to more finely control how much force is applied.
+
+Base Block Size:
+    #id: disturbance_blocksize
+    #contentfrom: gasdisturb#blocksize
+
+Pulse Length:
+    #id: disturbance_pulselength
+    #contentfrom: gasdisturb#pulselength
+
+Lacunarity:
+    #id: disturbance_lacunarity
+    #contentfrom: gasdisturb#lacunarity
+
+Roughness:
+    #id: disturbance_rough
+    #contentfrom: gasdisturb#rough
+
+Max Octaves:
+    #id: disturbance_maxoct
+    #contentfrom: gasdisturb#maxoct
+
+==== Control Settings ====
+
+:include control_settings_no_influence:
+
+==== Visualization ====
+
+Visualize Strength:
+    #id: disturbance_visualize
+    #contentfrom: gasdisturb#visualize
+
+Visualization Field:
+    #id: disturbance_visfield
+    #contentfrom: gasdisturb#visfield
+
+Mode:
+    #id: disturbance_vismode
+    #contentfrom: gasdisturb#vismode
+
+Plane Orientation:
+    #id: disturbance_visplane
+    #contentfrom: gasdisturb#visplane
+
+Plane Position:
+    #id: disturbance_visplaneposition
+    #contentfrom: gasdisturb#visplaneposition
+
+Color Mapping:
+    #id: disturbance_viscolormode
+    #contentfrom: gasdisturb#viscolormode
+
+Guide Range:
+    #id: disturbance_visrange
+    #contentfrom: gasdisturb#visrange
+
+Smoke Density:
+    #id: disturbance_visdensity
+    #contentfrom: gasdisturb#visdensity
+
+=== Shredding === (shreddingtab)
+
+Shredding Field:
+    #id: shredding_field
+    Shredding is meant to add chaotic motion inside the fire. To this end,
+    value of the __Shredding Field__ (`flame` by default) is fitted from the
+    __Field Range__ to `0-1` to act as a multiplier on top of the global
+    __Shredding__ amount.
+
+Field Range:
+    #id: shredding_range
+    __Shredding Field__ value is fitted from this range to `0-1` to act as a
+    multiplier on top of the global __Shredding__ amount.
+
+Base Block Size:
+    #id: shredding_blocksize
+    #contentfrom: gasdisturb#blocksize
+
+Pulse Length:
+    #id: shredding_pulselength
+    #contentfrom: gasdisturb#pulselength
+
+Lacunarity:
+    #id: shredding_lacunarity
+    #contentfrom: gasdisturb#lacunarity
+
+Roughness:
+    #id: shredding_rough
+    #contentfrom: gasdisturb#rough
+
+Max Octaves:
+    #id: shredding_maxoct
+    #contentfrom: gasdisturb#maxoct
+
+==== Control Settings ====
+
+:include control_settings_no_influence:
+
+==== Visualization ====
+
+Visualize Strength:
+    #id: shredding_visualize
+    #contentfrom: gasdisturb#visualize
+
+Visualization Field:
+    #id: shredding_visfield
+    #contentfrom: gasdisturb#visfield
+
+Mode:
+    #id: shredding_vismode
+    #contentfrom: gasdisturb#vismode
+
+Plane Orientation:
+    #id: shredding_visplane
+    #contentfrom: gasdisturb#visplane
+
+Plane Position:
+    #id: shredding_visplaneposition
+    #contentfrom: gasdisturb#visplaneposition
+
+Color Mapping:
+    #id: shredding_viscolormode
+    #contentfrom: gasdisturb#viscolormode
+
+Guide Range:
+    #id: shredding_visrange
+    #contentfrom: gasdisturb#visrange
+
+Smoke Density:
+    #id: shredding_visdensity
+    #contentfrom: gasdisturb#visdensity
+
+=== Turbulence === (turbulencetab)
+
+Swirl Size:
+    #id: turbulence_swirlsize
+    Base swirl size in world units. Lower values produce smaller, more
+    localized vortices, while larger values give rise to coherent long-range
+    forces.
+
+Grain:
+    #id: turbulence_grain
+    Controls the ratio of amplitudes between successive noise bands. Higher
+    values increase the prevalence of higher-frequency vortices (smaller
+    than the base __Swirl Size__).
+
+Pulse Length:
+    #id: turbulence_pulselength
+    Governs how fast the noise evolves. Higher values of this parameter
+    result in slower evolution.
+
+Seed:
+    #id: turbulence_seed
+    Acts as an offset into the noise field. Change this value to modify the
+    resultant forces.
+
+Levels:
+    #id: turbulence_levels
+    Number of turbulence levels to apply. Each successive layer has half the
+    swirl size, and amplitude of the previous layer scaled by __Grain__.
+
+Influence Field:
+    #id: turbulence_influencefield
+    This field determines which areas are affected by turbulence. In
+    particular, turbulence is applied wherever value of this field exceeds
+    __Influence Threshold__.
+
+Influence Range:
+    #id: turbulence_infthreshold
+    When __Use as Range__ is turned off, the turbulence is applied wherever value of the __Influence Field__ exceeds the first component of this parameter, while second component is ignored. When __Use as Range__ is turned on, the __Influence Field__ is mapped from this range to `0-1`. This is used to scale the strength of the turbulence.
+
+Use as Range:
+    #id: turbulence_infthreshold_asrange
+    When turned off, the turbulence is applied wherever value of the __Influence Field__ exceeds the first component of __Influence Range__. The second component is ignored. When this is on, the __Influence Field__ is mapped from this range to `0-1`. This is used to scale the strength of the turbulence.
+
+==== Control Settings ====
+
+:include control_settings_no_influence:
+
+==== Visualization ====
+
+Visualize Turbulence:
+    #id: turbulence_visualize
+    This option can be turned on to visualize the applied turbulence force.
+
+Plane Orientation:
+    #id: turbulence_guideplane
+    Orientation of the cutting plane for visualization.
+
+Visualization Type:
+    #id: turbulence_guidevistype
+    The method for coloring the force streamers. See
+    [Vector Field Visualization|Node:dop/vectorfieldvisualization] help for
+    more information on these types.
+
+Visualization Mode:
+    #id: turbulence_guidevismode
+    Determines how values in the __Visualization Range__ are converted to
+    colors.
+
+Visualization Scale:
+    #id: turbulence_guidevisscale
+    Magnitude of the force is multiplied by this value to calculate the
+    actual speed to use when the __Visualization Mode__ is set to
+    __Speed__.
+
+    NOTE:
+        The magnitude is scaled by this value before mapping from the
+        __Visualization Range__.
+
+Plane Position:
+    #id: turbulence_guideplaneval
+    Relative position of the cutting plane inside the bounding box.
+
+Streamer Length:
+    #id: turbulence_guidestreamlen
+    Distance in world space that each streamer will travel.
+
+    NOTE: 
+        Streamer lengths are not indicative of force magnitude.
+
+Streamer Minimum Speed:
+    #id: turbulence_guideminspeed
+    The cut-off force magnitude at which the streamers will be abandoned.
+
+Visualization Range:
+    #id: turbulence_guiderange
+    When __Visualization Mode__ is set to __Speed__, the scaled force
+    magnitude is fitted from this range to `0-1` before being mapped to
+    color (per __Visualization Mode__).
+
+=== Wind === (windtab)
+
+Wind Direction:
+    #id: wind_direction
+    Which direction the wind is blowing in. The actual wind velocity is the
+    product of __Wind Direction__ and __Wind__ strength.
+
+== Color ==(color)
+
+The solver is capable of managing the smoke object's color data. To this
+end, it takes care of two fields: `Cd`, which stores the color value that
+can be used as the __Diffuse Field__ for visualization, and `Alpha`, which
+contains the amount of color at each point in space. The `Alpha` field is
+important for determining how colors should be mixed. For example, if white
+and black smoke mix, the resultant gray will be lighter if the white
+component has a higher `Alpha` value. The clip below provides a visual
+comparison: yellow smoke in the right clip is sourced with a larger value of
+`Alpha`.
+
+:video:
+    #src: /videos/smoke_color_alpha.mp4
+
+Dissipation:
+    #id: color_dissipation
+    Causes the amount of color to reduce over time. By default, only the
+    `Alpha` channel is dissipated; this does not directly affect smoke's
+    color, but makes it easier to mix in new color via sourcing. When
+    __Only Dissipate Alpha__ is disabled (under the __Dissipation__ subtab),
+    `Cd` values will also decay toward the smoke's __Default Color__ (as set
+    on the [Smoke Object (Sparse)|Node:dop/smokeobject_sparse] node).
+
+Blur:
+    #id: color_blur
+    Blurs the smoke's color field by mixing its values in neighborhoods of the given size.
+
+Sharpening:
+    #id: color_sharpening
+    Sharpens the smoke's color field, effectively discouraging mixing of different colors.
+    
+    NOTE:
+        Large values of the sharpening parameter may introduce visible
+        artifacts. In some cases, the added noise can be reduced by
+        increasing the sharpening __Threshold__.
+
+=== Dissipation ===
+
+When dissipation is on, the amount of color in the smoke reduces over
+time, making it easier to source new color. If __Only Dissipate Alpha__ is
+turned off, then the smoke's color will also dissipate toward the smoke's
+default color.
+
+:video:
+    #src: /videos/smoke_color_dissipate.mp4
+
+Only Dissipate Alpha:
+    #id: color_diss_onlydecayalpha
+    When this option is turned on, only the `Alpha` values are affected by
+    dissipation: this makes it easier to color "older" smoke through
+    sourcing. Disabling this parameter will cause dissipation to also drive
+    `Cd` values toward the smoke's default color. That is, when
+    __Only Dissipate Alpha__ is turned off, the smoke will gradually change
+    its color back to the default value.
+
+:include control_settings_no_influence:
+
+=== Blur ===
+
+Blur encourages mixing of smoke colors.
+
+:video:
+    #src: /videos/smoke_color_blur.mp4
+
+Radius:
+    #id: color_blur_radius
+    Controls how far out the colors will blur per second.
+
+Filter:
+    #id: color_blur_radius
+    Shape of the blur kernel.
+
+=== Sharpening ===
+
+Sharpening fights mixing, helping preserve sharp boundaries between colors.
+
+:video:
+    #src: /videos/smoke_color_sharpen.mp4
+
+Radius:
+    #id: color_sharpen_radius
+    Sharpening boosts the deviation of colors from averaged (blurred)
+    values. This parameter controls the distance to which blurring is
+    performed.
+
+Threshold:
+    #id: color_sharpen_threshold
+    Sharpening boosts the deviation of colors from averaged (blurred)
+    values. If the deviation falls below this threshold at a voxel, no
+    sharpening is done to it. Increasing this value can help reduce the
+    amount of introduced sharpening noise.
+
+:include smokesolver_sparse#advancedtab:
+
+@related
+
+- [Pyro Effects|/pyro/pyro]
+- [Smoke Object (Sparse)|Node:dop/smokeobject_sparse]
+- [Smoke Solver (Sparse)|Node:dop/smokesolver_sparse]
+

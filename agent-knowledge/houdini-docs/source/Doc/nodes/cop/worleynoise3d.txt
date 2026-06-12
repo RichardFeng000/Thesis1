@@ -1,0 +1,114 @@
+#type:     node
+#context:  cop
+#internal: worleynoise3d
+#icon:     COP/worleynoise3d
+
+= Worley Noise 3D =
+
+"""Generates Worley noise from 3D locations."""
+
+This node generates a noise pattern using [Worley noise|Wp:Worley_noise]. Worley noise is useful for producing cellular patterns. Unlike the [Worley Noise COP|Node:/cop/worleynoise], the source location is the pixel's world coordinates instead of its image coordinates.
+
+@parameters
+
+Element Size:
+    #id: elementsize
+    
+    The size (in [world coordinates|/copernicus/spaces]) of the basic element of the noise. You can turn on the [Smallicon:BUTTONS/decompose_transforms] __Per-Component Controls__ button to adjust this further using the __Element Scale__ parameter.
+    
+Element Scale:
+    #id: elementscale
+    
+    When the [Smallicon:BUTTONS/decompose_transforms] __Per-Component Controls__ button is on, this is the per-axis scaling of the element size for anistropic noise.
+    
+Jitter:
+    #id: jitter
+
+    The amount of random noise to add to each point's position on a grid. The random noise is added before the Worley noise measures the distance to the points. You can turn on the [Smallicon:BUTTONS/decompose_transforms] __Per-Component Controls__ button to adjust this further using the __Jitter Scale__ parameter.
+    
+    NOTE:
+        Values greater than `1` may produce artifacts because they jitter past the search radius.
+    
+Jitter Scale:
+    #id: jitterscale
+    
+    When the [Smallicon:BUTTONS/decompose_transforms] __Per-Component Controls__ button is on, this is the per-axis scaling of the jitter.
+    
+Metric:
+    #id: metric
+
+    The metric for computing the distance to a point.
+    
+    Euclidean:
+        Use the length of the line segment between the two axial points to define the distance between the two points. This can result in circular shapes. See [Euclidean distance|Wp:Euclidean_distance] for more information.
+        
+    Manhattan:
+        Use the sum of the differences between the two axial points to define the distance between the two points. This can result in diamond shapes. See [Taxicab geometry|Wp:Taxicab_geometry] for more information.
+
+    Chebyshev:
+        Use the maximum difference between the two axial points to define the distance between the two points. This can result in square shapes. See [Chebyshev distance|Wp:Chebyshev_distance] for more information.
+    
+Offset:
+    #id: off
+    
+    The amount to offset the entire noise function in world coordinates.
+
+== Post Processing == (postprocessing)
+
+NOTE:
+    The node applies the post-processing operations in the order they're listed.
+
+Complement:
+    :include /nodes/cop/_parameter_descriptions#post_docomplement/:
+
+Bias:
+    :include /nodes/cop/_parameter_descriptions#post_bias/:
+
+Gain:
+    :include /nodes/cop/_parameter_descriptions#post_gain/:
+
+Gamma:
+    :include /nodes/cop/_parameter_descriptions#post_gamma/:
+
+Contrast:
+    :include /nodes/cop/_parameter_descriptions#post_contrast/:
+
+Clamp Minimum:
+    :include /nodes/cop/_parameter_descriptions#post_minimum/:
+
+Clamp Maximum:
+    :include /nodes/cop/_parameter_descriptions#post_maximum/:
+
+@inputs
+    :include /nodes/cop/_input_descriptions#size_ref/:
+
+    pos:
+        An RGB layer or Vector VDB for the position of each pixel to evaluate the
+        noise at.
+
+@outputs
+    dist1:
+        A Mono layer or VDB with distance to the nearest point.
+
+    dist2:
+        A Mono layer or VDB with the distance to the second nearest point.
+        Commonly `dist2 - dist1` is used as a border estimate.
+
+    border:
+        An SDF Mono or VDB layer storing the exact distance to the border
+        between the two closest points.  
+
+        Because this is a 2d slice of a 3d cell, the distance function
+        will appear to have non-uniform sizes if the boundary plane
+        isn't perpendicular to the layer.
+
+    center:
+        A RGB layer or VDB storing the image coordinates of the closest grid
+        point.  
+
+    id:
+        An ID layer or VDB storing the hash of the closest grid point.  Note
+        this can be negative.
+
+@related
+- [Node:cop/fractalnoise3d]

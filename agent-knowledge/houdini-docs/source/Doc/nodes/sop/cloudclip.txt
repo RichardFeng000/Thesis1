@@ -1,0 +1,188 @@
+= Cloud Clip =
+
+#type:     node
+#context:  sop
+#internal: cloudclip
+#icon:     SOP/cloudclip
+#tags: clouds
+#since: 20.0
+
+"""Splits a fog volume in half using a clipping plane."""
+
+== Overview ==
+
+You can use this operator as a modeling tool for hero cloud and sky volumes. Enable __Noise Displacement__ to create cloud details along the clipping plane to create interesting details for the bottom of the cloud. 
+
+Additionally, you can output a distance mask from the clipping plane, which can be used, for example, to apply wispy noise (using [Cloud Wispy Noise|Node:sop/cloudwispynoise]) with varying strength to the clipped half of the cloud. 
+
+
+@parameters
+
+== General ==
+
+Use Mask Volume:
+    #id: usemask
+    Keep only parts of the volume that is covered by the fog volume mask (named according to __Mask Volume__) from the second input. This will have no effect when the second input is empty.
+    
+Invert Mask:
+    #id: invertmask
+    Negates the fog volume mask from the second input, if any.        
+    
+Invert Clipping:
+    #id: negate
+    Negates the clipping selection. Instead of sending things that match on the first output, send things that match as the second output.
+    
+== Clipping ==
+
+~~ Plane ~~
+
+Origin:
+    #id: origin
+    Origin of the clipping plane.
+    
+Direction:
+    #id: dir
+    Normal vector of the clipping plane.
+    
+Distance:
+    #id: dist
+    Distance to translate the clipping plane along its normal.
+    
+~~ Noise Displacement ~~
+
+Noise Displacement:
+    #id: donoise
+    Turns on displacement noise on the clipping plane, that will add cloud like features along the otherwise flat clipping plane.
+
+:include /nodes/vop/cloudnoise#noisetype:
+    
+:include /nodes/vop/cloudnoise#amp:
+    
+:include /nodes/vop/cloudnoise#elementsize:    
+  
+:include /nodes/vop/cloudnoise#elementscale:
+
+:include /nodes/vop/cloudnoise#offset:
+
+:include /nodes/vop/cloudnoise#offsetv:
+    
+Rest Position Bias:
+    #id: restposbias
+    By default the noise pattern is evaluated on the 2D clipping plane, therefore the displacement will have the characteristic of a grid displaced along it's normals. In contrast, a value of `0` will evaluate the noise pattern in 3D space, which overall looks more neutral, however it is more likely to generate unwanted isolated fog islands around the clipping. Any value in-between will make the displacement blend between the two methods. 
+    
+    
+~~ Worley Details ~~
+
+:include /nodes/vop/cloudnoise#doworleydetails:
+
+:include /nodes/vop/cloudnoise#worleyblend:
+
+:include /nodes/vop/cloudnoise#worleyerosion:
+
+:include /nodes/vop/cloudnoise#worleyelementsizescale:
+
+
+~~ Value Correction ~~
+
+:include /nodes/vop/cloudnoise#bias:
+
+:include /nodes/vop/cloudnoise#gain:
+
+:include /nodes/vop/cloudnoise#gamma:
+
+:include /nodes/vop/cloudnoise#contrast:
+    
+:include /nodes/vop/cloudnoise#invert:    
+    
+~~ Fractal ~~
+
+:include /nodes/vop/cloudnoise#oct:
+
+:include /nodes/vop/cloudnoise#lac:
+
+:include /nodes/vop/cloudnoise#rough:
+    
+    
+~~ Warping ~~
+
+
+:include /nodes/vop/cloudnoise#distort:
+
+:include /nodes/vop/cloudnoise#stretch:
+
+:include /nodes/vop/cloudnoise#droop:
+
+:include /nodes/vop/cloudnoise#droopdir:
+
+:include /nodes/vop/cloudnoise#dofold:
+   
+    
+~~ Smooth Edge Density ~~
+
+Adjust Edge Density:
+    #id: doedgedensity
+    Smooths the density of the fog volume at the edge of the clipping plane.
+    
+Edge Thickness:
+    #id: edgethickness
+    Controls how much the fog volume at the edge of the clipping plane should be smoothed into the volume. Use this to soften the otherwise very harsh volume clipping. 
+        
+Use Control Ramp:
+    #id: edgedensityusecontrol
+    When this is turned on, use the ramp to change the density smoothing into the fog volume.
+    
+Edge Density Ramp:
+    #id: edgedensityramp
+    Controls how the density at the edge of the clipping plane smooths into the volume. 
+    
+== Output ==
+
+~~ Clip Mask ~~
+
+Create Clip Mask:
+    #id: createclipmask
+    When this is turned on, outputs an additional mask volume (named by __Clip Mask Name__) that for each voxel stores the distance from the clipping plane. Use this mask to further modify (for example using the [Cloud Wispy Noise|Node:sop/cloudwispynoise]) the clipped volume with varying strength according to this mask. 
+     
+Volume Visualize:
+    #id: clipmaskvis    
+    Toggle visualization of the clip mask
+        
+Fade Range:
+    #id: clipmaskrange
+    The minimum and maximum distance from the clipping plane. 
+    
+Use Control Ramp:
+    #id: clipmaskusecontrol
+    When this is turned on, use the ramp to change the density between minimum and maximum distance from the clipping plane.
+    
+Fade Ramp:
+    #id: clipmaskramp
+    Use this ramp to control the density between minimum and maximum distance from the clipping plane.
+    
+Upper Padding:
+    #id: maxpad
+    The computed bounding box of the incoming volume is enlarged by these padding values. As you might apply volume displacement after this node on the clipped volume (for example using [Cloud Wispy Noise|Node:sop/cloudwispynoise]), the bound of this mask must be large enough to encompass the displaced clipped volume.
+    
+Lower Padding:
+    #id: minpad
+    The computed bounding box of the incoming volume is enlarged by these padding values. As you might apply volume displacement after this node on the clipped volume (for example using [Cloud Wispy Noise|Node:sop/cloudwispynoise]), the bound of this mask must be large enough to encompass the displaced clipped volume.
+    
+== Bindings ==
+
+~~ Bindings ~~
+
+Density Volume:
+    #id: density_volumename
+    The name of the volume to be used as density. Usually you should leave this as `density`. 
+    
+Mask Volume:
+    #id: mask_volumename
+    The name of the volume to be used as mask for the second input. Usually you should leave this as `mask`. 
+    
+Clip Mask Name:
+    #id: clipmaskname
+    The name of the clip mask volume to be used as mask for further processing the clipped volume. Usually you should leave this as `mask`. 
+    
+@related
+- [Cloud Wispy Noise|Node:sop/cloudwispynoise]
+

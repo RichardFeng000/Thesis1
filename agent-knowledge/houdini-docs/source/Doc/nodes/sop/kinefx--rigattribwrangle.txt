@@ -1,0 +1,130 @@
+= Rig Attribute Wrangle =
+
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: rigattribwrangle
+#icon: SOP/kinefx-rigattribwrangle
+#tags: attrs, vops, vex, tech, character, animation, retargeting, kinefx
+#since: 18.5
+
+"""Runs a VEX snippet to modify transform attribute values on a KineFX rig."""
+
+== Overview ==
+
+This node behaves in the same way as the [Icon:/icons/SOP/attribvop.svg] [Attribute Wrangle|Node:sop/attribwrangle], except it has a __Rig__ tab in its parameters. The __Rig__ tab exposes a custom viewport state and parameters to automatically recompute the point transforms for the inputs and output. This node corresponds to the [Rig Attribute VOP SOP|Node:sop/attribvop], but uses a textual VEX snippet instead of a VOP network.
+
+This is a very powerful, low-level node that allows VEX experts to tweak attributes using code.
+
+This node runs the VEX snippet on the detail or every point/primitive/vertex (depending on the __Class__ parameter) in the input geometry. The snippet can edit the input geometry by changing attributes. It can also access information from other geometry using attributes and VEX functions.
+
+* ((MMB))-click on the node to see any error messages from the snippet.
+
+* You can use the VEX function `ch` to evaluate parameters. The path is relative to this node and `ch("parm")` will evaluate the parameter `parm` on this node. This evaluation will be done at the current time.
+
+* Unlike the [Icon:/icons/SOP/attribcreate.svg] [Attribute Create SOP|/nodes/sop/attribcreate] node, this node does _not_ use local variables. Also, all back-tick expressions and `$F` variables will be evaluated at frame 1, _not_ the current time. Please use `@Frame`, `@Time`, or `@TimeInc` instead.
+
+
+== Syntax ==
+
+:include wrangle_syntax:
+
+
+@parameters
+
+== Code ==
+
+Group:
+    #id: group
+    Specifies a subset of points for the input geometry to run the program on. Leave this parameter field blank to affect all points in the input.
+
+Group Type:
+    #id: group_type
+    Specifies what the group is made of.
+
+:include _run_over:
+
+:include pointwrangle#snippet:
+
+Attributes to Create:
+    Specifies a list of allowed names. Attributes are only created if their names match this pattern. The default `*` pattern allows any attribute to be created. Bound attributes, such as `vtxnum`, cannot be created and will be ignored.
+
+:include /vex/_enforce_prototypes:
+
+== Bindings ==
+
+Autobind by Name:
+    When on, attributes are automatically bound to parameters by name. If for some reason you need CVEX parameters to have different names than the corresponding attributes, turn off this parameter and use the __Number of Bindings__ multiparm to set up mappings between __Attribute Name__ and __VEX Parameter__.
+
+Number of Bindings:
+    Multiparm that lets you manually specify the bindings of each name by setting up mappings between __Attribute Name__ and __VEX Parameter__. Integer attributes will bind to integer parameters. Float attributes will bind to float, vector, point, matrix, or matrix4 depending on their tuple size. String attributes will bind to strings.
+
+    Attribute Name:
+        Name of the attribute to bind to the specified __VEX Parameter__.
+
+    VEX Parameter:
+        Name of the parameter to bind to the specified __Attribute Name__.
+
+Autobind Groups by Name:
+    When on, automatically binds any groups to the integer parameter prefixed with `group_`. If for some reason you need CVEX parameters to have different names than the corresponding groups, turn this off and use the __Group Bindings__ multiparm to set up mappings between __Group Name__ and __VEX Parameter__.
+    
+Group Bindings:
+    Multiparm that lets you manually specify the bindings of each group by setting up the mappings between __Group Name__ and __VEX Parameter__.
+
+    Group Name:
+        Name of the group to bind to the specified __VEX Parameter__.
+
+    VEX Parameter:
+        Name of the parameter to bind to the specified __Group Name__.
+
+Evaluation Node Path:
+    VEX functions like `ch()` usually evaluate with respect to this node. This parameter lets you specify a node path to override where the path search starts from. This is useful for embedding in a digital asset, where you want searches to start from the asset root.
+
+Export Parameters:
+    When a VEX parameter is exported, the bound attribute will be created if one doesn't exist. This parameter lets you specify a pattern that can be used to override the export option on the VEX shader to avoid writing to or creating certain attributes. When the pattern matches the VEX parameter, _not_ the bound attribute, the attribute will still be bound for reading.
+
+Update Normals If Displaced:
+    If points are being run over and the `P` attribute is written to, but the `N` attribute is not written to, then any incoming normals will become out-of-date. When this parameter is on, vertex and point normals will be updated when this occurs.
+
+Attribute To Match:
+    Specifies the attribute to use for matching. This attribute must be present on both inputs for matching to occur.  Otherwise, matching is done by element number (for example, point number when running over points). The attribute should be either an integer or string attribute. This controls how the `opinput#_` virtual bindings connect. For example, you can use `v@opinput1_Cd` to read the second input's `v@Cd` attribute.
+
+Compute Results In Place:
+    When on, the Rig Attribute Wrangle node is able to work on the incoming geometry in place without making a copy of it.  This can speed up processing as one less copy is made, but requires that the VEX code doesn't bind for writing any attributes that are read from the first input.
+
+Output Selection Group:
+    Specifies the name of a group to use as the output selection. When the Highlight flag is enabled for the Rig Attribute Wrangle node, this group will be the output selection used by downstream modeling tools (if they exist).
+
+:include /nodes/sop/attribvop#vex_precision:
+
+== Rig ==
+
+Viewport State:
+    #id: viewerstate
+    Specifies a string pointing to a valid viewport state name.
+
+Compute Transforms for Output:
+    #id: compute
+    When on, computes the transforms for the output. Gives you the same behavior as adding a [Icon:/icons/SOP/kinefx-computetransform.svg] [Compute Transform SOP|/nodes/sop/kinefx--computetransform] node after the output.
+
+Compute Transforms for Input 1:
+    #id: compute1
+    When on, computes the transforms for Input 1. Gives you the same behavior as adding a [Icon:/icons/SOP/kinefx-computetransform.svg] [Compute Transform SOP|/nodes/sop/kinefx--computetransform] before the input.
+
+Compute Transforms for Input 2:
+    #id: compute2
+    When on, computes the transforms for Input 2. Gives you the same behavior as adding a [Icon:/icons/SOP/kinefx-computetransform.svg] [Compute Transform SOP|/nodes/sop/kinefx--computetransform] before the input.
+
+Compute Transforms for Input 3:
+    #id: compute3
+    When on, computes the transforms for Input 3. Gives you the same behavior as adding a [Icon:/icons/SOP/kinefx-computetransform.svg] [Compute Transform SOP|/nodes/sop/kinefx--computetransform] before the input.
+
+Compute Transforms for Input 4:
+    #id: compute4
+    When on, computes the transforms for Input 4. Gives you the same behavior as adding a [Icon:/icons/SOP/kinefx-computetransform.svg] [Compute Transform SOP|/nodes/sop/kinefx--computetransform] before the input.
+
+@related
+- [Node:sop/attribvop]
+- [Node:sop/attribwrangle]
+- [Node:sop/kinefx--computetransform]
+- [Node:sop/kinefx--rigattribvop]

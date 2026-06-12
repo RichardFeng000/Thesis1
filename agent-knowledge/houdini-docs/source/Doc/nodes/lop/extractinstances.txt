@@ -1,0 +1,109 @@
+= Extract Instances =
+#type: node
+#context: lop
+#internal: extractinstances
+#icon: LOP/extractinstances
+#tags: instancing
+#since: 18.0
+
+"""Converts ("heroes") an instance into a "real" editable prim."""
+
+
+== Overview ==
+
+Sometimes when working with instanced geometry, you want to replace an instance with a full, editable object.
+
+For example, you might have a destruction simulation with fractured chunks flying around. For chunks that come close to the camera, you often want to replace them with higher-resolution geometry, and art-direct their motion (for example to keep them from intersecting the camera, make them spin more to be more noticeable, or dampen their motion to make them _less_ noticeable, depending on what you want to achieve).
+
+In USD terms, this node copies the contents of an instance into a new prim (with the correct transforms so it appears to be in the same position) and hides the instance, so the new object replaces the instance visually.
+
+
+@parameters
+
+Type:
+    How to select the instance(s) to extract.
+
+    Point Instancer:
+        Specify a list of individual instances using `/<<path>>[<<instance_index>>]` syntax.
+
+    Native Instances:
+        Specify a list of paths to [instanceable prims|/solaris/glossary#instancing].
+
+:include _instances#instances:
+
+:include _instances#nativeinstances:
+
+Primitive Path:
+    The scene graph path _under_ which to put newly extracted prims. Under this prim, for each extracted instance, the node will create an `Xform` prim with the same `name` as the instancer, and under that the extracted prim (named `instance_<<index_number>>`).
+
+    For example, if you set __Primitive Path__ to `/geometry/heroes`, and extract instances `5` and `10` from `/geometry/instancer1`, the node creates the extracted prims at `/geometry/heroes/instancer1/instance_5` and `/geometry/heroes/instancer1/instance_10`.
+
+Primitive Name:
+    When enabled, set the extracted primitive names to be prefixed by this instead of the original primitive name.
+
+Flatten Hierarchy:
+    Output all extracted primitives directly under the __Primitive Path__. 
+
+    WARNING:
+        This can cause output primitive path clashes when extracting from multiple instancers simultaneously.
+
+Prototype:
+    Where to copy the "extracted" prim from.
+
+    From instances:
+        Use the prototype the instance was instancing.
+
+    From Existing Primitives:
+        Get the prim from an arbitrary path in the scene graph tree. For example, you might replace an instance with a higher-resolution "hero" geometry, or switch between render and proxy purposes. The node takes care of hiding the instance and copying its transform.
+
+Prototype Primitive:
+    When __Prototype__ is __From Existing Primitives__, the scene graph path to the prim to copy to make the "extracted" prim.
+
+Modify Source Primitive:
+    When __Prototype__ is __From Existing Primitives__, what to do with the primitive you based the "extracted" prim on (from __Prototype Primitive__).
+    
+    Do Not Modify Source Primitives:
+        Don't do anything to the original prim.
+
+    Hide Source Primitive:
+        Set the visibility of the original prim to "hidden".
+
+Make Instanceable:
+    Make extracted reference prims instanceable.
+
+Bind Materials:
+    Recreate the instance's material bindings on the extracted prim. (If the bound material is a descendant of the prototype, the materials will work automatically when extracted. Otherwise you can turn this on to rewrite the bindings.)
+
+Deactivate Entirely Extracted Instancers:
+    When all instances are extracted, this option deactivates the original point instancer.
+
+Scalar Primvars with Unauthored Element Size:
+    When inherited primvars' element size isn't authored, create scalar primvars instead of array primvars on the extracted instances.
+
+~~~ Extraction Frame ~~~
+
+Extracting instances can be costly, and while the instances you want to extract may not be time dependent, the stage itself may be. This would force the node to cook every frame, unnecessarily.
+
+These parameters let you "freeze" the extraction at a specific frame, making the stage non time-dependent. 
+
+If you do this, the entire stage will be frozen. You may want to branch off the extraction and prune all other prims before [sublayering|Node:lop/sublayer] the extracted prim(s) back onto the stage.
+
+Method:
+    How to specify the time at which to extract the instance(s), either by frame or by time.
+
+Frame:
+    The frame number at which to extract the instance(s). The default is an expression `$F`, which uses animation if present. To always extract from a frozen stage, delete the expression and set this to an explicit frame number.
+
+Time:
+    The time (in seconds) at which to extract the instance(s). The default is an expression `$T`, which uses animation if present. To always extract from a frozen stage, delete the expression and set this to an explicit time.
+
+Integer Frames:
+    Rounds the __Frame__ to the nearest integer frame, avoiding fractional frame cooking. Note that when shifting by time, fractional frames are always allowed. 
+
+@related
+
+- [Node:lop/editprototypes]
+- [Node:lop/retimeinstances]
+- [Node:lop/sopimport]
+
+

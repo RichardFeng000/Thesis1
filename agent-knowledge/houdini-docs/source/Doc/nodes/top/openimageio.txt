@@ -1,0 +1,568 @@
+= OpenImageIO =
+
+#type:      node
+#context:   top
+#internal:  openimageio
+#icon:      TOP/openimageio
+#since: 20.0
+
+"""Provides easy access to the OpenImageIO's command line tool, also known as `oiiotool`, to perform operations on images such as color space conversion, color mapping, resizing, text overlay, and box overlay."""
+
+== Overview ==
+
+This node creates work items that use the `oiiotool` command line program to manipulate images. The __Operation__ parameter chooses between different options of modifying images.
+
+This allows for powerful color space manipulation functionality without requiring you to install any other programs.
+
+== How To ==
+
+# Select your desired input and output file paths.
+# Select your desired operation with the __Operation__ parameter. Parameters denoting options specific to this operation will appear. 
+# Set both the operation-specific options and the general options for your desired output image.
+
+== Tips and notes ==
+
+* You can access the full set of `oiiotool` options by writing a custom command in the __Custom Command__ parameter. *Note:* This overrides the input and output files as well.
+
+* You can also use __Extra Operations__ to add additional operations that are a part of `oiiotool` but are not in the node interface.
+
+* If you need access to a specific copy of `oiiotool`, you can override the binary used by the node in the __Custom OpenImageIO Binary__ parameter.
+
+=== `hoiiotool` ===
+
+:include /ref/utils/_hoiiotool#linked_description/:
+
+:include /ref/utils/_hoiiotool#options/:
+
+:include /ref/utils/_hoiiotool#version/:
+
+@top_attributes
+::`operation`
+    #type: integer
+
+    The OpenImageIO operation that is performed (`None=0`, `Color Convert=1`, `Color Map=2`, `Resize=3`, `Text=4`, `Box=5`, `Mosaic=6`)
+
+::`batchmode`
+    #type: integer
+
+    The selected batch mode.
+
+::`cookwhen`
+    #type: integer
+
+    The selected __Cook Batch When__ setting.
+
+::`inputsort`
+    #type: integer
+
+    The selected __Sort Input Files By__ setting.
+
+::`inputsource`
+    #type: integer
+
+    The selected __Input Source__ setting.
+
+::`inputfiletag`
+    #type: string
+
+    The [file tag|/tops/filetags] of the input files to use in the operation. 
+
+::`inputfilepath`
+    #type: string
+
+    The file path of the input file to the operation.
+
+::`outputfile`
+    #type: file
+
+    The output file that should result from the operation. 
+
+::`enablecustomargs`
+    #type: integer
+
+    Indicates the work item job should use the user-supplied custom arguments. 
+
+::`customargs`
+    #type: string
+
+    The user-supplied custom arguments to construct the OpenImageIO command when the __Custom Arguments__ field is enabled.
+
+::`openimageiobinarytype`
+    #type: integer
+
+    Indicates where to look for the OpenImageIO binary.
+
+::`customopenimageiobinary`
+    #type: string
+
+    The file path to the OpenImageIO binary when __OpenImageIO Binary__ is set to __Custom Path__.
+
+::`openimageiocommand`
+    #type: string
+
+    The OpenImageIO command built by the node based on the parameter configuration.
+
+
+@parameters
+
+== Node ==
+
+~~~~ Work Items ~~~~
+
+    :include processor_common#pdg_workitemgeneration:
+
+    :include processor_common#pdg_cachemode:
+
+    :include processor_common#pdg_cooktype:
+
+    :include processor_common#pdg_useserviceblock:
+
+    :include processor_common#pdg_servicename:
+
+    Batch Mode:
+        #id: batchmode
+
+        Determines the batch mode of generated work items.
+
+        Off:
+            No batching is performed. Each work item is submitted as its own individual job.
+
+        All Items in One Batch:
+            All work items are submitted as a single batch job and takes place in a single `python` session. This is useful for batch processing images (such as performing a file conversion on a folder of images).
+
+    Cook Batch When:
+        #id: cookwhen
+
+        Determines when batches of work items are scheduled.
+
+        All Items are Ready:
+            The batch is only scheduled once all dependencies on all work items in the batch are satisfied.
+
+        First Item is Ready:
+            The batch is scheduled as soon as the dependencies for its first work item are ready. The OpenImageIO job script communicates back to PDG as the job is running to check the status of the dependencies before cooking each work item in the batch. This incurs a bit more network overhead and requires ongoing communication between the job and PDG.
+
+~~~~ Input ~~~~
+
+    Input Source:
+        #id: inputsource
+
+        Specifies the input source.
+
+        Upstream Output Files:
+            Sets the input to the output files from the upstream work item with the tag specified by the __File Tag__ parameter.
+
+        Custom File Path:
+            Sets the input to the file path specified by the __File Path__ parameter.
+
+    File Tag:
+        #id: inputfiletag
+
+        Specifies the [file tag|/tops/filetags] of the input source.
+
+        This parameter is only available when __Input Source__ is set to __Upstream Output Files__.
+
+    File Path:
+        #id: inputfilepath
+
+        Specifies the input file path.
+
+        This parameter is only available when __Input Source__ is set to __Custom File Path__.
+
+    Sort Input Files By:
+        #id: inputsort
+
+        Chooses how the input files should be sorted.
+
+        None:
+            No sorting is performed on the input files.
+
+        Natural Filename:
+            Uses a natural sort order based on the input filenames.
+
+~~~~ Output ~~~~
+
+    Output File Path:
+        #id: outputfilepath
+
+        Specifies the file path of the output. If the file extension of this path differs from __Input File Path__ then `hoiiotool` will try to convert the file format.
+
+    File Tag:
+        #id: outputfiletag
+
+        Specifies the [file tag|/tops/filetags] of the output.
+
+~~~~ Main Operation ~~~~
+
+    Operation:
+        #id: operation
+
+        Chooses the OpenImageIO operation to use. 
+
+        None:
+            Do nothing. This is useful if you want to convert the image format via the file extension of __Output File Path__ or if you only want to use the __Extra Arguments__.
+        
+        Color Convert:
+            Converts the image from one color space to another.
+
+        Color Map:
+            Creates an RGB color map based on the luminance of the input image.
+
+        Resize:
+            Resizes the image.
+
+        Mosaic:
+            Tiles multiple images side-by-side in a grid.
+
+        Text and Shape:
+            Draws texts and shapes on the image.
+
+	Custom:
+	    Adds a custom string to the Open Image IO command line.
+
+~~~~ Color Convert ~~~~
+
+    Input Color Space:
+        #id: inputcolorspace
+
+        Specifies the color space to interpret the input image as.
+
+    Output Color Space:
+        #id: outputcolorspace
+
+        Specifies the color space to convert to for the resulting output image.
+
+    Color Config Source:
+        #id: colorconfigfiletype
+
+        Chooses which OpenColorIO configuration file to use to get available color spaces for __Input Color Space__ and __Output Color Space__.
+
+        Houdini Configuration:
+            Use the default configuration file bundled with Houdini, for example `$HFS/packages/ocio/cg-config-v1.0.0_aces-v1.3_ocio-v2.1.ocio`. The file path used is the same one returned by the [Hom:hou.Color#ocio_configPath] method.
+
+        Custom Path:
+            Use a path specified in the __Custom Config File__ parameter.
+
+    Custom Config File:
+        #id: customcolorconfig
+
+        Specifies a custom path to an OpenColorIO configuration file.
+
+~~~~ Color Map ~~~~
+
+    Color Map:
+        #id: colormap
+
+        Determines the color map to apply to the input image. It can either be the name of a color map or a list of comma-separated RGB triplets that form a color map curve. For example: `.25,.25,.25,0,.5,0,1,0,0`.
+
+~~~~ Resize ~~~~
+
+    Resize Type:
+        #id: resizetype
+
+        Chooses how to resize the image.
+
+        Absolute (Pixels):
+            The input image is resized so the output image has the specified dimensions.
+
+        Relative (Percent):
+            The output image is scaled the specified percentage of the input dimensions.
+
+    Resize Width Pixels:
+        #id: resizewidthpixels
+
+        Specifies the width of the resulting output image in pixels.
+
+    Resize Height Pixels:
+        #id: resizeheightpixels
+
+        Specifies the height of the resulting output image in pixels.
+
+    Resize Width Percent:
+        #id: resizewidthpercent
+
+        Specifies the width of the resulting output image as a percentage of the width of the input image.
+
+    Resize Height Pixels:
+        #id: resizeheightpercent
+
+        Specifies the height of the resulting output image as a percentage of the height of the input image.
+
+~~~~ Text ~~~~
+    Position Type:
+        #id: textpostype
+
+        Determines the units to use for specifying the position of the overlay text.
+
+        Absolute (Pixels):
+	    Specify the position of the text in absolute pixel values, relative to the top left corner of the image.
+        
+        Relative (Percent):
+	    Specify the position of the text as a percentage of the image size, relative to the top left corner of the image.
+
+    Position (Pixels):
+        #id: textpos
+
+	Specifies the position of the text in pixels. The top-left of the image corresponds to position (0, 0). Increase the X-position to move the text rightwards. Increase the Y-position to move the text downwards.
+
+    Position (Percent):
+        #id: textpospercent
+
+	Specifies the position of the text as a percentage of the image size. The top-left of the image corresponds to (0%, 0%). Increase the X-percentage to move the text rightwards. Increase the Y-percentage to move the text downwards.
+
+    Text X-Align:
+        #id: textxalign
+        
+        Specifies the x-alignment of the text relative to the specified position.
+
+        Left:
+            The left side of the text aligns to the position specified by __X-Position__.
+
+        Right:
+            The right side of the text aligns to the position specified by __X-Position__.
+
+        Center:
+            The center of the text aligns to the position specified by __X-Position__ and __Y-Position.
+        
+    Text Y-Align:
+        #id: textyalign
+
+        Specifies the y-alignment of the text relative to the specified position.
+
+        Base:
+            The base of the text aligns to the position specified by __Y-Position__.
+
+        Top:
+            The top of the text aligns to the position specified by __Y-Position__.
+
+        Bottom:
+            The bottom of the text aligns to the position specified by __Y-Position__.
+
+        Center:
+            The center of the text aligns to the position specified by __Y-Position__.
+
+    Text Size:
+        #id: textsize
+
+        Determines the size of the text.
+
+    Text Shadow Size:
+        #id: textshadowsize
+
+        Determines the size of the outline around the text used to improve text legibility on certain backgrounds.
+    
+    Text Color:
+        #id: textcolor
+        
+        Specifies the RGBA color value of the text.
+
+    Text Font File:
+        #id: textfontfile
+
+        When enabled, specifies the path to the font file that should be used for text overlay. Supported file formats include: `.ttf`, `.pfa`, `.pfb`.
+
+        The dropdown menu displays all of the font files shipped with Houdini in `$HFS/houdini/fonts`. If you are cooking in an environment without Houdini, you need to specify a font file that doesn't depend on Houdini and exists on the computer that cooks the node.
+
+        On MacOS, `oiiotool` cannot find system fonts, so text overlay operations fail without this parameter enabled.
+    
+    Text:
+        #id: text
+
+        Determines the text to be overlayed on the image.
+
+~~~~ Box ~~~~
+    Position Type:
+        #id: boxpostype
+
+        Determines the units to use for specifying the position of the overlay box.
+
+        Absolute (Pixels):
+            Enables absolute pixel units to position the box.
+        
+        Relative (Percent):
+            Enables relative percentage of the image width andheigh to position the box.
+
+    X1-Position (Pixels):
+        #id: boxx1pos
+
+        Specifies the x-position of the first corner of the box in pixels.
+
+    Y1-Position (Pixels):
+        #id: boxy1pos
+
+        Specifies the y-position of the first corner of the box in pixels.
+    
+    X2-Position (Pixels):
+        #id: boxx2pos
+
+        Specifies the x-position of the second corner of the box in pixels.
+
+    Y2-Position (Pixels):
+        #id: boxy2pos
+
+        Specifies the y-position of the second corner of the box in pixels.
+
+    X1-Position (Percent):
+        #id: boxx1pospercent
+
+        Specifies the x-position of the first corner of the box as a percentage of the image width.
+
+    Y1-Position (Percent):
+        #id: boxy2pospercent
+
+        Specifies the y-position of the first corner of the box as a percentage of the image width.
+    
+    X2-Position (Percent):
+        #id: boxx2percent
+
+        Specifies the x-position of the second corner of the box as a percentage of the image height.
+
+    Y2-Position (Percent):
+        #id: boxy2pospercent
+
+        Specifies the y-position of the second corner of the box as a percentage of the image height.
+
+    Box Color:
+        #id: boxcolor
+        
+        Specifies the RGBA color value of the box.
+    
+    Fill Box:
+        #id: boxfilltoggle
+
+        If enabled, the box is solid. If disabled, only the outline of the box renders.
+
+~~~~ Mosaic ~~~~
+
+    Number of Tiles:
+        #id: mosaicnumtiles
+
+        Specifies the number of images to tile for the mosaic. The first value determines the width and the second value determines the height.
+
+    Tile Size:
+        #id: mosaictilesize
+
+        Specifies the size of each tile of the mosaic in pixels. The first value determines the width and the second value determines the height. Each image scales up or down so at least one dimension matches the tile, while still maintaining the same aspect ratio.
+
+    Padding:
+        #id: mosaicpadding
+
+        Determines the width of the black boundary between each tile of the mosaic in pixels. Use this when you want be clearly see the boundary between images.
+
+~~~~ Custom Operation ~~~~
+    
+    Custom Operation:
+	#id: customoperation
+
+	When __Operation__ is set to __Custom Operation__, you can use this parameter to specify a custom string that will be appended to the Open Image IO command line.
+
+~~~~ Subimages ~~~~
+
+    Enable Mipmap:
+        #id: enablemipmap
+
+        Enables mipmapping on the output. This option is only supported by certain file formats, such as `.tif` and `.exr`.
+    
+    Subimages:
+        #id: subimages
+
+        Determines the subimages that `oiiotool` will apply the selected operation to.
+        
+        This option is only available for the operations __Color Convert__ and __Color Map__ and __Box__.
+
+        Default:
+            Perform operations on only the first subimage and output only the first subimage. *Note:* This behavior is true for most, but not all operations. See the `oiiotool` documentation for more details.
+        All Subimages:
+            Perform operations on all of the subimages and output all of the subimages.
+        Specific Subimages:
+            Perform operations on only the selected subimages and output all of the subimages.
+
+~~~~ Extra Operations ~~~~
+
+    Extra Arguments:
+        #id: extraargs
+
+        This multiparameter can be used to specify additional arguments that adds to the OpenImageIO command line that is executed. If these arguments denote operations, they run in top-to-bottom order.
+
+        :include /ref/utils/_hoiiotool#options/:
+
+    Argument Name:
+        #id: argumentname#
+
+        Specifies the name of the additional argument.
+
+    Argument Source:
+        #id: valuetype#
+
+        Chooses the source of the additional argument.
+
+        No Value:
+            The argument takes no corresponding value.
+
+        Attribute Name:
+            The argument is set to the value of an attribute with the name specified by the __Attribute Name__ parameter.
+
+        Custom Value:
+            The argument is set to a custom value specified by the __Argument Value__ parameter.
+
+    Argument Modifiers:
+        #id: argmodifiers#
+
+        Specifies additional modifiers to this extra argument.
+
+    Attribute Name:
+        #id: attribname#
+
+        When the __Argument Source__ is set to __Attribute Name__, this parameter is used to specify the name of the attribute to use.
+
+    Argument Value:
+        #id: customvalue#
+
+        When the __Argument Source__ is set to __Custom Value__, this parameter is used to specify the value of the argument.        
+
+~~~~ OpenImageIO ~~~~
+
+    Custom Command:
+        #id: customargs
+
+        This parameter can be used to construct an entirely custom command line to be executed.
+        
+        When this parameter is enabled, the custom set of arguments specified here is used to call `oiiotool`, rather than the set of arguments automatically constructed by the node.
+
+        :include /ref/utils/_hoiiotool#options/:
+        
+        *Note:* this overrides all automatically constructed arguments, including those that specify the input and output files.
+
+    OpenImageIO Binary:
+        #id: openimageiobinarytype
+
+        Chooses the method for finding the OpenImageIO tool binary on the job machine.
+
+        hoiiotool:
+            OpenImageIO is invoked using the `hoiiotool` binary bundled with Houdini located at `$HB/hoiiotool`.
+
+        Custom Path:
+            OpenImageIO is invoked using the file path specified in the __Custom OpenImageIO Binary__ parameter.
+
+    Custom OpenImageIO Binary:
+        #id: customopenimageiobinary
+
+        Specifies the path to the `oiiotool` executable when __OpenImageIO Binary__ is set to __Custom Path__.
+
+== Schedulers ==
+
+:include processor_common#topscheduler:
+
+:include processor_common#pdg_schedulewhen:
+
+:include processor_common#pdg_workitemlabel:
+
+:include processor_common#pdg_workitemlabelexpr:
+
+:include processor_common#pdg_workitempriority:
+
+:include processor_common#pdg_workitempriorityexpr:
+
+:include processor_common#pdg_commandtype:
+
+:include processor_common#pdg_command:
+

@@ -1,0 +1,321 @@
+#type: node
+#context: sop
+#internal: flipsolver
+#icon: SOP/flipsolver
+#since: 19.5
+
+= FLIP Solver =
+
+"""Evolves an object as a FLIP fluid object inside a SOP network."""
+
+A FLIP solver is a type of hybrid between a particle based and volume based fluid simulations. All fluid data is stored in the particles and only particles need to persist frame to frame, ensuring no unwanted mixing or loss of fluid can occur. However, the pressure projection step is done on a volume that is created just in time. The fluid is represented by particles with their `pscale`, and can be moved around with POP and DOP forces.
+
+When FLIP fluids are solved, a temporary velocity field is made. The particle velocities are transferred to this grid and the grid is used to perform the fluid projection. This is what prevents the particles from all going on top of each other and start moving in similar directions.
+
+The advantage of the FLIP Solver is that you run with only a few time steps per frame while other methods require anywhere from 5 to 10 time steps or more per frame to stabilize. FLIP utilizes a few grids (volume fields) to help tame the instantaneous impulses that can arise in a fluid sim. This way you can run far fewer points at far fewer time steps and the inter-spacing between particles can be random. You can introduce new particles at any time with little to no consequence.
+
+<!---
+== Narrow band ==
+
+== Viscosity and density ==
+
+== Collision settings ==
+--->
+
+@parameters
+
+Reset Simulation:
+    Click this button to refresh the simulation and remove all cached data from the RAM. Already simulated frames will be lost unless they're cached to disk.
+
+Start Frame:
+    Specify a frame for the simulation to start. Until then, no calculations are performed. If you cache the simulation to disk, empty frames are written until __Start Frame__ is reached.
+
+=== Setup ===
+
+~~~ General ~~~
+
+Particle Separation:
+    #id: particlesep
+    Particles can end up closer together than their `pscale` attribute. When this happens, internal forces can't separate the particles. This results in the fluid compressing over time. For correct results, take the __Particle Separation__ value from the [FLIP Container SOP|Node:sop/flipcontainer] node and use it here.
+
+Grid Scale:
+    #id: gridscale
+    A fudge factor to account for the inability for the particles to actually pack at the `pscale` amount due to the sphere packing problem. To test different values, run a FLIP solve without any volume or particle forces and see which values cause your initial particles to retain the desired volume.
+
+:include ../dop/flipsolver#timescale:
+
+~~~ Simulation ~~~
+
+Global Substeps:
+    #id: substep
+    Use this parameter to overwrite __Minimum Substeps__ and __Maximum Substeps__. More substeps lead to longer simulation times.
+
+:include ../dop/flipsolver#minimumsubsteps:
+:include ../dop/flipsolver#substeps:
+
+Cache Memory (MB):
+    #id: cachemaxsize
+    The amount of RAM, reserved for caching a simulation to memory.
+
+=== Waterline ===
+
+~~~ Waterline ~~~
+
+Waterline:
+    #id: dowaterline
+    Turn on this option to create an initial water volume, e.g. to partially fill a container or create a water surface for interaction with objects or fluid sources.
+
+    By default, you can only see a layer of water with a certain thickness, because of the solver's narrow band option. Narrow band is an effective method to speed up a simulation and reduce its memory footprint while maintaining the fluid's behavior and quality. In narrow band simulations, the fluid below the waterline is represented by volumes and fields (e.g. velocity and surface).
+
+    If you want to perform a waterline check in VEX or VOPs, for example if a displaced particle is above the waterline, you have to take `pscale` into account. In DOP-based FLIP fluids, particles are created up to `0`. In SOP-based fluids, __Waterline__ creates particles up to `-pscale`. So, the correct expression is `v@P.y>-f@pscale`. To get the current `pscale` value, please check the [Geometry Spreadsheet|Link:../../ref/panes/geosheet] pane.
+
+    NOTE:
+        In simulations with boundary transfer through the solver node's 4th input you have to turn off __Waterline__. The water surface is created by the connected node, e.g. [Ocean Spectrum SOP|Node:sop/oceanspectrum] and [Ocean Evaluate SOP|Node:sop/oceanevaluate] nodes.
+
+    NOTE:
+        When turned on, you see a particle band around the domain's outside. This band represents the outside environment and injects velocity and pressure to the fluid inside the domain. New particles are also sourced from this layer. Note that the particle layer is taken into account when you surface the fluid particle. You can adjust the width of this layer with __Source Band__.
+
+Water Origin:
+    #id: waterorigin
+    By default, water origins at `0,0,0`. With __Water Origin__ you can change this position and add an offset, for example in Y direction. The fluid is then simulated in the space between __Water Origin__ and __Waterline__.
+
+Waterline:
+    #id: waterline
+    Drag the slider to move the waterline along the Y axis or enter a value. The waterline has to be inside the [FLIP Container SOP's|Node:sop/flipcontainer] boundaries.
+
+Additional Velocity:
+    #id: water_velocity
+    You can add an initial velocity and direction to the waterline particles, e.g. to create a stream of water similar to a river. New particles are constantly sourced and removed at the domain's boundaries.
+
+~~~ Boundary Condition ~~~
+
+Type:
+    #id: boundarytype
+    __Type__ determines how particles, interacting with the domain's boundaries, are handled. With both types, water vanishes once it hits the domain's boundaries, while new particles are sourced to maintain an equilibrium. Sourcing and deleting of particles happens within the __Source Band__ around the domain's outside. The parameter is also relevant in simulations with boundary transfer, e.g. the creation of rolling ocean waves or up-ressing scenarios. For simulations without contact to the domain's boundaries, e.g. when you fill a glass, __Type__ doesn't have to be considered. 
+
+    Results can turn out completely different depending on which __Type__ you're using. __Pressure Driven__ boundaries tend to be more splashy.
+
+    Pressure Driven:
+        With this option, fluids tend to be more splashy and turbulent, but also less stable.
+
+    Velocity Driven:
+        Velocity driven fluids are less turbulent, but more stable.
+
+Initial Surface:
+    #id: initialsurface
+    The way, how the domain is filled, depends on a combination of __Initial Surface__, __Waterline__, and __Enable Particle Narrow Band__ in the __Advanced__ sub-pane.
+
+    * When you turn on __Waterline__, you see a water surface by default.
+    * Turn off __Enable Particle Narrow Band__ to get a particle volume.
+    * With all three parameters turned off, the domain remains empty.
+    * If you only turn off __Initial Surface__, a particle band is created around the domain.
+
+Velocity Band:
+    #id: velocityband
+
+Pressure Band:
+    #id: pressureband
+
+Source Band:
+    #id: sourceband
+    When you turn on __Waterline__, you can see a water surface inside the domain and a particle area around the outside - the source band. The source band is the area where new particles are sourced and this parameter controls its size.
+
+=== Collisions ===
+
+~~~ Collision Behavior ~~~
+
+Particle Collisions:
+    #id: collision
+    Which mode you have to use depends on the collision object's geometry, but also the [FLIP Collide SOP|Node:sop/flipcollide] node's __Volume Collide__ and __Surface Collide__ settings. The default mode works for closed 3D objects and volumes.
+
+    None:
+        Disables particle-object collision for the entire simulation.
+    Particle:
+        Use this mode if there is 2D or open 3D geometry involved.
+    Move Outside Collision:
+        Use this mode with closed 3D objects and volumes.
+
+Transparency:
+    #id: transparency
+
+:include ../dop/flipsolver#extrapdist:
+
+~~~ Stick on Collision ~~~
+
+:include ../dop/flipsolver#enablestick:
+:include ../dop/flipsolver#stickscale:
+:include ../dop/flipsolver#stickdist:
+:include ../dop/flipsolver#stickcells:
+:include ../dop/flipsolver#stickbias:
+:include ../dop/flipsolver#sticknormalscale:
+:include ../dop/flipsolver#sticktangentscale:
+:include ../dop/flipsolver#stickcontrolfield:
+
+    TIP:
+    Keeping a high __Normal Scale__ and decreasing the __Tangent Scale__ can create a "sticktion" effect, where the fluid flows quickly around the collision, but remains stuck to the surface.
+
+~~~ Ground ~~~
+
+Add Ground Plane:
+    #id: useground
+    You can add a ground object and make it interact with the fluid particles.
+
+    None:
+        No ground plane will be added.
+    Ground Plane:
+        Adds a ground plane to the simulation.
+    Height Field:
+        Adds a heightfield static object to the simulation.
+
+Height Field:
+    SOP path to the height field geometry.
+
+Ground Position:
+    The location of the center of the ground plane.
+
+Ground Up:
+    The orientation of the ground plane.
+
+=== Fluid Behavior ===
+
+Velocity Transfer:
+    #id: veltransfer
+    The __Velocity Transfer__ parameter lets you choose between the default __FLIP (Splashy)__ and __APIC (Swirly)__. __FLIP (Splashy)__ is typically used for high energy, noisy large FLIP simulations like rivers or oceans, where the surface from FLIP noise isn't a problem. __APIC__ is typically used for high vorticity simulations where you need to reduce surface noise as much as possible while still retaining the swirling nature of the simulation. For example, for small scale fluids where surface noise can be really distracting or for lava type simulations.
+
+~~~ Air Incompressibility ~~~
+
+:include ../dop/flipsolver#doincompressibleair:
+:include ../dop/flipsolver#applycollisiontoair:
+
+Min Air Region Voxels:
+    #id: minairregionsize
+    Air regions containing fewer voxels than the minimum will not have their incompressibility enforced. This is useful for preventing small bubbles from emerging along collision surfaces.
+
+NOTE:
+    The __Enforce Air Incompressibility__ feature does not solve for the velocity in the air volume. It simply constrains the velocity of the liquid from compressing or expanding the air volume. This approach makes the simulation much mor efficient than fully simulating the entire air-volume.
+
+NOTE:
+    Bubbles submerged in the fluid could disappear during the render stage when using the default settings in [Particle Fluid Surface|Node:sop/particlefluidsurface]. Activate the  __Preserve Bubbles__ in [Particle Fluid Surface|Node:sop/particlefluidsurface] to maintain the bubbles inside the fluid.
+
+:include ../dop/flipsolver#partsep:
+:include ../dop/flipsolver#partsepiter:
+:include ../dop/flipsolver#partsepamount:
+:include ../dop/flipsolver#partsepscale:
+
+~~~ Reseeding ~~~
+
+Reseeding:
+    #id: doreseeding
+    Create new particles in voxels where the particle count has
+    dropped too low to properly represent the fluid surface, and
+    delete particles in voxels that have become too crowded. Reseeding
+    can help avoid collapsing pockets of air forming in the fluid near
+    collisions, as well as provide a smoother surface from which to
+    generate a polygonal mesh.
+
+    NOTE: 
+        Reseeding cannot be turned off if __Enable Particle Narrowband__ 
+        is turned on.
+
+:include ../dop/flipsolver#birththreshold:
+:include ../dop/flipsolver#deaththreshold:
+:include ../dop/flipsolver#oversamplebounds:
+:include ../dop/flipsolver#oversampling:
+:include ../dop/flipsolver#oversamplingbandwidth:
+:include ../dop/flipsolver#seed:
+
+=== Visualization ===
+
+Show Collision:
+    #id: showcollision
+    Turn on the checkbox to display a wireframe representation of the collision objects' surface to check for leaks or insufficient resolution.
+
+~~~ Particles ~~~
+
+Points as Spheres:
+    #id: vis_pointsasspheres
+    When turned on, particles are displayed as small spheres.
+
+Color by Speed:
+    #id: vis_colorbyspeed
+    Use __Max Speed__ and the __Visualization Ramp__ to dye the particles according to their speed and enhance areas of interest like splashes.
+
+Max Speed:
+    #id: vis_maxspeed
+    Use this parameter to visualize the fluid's velocity differences. All particles with velocities equal to or greater than the adjusted value will be displayed with the same color.
+
+Visualization Ramp:
+    #id: vis_ramp
+    The speed values will be fed through this ramp to obtain a particle color.
+
+Point No.:
+    The number of ramp's color sliders.
+
+Position:
+    #id: vis_ramp3pos
+    The current position of the active color slider. Values range from `0` (leftmost color) to `1` (rightmost color).
+
+Color:
+    #id: vis_ramp3#
+    The base color for this set. You can choose a color from a palette or define numerical RGB through the input fields.
+
+Interpolation:
+    #id: vis_ramp3interp
+    Choose a method from the dropdown menu to determine, how the curve between the color points should be interpolated.
+
+=== Advanced ===
+
+~~~ Solving ~~~
+
+:include ../dop/flipsolver#donarrowband:
+
+:include ../dop/gasprojectnondivergentvariational#usemgpreconditioner:
+
+Solve Pressure with Adaptivity:
+    #id: useadaptivepressure
+    When turned on, the pressure solver uses adaptive timesteps where possible to decrease simulation time. If you observe instabilities or exploding particles, try to turn off this option.
+
+    This mode _can't_ be used in conjunction with __Fluid Behavior > Air Incompressibility__. You also have to turn off this option in simulations with point variable density.
+
+Solve Viscosity with Adaptivity:
+    #id: useadaptivevelocity
+    When turned on, the viscosity solver uses adaptive timesteps where possible to decrease simulation time. If you observe instabilities or exploding particle, try to turn off this option. If the problems persist, consider increasing __Solver > Global Substeps__.
+
+~~~ Checkpoints ~~~
+
+:include ../obj/dopnet#explicitcache:
+
+:include ../sop/mpmsolver#checkpoint_basename:
+
+:include ../sop/mpmsolver#checkpoint_basedir:
+
+:include ../sop/mpmsolver#checkpoint_version:
+
+:include ../obj/dopnet#explicitcachensteps:
+
+:include ../obj/dopnet#explicitcachecheckpointspacing:
+
+@inputs
+
+Sources:
+    Expects the fluid's particles.
+
+Container:
+    Expects the geometry from the FLIP Container SOP as a surface field.
+
+Collisions:
+    Expects all collision objects from the FLIP Collide SOP nodes as surface and velocity fields.
+
+Boundary Flow:
+    This input can be used to transfer boundary pressure or velocity information, for example for up-res simulations. It's also possible to connect an ocean spectrum as an external source to create rolling waves.
+
+@outputs
+
+Sources:
+    Contains the fluid particles.
+
+Container:
+    Contains the geometry from the FLIP Container SOP as a surface field.
+
+Collisions:
+    Contains all collision objects from the FLIP Collide SOP nodes as surface and velocity fields.

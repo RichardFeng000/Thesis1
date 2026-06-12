@@ -1,0 +1,703 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: rigpose
+#icon: SOP/kinefx-rigpose
+#tags: poses, animation, kinefx
+#since: 18.5
+
+= Rig Pose =
+
+"""Poses and animates a SOP rig or skeleton."""
+
+This node is used to modify the pose of the input SOP skeleton or rig. It accepts either a static or animated input. 
+
+Depending on the value specified in __Mode__, modifications to the pose are either applied in parent space (__Post-Multiply__), in the modified point's own local space (__Pre-Multiply__, __From Rest Pose__), or they completely override any input animation (__Override__).
+
+
+<h3>Modes and their applications</h3>
+
+Pre-Multiply:
+    This is the default mode. It is used to "pick up where you left off", and layer transforms on top of the input. This is the most common mode to use for modifying the FK rotations of the input.
+
+Post-Multiply:
+    This mode is useful for reproportioning an input skeleton via _translating_ the selected point, thereby changing the offset from the parent for the duration of the animation.
+
+Override:
+    This mode is useful when working with "baked" workflows where you want to perform edits directly on the animation curves using the animation editor. The values in the transform parameters replace any input animation for the given point.
+
+From Rest Pose:
+    This mode is useful when you wish to restore the pose of a given point to that found in the __Rest Pose Attribute__.
+
+
+<h3>Motion path how-to</h3>
+    #id: motionpathhowto
+
+:task:Add or remove a keyframe from a motion path:
+    In the Rig Pose viewport state, do one of the following:
+
+    # ((Ctrl + LMB)) click a location on the motion path to place a new keyframe.
+
+    # ((Ctrl + Shift + LMB)) click on the motion path keyframe you want to remove.
+
+    :video:
+        #src: /videos/rigpose_motionpath_addremovekeyframe.mp4
+        #loop: false
+        """Adding and removing a keyframe from the motion path"""    
+
+:task:Move a keyframe in time:
+    # Move the mouse over a keyframe.
+
+    # ((MMB)) drag the keyframe forwards or backwards in time.
+
+    NOTE:
+        If the input skeleton is animated, this will move the keyframe along the motion path as well as shift the keyframe in time.
+
+    :video:
+        #src: /videos/rigpose_motionpath_movekeyalongpath.mp4
+        #loop: false
+        """Moving a keyframe along the motion path with the middle mouse button"""
+
+:task:Move a skeleton to a keyframe on the motion path:
+    # In the Rig Pose state toolbar, turn on __Jump to Keyframe__.
+
+    # ((LMB)) click the motion path keyframe you want your skeleton to jump to.
+
+    :video:
+        #src: /videos/rigpose_motionpath_jumpskeleton.mp4
+        #loop: false
+        """Jump skeleton to keyframe location on a motion path"""
+
+:task:Transform a keyframe to manipulate the motion path's trajectory or orientation:
+    # Select the motion path keyframe you want to transform.
+
+    # ((LMB)) drag the keyframe to move its position. The rest of the motion path will warp with the moved keyframe.
+
+    # To change the orientation of the selected joint, use the motion path handle's rotation manipulators to rotate the keyframe.
+
+    :video:
+        #src: /videos/rigpose_motionpath_transformmotionpath.mp4
+        #loop: false
+        """Moving a keyframe along the motion path"""
+
+@state
+
+== Rig Pose state toolbar ==
+#id: toolbar
+    
+Translate:
+    If you have a point selected and change this setting, the new option is applied to the point.
+
+    If you do not have a point selected, applies the current option to the next joint you click.
+
+    Enable: 
+        Lets you translate the point.
+
+    Lock: 
+        Locks the Translate parameter for the point and hides its transform handle in the viewport.
+
+    Lock and Hide:
+        Locks the Translate parameter for the point, hides its transform handle in the viewport, and hides its parameter in the parameter editor.
+
+Rotate:
+    If you have a point selected and change this setting, the new option is applied to the joint.
+
+    If you do not have a point selected, applies the current option to the next point you click.
+
+    Enable: 
+        Lets you rotate the joint.
+
+    Lock: 
+        Locks the __Rotate__ parameter for the point and hides its transform handle in the viewport.
+
+    Lock and Hide:
+        Locks the __Rotate__ parameter for the point, hides its transform handle in the viewport, and hides its parameter in the parameter editor.
+
+Scale:
+    If you have a point selected and change this setting, the new option is applied to the joint.
+
+    If you do not have a point selected, applies the current option to the next point you click.
+
+    Enable: 
+        Lets you scale the joint.
+
+    Lock: 
+        Locks the __Scale__ parameter for the point and hides its transform handle in the viewport.
+
+    Lock and Hide:
+        Locks the __Scale__ parameter for the point, hides its transform handle in the viewport, and hides its parameter in the parameter editor.
+
+Mode:
+    If you have a joint selected, let's switch between the [Mode|/nodes/sop/_kinefx_common#transformations] parameter options on the node.
+
+    If you do not have a joint selected, sets the Mode for the next joint you select.
+
+Tweak Rotate Links:
+    When turned on, you can ((LMB)) drag the links in your skeleton to pose your joints. This is useful when posing your character.
+
+    :video:
+        #src: /videos/kinefx_rigposenode_tweakrotatelinks.mp4
+        #loop: true
+        """Posing a character with Tweak Rotate Links turned on"""
+
+Motion Path:
+    Displays an interactive motion path in the viewport state for the currently selected joint. For more information, see the [motion path handle parameters window|#handleparms].
+
+    NOTE:
+        Only motion path keyframes (not motion capture or motion clip keys) are editable from the motion path.
+
+Jump to Keyframe:
+    When turned on, interacting with a keyframe will move the skeleton to the keyframe position on the motion path.
+
+    :video:
+        #src: /videos/rigpose_motionpath_jumpskeleton.mp4
+        #loop: false
+        """Jump skeleton to keyframe location on a motion path"""
+
+Open Bake Dialog:
+    #id: openbakedialog
+
+    Opens the [Rig Pose Baking|#bake] controls dialog window.
+
+== Rig Pose viewport state hotkeys ==
+
+Hotkey ||
+    #width: 20%
+    Action ||
+((Q)) |
+    Select the parent joint of the currently selected joint.
+((A)) |
+    Select the first child joint of the currently selected joint.
+((Z)) |
+    Select the next sibling joint of the currently selected joint.
+((Shift + Z)) |
+    Select the previous sibling joint of the currently selected joint.
+((F)) |
+    Turn on/off enforce transform.
+((Shift + F)) |
+    Flip transform. 
+
+== Rig Pose viewport state context menu == (popupmenu)
+
+((RMB)) click in the Rig Pose viewport state to bring up the context menu.
+
+Post Multiply:
+    When turned on, switches the current point's __Mode__ to __Post-Multiply__.
+    When turned off, switches the current point's __Mode__ to __Pre-Multiply__.
+
+Hide Rig Whilst Posing:
+    When turned on, the skeleton and any controls are hidden when you are actively manipulating a point.
+
+Focus Selected in Parameter Editor:
+    When turned on, centers the __Transformations__ multiparm entry for the currently selected point in the parameter editor.
+
+Filter Selected in Parameter Editor:
+    When turned on, the list of __Transformations__ multiparms in the parameter editor is automatically filtered so that only the multiparm for the selected joint(s) appears.
+
+Enforce Transform Limits:
+    #id: enforcetransformlimits
+        
+    When turned on, if your skeleton has any joints with defined rotation _joint limits_ (as set up by the [Configure Joints SOP|Node:sop/kinefx--configurejoints] node), then you will _not_ be able to rotate those joints past their set limits when posing your skeleton with the Rig Pose handle in the Rig Pose viewport state. See [Rotation limit handle viewport state visualizations|#rotlimithandlevis] for a demonstration of this behavior. You can also turn this option on/off per joint with the ((F)) hotkey.
+
+Flip Transform Limit Guide:
+    #id: fliptwist
+
+    When turned on, for the current selected joint, flips the transform limits guide's twist axis (first axis in the rotation order) visualization around and keeps the handle’s values the same. This makes it easier to see the rotation limits for hinge joints like elbows and knees. You can also turn this option on/off per joint with the ((Shift + F)) hotkey.
+
+    :video:
+        #src: /videos/rigppose_rotationlimithandlevisfliptwist.mp4
+        #loop: true
+        """Flipping the transform limits guide in the Rig Pose viewport state"""
+
+Display Joints:
+    When turned on, all the points are shown in the viewport.
+
+Display Joint Axes:
+    When turned on, all the X/Y/Z axes for each point are shown.
+
+Display Links:
+    When turned on, the visual representations of the parent-child relationships between points are shown. The links appear transparent.
+
+Solid Links:
+    When turned on, links appear shaded. When turned off, links appear as wireframes.
+
+Show Geometry:
+    When turned on, shows the poly lines that connect the joints into a hierarchy.
+
+Show Joint Data:
+    When turned on, displays all the world and local transformation data for the selected joint in the top left-hand corner of the viewport.
+
+== Rotation limit handle viewport state visualization == (rotlimithandlevis)
+
+Turning on the rotation limit handle displays the _transform limits guide_ in the Rig Pose viewport state.
+
+If you used the [Configure Joints SOP|Node:sop/kinefx--configurejoints] to set up rotation limits for any of the joints in your skeleton, then the transform limits guide visualizes those rotation limits per joint.
+
+When using the Rig Pose handle to pose your skeleton, you can enforce these rotation limits per joint by turning on the [Enforce Transform Limits|#enforcetransformlimits] option in the Rig Pose viewport state's context ((RMB)) click menu or by pressing ((F)).
+
+:fig: [Image:/images/nodes/sop/rigpose_rotationlimithandlevis.jpg]
+    #display: left wide
+    """Transform limits guide in the Rig Pose viewport state"""
+
+:video:
+    #src: /videos/rigppose_rotationlimithandlevis.mp4
+    #loop: false
+    """Posing a shoulder joint that has rotation limits with the transform limits guide visible, [Enforce Transform Limits|#enforcetransformlimits] = on, and locked Translate & Scale transform channels."""
+
+== Motion path viewport state hotkeys ==
+
+Hotkey ||
+    #width: 30%
+    Action or Interaction ||
+((LMB)) drag |
+    Select and move a keyframe, and have the rest of the keys along the motion path bend or warp their positions to stay with the moved keyframe.
+((Ctrl + Shift + LMB)) click |
+    Delete the keyframe.
+((Ctrl + LMB)) click |
+    Add a keyframe to the motion path.
+((MMB)) drag |
+    Move a selected key backwards or forwards through time along the motion path.
+
+== Motion path viewport state context menu ==
+
+Select a joint to display the motion path for that joint. ((RMB)) click the motion path to bring up the context menu.
+
+#contentfrom: #Visualization
+
+Show Tangents:
+    #contentfrom: #showtangenthandles
+
+Ribbon Mode:
+    #contentfrom: #showwidepath
+
+:include #limitnumframes:
+
+Lock To Current Point:
+    #id: locktocurrentpoint
+
+    When turned on, the motion path stays locked on its current joint, and does not switch joints when you select other joints in the same skeleton.
+
+Make Current Handle Settings Default for Session:
+    #id: makecurrenthandlesettingsdefault
+
+    Sets the current motion path handle's parameters as the default for this Houdini session.
+
+Revert Handle Settings To:
+
+    Session Defaults:
+        #id: reverthandlesettingstosessiondefaults
+
+        Reverts the motion path handle's parameters to the default values for this Houdini session.
+
+        TIP:
+            To copy one motion path handle's parameters to another motion path, select __Make Current Handle Settings Default for Session__ on the first motion path, and then select __Revert Handle Settings To > Session Defaults__ on the second motion path.
+
+    Restore Preference Defaults:
+        #id: reverthandlesettingstorestoreprefdefaults
+
+        Restores the motion path handle's parameters to the values defined in the [Houdini preferences|/ref/windows/mainprefs#motionpath] (__Edit > Preferences > Handles__, __Defaults__ tab).
+
+Show Efficiency Warnings:
+    #id: showefficiencywarnings
+
+    When turned on, a warning is displayed when you manually alter the network above the motion path's current node. The warning provides recommendations for ways to improve the efficiency of the motion path.
+
+Handle Parameters:
+    See [motion path handle parameters window|#handleparms].
+
+
+=== Motion path handle parameters window === (handleparms)
+
+From the motion path context menu, select __Handle Parameters__. 
+
+The motion path handle settings are also found in the [Houdini preferences|/ref/windows/mainprefs#motionpath], __Edit > Preferences > Handles__, __Defaults__ tab.
+
+NOTE:
+    Changing the Houdini preferences will not update the motion path handle for any _existing_ Rig Pose SOPs in a hip file, but new Rig Pose SOPs will take the updated settings. Motion path settings can be reset to those in the Houdini preferences by ((RMB)) clicking on the motion path handle, and selecting __Revert Handle Settings To > __ __[Restore Preference Defaults|#reverthandlesettingstorestoreprefdefaults]__.
+
+~~~ Appearance ~~~
+    #id: appearance
+
+    Color:
+        #id: handlecolor
+
+        Sets the default RGB color for the motion path. The default color is only visible when __Visualization > Timeline__ is selected.
+
+    Visualization:
+        #id: Visualization
+
+        Timeline:
+
+            When turned on, the motion path appears as a line with keyframe ticks (from motion capture and manual keyframes) that follows the trajectory or animation path of the currently selected joint. 
+
+            :fig: [Image:/images/nodes/sop/rigpose_motionpath_timelineviz.jpg]
+                #display: left full
+
+            NOTE:
+                Only motion path keyframes (not motion capture or motion clip keys) are editable from the motion path.
+
+        Pre/Post:
+
+            When turned on, the motion path appears as a line with keyframe ticks (from motion capture and manual keyframes) that follows the trajectory or animation path of the currently selected joint. The section of the path in front of the joint is dimmed, and the section behind the joint has the default brightness.
+
+            :fig: [Image:/images/nodes/sop/rigpose_motionpath_prepostviz.jpg]
+                #display: left full
+
+        Velocity:
+
+            When turned on, the motion path appears as a line with keyframe ticks (from motion capture and manual keyframes) that follows the trajectory or animation path of the currently selected joint. The colors along the motion path indicate the rate of change in position for the selected joint over time. Cool colors indicate a decrease in velocity, and warm colors indicate an increase in velocity.
+
+            :fig: [Image:/images/nodes/sop/rigpose_motionpath_velocityviz.jpg]
+                #display: left full
+
+        Acceleration:
+
+            When turned on, the motion path appears as a line with keyframe ticks (from motion capture and manual keyframes) that follows the trajectory or animation path of the currently selected joint. The colors along the motion path indicate the rate of change of velocity for the selected joint over time. Cool colors indicate a decrease in acceleration, and warm colors indicate an increase in acceleration.
+
+            :fig: [Image:/images/nodes/sop/rigpose_motionpath_accelerationviz.jpg]
+                #display: left full
+
+    Velocity Ramp:
+        #id: velocityramp
+
+        Sets the __Velocity__ visualization color scheme for the motion path.
+
+        This option is only available when __Visualization__ is set to __Velocity__.
+
+        :fig: [Image:/images/nodes/sop/rigpose_motionpath_velocityrampviz.jpg]
+            #display: left full
+            """Ribbon motion path with Velocity Ramp visualization set to Infra-Red"""
+
+    Acceleration Ramp:
+        #id: accelerationramp
+
+        Sets the __Acceleration__ visualization color scheme for the motion path.
+
+        This option is only available when __Visualization__ is set to __Acceleration__.
+
+        :fig: [Image:/images/nodes/sop/rigpose_motionpath_accelerationrampviz.jpg]
+            #display: left full
+            """Ribbon motion path with Acceleration Ramp visualization set to Two-Tone"""
+
+    Show Keyframe Numbers:
+        #id:showkeyframenumbers
+
+        When turned on, the frame numbers for the motion clip keyframes appear next to their corresponding keys on the motion path.
+
+        :fig: [Image:/images/nodes/sop/rigpose_motionpath_keyframenumbers.jpg]
+            #display: left full
+            """Keyframe numbers visible on the motion path"""
+
+    Highlight Current Frame:
+        #id: highlightcurrentframe
+
+        When turned on, an arrowhead is displayed at the position of the current frame.
+
+        :fig: [Image:/images/nodes/sop/rigpose_motionpath_highlightcurrentframe.jpg]
+            #display: left full
+            """Current frame marked by an arrowhead"""
+
+~~~ Ribbon ~~~
+    #id: ribbon
+
+    Show Wide Path:
+        #id: showwidepath
+
+        When turned on, the motion path appears as a wide solid shaded path or _ribbon_ with keyframe ticks (from motion capture and manual keyframes) that follows the trajectory or animation path of the currently selected joint.
+
+        :fig: [Image:/images/nodes/sop/rigpose_motionpath_ribbonviz.jpg]
+            #display: left full
+            """Ribbon motion path"""
+
+        NOTE:
+            Only motion path keyframes (not motion capture or motion clip keys) are editable from the motion path.
+
+    Show as Wireframe:
+        #id: showwireframe
+
+        When turned on, displays the ribbon motion path as a wireframe.
+
+        :fig: [Image:/images/nodes/sop/rigpose_motionpath_wireframeribbonviz.jpg]
+            #display: left full
+            """Wireframe ribbon motion path"""
+
+    Path Width:
+        #id: pathwidth
+
+        Sets the width of the ribbon motion path in Houdini units.
+
+        :compare_images:
+            #image1: /images/nodes/sop/rigpose_motionpath_widthwide.jpg
+            #image2: /images/nodes/sop/rigpose_motionpath_widthnarrow.jpg
+            """Left image with path width = 10; right image with path width = 20"""
+
+~~~ Frames ~~~
+    #id: frames
+
+    Limit Number of Frames:
+        #id: limitnumframes
+
+        When turned on, determines the number of frames that are visible on the motion path before and after the skeleton's current frame. 
+
+        :video:
+            #src: /videos/rigpose_motionpath_numofframes.mp4
+            #loop: false
+            """Shows 5 frames before and 15 frames after the skeleton"""
+
+    Cycle Frames:
+        #id: cycleframes
+
+        When turned on, the displayed frames of the motion path loops the playbar's range instead of being truncated. 
+
+    Frames Before:
+        #id: framesbefore
+
+        The number of frames on the motion path that appear before the skeleton (past frames) during its animation.
+
+    Frames After:
+        #id: framesafter
+
+        The number of frames on the motion path that appear after the skeleton (future frames) during its animation.
+
+    Show Frame Ticks:
+        #id: showframeticks
+
+        When turned on, all keyframe ticks appear on the motion path line. This is useful when you only want to see your motion path keyframes and not the ticks from the input motion capture or motion clips.
+
+        This option is only available when __Show Wide Path__ is turned off.
+
+        :compare_images:
+            #image1: /images/nodes/sop/rigpose_motionpath_withoutticks.jpg
+            #image2: /images/nodes/sop/rigpose_motionpath_withticks.jpg
+            """Left image with Show Frame Ticks on; right image with Show Frame Ticks off"""
+
+    Tick Size:
+        #id: ticksize
+
+        The length (height) of the keyframe ticks.
+
+    Frames Between Ticks:
+        #id: framesbetweenticks
+
+        The density of the keyframe ticks.
+
+    Variable Tick Size:
+        #id: variableticksize
+
+        When turned on, the length of the keyframe ticks depends on their proximity to the skeleton during its animation.
+
+        :video:
+            #src: /videos/rigpose_motionpath_variableticksize.mp4
+            #loop: false
+            """Variable Tick Size is on"""
+
+    Falloff Distance:
+        #id: falloffdistance
+
+        The distance (in Houdini units) from the skeleton at which the keyframe tick size on the motion path are at their smallest.
+
+        This option is only available when __Variable Tick Size__ is turned on.
+
+        :video:
+            #src: /videos/rigpose_motionpath_falloffdistance.mp4
+            #loop: false
+            """Increasing and decreasing the Falloff Distance"""
+
+    Sample Between Frames:
+        #id: samplebetweenframes
+
+        When turned on, the motion is sampled at times in-between frames to generate a smoother curve for the motion path.
+
+    Number of Samples:
+        #id: numsamples
+
+        The number of times the motion is sampled per frame.
+
+        This option is only available when __Sample Between Frames__ is turned on.
+
+        :compare_images:
+            #image1: /images/nodes/sop/rigpose_motionpath_numberofsampleshigh.jpg
+            #image2: /images/nodes/sop/rigpose_motionpath_numberofsampleslow.jpg
+            """Left image with Number of Samples = 1; right image with Number of Samples = 5"""
+
+~~~ Tangents ~~~
+
+    Show Tangent Handles:
+        #id: showtangenthandles
+
+        When turned on, the tangents of the keys of the active __Translate__ parameter's channels are displayed on each key. These can be manipulated to change the curve of the motion path between key poses.
+
+        NOTE:
+            Since these are displayed as the tangents of the channels, they are most useful when creating a new animation.
+
+        :fig: [Image: /images/nodes/sop/rigpose_motionpath_showtangenthandle.jpg]
+            #display: left wide
+
+@parameters
+
+== Pose ==
+
+Bake:
+    #id: bake
+
+    Opens the Rig Pose Baking controls dialog window.
+
+    Bake To:
+        #id: baketo
+
+        The path to the Rig Pose SOP to bake the animation to.
+
+    Bake From:
+        #id: bakefrom
+
+        When turned on, specifies the path to the source of the animation to bake. This can either be an animated skeleton whose topology matches that of the target Rig Pose SOP or a MotionClip created from such an animation.
+            
+        When the source of the animation is a MotionClip, the behavior of the __Bake All__ command changes so that baked keyframes will only be created for the poses present on that MotionClip.
+
+        NOTE:
+            This can be useful when used in combination with MotionClip processing SOPs such as [Node:sop/kinefx--motionclipextractkeyposes].
+
+        When turned off, the Rig Pose SOP's input is used as the source of the animation to bake.
+
+    Transform Options:
+        #id: transformationoptions
+
+        Transform Order: 
+
+            Specify the transform order and rotation order for the baked parameters.
+
+        Use Joint Config: 
+
+            When turned on, the bake operation uses the specified dictionary attribute to set the transform order and rotation order for the baked parameters. See [Node:sop/kinefx--configurejoints].
+
+        Bake From Rest Pose:
+            #id: bakefromrestpose
+
+            When turned on, the input animation is baked into new __Transformations__ multiparms for all frames in the range currently set in the timeline. All created channels will be animated relative to the rest pose specified by the target Rig Pose SOP's __[Rest Pose Attribute|#restposeattr]__.
+
+            This parameter also sets the __Mode__ for each multiparm to __From Rest Pose__.
+
+    Bake All:
+        #id: bakeall
+
+        Bakes all the animation into the current __Transformations__ multiparms for all frames in the range currently set in the timeline. 
+
+        This parameter sets the __Mode__ for each multiparm to __Override__.
+
+        You can also select which [interpolation function|/ref/panes/changraph#function] is used by the bake operation.
+
+        constant():
+
+            Input animation curves are interpolated by a constant function.
+
+        linear():
+
+            Input animation curves are interpolated by a linear function.
+
+        bezier():
+
+            Input animation curves are interpolated by a bezier function.
+
+        cubic():
+
+            Input animation curves are interpolated by a cubic function.
+
+    Bake Current Pose:
+        #id: bakecurrentpose
+
+        Saves a snapshot of the character's current pose to a keyframe and bakes it into the current __Transformations__ multiparms for the current frame. This is helpful when you want to keep your pose animation separate from the existing animation on your multiparms.
+
+        You can also select which [interpolation function|/ref/panes/changraph#function] is used by the bake operation.
+
+        constant():
+
+            Input animation curves are interpolated by a constant function.
+
+        linear():
+
+            Input animation curves are interpolated by a linear function.
+
+        bezier():
+
+            Input animation curves are interpolated by a bezier function.
+
+        cubic():
+
+            Input animation curves are interpolated by a cubic function.
+
+Set All Transformations to Default:
+    #id: setalltransformstodefault
+
+    Returns all the __Translate__, __Rotate__, and __Scale__ parameters for all the defined __Transformation__ multiparms to their default values. This works regardless of whether or not the parameters are animated, and it does _not_ delete any of the existing __Transformation__ multiparms.
+
+    If your current frame indicator in positioned at an existing keyframe on the timeline when you click __Set All Transformations to Default__, then the current animated values on that keyframe are replaced by the transform default values.
+
+World Space:
+    #id: worldspace
+    Pose the joints completely ignoring the fk hierarchy and working directly on the world space transforms of each posed joint.
+    The effect of this is analogous to the __Child Compensation__ behaviour when posing at the Object level.
+
+    WARNING:
+        Changing this when you have existing edits to your pose will very likely produce erratic results. If you wish to perform a mixture of local and world space edits, you must use separate Rig Pose nodes for each operation.
+
+Rest Pose Attribute:
+    #id: restposeattr
+    The name of the matrix point attribute to refer to when the __Mode__ is set to __From Rest Pose__.
+
+~~~ Transformations ~~~
+    
+    Transformations:
+        #id: transformations
+        This multiparm stores any adjustments made to the pose in the viewport.
+
+    :include /nodes/sop/_kinefx_common#transformations/:
+
+== Settings ==
+
+Enable Multithreading:
+    #id: multithreading
+
+    When turned off, all point transforms are sent to a single core for processing. For most rigs, single threading is faster than multithreading. __Enable Multithreading__ is turned _off_ by default. 
+
+    When turned on, all point transforms are sent to all available cores for processing. This is useful when you have a complicated character rig (for example, a centipede) that has a large number (thousands or more) of point transforms to compute.
+
+Preserve Input Shears:
+    #id: preserveshears
+    When turned on, any shears present on the input local transforms of the points modified by this node are preserved when applying the parameter transform. When turned off, this node presents a warning that the shears have been discarded when updating the point's transform.
+
+~~~ Parameter Attributes ~~~
+
+    Output Parameters as Attributes:
+        #id: outputparms
+        When turned on, the node will output the selected Translate, Rotate, Scale and Pivots parameters as vector attributes on the points.
+
+~~~ Internal Attributes ~~~
+
+    Output Internal Data as Attributes:
+        #id: outputinternaldata
+        When turned on, the node will output the transforms computed internally. This allows more advanced users to consume this data down stream without the overhead of recomputing.
+
+~~~ Rig Visualizer ~~~
+    #id: rigvis
+
+    :include /nodes/sop/kinefx--configurerigvis#configurations:
+    :include /nodes/sop/kinefx--configurerigvis#group:
+    :include /nodes/sop/kinefx--configurerigvis#jointdisplay:
+    :include /nodes/sop/kinefx--configurerigvis#linkscaling:
+
+@inputs
+
+Skeleton:
+    The SOP skeleton to pose.
+
+@outputs
+
+Skeleton:
+    The input SOP skeleton with the pose applied.
+
+@related
+- [Node:sop/kinefx--computerigpose]
+- [Node:sop/kinefx--rigmatchpose]
+- [Node:sop/kinefx--mappoints]
+- [Node:sop/kinefx--fullbodyik]
+- [Node:sop/kinefx--fktransfer]

@@ -1,0 +1,84 @@
+#type:     node
+#context:  cop
+#internal: ociotransform
+#icon:     COP/ociotransform
+
+= OCIO Transform =
+
+"""Converts color spaces using OCIO transforms."""
+
+This node provides access to OpenColorIO (OCIO) and uses your current OCIO settings to control the meaning and behavior. OCIO allows for standardized transforms between different spaces.
+
+The __Transform Method__ parameter controls which OCIO approach to color conversion the node uses. One approach moves between two color spaces, which handles remapping for the different white points and primaries and is invertible. The other approach computes a view transform, which can include tone mapping and isn't invertible.
+
+NOTE:
+    Some parameters include a dropdown menu of color spaces. These include roles (the application's workspace) that exist regardless of the configuration used and the color spaces defined in the default Houdini configuration file.
+
+For more information about OCIO and color conversion, see [/solaris/ocio].
+
+@parameters
+
+Signature:
+    #id: signature
+    
+    The layer type that the source accepts.
+
+    See [Signatures|/copernicus/glossary#signatures] for more information.
+    
+Transform Method:
+    #id: method
+
+    The method used to convert the color spaces.
+    
+    Between Spaces:
+        Transform from one OCIO space to another. The meaning of these spaces depends on your OCIO configuration. This is invertible.
+        
+    Space to View:
+        Transform from an OCIO space into a view. This requires specifying a view and a display, and bakes the colors into final values that the hardware uses. This isn't invertible.
+    
+Original Space:
+    #id: sourcespace
+
+    The space that the input color is in.
+    
+To Space:
+    #id: tospace
+
+    When __Transform Method__ is `Between Spaces`, this is the desired output color space.
+    
+To Display:
+    #id: todisplay
+
+    When __Transform Method__ is `Space to View`, this is the desired output display device.
+    
+To View:
+    #id: toview
+
+    When __Transform Method__ is `Space to View`, this is the desired view. This may include non-linear tone maps.
+
+    NOTE:
+        The choice of view may depend on the current display
+    
+Treat RGBA as Premultiplied:
+    #id: ispremult
+
+    Un-premultiplies the RGBA layers before applying the transform, and then premultiplies the RGBA layers after applying the transform. This means areas with a black alpha have a black output.
+
+    NOTE:
+        Color transforms are defined in RGB and may be non-linear, so they can't be applied to just the RGB components of a premultiplied RGBA layer.
+
+Invert Transform:
+    #id: invertxform
+
+    Reverses the order of the transform. For `Between Spaces`, this is the same as swapping the source and destination. For baking to display and view (`Space to View`), this lets you undo the baking.
+
+@inputs
+    source:
+        The original layer for which to adjust colors.
+
+@outputs
+    transform:
+        The source layer with the adjusted colors.
+
+@related
+- [Node:cop/bright]

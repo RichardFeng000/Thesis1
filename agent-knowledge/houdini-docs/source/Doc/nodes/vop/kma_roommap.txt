@@ -1,0 +1,152 @@
+#type: node
+#context: vop
+#internal: kma_roommap
+#icon: VOP/kma_roommap
+#since: 20.0
+
+= Karma Room Map=
+
+"""Creates a parallax projection of a room interior onto a flat plane"""
+
+This shader projects room interiors onto a flat plane and creates the impression of a 3-dimensional scene. For example, this approach can be used to add complete rooms to the windows of a building without modelling or rendering actual objects like walls, lamps, furniture, etc. You can also add slices as extra layers. Imagine you want to create a room with curtains in the window. Then there's a lamp and finally a person, standing behind the lamp. For this scene you define three slices: slice 1 contains the curtains, slice 2 the lamp, and slice 3 is for the person. The image shows how you have to arrange walls and slices.
+
+[Image:/images/nodes/vop/kma_roommap_layout.jpg]
+
+The inputs, listed below, are required to create a local window basis with parallax mapping. Note that you need a [Karma Room Frame SOP|Node:sop/roommapframe] to set up the `tangentu`, `tangentv`, `roomN` , `roomP` primitive variables. You must link the Karma Room Map SOP downstream to the geometry you want to use for projection mapping.
+
+NOTE:
+    In scenes, where the room map stretches over multiple windows, __tangent__ length should span all windows from left to right. __bitangent__ represents the interior's height, and __position__ is the barymetric center of all window planes.
+
+TIP:
+    For a complete workflow guide with examples, read the [Karma Room Map shader|../../solaris/karma_room_map] page.
+
+@inputs
+
+position:
+    Barycentric position of a window plane. You can also use more than one plane, if you want to apply the projection to multiple windows.
+
+tangent:
+    Horizontal direction. This is the X component in a local window plane coordinate system. 
+
+bitangent:
+    Vertical direction. This is the Y component in a local window plane coordinate system.
+
+
+@parameters
+
+
+Source Color Space:
+    #id: sourceColorSpace
+    The source texture's color space. EXR are __Raw__, while JPG and PNG are considered __sRGB__. Choose __Auto__, if you're uncertain about the map's color space.
+
+File:
+    #id: file
+    The name of the texture file to load to project. Interior maps are preferebly EXR files with an alpha channel to control transparency. Tiles for walls, floor and ceiling are arranged in a cross-shape as shown in the image above. There's also space for a maximum of four slices for rendering interior decoration and props. The Karma Room Map shader supports UDIM padding for randomizing the parallax room boxes.
+
+Offset UDIM:
+    #id: room_offset
+    UDIM offset to switch to another texture of the UDIM-sequence.
+
+Scale:
+    #id: room_scale
+    3-dimensional XYZ scaling of the parallax box.
+
+Uniform Scale:
+    #id: room_uniform_scale
+    Uniform scaling of the parallax box.
+
+Window Shift:
+    #id: window_shift
+    2-dimensional positioning of the parallax projection. If __Scale__ is greater than the actual size of the plane, __Window Shift__ is turned on.
+
+Mix Normals:
+    #id: mix_normal
+    Mix parallax normals with the plane's surface normal to get correct reflections on the window's glass surface.
+
+Slice1:
+    #id: slice1
+    Turn on the slice in the map's lower left corner.
+
+Slice1 Offset UDIM:
+    #id: slice1_offset
+    Shift UDIM coordinates to switch to another slice.
+
+Slice1 Position:
+    #id: slice1_position
+    3-dimensional position of the current slice. Use the parameter's Z value to shift the parallax box's depth.
+
+Slice1 Scale:
+    #id: slice1_scale
+    2-dimensional scaling of the current slice.
+
+Slice2:
+    #id: slice2
+    Turn on the slice in the map's upper left corner.
+
+Slice2 Offset UDIM:
+    #id: slice2_offset
+    Shift UDIM coordinates to switch to another slice.
+
+Slice2 Position:
+    #id: slice2_position
+    3-dimensional position of the current slice. Use the parameter's Z value to shift the parallax box's depth.
+
+Slice2 Scale:
+    #id: slice2__scale
+    2-dimensional scaling of the current slice.
+
+Slice3:
+    #id: slice3
+    Turn on the slice in the map's upper right corner.
+
+Slice3 Offset UDIM:
+    #id: slice3_offset
+    Shift UDIM coordinates to switch to another slice.
+
+Slice3 Position:
+    #id: slice3_position
+    3-dimensional position of the current slice. Use the parameter's Z value to shift the parallax box's depth.
+
+Slice3 Scale:
+    #id: slice3__scale
+    2-dimensional scaling of the current slice.
+
+Slice4:
+    #id: slice4
+    Turn on the slice in the map's lower right corner.
+
+Slice4 Offset UDIM:
+    #id: slice4_offset
+    Shift UDIM coordinates to switch to another slice.
+
+Slice4 Position:
+    #id: slice4_position
+    3-dimensional position of the current slice. Use the parameter's Z value to shift the parallax box's depth.
+
+Slice4 Scale:
+    #id: slice4__scale
+    2-dimensional scaling of the current slice.
+
+Fallback Color:
+    #id: fallback
+    The color of a background outside interior area.
+
+World Space:
+    #id: worldspace
+    Transforms input basis vectors __tangentu__, __tangentv__, __roomP__ from object space to world space.
+
+@outputs
+
+`out`:
+    Returns the color values of the projected texture.
+
+`normal`:
+    Returns a result of parallax normal and surface normal mix.
+
+`texcoord`:
+    Returns the UV coordinates of a slice when __Slice Position.Z__ is zero.
+
+@related
+    - [Node:vop/kma_roomlens]
+    - [Node:sop/roommapframe]
+    - [Karma Room Map shader guide|../solaris/karma_room_map]

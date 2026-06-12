@@ -1,0 +1,296 @@
+#type: node
+#context: sop
+#icon: SOP/mpmsource
+#internal: mpmsource
+#tags: MPM
+#since: 20.5
+
+= MPM Source =
+
+"""Creates MPM particles from a geometry mesh or volume."""
+
+== Overview ==
+
+The [MPM Source|Node:sop/mpmsource] defines the material points to be injected in the MPM simulation. This node creates points and sets material point attributes that can  be manipulated to add variation on a per-point basis before going into the [MPM Solver|Node:sop/mpmsolver]. It expects a mesh or volume that describes the geometry you intend to simulate with MPM as its first input.
+
+@inputs
+
+Geometry to Fill with Particles:
+    The mesh or volume source geometry to fill with MPM particles.
+
+MPM Container:
+    The [MPM Container|Node:sop/mpmcontainer] that defines the global resolution of the simulation.
+    
+    NOTE:
+        It is possible to skip this connection and provide a node reference to the __MPM Container__ parameter to avoid cluttering the network.
+
+@parameters
+
+MPM Container:
+    #id: mpmcontainer
+    Node reference the to [MPM Container|Node:sop/mpmcontainer] that defines the global resolution of the simulation.
+    
+    NOTE:
+        It is possible to skip this parameter and connect the [MPM Container|Node:sop/mpmcontainer] to the second input of this node directly if a wire connection is preferred.
+    
+Emission Type:
+    #id: emissiontype
+    Once:
+        Will emit particles on the first DOP substep of the simulation.
+    Continuous:
+        Will continuously emit particles on each DOP substep as long as __Activation__ evaluates to `1`.
+    
+Activation:
+    #id: emission
+    Integer attribute that defines when to emit particles when __Emission Type__ is set to __Continuous__.
+    
+Overlapping Expansion:
+    #id: overlappingemissionexpansion
+    Allows MPM particles to be emitted on top of already existing particles by spreading them apart using positive pressure. This is useful when trying to fill a container with continuous emission using a source sitting at the bottom.
+    
+Expansion:
+    #id: expansion
+    The change in volume per second.
+
+    NOTE:
+        If this is set to a high value, you might have to increase the minimum number of substeps on the [MPM Solver|Node:sop/mpmsolver] to keep things stable.
+
+Segmentation:
+    #id: segmentation
+    Partitions the incoming geometry such that each piece is treated as its own source. Each piece will be processed in isolation and will receive a unique `sourcename` string point attribute.
+
+    None:
+        The geometry is treated as a whole and only a single `sourcename` will be assigned.
+    Name Attribute:
+        Each unique `name` attribute will have a unique `sourcename` value.
+    3D Connectivity:
+        Each connected piece will have a unique `sourcename` value.
+    Name and Connectivity:
+        Both `name` and 3D connectivity are used to partition the geometry and generate multiple `sourcename`.
+    
+Attribute to Transfer:
+    #id: attribtransfer
+    Transfer attributes from the incoming geometry to the material points. Primitive and vertex attributes are promoted to point attributes before transferring.
+    
+== Points from Geometry ==
+
+Type:
+    #id: geotype
+    Type of point generation to use using the incoming geometry.
+
+    Volume:
+        Fill the geometry volume with particles.
+        
+    Surface:
+        Cover the geometry surface with particles.
+    
+Point Separation:
+    #id: particlesep
+    Overrides the global point separation defined by the [MPM Container|Node:sop/mpmcontainer]. This is the distance between the centroid of each consecutive point filling the provided input geometry.
+    
+Jitter Scale:
+    #id: jitterscale
+    The magnitude of random jitter to apply to each particle scaled by the particle separation.
+    
+Oversampling:
+    #id: oversampling
+    Packs the points more densely as this parameter is increased.
+
+    TIP:
+        This can make the material more resilient against fracturing.
+    
+Relax Points:
+    #id: relaxpoints
+    Pushes particles away from each other as a secondary step, to yield better coverage and prevent clumping.
+    
+Relax Iterations:
+    #id: relaxiterations
+    The number of iterations of relaxation to do when __Relax Points__ is on. More iterations will more evenly distribute the particles, but can be slower.
+
+Fuse Overlapping Points:
+    #id: fuseoverlappingpts
+    Snap points that are overlapping by more than half the particle separation. This can help reduce point count without affecting coverage.
+    
+== Material ==
+
+Material Preset:
+    #id: materialpreset
+    Selection of preset materials to quickly get a starting point when setting up a new simulation.
+        
+Behavior:
+    #id: materialtype
+    Controls the constitutive model to be used on a per-point basis.
+    
+    Elastic:
+        Purely elastic materials like jello, rubber, and a pool ball.
+        
+    Chunky:
+        Materials exhibiting both elastic and plastic behaviors like snow, soil, and concrete. Passed a user defined threshold, these materials will accumulate plastic deformation as their new rest state. This will lead to a loss of volume and an increase in density.
+        
+    Liquid:
+        Liquid materials like water. Only incompressibility is enforced with this constitutive model.
+        
+    Viscous:
+        Viscous materials like honey. Low viscosity material will behave similar to __Liquid__. 
+
+    Sandy:
+        Granular sand-like materials. Can be used to simulate dry and wet sand.
+    
+Density:
+    #id: density
+    Sets point attribute `density`. The mass density of the material.
+    
+Critical Compression:
+    #id: criticalcompressionstretchx
+    Sets point attribute `c_compress`. The lower limit on the __Deformation Gradient__ `F`'s determinant `J`. This splits the deformation of the material into elastic and plastic contributions.
+    
+    When the material is not deformed, `F` is the identity matrix, and therefore `J = det(F) = 1.0`.
+    If `J` is smaller than `1.0 - c_compress` (compression) or larger than `1.0 + c_stretch` (stretching), this difference will become plastic deformation. If `J` is contained between `1.0 - c_compress` and `1.0 + c_stretch`, the deformation stays elastic and the material will try to recover from it.
+    
+    Increasing this values will make the material more bouncy. Alternatively, decreasing it will make the material easily deformable with little bounce back or resistance.
+    
+Critical Stretch:
+    #id: criticalcompressionstretchy
+    Sets point attribute `c_stretch`. The upper limit on the __Deformation Gradient__ `F`'s determinant `J`. This splits the deformation of the material into elastic and plastic contributions.
+    
+    When the material is not deformed, `F` is the identity matrix, and therefore `J = det(F) = 1.0`.
+    If `J` is smaller than `1.0 - c_compress` (compression) or larger than `1.0 + c_stretch` (stretching), this difference will become plastic deformation. If `J` is contained between `1.0 - c_compress` and `1.0 + c_stretch`, the deformation stays elastic and the material will try to recover from it.
+    
+    Increasing this values will make the material more bouncy. Alternatively, decreasing it will make the material easily deformable with little bounce back or resistance.
+    
+Compression Hardening:
+    #id: compressionhardening
+    Sets point attribute `hardening`. Increases the stiffness `E` of the material as it is being plastically compressed.
+    
+Stiffness:
+    #id: e
+    Sets point attribute `E`. The material's resistance to deformation. This parameter is called the __Young's modulus__ in the context of solid mechanics.
+
+    This parameter has a huge impact on the simulation speed as high stiffness will require very small timesteps to keep the simulation stable.
+
+    TIP:
+        For stiff materials like metal and concrete, it is recommended to reduce this parameter as much as possible while still preserving the physical characteristics needed in the simulation. For example, a small chunk of concrete might require less stiffness than a tall building that must support its weight.
+    
+Stiffness Multiplier:
+    #id: eexp
+    Powers of `10` to multiply __Stiffness__.
+    
+Volume Preservation:
+    #id: nu
+    Sets point attribute `nu`. Perpendicular deformation in reaction to stress applied to the material. This parameter is called the __Poisson's Ratio__ in the context of solid mechanics.
+    
+    For example, if a piece of jello is pulled from both sides, the center of the material should shrink on itself on a plane perpendicular to the pulling. The inverse phenomenon is also expected if the jello is being compressed. This parameter drives the intensity of this perpendicular reaction or strain.
+    
+Incompressibility:
+    #id: k
+    Sets point attribute `k`. Linear resistance to compression. This is called the __Bulk Modulus__ in the context of incompressible fluids. As the material is compressed, a proportional and opposing force will be applied to prevent the loss of volume.
+
+    TIP:
+        For shallow water, this parameter can be decreased to speed up the simulation without noticeable artifacts. On the other hand, large volumes of water will require this parameter to be maintained fairly high to prevent loss of volume and bounciness.
+    
+Incompressibility Multiplier:
+    #id: kexp
+    Powers of `10` to multiply __Incompressibility__.    
+    
+Strict Incompressibility:
+    #id: gamma
+    Sets point attribute `gamma`. Exponential resistance to compression. This is called __γ__ (`gamma`) in the context of the incompressible fluids. As the material is compressed, an opposing force will be applied exponentially to strictly prevent the loss of volume.
+    
+    TIP:
+        Nearly incompressible fluids require a value of around `7` which might lead to a massive amount of substeps. Weakly compressible fluid relaxes this constraint by using a value of `1` and thus only relies on linear incompressibility (__k__) which should be faster to simulate at the cost of small temporary compressions allowed.
+    
+Viscosity:
+    #id: viscosity
+    Sets point attribute `viscosity`. Forces nearby particles to share similar velocities. Low values will behave like a liquid while high values will appear thick, sticky and similar to a soft deformable solid.
+    
+Plasticity:
+    #id: viscokappa
+    Sets point attribute `visco_kappa`. Deformation will locally increase viscosity. This can be used to force a viscous material to hold its shape after it has been deformed in place.
+
+Surface Tension:
+    #id: surfacetension
+    Sets a value that will scale the surface tension strength defined on the [MPM Solver|Node:sop/mpmsolver]. This point attribute is only used when point based surface tension is used.
+
+Phase:
+    #id: phase
+    Assign a phase id to the liquid. This point attribute is only used when point based surface tension is used. This prevents points of different phases from being attracted to each other.
+
+Friction Angle:
+    #id: sandfrictionangle
+    Sets point attribute `sand_friction_angle`. The internal friction amount between the sand grains. Lower values will allow the sand to flow more freely while high values will make the sand stack and settle more easily.
+    
+Cohesion:
+    #id: sandcohesion
+    Sets point attribute `sand_cohesion`. Controls how sand wants to clump together. This is ideal to simulate wet sand. It is also possible to animate this attribute to make dry sand become wet dynamically.
+    
+== Initialization ==
+
+Add Age Attribute:
+    #id: addageattrib
+    Add the age point attribute to points.
+    
+State:
+    #id: state
+    Define the initial state of the material with regard to the Auto Sleep mechanism. If no state is defined on the source the default defined on the [MPM Solver|Node:sop/mpmsolver] will be used.
+    
+    NOTE:
+        The state definition on the source as precedence over the default state defined on the solver.
+        
+        None:
+            Don't define anything on the source and use the default from the solver.
+        Passive:
+            The material will be emitted as asleep.
+        Active:
+            The material will be emitted as awake.
+
+Velocity:
+    #id: initialvelocity
+    Initial velocity of the material.
+    
+=== Pin Constraints ===
+
+Enable Pin Constraint:
+    #id: enablepinconstraint
+    Allow the material points to be pinned to a target position.
+
+    NOTE:
+        In some cases, you might want to pin the points during simulation using the dive target of the [MPM Solver|Node:sop/mpmsolver] by setting the `pintoanimation` integer and `targetp` vector point attributes manually. Keep in mind that the `pintoanimation` attribute must exist from the start of the simulation even if it is set to `0`. You can achieve this by turning off the __Initialize as Pinned__ parameter.
+    
+Point Group:
+    #id: pointgroup
+    Only affects points within this point group. Expressions such as `@P.y<0` could be used to pin points that are below the 0 mark along the __Y__ axis.
+
+Initialize as Pinned:
+    #id: initpinvalue
+    Set the points as pinned from the start. If unchecked, the `pintoanimation` attribute will still exist but it will be set to `0`.
+    
+Enable Animation:
+    #id: enableanimation
+    Outputs the source points on each frame such that they can be animated downstream before being passed to the [MPM Solver|Node:sop/mpmsolver].
+    
+Use Input Animation:
+    #id: useinputanim
+    Animate the generated material points according to the animation provided as input.
+    
+Reference Frame:
+    #id: refframe
+    Rest frame to use to transfer animation from the input to the material points.
+    
+== Visualize ==
+
+Display Particles as Spheres:
+    #id: displayassphere
+    Render particles as spheres in the viewport.
+
+Point Scale:
+    #id: pscalemult
+    Multiplies the `pscale` attribute. This is strictly used for visualization and meshing post-simulation. The volume of each particle is always computed using the global particle separation cubed.
+    
+Display Pin-to-Animation Guides:
+    #id: displaypinned
+    Display a blue wireframe sphere around the pinned particles.
+    
+@related
+- [MPM Collider|Node:sop/mpmcollider]
+- [MPM Container|Node:sop/mpmcontainer]
+- [MPM Solver|Node:sop/mpmsolver]

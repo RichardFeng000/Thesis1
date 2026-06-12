@@ -1,0 +1,105 @@
+#type:     node
+#context:  dop
+#internal: popmaskfromwind
+#icon:     DOP/popmaskfromwind
+
+= POP Mask from Shadow =
+
+"""A POP node that creates a mask based on whether particles are occluded by geometry."""
+
+This node sets a mask attribute based on whether a particle is occluded from geometry.
+To do this, it performs a raycast from each particle in specified direction attribute. If
+there is a hit within the distance specified by __Max Distance__, then the mask is
+set according to __Distance Falloff__ evaluated at the hit distance.
+
+@parameters
+
+:include standard_pop_parms#commonMain/:
+
+== Parameters ==
+
+:include standard_pop_parms#geoSourceParms/:
+
+Shadow Mask:
+    #id: mask_attrib
+    This attribute is set to the ray hit distance from the particle, after mapping through the __Distance Falloff__ ramp.
+
+    In wind shadowing, this value is typically `1`, indicating that the particle is fully occluded from the wind, with the value falling off towards `0` as it gets farther from the geometry blocking the wind. 
+
+Shadowed Velocity:
+    #id: maskv_attrib
+    If the ray hits, this attribute is set to the velocity of the point on the object that was hit. Otherwise, this is unchanged.
+
+    This is used in wind shadowing to determine the velocity the particle should have when it is in shadow.
+    
+Shadow Hit Distance:
+    #id: maskhitdist_attrib
+    This attribute is set to the distance that the ray hit on the __Collision Geometry__.
+
+Affect Existing Mask:
+    #id: combineop
+    How to combine the new mask with any existing wind shadow mask.
+
+    Replace:
+        The old mask is cleared out and replaced by the new one.
+
+    Nearest:
+        The distance attribute is used to keep the mask and velocity value of whichever is closest.
+    
+Ray Direction:
+    #id: scandirection
+    The direction in which to perform the raycast.
+
+    Backwards:
+        In the opposite direction of the backward direction attribute.
+        
+    Forward:
+        In the same direction as forward direction attribute.
+        
+    Relative:
+        The forward direction attribute has the backward attribute subtracted from it, and that is the ray cast direction.
+        
+Backwards Direction:
+    #id: backwarddir_attrib
+    The ray is sent in the opposite direction of this attribute.
+    
+Forward Direction:
+    #id: forwarddir_attrib
+    The ray is sent in the direction of this attribute.
+
+Mask Amount:
+    #id: mask
+    
+    Scale the final mask value by this.  A value of zero disables the update.
+    
+Max Distance:
+    #id: maxshadowdistance
+    The maximum distance to check for occlusions.
+    
+Ray Bias:
+    #id: raybias
+    The distance to offset the ray from the particle. This is used to avoid self intersections if the node is used for self wind shadow.
+
+Shadow Angle:
+    #id: coneangle
+
+    The spread to send shadow rays.  A value of `90` will sample the full hemisphere, and a value of `180` will send rays in all directions.
+
+Shadow Samples:
+    #id: samples
+    Number of samples to send randomly within the cone angle.  If the cone angle is zero, only one sample will be taken.
+    
+Distance Falloff:
+    #id: maskfalloff
+    This ramp maps the distance of the particle to the to the output value of the mask.
+    
+== Bindings ==
+
+Geometry:
+    #id: bindgeo
+    The name of the simulation data to apply the POP node to.
+    This is commonly Geometry, but POP Networks can be designed to apply to different geometry.
+    
+@related
+- [Node:dop/popwindshadow]
+

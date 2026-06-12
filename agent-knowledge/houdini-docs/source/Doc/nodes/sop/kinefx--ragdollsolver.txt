@@ -1,0 +1,370 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: ragdollsolver
+#icon: SOP/kinefx-ragdollsolver
+#tags: animation, character, kinefx, rbd
+#version: 2.0
+#since: 20.0
+
+= Ragdoll Solver =
+
+"""Runs a ragdoll RBD simulation on the target skeleton."""
+
+This node runs a ragdoll RBD simulation on the target skeleton. This node is also a wrapper around a DOP network to simplify the running of ragdoll solves.
+
+The following are the inputs to the node:
+
+* The first input is the KineFX skeleton to solve.
+
+* The second input provides the collision shapes as set up by the [Ragdoll Collision Shapes SOP|Node:sop/kinefx--ragdollcollisionshapes].
+
+* The third input is an optional geometry that acts as a collider. This input must be in the form of a valid packed geometry or RBD packed geometry as set up by an [RBD Pack SOP|Node:sop/rbdpack], if the geometry has its own set of constraints.
+
+You can dive into this node to add DOP nodes and apply custom forces.
+
+@parameters
+
+Reset Simulation:
+    #id: resimulate
+    Clears the entire simulation cache.   Ctrl-click to also jump to the
+    start frame.
+
+    See [DOP Network|Node:obj/dopnet] for more information.
+
+Frame Range:
+    #id: framerange
+    The frame range of the simulation. The simulation begins cooking at the start frame and stops after the end frame.
+
+Activation Frame:
+    #id: activationframe
+    When turned on, the ragdoll is initially inactive until this frame.
+    This can be used to keyframe when the ragdoll becomes active.
+
+~~~ Solver ~~~
+
+    Time Scale:
+        #id: timescale
+        :include /nodes/dop/bullet_solver_parms#timescale/:
+
+    Number of Substeps:
+        #id: substeps
+        :include /nodes/dop/bullet_solver_parms#substeps/:
+
+    Constraint Iterations:
+        #id: numiteration
+        :include /nodes/dop/bullet_solver_parms#numiteration/:
+
+    Bullet World Scale: 
+        #id: scale
+        Scales the internal simulation world by this amount and the output geometry by the inverse of this number. Simulating at a larger scale can improve the simulation's performance and stability when there are tiny objects.
+
+        WARNING:
+            When scaling the Bullet world, custom forces applied in the editable subnet need to be aware of the scale.
+
+    Gravity:
+        #id: gravity
+        When turned on, specifies the gravity force to apply to the skeleton.
+
+    :include /nodes/dop/conetwistconrel#positionlimitstiffness:
+
+    :include /nodes/dop/conetwistconrel#positionlimitdampingratio:
+
+    :include /nodes/dop/conetwistconrel#angularlimitstiffness:
+
+    :include /nodes/dop/conetwistconrel#angularlimitdampingratio:
+
+~~~ Ground Collision ~~~
+
+    Ground Type:
+        #id: groundtype
+
+        None:
+            The ground plane is disabled.
+
+        Ground Plane:
+            Adds a ground plane to the simulation.
+
+    Position:
+        #id: ground_t
+        The location of the center of the ground plane.
+
+        This parameter is available when __Ground Type__ is set to __Ground Plane__.
+
+    Rotation:
+        #id: ground_r
+        The rotation of the ground plane.
+
+        This parameter is available when __Ground Type__ is set to __Ground Plane__.
+
+    Bounce:
+        #id: ground_bounce
+        :include /nodes/dop/standard_physparms#bounce/:
+
+        This parameter is available when __Ground Type__ is set to __Ground Plane__.
+
+    Friction:
+        #id: ground_friction
+        :include /nodes/dop/standard_physparms#friction/:
+
+        This parameter is available when __Ground Type__ is set to __Ground Plane__.
+
+~~~ Collision Geometry ~~~
+
+    TIP:
+        The [RBD Configure SOP|Node:sop/rbdconfigure] can be used to configure advanced properties of the collision objects.
+
+    Collision Type:
+        #id: collision_initialstate
+        Specifies the initial state of the collision objects.
+
+        Static:
+            The objects do not move or react to other objects in the simulation.
+
+        Animated (Rigid):
+            The objects' transforms are updated on each timestep, but the objects do not react to other objects in the simulation.
+            This is more efficient than __Animated (Deforming)__ and allows for more accurate collision detection, but requires that the objects' animation follows rigid motion.
+
+        Animated (Deforming):
+            The objects' collision shapes are rebuilt on each timestep, but the objects do not react to other objects in the simulation.
+
+        Active:
+            The objects are simulated and react to other objects in the simulation.
+
+    Collision Shape:
+        #id: collision_georep
+
+        The shape used by the Bullet engine to represent the object. The __Display Collision Geometry__ parameter can be used to visualize this collision shape.
+
+        :include /nodes/dop/standard_bulletdata_common#collisionshapes/:
+
+    Bounce:
+        #id: collision_bounce
+        :include /nodes/dop/standard_physparms#bounce/:
+
+    Friction:
+        #id: collision_friction
+        :include /nodes/dop/standard_physparms#friction/:
+
+~~~ Ragdoll ~~~
+
+    Rest Pose Attribute:
+        #id: restposeattrib
+        The name of the rest transform point attribute.
+
+        NOTE:
+            In order for the solve to behave as expected, the __Rest Pose Attribute__ must be the same as the rest pose attribute used to configure the collision shapes in the [Ragdoll Collision Shapes SOP|Node:sop/kinefx--ragdollcollisionshapes].
+
+    Configuration Attribute:
+        #id: configurationattrib
+        The name of the point configuration attribute to read rotation limits from, as defined by the [Configure Joint Limits SOP|Node:sop/kinefx--configurejointlimits] (for example).
+
+    Pin Root:
+        #id: pinroot
+        When turned on, collision shapes that do not have an ancestor collision shape are constrained to keep them attached to the skeleton instead of being allowed to move freely.
+        This can be useful when simulating only a subset of the skeleton (for example, a tail).
+
+    ~~~ Configurations ~~~
+
+        Group:
+            #id: group#
+            When turned on, the configuration is applied to the specified group of joints.
+
+        Match World Transforms:
+            #id: matchworldtransforms#
+            When turned on, the joints attempt to match the target skeleton's world transforms according to the __Position Stiffness__, __Position Damping__, __Orientation Stiffness__, and __Orientation Damping__.
+            This can be useful for pinning specific joints to follow the target animation.
+
+        Position Stiffness:
+            #id: targetposstiffness#
+            When __Match World Transforms__ is turned on, this is the strength of the force that attempts to match the world space target position. 
+
+            This value is equivalent to the frequency of a spring.
+
+        Position Damping:
+            #id: targetposdampingratio#
+            When __Match World Transforms__ is turned on, this is the amount of damping applied to the motion when attempting to match the world space target position.
+            A value of 0 specifies no damping, and a value of 1 provides just enough damping to prevent oscillation.
+            Values between 0 and 1 allow oscillation (with some damping), and values greater than 1 provide increasingly damped motion that has no oscillation. 
+
+            This value is equivalent to the damping ratio of a spring.
+
+        Orientation Stiffness:
+            #id: targetorientstiffness#
+            When __Match World Transforms__ is turned on, this is the strength of the force that attempts to match the world space target orientation. 
+
+            This value is equivalent to the frequency of a spring.
+
+        Orientation Damping:
+            #id: targetorientdampingratio#
+            When __Match World Transforms__ is turned on, this is the amount of damping applied to the motion when attempting to match the world space target orientation.
+            A value of 0 specifies no damping, and a value of 1 provides just enough damping to prevent oscillation.
+            Values between 0 and 1 allow oscillation (with some damping), and values greater than 1 provide increasingly damped motion that has no oscillation.
+
+            This value is equivalent to the damping ratio of a spring.
+
+        Match Local Transforms:
+            #id: matchlocaltransforms#
+            When turned on, the joints attempt to follow the target skeleton's local transforms according to the __Bend Stiffness__ and __Bend Damping__.
+            This can be useful for inheriting motion from the target animation without forcing the ragdoll to match the skeleton's world space transforms.
+
+        Bend Stiffness:
+            #id: bendstiffness#
+            Specifies how much the joint resists changes to its local rotation, or how strongly it attempts to match the target animation's local transform when __Match Local Transforms__ is turned on. 
+
+            This value is equivalent to the frequency of a spring.
+
+        Bend Damping:
+            #id: benddampingratio#
+            The amount of damping that is applied when resisting changes to the joint's local rotation, or when matching the target animation's local transform when __Match Local Transforms__ is turned on.
+            A value of 0 specifies no damping, and a value of 1 provides just enough damping to prevent oscillation.
+            Values between 0 and 1 allow oscillation (with some damping), and values greater than 1 provide increasingly damped motion that has no oscillation.
+
+            This value is equivalent to the damping ratio of a spring.
+
+    ~~~ Physical ~~~
+
+        Physical Properties:
+            #id: physicalconfigs
+            Specifies physical properties for groups of joints in the skeleton.
+
+        Group:
+            #id: physicalgroup#
+            When turned on, the physical properties configuration is applied to the specified group of joints.
+
+        Density:
+            #id: density#
+            The mass of an object is its volume times its density.
+
+        Bounce:
+            #id: bounce#
+            :include /nodes/dop/standard_physparms#bounce/:
+
+        Friction:
+            #id: friction#
+            :include /nodes/dop/standard_physparms#friction/:
+
+~~~ Constraints ~~~
+
+    Constraints:
+        #id: constraints
+        Adds custom constraints between the joints in the skeleton and the Collision Geometry input.
+
+    Joint Group:
+        #id: constraint_jointgroup#
+        When turned on, external constraints are created for the specified joints.
+
+    Target:
+        #id: constraint_target#
+        Specifies what to attach the constraint to.
+
+        Collision Geometry:
+            Attaches the constraint to the Collision Geometry input.
+
+        Skeleton:
+            Attaches the constraint to another joint in the skeleton.
+
+    Constrain To:
+        #id: constraint_targetloc#
+        When __Target__ is set to __Collision Geometry__, this is the component of the Collision Geometry input to attach the constraint to.
+
+        Closest Location on Primitive:
+            Attaches the constraint to the closest surface location on the Collision Geometry input.
+
+        Closest Point:
+            Attaches the constraint to the closest point on the Collision Geometry input.
+
+    Target Primitives Group:
+        #id: constraint_targetprimgroup#
+        When __Constrain To__ is set to __Closest Location on Primitive__, this is the primitive group on the Collision Geometry input in which to look for the __Closest Location on Primitive__.
+
+    Target Points Group:
+        #id: constraint_targetptgroup#
+        When __Constrain To__ is set to __Closest Point__, this is the point group  on the Collision Geometry input in which to look for the __Closest Point__.
+
+    Target Joint Group:
+        #id: constraint_targetjointgroup#
+        When __Target__ is set to __Skeleton__, this is the target joint to attach the constraint to.
+
+    Use Target Transform:
+        #id: constraint_usetargetxform#
+        When turned on, orients the attached constraint point to match the target's `transform` attribute.
+
+        NOTE:
+            When __Degrees of Freedom__ is set to include rotation, this option forces the constrained __Joint Group__ to match the orientation of the target.
+
+    Max Distance:
+        #id: constraint_maxdist#
+        When turned on, this is the maximum distance from the __Joint Group__ to look for the target geometry to constrain to. This parameter is available when __Target__ is set to __Collision Geometry__.
+
+    Degrees of Freedom:
+        #id: constraint_dof#
+        Specifies whether the constraint affects position, orientation, or both.
+
+    Rest Length Scale:
+        #id: constraint_restlengthscale#
+        Scales the constraint's rest length.
+        A value of 1 sets the rest length to be equal to the distance between the __Joint Group__ and the target position. 
+
+    Stiffness:
+        #id: constraint_stiffness#
+        The strength of the force that attempts to match the target transform.
+
+        This value is equivalent to the frequency of a spring.
+
+    Damping Ratio:
+        #id: constraint_dampingratio#
+        The amount of damping that is applied to the motion when attempting to match the target transform.
+        A value of 0 specifies no damping, and a value of 1 provides just enough damping to prevent oscillation.
+        Values between 0 and 1 allow oscillation (with some damping), and values greater than 1 provide increasingly damped motion that has no oscillation.
+
+        This value is equivalent to the damping ratio of a spring.
+
+~~~ Guide Geometry ~~~
+
+    Display Reference Collision Shapes:
+        #id: displayreferencecollisionshapes
+        When turned on, displays a visualization of the character's collision shapes, deformed to follow the target animation.
+        This can be used in combination with __Offset__ to visualize the target animation next to the simulated result.
+
+    Display Collision Shapes:
+        #id: displaycollisionshapes
+        When turned on, displays a visualization of the character's collision shapes, deformed to follow the simulated skeleton.
+
+    Display Ground Plane:
+        #id: displaygroundplanegeometry
+        When turned on, displays a visualization of the ground collision geometry.
+
+    Display Constraints:
+        #id: displayconstraints
+        When turned on, displays a visualization of the attachment constraints.
+
+    Display Collision Geometry:
+        #id: displaycollisiongeometry
+        When turned on, displays a visualization of the collision objects.
+
+    Offset:
+        #id: guideoffset
+        Translates the guide geometry, allowing it to be viewed next to the original skeleton.
+
+@inputs
+
+Skeleton:
+    The skeleton to run through the ragdoll simulation.
+
+Collision Shapes:
+    The collision shapes belonging to the Skeleton input.
+
+Collision Geometry:
+    The geometry to use as a collider in the simulation. This input must be in the form of a packed geometry or RBD packed geometry like those set up by the [RBD Pack SOP|Node:sop/rbdpack].
+
+@outputs
+
+Skeleton:
+    The input skeleton after the simulation.
+
+@related
+
+- [Ragdoll simulations for characters|/character/kinefx/ragdoll]
+- [Node:sop/kinefx--ragdollcollisionshapes]
+- [Node:sop/kinefx--configurejointlimits]

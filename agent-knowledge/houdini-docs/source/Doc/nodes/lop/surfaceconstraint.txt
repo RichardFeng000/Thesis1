@@ -1,0 +1,177 @@
+= Surface Constraint =
+#type: node
+#context: lop
+#internal: surfaceconstraint
+#icon: OBJ/sticky
+#tags: constraints
+#since: 18.0
+
+"""Constrain a prim to stick to a surface."""
+
+:include _constraints#about:
+
+
+== Tips and notes ==
+
+* By default, geometry imported from SOPs (for example, through [SOP Import LOP|Node:lop/sopimport] or [SOP Create LOP|Node:lop/sopcreate]) has point attributes imported into USD. So you can set up attributes (for example, an up vector attribute) in SOPs and use them in this node.
+
+* The constraint LOP nodes work by converting USD geometry into SOPs, then applying constraint CHOP nodes to the SOP geometry, then applying changes back onto the USD primitives as overrides. Because of this, the nodes sometimes use SOP terminology (for example, "point group" and "primitive group"), even though they work with USD data. Future versions of Houdini may change this to be clearer.
+
+:include _snippet_token:
+
+
+@parameters
+
+~~~ Frame Range/Subframes ~~~
+
+:include _sampling#sampling_block/:
+
+:include _sampling#subframe_sampling_block/:
+
+~~~ Source ~~~
+
+Type:
+    Whether the source (the thing constrained to the surface) is a regular primitive, or a point instance. You *cannot* use a nested point instance as a source.
+
+:include _constraints#source:
+
+:include _constraints#sourceinstances:
+
+~~~ Surface ~~~
+
+Target Source:
+    Where to get the surface to stick to, either the node's __First Input__ or the __Second Input__.
+
+Type:
+    Whether the surface is a regular primitive, or a point instance.
+
+:include _constraints#target:
+
+:include _constraints#targetinstance:
+
+:include _constraints#hidetarget:
+
+
+~~~ Constraint Options ~~~
+
+:include _constraints#importtime:
+
+Maintain Local Offset:
+    When this is off (the default), the source object snaps onto the surface. When this is on, the object maintains the same relative distance between itself and the surface as it follows the shape of the surface.
+
+Mode:
+    How to map a position parameter onto the surface.
+
+    UV (Sticky):
+        Look up the coordinates in the __UV__ parameter on the surface using the texture coordinates from a primvar (specified in the __UV Attribute__ parameter).
+
+    Primitive + UV:
+        Treat the coordinates in the __UV__ parameter as intrinsic local UV coordinates on a specific polygon face, where the first two components are U and V coordinates, and the third component (W) is the index of the polygon face. This does not require an attribute containing texture coordinates.
+
+    Point Group:
+        Place the source object at the surface point closest to the centroid of the points in a certain geometry subset.
+
+    Primitive Group:
+        Place the source object at the surface point closest to the centroid of the polygon faces in a certain geometry subset.
+
+    Closest Distance:
+        Places the source object at the surface point closes to the world space position in the __Position__ parameter.
+
+UV Attribute:
+    When __Mode__ is __UV (Sticky)__, the name of a primvar containing texture coordinates. For geometry imported from SOPs, this may be `uv`, however in USD it is usually called `st`. The texture coordinates must be non-overlapping.
+
+UV:
+    When __Mode__ is __UV (Sticky)__, the texture coordinate at which to place the source object.
+
+Group:
+    When __Mode__ is __Point Group__ or __Primitive Group__, the name of a geometry subset to find the closest surface point to.
+
+Position Attribute:
+    When __Mode__ is __Closest Distance__, the name of a primvar containing point positions. For geometry imported from SOPs, this may be `P`, but in USD this is usually the `positions` attribute.
+
+Position:
+    When __Mode__ is __Closest Distance__, the world space position to find the closest surface point to.
+
+Use Snippet:
+    When __Mode__ is __UV (Sticky)__, __Primitive + UV__, or __Closest Distance__, you can set the position/UV using a VEX snippet. `@ptnum` is the index of the current prim being constrained. You can use `npoints(0)` to get the total number of prims being constrained. You can use `@Frame` and `@Time` to make the snippet time-dependent.
+
+	The initial value of `pos` (at the start of the snippet) is the evaluated value of the __Position__ or __UV__ parameter (depending on the __Mode__). So you can use an expression in that parameter to compute a "base" value, and modify it using the snippet.
+
+
+~~~ Orientation ~~~
+
+Look At Mode:
+    How to orient the source object.
+
+    None:
+        Don't rotate the source object.
+
+    U Direction:
+        Use the surface's U direction as the Look At direction. This works best with NURBS surfaces.
+
+    V Direction:
+        Use the surface's V direction as the Look At direction. This works best with NURBS surfaces.
+
+    Direction Attribute from Geometry:
+        Use the value of a vector primvar on the surface as the Look At vector.
+
+    From Primitive:
+        Rotate the source object to always point at a certain prim.
+
+:include followpathconstraint#lookatsource:
+
+:include followpathconstraint#lookatxform:
+
+Direction Attribute:
+    When __Look At Mode__ is __Direction Attribute from Geometry__, the name of a vector primvar (without the `primvar:` prefix) on the surface to use as the look at vector.
+
+Look Up Mode:
+    How to compute the up vector.
+
+    Up Vector Attribute from Geometry:
+        Use `vector3f` primvar on the surface to specify the up vector at each point.
+
+    U Direction:
+        Use the surface's U direction as the up vector. This works best with NURBS surfaces.
+
+    V Direction:
+        Use the surface's V direction as the up vector. This works best with NURBS surfaces.
+
+    X Axis:
+        Use the world +X direction as the up vector.
+
+    Y Axis:
+        Use the world +Y direction as the up vector.
+
+    Z Axis:
+        Use the world +Z direction as the up vector.
+
+    From Primitive:
+        Rotate the source prim so its up vector points at a specific prim as it moves along the curve.
+
+    Custom:
+        Use the vector in the __Up Vector Attribute from Geometry__ parameter.
+
+:include followpathconstraint#upvectorsource:
+
+:include followpathconstraint#upvectorxform:
+
+:include followpathconstraint#lookataxis:
+
+:include followpathconstraint#lookupaxis:
+
+Up Attribute:
+    When __Look Up Mode__ is __Up Vector Attribute from Geometry__, the name of a `vector3f` primvar (minus the `primvar:` prefix) on the surface to use as the look up vector.
+
+Roll:
+    Roll angle (in degrees) around the look at direction.
+
+:include followpathconstraint#userollsnippet:
+
+
+@related
+
+- [Node:lop/followpathconstraint]
+- [Node:lop/lookatconstraint]
+- [Node:lop/parentconstraint]
+- [Node:lop/pointsconstraint]

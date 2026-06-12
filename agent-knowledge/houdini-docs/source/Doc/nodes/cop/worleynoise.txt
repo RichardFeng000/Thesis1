@@ -1,0 +1,129 @@
+#type:     node
+#context:  cop
+#internal: worleynoise
+#icon:     COP/worleynoise
+
+= Worley Noise =
+
+"""Generates Worley noise."""
+
+This node generates a noise pattern using [Worley noise|Wp:Worley_noise]. Worley noise is useful for producing cellular patterns. Use the [Worley Noise 3D COP|Node:/cop/worleynoise3d] if you want the source location to be the pixel's world coordinates instead of its image coordinates.
+
+@parameters
+
+Element Size:
+    #id: elementsize
+    
+    The size (in [image coordinates|/copernicus/spaces]) of the basic element of the noise. You can turn on the [Smallicon:BUTTONS/decompose_transforms] __Per-Component Controls__ button to adjust this further using the __Element Scale__ parameter.
+    
+Element Scale:
+    #id: elementscale
+    
+    When the [Smallicon:BUTTONS/decompose_transforms] __Per-Component Controls__ button is on, this is the per-axis scaling of the element size for anistropic noise.
+    
+Jitter:
+    #id: jitter
+
+    The amount of random noise to add to each point's position on a grid. The random noise is added before the Worley noise measures the distance to the points. You can turn on the [Smallicon:BUTTONS/decompose_transforms] __Per-Component Controls__ button to adjust this further using the __Jitter Scale__ parameter.
+    
+    NOTE:
+        Values greater than `1` may produce artifacts because they jitter past the search radius.
+    
+Jitter Scale:
+    #id: jitterscale
+    
+    When the [Smallicon:BUTTONS/decompose_transforms] __Per-Component Controls__ button is on, this is the per-axis scaling of the jitter.
+    
+Lattice Type:
+    #id: lattice
+
+    Worley noise is normally defined on a rectangular grid, forming
+    square patterns.  But it can be specified on a simplical grid,
+    resulting in hexagonal base shapes.
+    
+Metric:
+    #id: metric
+    
+    The metric for computing the distance to a point.
+    
+    Euclidean:
+        Use the length of the line segment between the two axial points to define the distance between the two points. This can result in circular shapes. See [Euclidean distance|Wp:Euclidean_distance] for more information.
+        
+    Manhattan:
+        Use the sum of the differences between the two axial points to define the distance between the two points. This can result in diamond shapes. See [Taxicab geometry|Wp:Taxicab_geometry] for more information.
+
+    Chebyshev:
+        Use the maximum difference between the two axial points to define the distance between the two points. This can result in square shapes. See [Chebyshev distance|Wp:Chebyshev_distance] for more information.
+        
+Offset:
+    #id: off
+    
+    The amount to offset the entire noise function in image coordinates.
+    
+Tile Size:
+    #id: tilesize
+
+    The size of a single tile of noise. The noise periodically repeats in this size. The size is in image coordinates, so the default is for the entire default canoncial image. If you have a non-square image, this should match the aspect ratio.
+
+    NOTE:
+        If on, values for parameters like __Element Size__ are rounded or clamped to make them valid. This is because these types of parameters must meet certain conditions for the noise to be tileable.
+
+== Post Processing == (postprocessing)
+
+NOTE:
+    The node applies the post-processing operations in the order they're listed.
+
+Complement:
+    :include /nodes/cop/_parameter_descriptions#post_docomplement/:
+
+Bias:
+    :include /nodes/cop/_parameter_descriptions#post_bias/:
+
+Gain:
+    :include /nodes/cop/_parameter_descriptions#post_gain/:
+
+Gamma:
+    :include /nodes/cop/_parameter_descriptions#post_gamma/:
+
+Contrast:
+    :include /nodes/cop/_parameter_descriptions#post_contrast/:
+
+Clamp Minimum:
+    :include /nodes/cop/_parameter_descriptions#post_minimum/:
+
+Clamp Maximum:
+    :include /nodes/cop/_parameter_descriptions#post_maximum/:
+
+@inputs
+    :include /nodes/cop/_input_descriptions#size_ref/:
+
+    pos:
+        Rather than using the pixel's image coordinates for the noise,
+        use the value in this UV layer.
+
+@outputs
+    dist1:
+        A Mono layer with distance to the nearest point.
+
+    dist2:
+        A Mono layer with the distance to the second nearest point.
+        Commonly `dist2 - dist1` is used as a border estimate.
+
+    border:
+        An SDF Mono layer storing the exact distance to the border
+        between the two closest points.  This can be used to create
+        even-width cell boundaries.
+
+    center:
+        A UV layer storing the image coordinates of the closest grid
+        point.  This can be used by a UV Sample COP to create a mosaic
+        effect.
+
+    id:
+        An ID layer storing the hash of the closest grid point.  Note
+        this can be negative.
+
+@related
+- [Node:cop/fractalnoise]
+- [Node:cop/randommono]
+- [Node:cop/randomrgb]

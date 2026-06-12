@@ -1,0 +1,569 @@
+#type: node
+#context: sop
+#internal: attribadjustcolor
+#icon: SOP/attribadjustcolor
+#since: 19.0
+
+= Attribute Adjust Color =
+
+"""Modifies values for a vector-type color attribute on the incoming geometry."""
+
+== Overview ==
+
+The Attribute Adjust Color SOP provides an interface to vary `vector` type attribute values that represent RGB color data, reducing the need to create VOP networks or write VEX code. It allows modification by a uniform color or a varying color for each element. The varying colors can be generated fully randomly or sampled from a spatially-coherent noise pattern.
+
+This node can also post-process the color, for example by blending them with another attribute or limiting them to the specified range. Additionally, it has the functionality to look up color from a disk image.
+
+NOTE:
+    Attribute Adjust Color SOP works with 3 float (RGB) color attribute only. To specify alpha for the geometry, use [Attribute Adjust Float|Node:sop/attribadjustfloat] with __Attribute Name__ set to `Alpha`.
+
+The following graph provides a basic schematic view of the processes behind Attribute Adjust Color.
+
+[Image:/images/sop/aa_graph.svg]
+
+@parameters
+
+~~ General ~~
+    #id: linkgeneral
+
+    :include attribadjustfloat#group:
+
+    :include attribnoise#blendweight:
+
+    :include attribnoise#blendattrib:
+
+    Attribute Name:
+        #id: attrib
+        The name of the attribute to create or modify. If the attribute does not exist with the given name, it will be added to the selected __Attribute Class__.
+
+    Component Scope RGB:
+        #id: componentscope_rgb
+        Specifies which color components will be changed by this node in RGB space. This filter applies as the last step, when the adjustment value is combined with the incoming attribute.
+
+    Component Scope HSV:
+        #id: componentscope_hsv
+        Specifies which color components will be changed by this node in HSV space. This filter applies as the last step, when the adjustment value is combined with the incoming attribute.
+        
+    Attribute Class:
+        #id: class
+        The element type for the destination attribute (specified by __Attribute Name__).      
+
+~~~ Pre-Process ~~~
+
+    Enable Pre-Process:
+        #id: enable_preprocess
+        Turns on a set of controls to fine tune the incoming attribute value. All pre-process modifications will take place before the adjustment is applied to the attribute. You can also initialize the attribute if it does not exist in the input as part of the pre-process.
+
+    Delete All Existing Color Attributes:
+        #id: deleteallcolorattribs
+        When this checkbox is turned on, all incoming color attributes will be deleted before pre-processing. Use this to remove any conflicting color attributes.
+        
+        NOTE:
+            Point colors override primitive colors. So even if you're using this node to color primitives, if there are point colors already applied, your changes won't be applied unless you turn on this checkbox.
+        
+    Overwrite Initial Color:
+        #id: doinitvalue
+        Sets the color for the attribute. Use it to initialize a new attribute or to overwrite any existing attribute value.
+        
+    Initial Color From:
+        #id: initvaluefrom
+        Controls how the initial color will be generated. __Constant__ will be the same for all elements in the geometry,  while __Color Attribute__ and __Float Attribute__ will copy the given attribute’s values into the destination attribute.
+
+        Constant:
+            Sets the same color for all elements in the geometry.
+            
+        Color Attribute:
+            The colors of this attribute will be copied into the destination attribute (specified by __Attribute Name__). Use the __RGB Component Scope__ on the right side of this parameter to filter the copied values.
+            
+        Float Attribute:
+            The values of this attribute will be copied into the destination attribute (specified by __Attribute Name__). Use the __RGB Component Scope__ on the right side of this parameter to filter the copied values.
+              
+    Initial Color:
+        #id: initvalue
+        This color will be set for all elements in the geometry, prior to adjustment.
+        
+    Color Attribute:
+        #id: initvecattrib
+        The values of this attribute will be copied into the destination attribute (specified by __Attribute Name__), prior to any adjustment.
+
+    Component Scope:
+        #id: componentscope_initcolor
+        Specifies which color components will be initialized from the color attribute (specified by __Color Attribute__) based on RGB color model.
+
+    Float Attribute:
+        #id: initvecattrib
+        The values of this attribute will be copied into the destination attribute (specified by __Attribute Name__).
+
+    Component Scope:
+        #id:  componentscope_initfloat
+        Specifies which RGB color components will be initialized from the floating point attribute (specified by __Float Attribute__).
+
+~~ Adjustment Value ~~
+
+    Adjust Value: 
+        #id: adjustvalue
+        Generates a value that will be combined with the incoming attribute value. When this option is turned off, only pre-processing, color-correction, and post-processing will be done.
+
+    Operation:
+        #id: operation
+        Specifies how to combine the generated adjustment color with the incoming attribute value. If the target attribute does not exist on the input geometry, all operations will have the same effect.
+
+        Set Initial:
+            Use this operation if you want to ensure the attribute is created, but don't want to overwrite any existing value. If the target attribute is already present, its values will be left untouched. This is often used in pipelines were the existence of a color attribute is required.
+            
+        Set Always:
+            Use this operation if you want to overwrite any existing value with the generated adjustment value.
+
+        Add:
+            The generated adjustment value will be added to the existing attribute value.
+
+        Subtract:
+            The generated adjustment value will be subtracted from the existing attribute value.
+
+        Multiply:
+            The existing attribute value will be multiplied by the generated adjustment value.
+
+        Overlay:
+            The light values of the generate adjustment will be added, while the dark values will be multiplied with the existing attribute value.
+
+        Screen:
+            Adds the adjustment value into the existing attribute value as if you were projecting the adjustment value through a light.
+
+        Hard Mix:
+            The generated adjustment value will be added to the existing attribute value. If the resulting sum of a component one or greater, it receives the value of 1, otherwise it receives the value of zero. 
+
+        Difference:
+            The existing attribute value will be subtracted from the generated adjustment value.
+
+        Minimum:
+            Output will be minimum of the existing attribute value and the adjustment value.
+            
+        Maximum:
+            Output will be maximum of the existing attribute value and the adjustment value.
+
+    Pattern Type:
+        #id: valuetype
+        Specifies how the adjustment value is generated. __Constant Value__ will use the same __Value__ for every element. __Random__ and __Noise__ will generate varying values across each element of the geometry, in which case varying values will be inside a well defined range or selected from a list of specific values. Additionally, you can provide another color attribute to use as the adjustment value for every element. __Color Map__ provides a method to place a texture onto the geometry with existing uv attributes. With __Line__ and __Radial__ you can draw the respective shape in the viewport to vary the color accordingly, while __Bounding Box__ will generate colors based on the relative position of each element inside the geometry's bounding box.
+
+        Constant:
+            The adjustment value will be the same for all elements in the geometry. Use this to do simple math operations for all elements. For example, to overlay a color onto existing attribute value.
+            
+            [Image:/images/sop/AAcolor_constant.png]
+
+        Random:
+            The adjustment values will be sampled fully randomly. Every point will receive a random color value based on the __Range Values__.
+            
+            [Image:/images/sop/AAcolor_random.png]
+            
+            You can also choose to __Randomize By__ a __Custom Attribute__, which can be useful if you want to do more complicated things like copy shapes to points and give them a random color. For example, if you're creating rocks on a beach and want them all to be slightly varying in color.
+            
+            [Image:/images/sop/AAcolor_random2.png]
+            
+        Noise:
+            The adjustment values will be sampled based on a coherent noise field using the [Attribute Noise SOP|Node:sop/attribnoise]. These noise patterns and colors are most commonly controlled using the __Color Ramp__ and __Noise Pattern__ parameters. However, if you change __Range Values__ to __Specific Values__, you can directly choose the colors to include as well as the amounts of each using the __Weight__ parameters.
+            
+            [Image:/images/sop/AAcolor_noise.png]
+            
+            TIP:
+                You can use an [Attribute Noise SOP|Node:sop/attribnoise] if you want to create more complicated noise patterns. The parameters available on this node are a simplified version of what's available on the full node.
+
+        Color Attribute:
+            The value of the attribute specified in __Adjustment Attribute__ will be used as the adjustment value.
+
+        Remap Attribute:
+            The adjustment values will be sampled based on the attribute specified by __Source Attribute__. For example, you could use a [Mask Along Geometry SOP|Node:sop/distancealonggeometry] to create a mask, and then use this option to apply colors to it.
+            
+            [Image:/images/sop/AAcolor_remapattrib.png]
+
+        Color Map:
+            Uses an image from disk to color the points on your geometry. This is different from adding a texture map as a shader, since you will actually sample the color from the image at each point. This can be useful to drive other effects, such as particle simulations, which can pick up the color from the geometry.
+            
+            :col:
+                [Image:/images/sop/AAcolor_colormap.png]
+            :col:
+                [Image:/images/sop/AAcolor_colormap2.png]
+           
+            To specify alpha for the geometry, use an [Attribute Adjust Float SOP|Node:sop/attribadjustfloat] with __Attribute Name__ set to `Alpha`.
+            
+            TIP:
+                You can insert a [Color SOP|Node:sop/color] before this node in the network and set the __Operation__ on Attribute Adjust Color to __Multiply__. This won't override the colors, but simply act as a multiplier to affect the overall hue.
+            
+                [Image:/images/sop/AAcolor_colormap3.png]
+                 
+        Line:
+            Lets you click and drag across your geometry to add a gradient of color along a surface. 
+            
+            [Image:/images/sop/AAcolor_line.png]
+
+        Radial:
+            Lets you click and drag across your geometry to add a gradient of color radially based on the drawn circle. You can also do this with __Specific Values__ if you want clearly defined colors with no blending.
+            
+            :col:
+                [Image:/images/sop/AAcolor_radial.png]
+            :col:
+                [Image:/images/sop/AAcolor_radial2.png]                
+        
+        Bounding Box:
+            The adjustment values will be based on the relative location of each element within the input's bounding box. This is useful if you don't know the size of your geometry, as it places a bounding box around your whole object and applies the color settings within the box. For example, you can create a gradient from the lowest point to the highest point of an irregular shaped object, and even if the object rotates or transforms, it will still keep the same gradient within the bounding box.
+            
+            :col:
+                [Image:/images/sop/AAcolor_boundingbox.png]
+            :col:
+                [Image:/images/sop/AAcolor_boundingbox2.png]
+             
+    Constant Color:
+        #id: singlevalue
+        Sets a uniform color to the whole piece of geometry.
+
+    Range Values:
+        #id: patterntype
+        The adjustment value will be generated in the selected range. This parameter governs how this range is specified. You can also provide a list of specific values or multiple ranges by selecting __Specific Values__, which can be useful to create attribute values representing specific color palettes.
+
+        Min/Max:
+            The adjustment value will be between the given minimum and maximum values either in RGB or HSV space. 
+
+        Color Ramp:
+            The adjustment values will be generated using a ramp parameter look up (specified by __Color Ramp__).
+
+        Specific Colors:
+            The adjustment values will be one of the listed colors. You can select one of the options in the __Color Palettes__ menu to populate the multiparameter with a pre-defined set of colors. This will also avoid the blending of any colors.
+
+    Color Space:
+        #id: randomcolormodel
+        The color space for specifying the range of adjustment values. You can use RGB to constrain the red, green, blue component values or HSV to restrict the adjustment values to a slice of the hue, saturation, value wheel.
+
+    Relative to Color:
+        #id: basecolor
+        When this checkbox is turned on, the given color range will be relative to this color. This is useful if you have a specific color in mind and want small deviations from it.
+
+    Red Min/Max:
+        #id: randr
+        The minimum and maximum values of the red component.
+
+    Green Min/Max:
+        #id: randg
+        The minimum and maximum values of the green component.
+
+    Blue Min/Max:
+        #id: randb
+        The minimum and maximum values of the blue component.
+
+    Hue Min/Max:
+        #id: randhue
+        The minimum and maximum values of the hue component, which captures the pure color.
+
+    Saturation Min/Max:
+        #id: randsat
+        The minimum and maximum values of the saturation component, which captures the vibrancy of the color.
+
+    Value Min/Max:
+        #id: ranval
+        The minimum and maximum values of the value component, which captures the brightness.
+
+    Color Ramp:
+        #id: colorramp
+        The intermediate random value will be fed through this ramp to obtain the adjustment color.
+
+    Color Palette:
+        #id: colorpalette
+        This menu contains a set of pre-defined color palettes. Selecting one of these options will populate the list of specific values with four preset colors.
+
+    Number of Colors:
+        #id: nvalues
+        Controls the number of sets of possible adjustment values. Each set can be a single color or consist of multiple related colors (when the menu to the right of the parameter is not set to __Constant__ or __Complementary__).
+
+    Color:
+        #id: color#
+        The base color for this set.
+        
+    Color Scheme:
+        #id: colorscheme#
+        Controls how the set of colors is derived from the specified base __Color__. 
+
+        Constant:
+            This set will only include the base __Color__.
+
+        Complementary:
+            This set will consist of the base __Color__ and its complementary color. Complementary colors are opposite each other on the color wheel.
+
+        2 Analogous:
+            This set will consist of 3 colors: the base __Color__ and its two neighbors around the color wheel. __Angle__ controls the distance to the neighbors.
+
+        4 Analogous:
+            This set will consist of 5 colors: the base __Color__ and its 4 neighbors around the color wheel. __Angle__ controls the distance to the neighbor.
+
+        Triadic:
+            Same as __2 Analogous__.
+
+        Tetradic:
+            This set will consist of 4 colors that include the base __Color__ and its complement, as well as a neighbor for each. __Angle__ controls the distance to the neighbors.
+
+        5 Shades:
+            This set will contain 5 colors with varying levels of brightness. Use the __Distance__ parameter to change their spacing.
+
+        5 Tints:
+            This set will contain 5 colors with varying levels of saturation. Use the __Distance__ parameter to change the default spacing.
+
+    Weight:
+        #id: weight#
+        Samples the given adjustment value with the specified weight. Values with lower __Weight__ will be selected less frequently. When all weights are the same, each adjustment value has the same probability.
+
+    Adjustment Attribute:
+        #id: adjustmentattrib
+        Specifies the attribute storing the adjustment value to use.
+
+    Gain: 
+        #id: adjustmentattribgain
+        This is applied as a scaling factor on top of the __Adjustment Attribute__ value.
+
+    Brightness: 
+        #id: adjustmentattribbrightness
+        This value is added to the __Adjustment Attribute__ value (after __Gain__ is applied) to obtain the final adjustment value.
+
+    Color Map:
+        #id: cmap
+        Image file used for lookup. The image file can be done either by a single image file (__Image Path__) or by providing a string attribute storing the image file path for each element.
+
+    Component Scope:
+        #id: componentscope_cmap
+        Specifies which color components will be used from the selected image file.
+
+    Path Attribute:
+        #id: cmapattrib
+        A string attribute storing the path to an image file. Each element in the geometry will perform a lookup in its respective image to obtain the adjustment value.
+
+    Channel:
+        #id: cmapchannel
+        Specifies the color channel for textures that have multiple color planes (for example, `diffuse_indirect` or `N`). For ptex images, this specifies the index of the first channel (for example, `0` or `4`).
+
+    Border Color:
+        #id: cmapborder
+        Border color when __Decal__ wrapping is used. This becomes the adjustment value if the image is looked up outside the `0-1` UV range.
+
+    Source Color Space: 
+        #id: srccolorspace
+        The image's colorspace.
+
+    :include /nodes/vop/colormap#wrap:
+
+~~ Random ~~
+    #id: linkrandom
+
+    Randomization By:
+        #id: randmethod
+        
+        Specifies how the pseudo-random number generator is seeded for each element to produce the adjustment value. __Element Number__ will use the point, primitive, or vertex number depending on __Attribute Class__. Topology changes on the input geometry can shift element numbers, causing different adjustment values to be used. __Custom Attribute__ lets you provide an integer attribute to make sure the random value is not dependent on element order.
+
+        TIP:
+            In case of a particle simulation, use `id` attribute to apply the same random value to the particles throughout their lifetime. You can also use __Custom Attribute__ to apply the same random value to multiple elements.
+     
+    Custom Attribute:
+        #id: randattrib
+        The attribute to use for seeding random number generation.
+        
+    Seed:
+        #id: randomseed    
+
+        All generated values depend randomly on this value. Choose a different value if the current seed produces undesirable samples. 
+
+~~ Noise Pattern ~~
+    #id: linknoise
+
+    :include /nodes/vop/unifiednoise#basis:
+
+    :include attribnoise#locationattrib:
+
+    :include attribnoise#elementsize:
+
+    :include attribnoise#elementscale:
+
+    :include attribnoise#offset:
+
+    :include attribnoise#offsetv:
+
+    :include attribnoise#usenoiseexpression:
+
+    :include attribnoise#linkanimation:
+
+    :include attribnoise#linkfractal:
+
+    :include attribnoise#linkwarping:
+
+~~ Bounding Box ~~
+
+    Direction:
+        #id: bounddir
+        Colors will vary based on the location of each element along this axis within the bounding box.
+
+    Compute Range:
+        #id: bound_computerange
+        Click to fill in the __Bound Min__ and __Bound Max__ parameters with the current minimum and maximum size of the incoming geometry.
+
+    Bound Min:
+        #id: boundmin
+        The minimum value of the bound along the given axis. When this checkbox is turned off, the bounding box minimum of the input is used (along the selected __Direction__).
+
+    Bound Max:
+        #id: boundmax
+        The maximum value of the bound along the given axis. When this checkbox is turned off, the bounding box maximum of the input is used (along the selected __Direction__).
+
+~~ Attribute ~~
+
+    Source Attribute:
+        #id: remapattrib
+        A float or vector attribute to sample. 
+
+    Source Range:
+        #id: remapattrib_range
+        The __Source Attribute__ value is first fitted from this range to the `0-1` interval; the intermediate value is then fed through the __Color Ramp__ to obtain the adjustment value.
+
+    Compute Range:
+        #id: remapattrib_computerange
+        Click to fill in the __Source Range__ parameter with the current minimum and maximum values of the attribute.
+
+~~ Map Placement ~~
+
+    UV Attribute:
+        #id: uvattrib
+        The name of the texture coordinate attribute that will be used for lookup in the color map.
+
+    Translate:
+        #id: t
+        Translation applied to the UV coordinates.
+
+    Rotate:
+        #id: r
+        Amount to rotate the UV coordinate plane.
+
+    Scale:
+        #id: scale
+        Uniform scaling of the UV coordinates.
+
+        Click the [Smallicon:BUTTONS/decompose_transforms] button to access per axis control.
+
+    Scale:
+        #id: s
+        Scale along each UV axis is equal to the product of uniform __Scale__ with the applicable component of this parameter.
+
+    Pivot:
+        #id: p
+        Local pivot point for transformations.
+
+~~ Color Correction ~~
+
+    Enable Color Correction:
+        #id: enable_cc
+        Turns on a set of controls to further fine tune the output attribute value. All color correction modifications will take place after adjustment is applied to the attribute.
+
+    Hue Shift:
+        #id: hueshift
+        This value is the angle along the color wheel to shift the input color. To vary the value per element, change the menu on the right side of this parameter from __Set Uniform__ to __Use Attribute__.
+
+        Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter’s value.
+
+    Hue Attribute:
+        #id: hueshiftattrib
+        The name of the attribute storing the varying __Hue Shift__ amount (in degrees).
+
+    Saturation:
+        #id: sat
+        This value scales the saturation of each element. Higher saturation gives rise to more vibrant colors. To vary the value per element, change the menu on the right side of this parameter from __Set Uniform__ to __Use Attribute__.
+
+        Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter’s value.
+
+    Saturation Attribute:
+        #id: satattrib
+        The name of the attribute storing the varying __Saturation__ multipliers.
+
+    Value:
+        #id: value
+        This value scales the value channel (brightness) of each element. To vary the value per element, change the menu on the right side of this parameter from __Set Uniform__ to __Use Attribute__.
+
+        Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter’s value.
+
+    Value Attribute:
+        #id: valattrib
+        The name of the attribute storing the varying __Value__ multipliers.
+
+    Brightness:
+        #id: brightness
+        This value is added to the value channel (brightness) of each element. To vary the value per element, change the menu on the right side of this parameter from __Set Uniform__ to __Use Attribute__.
+
+        Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter’s value.
+
+    Brightness Attribute:
+        #id: brightnessattrib
+        Name of the attribute storing the varying __Brightness__ offset values.
+
+    Contrast:
+        #id: contrast
+        This value expands or shrinks the overall range of tonal values. Particularly, each color value is pushed towards (if __Contrast__ is less than 1) or away from (if __Contrast__ is greater than 1) medium gray (RGB values at `0.5`). To vary the value per element, change the menu on the right side of this parameter from __Set Uniform__ to __Use Attribute__.
+
+        Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter’s value.
+
+    Contrast Attribute:
+        #id: contrastattrib
+        Name of the attribute storing the varying __Contrast__ values.
+
+    Gain:
+        #id: gain
+        This value is applied as a scale on the RGB values. To vary the value per element, change the menu on the right side of this parameter from __Set Uniform__ to __Use Attribute__.
+
+        Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter’s value.
+
+    Gain Attribute:
+        #id: gainattrib
+        Name of the attribute storing the varying __Gain__ multipliers.
+
+    Gamma:
+        #id: gamma
+        Controls the overall gamma of the input color. Values less than `1` will darken the colors, increasing the range of values in originally bright areas. Conversely, values greater than `1` will stretch out the range of values for originally dark areas; this will increase the overall brightness of the colors. To vary the value per element, change the menu on the right side of this parameter from __Set Uniform__ to __Use Attribute__.
+
+        Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter’s value.
+
+    Gamma Attribute:
+        #id: gammaattrib
+        The name of the attribute storing the varying __Gamma__ values.
+
+    Delete All Randomization Attribute:
+        #id: deleteallccattrib
+        Deletes any randomization attribute used for color correction.
+
+~~ Post-Process ~~
+
+    Enable Post-Process:
+        #id: enable_postprocess
+        Displays a set of controls to further fine tune the output attribute value. All post-process modifications will take place after adjustment and color correction are applied.
+         
+    Minimum:
+        #id: clampminvalue
+        If this checkbox is turned on, output attribute values are clamped against the specified __Minimum__. The clamping is performed component-wise on the RGB values.
+        
+    Maximum:
+        #id: clampmaxvalue
+        If this checkbox is turned on, output attribute values are clamped against the specified __Maximum__. The clamping is performed component-wise on the RGB values.
+
+    Complement Color:
+        #id: docomplement
+        Complements or inverts the colors (subtracts each RGB component from `1`). Complementary colors are opposite each other on the color wheel.
+   
+~~ Attribute Properties ~~
+    #id: linkattribproperties
+ 
+    Default Value:
+        #id: default
+        If this checkbox is turned on, it overwrites the default value property for the target attribute. Merging the output of this node with another geometry that is missing the attribute guarantees that new values will be initialized to this __Default Value__.
+
+        NOTE:
+            When the attribute to adjust (specified by __Attribute Name__) does not exists, the color will default to white, even when __Default Value__ is turned on. 
+
+    Type Qualifier:
+        #id: typeinfo
+        If this checkbox is turned on, the qualifier property for the target attribute is set to the selected type. The qualifier controls how the values are modified when its geometry is transformed.
+       
+@related
+
+- [Attribute Adjust Float|Node:sop/attribadjustfloat]
+- [Attribute Adjust Integer|Node:sop/attribadjustinteger]
+- [Attribute Adjust Vector|Node:sop/attribadjustvector]
+- [Attribute Noise|Node:sop/attribnoise]

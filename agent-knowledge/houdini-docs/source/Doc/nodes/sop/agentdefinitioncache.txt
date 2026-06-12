@@ -1,0 +1,108 @@
+#type: node
+#context: sop
+#internal: agentdefinitioncache
+#icon: SOP/agentdefinitioncache
+#since: 17.0
+
+= Agent Definition Cache =
+
+"""Writes agent definition files to disk."""
+
+This SOP combines an [Agent ROP|Node:out/agent] and [Agent SOP|Node:sop/agent] to provide a simple way to write out an agent primitive's definition to disk.
+This can be useful at the end of a SOP chain that initializes an agent (for example, using the [Agent Clip SOP|Node:sop/agentclip] and [Agent Layer SOP|Node:sop/agentlayer]).
+
+The [Caches|/crowds/caches] help page provides more information on when it may be advantageous to store the agent definition as separate files on disk.
+
+@parameters
+
+Load from Disk:
+    When turned on, the agent is loaded from the agent definition files on disk. When turned off, the input agent is passed through.
+
+Keep External References:
+    :include /nodes/sop/agent#keepexternalref/:
+
+    This parameter is available when __Load from Disk__ is turned on.
+
+Reload:
+    :include /nodes/sop/agent#reload/:
+
+    This parameter is available when __Load from Disk__ is turned on.
+
+~~~ Cache ~~~
+
+    Rest Frame:
+        #id: restframe
+        The frame at which to evaluate the input agent when saving to disk.
+        If the input agent is time-dependent, this determines the frame at which the agent definition and attribute values are cached.
+
+    :include /nodes/out/agent#agentname:
+
+    :include /nodes/sop/agent#cachedir:
+
+    Save to Disk:
+        Writes the agent definition files to disk.
+
+    :include /nodes/out/standard#mkpath:
+
+    :include /nodes/out/agent#rig:
+
+    :include /nodes/out/agent#layers:
+
+    :include /nodes/out/agent#shapelib:
+
+    :include /nodes/out/agent#clips:
+
+    :include /nodes/out/agent#transformgroups:
+
+    :include /nodes/out/agent#metadata:
+
+    Attributes:
+        Saves a geometry file containing the agent primitive's attributes and properties, such as the agent's current layers, collision layers, and current clip.
+        While this is not part of the [agent definition|/crowds/agents#agentdefinition], it can be useful to preserve the input agent's attributes when loading from the cache.
+
+~~~ Agent Properties ~~~
+
+    These parameters are available when __Load from Disk__ is turned on. They specify initial values for agent properties, such as the layers to display, and when the agent definition is loaded from disk.
+
+    Current Layers:
+        #id: currentlayers
+        The layer (or list of layers) to assign to the agent. 
+
+        If __Current Layers__ is empty, and __Attributes__ is turned on, the layers that were assigned when the agent definition was saved are used.
+
+        If __Current Layers__ is empty, and __Attributes__ is turned off, the layer named `default` is used, if it exists. Otherwise, the first available layer in the agent definition is used.
+
+    Collision Layers:
+        #id: collisionlayers
+        The collision layer (or list of collision layers) to assign to the agent.
+
+        If __Collision Layers__ is empty, and __Attributes__ is turned on, the layers that were assigned when the agent definition was saved are used.
+
+        If __Collision Layers__ is empty, and __Attributes__ is turned off, the layer named `collision` is used, if it exists. Otherwise, the first available layer in the agent definition is used.
+
+    Current Clip:
+        The name of the animation clip the agents run. 
+
+        If __Current Clip__ is empty, and __Attributes__ is turned on, the clip that was assigned when the agent definition was saved is used.
+
+        If __Current Clip__ is empty, and __Attributes__ is turned off, the first available clip in the agent definition is used.
+
+    Clip Offset:
+        #id: clipoffset
+        When turned on, this is the time into the current clip to begin playing (in seconds).
+    
+    :include /nodes/sop/agent#applylocomotion:
+
+@inputs
+
+Agent:
+    (Optional) The agent primitive used when caching the agent definition to disk. If there are multiple agents, only the first agent is used. This input is optional, so you can use this SOP in a new scene to load in an agent definition cache from disk. 
+
+@outputs
+
+Output:
+    The original geometry that is passed through if __Load from Disk__ is turned off. If __Load from Disk__ is turned on, this output is a new agent primitive that is created by loading the agent definition cache from disk.
+
+@related
+- [Node:sop/agent]
+- [Node:out/agent]

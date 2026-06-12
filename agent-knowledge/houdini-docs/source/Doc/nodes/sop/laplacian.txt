@@ -1,0 +1,90 @@
+#type:     node
+#context:  sop
+#internal: laplacian
+#icon:     SOP/laplacian
+#since: 20.5
+
+= Laplacian =
+
+"""Computes a discrete Laplacian matrix."""
+
+This node is a low-level node that computes a [discrete Laplacian|Wp:Discrete_Laplace_operator] matrix for the input mesh in a format for the [Linear Solver|Node:sop/linearsolver] SOP node.
+There are several different definitions for discrete Laplacians, and this node implements a few common definitions in graphics. It is advised that you use __Cotan__ Laplacian by default.
+The output of this node is stored as point attributes, and you can pass the output geometry as an input to the Linear Solver SOP node
+and set the input matrix to be a square __LIL-Row Major__ format to load the matrix.
+
+Optionally, by enabling the __Diffusion Matrix__ option, the node outputs a matrix of the form `I+tL`, where `I` is the identity matrix, `L` is the Laplacian matrix, and `t` is a scalar coefficient.
+
+Note that __Cotan__, __Mean Value__, and __Wachspress__ modes compute mesh Laplacians while __Tutte__ mode
+computes a graph Laplacian and supports any input mesh using the connectivity information. 
+
+__Mean Value__ and __Wachspress__ Laplacians support only triangle mesh as their inputs.
+__Cotan__ Laplacian supports any polygonal mesh as its input.
+
+The output matrix is symmetric only with either __Cotan__ or __Tutte__ Laplacians with the __Separate Mass__ option enabled.
+When __Separate Mass__ option is enabled, the node additionally outputs the mass matrix that you multiply to the right-hand side of the Poisson equation so the
+Laplacian matrix becomes symmetric, enabling the use of efficient linear solvers for symmetric matrices.
+
+@parameters
+
+Mode:
+    #id: mode
+    Specifies the formula used to compute the discrete Laplacian.
+
+    __Cotan__: Cotan Laplacian. When __Separate Mass__ option is enabled, this option outputs a symmetric matrix with the area weighting weights kept separately as a mass matrix.
+    Otherwise, it outputs a non-symmetric matrix with the area weighting applied.
+
+    NOTE:
+        The generalization of the cotan Laplacian to non-triangular mesh is based on the paper, "Polygon Laplacian Made Simple" (2020) by Bunge et al.
+        While this mode supports non-triangular meshes as well as triangular mesh, the node runs faster with triangular mesh.
+        
+    __Mean Value__: Mean value Laplacian.
+
+    NOTE:
+        The mean value Laplacian is based on the paper, "Surface Parameterization: a Tutorial and Survey" (2005) by Floater and Hormann.
+    
+    __Wachspress__: Wachspress Laplacian.
+
+    NOTE:
+        The Wachspress Laplacian is based on the paper, "Generalized Barycentric Coordinates on Irregular Polygons" (2002) by Meyer et al.
+
+    __Tutte__: Tutte Laplacian. When __Separate Mass__ option is enabled, this option outputs a symmetric graph Laplacian known as the Kirchhoff matrix with the normalization weights kept separately as a mass matrix.
+    Otherwise, it outputs a non-symmetric matrix with the row-wise normalization applied.
+        
+    
+Separate Mass:
+    #id: separatemass
+    For __Cotan__ and __Tutte__ modes, when enabled, the node additionally outputs the mass matrix that you multiply to the right-hand side of the Poisson equation while keeping the
+    Laplacian matrix symmetric. With this option, instead of solving the discrete Poisson problem as `Lu=f`, where `L` is a non-symmetric Laplacian matrix,
+    we can solve `Cu=Mf`, where `C=ML` is the  output symmetric matrix.
+    For __Cotan__ mode, the mass matrix is lumped. Thus, the mass matrix is diagonal and is stored as a float attribute.
+
+Diffusion Matrix:
+    #id: diffusion
+    When enabled, the node outputs a matrix of the form `I+tL`, where `I` is the identity matrix, `L` is the Laplacian matrix, and `t` is a scalar coefficient.
+    When __Separate Mass__ is enabled, the node outputs `M + tML` matrix instead, where `M` denotes the mass matrix.
+
+Diffusion Coefficient:
+    #id: diffusioncoeff
+    When the __Diffusion Operator__ option is enabled, this parameter specifies the scalar coefficient `t`.
+
+Epsilon:
+    #id: epsilon
+    A small positive floating-point number used to avoid division by zero during the computation of Laplacian. Typically, using zero epsilon works well,
+    but when you have some degenerate inputs and when the linear solver reports a numerical issue error, you may want set a small positive parameter. 
+    
+Col Attribute:
+    #id: colattrib
+    Specifies the name of the output integer array attribute that stores the column indices for LIL Row-Major matrix.
+    
+Value Attribute:
+    #id: valueattrib
+    Specifies the name of the output floating-point number array
+    attribute that stores data values for LIL Row-Major matrix.
+    
+Mass Attribute:
+    #id: massattrib
+    Specifies the name of the output floating-point number attribute that stores the diagonal entries of the mass matrix when __Separate Mass__ option is enabled.
+
+@related
+- [Node:sop/linearsolver]

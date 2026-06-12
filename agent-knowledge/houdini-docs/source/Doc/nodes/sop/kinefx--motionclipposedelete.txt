@@ -1,0 +1,311 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: motionclipposedelete
+#icon: SOP/kinefx-motionclipposedelete
+#tags: animation
+#version: 2.0
+#since: 18.5
+#verb_since: 19.5
+
+= MotionClip Pose Delete =
+
+"""Removes the specified poses from the MotionClip."""
+
+This SOP selects a set of the poses from the MotionClip, and either deletes the poses or deletes a group of joints from the poses. This selection can be made by specifying a frame range, a pose group, or an increment, and then optionally inverting that selection.
+
+The set of poses in the selection always excludes the rest pose of the MotionClip.
+
+@state
+
+This viewport state allows you to visualize a MotionClip or its evaluated poses over time using a color ramp, and is available for every MotionClip SOP that outputs a MotionClip.
+
+~~~ MotionClip viewport state interaction ~~~
+    :include /nodes/sop/_kinefx_common#motionclipstateinteract/:
+
+~~~ MotionClip viewport state toolbar ~~~
+    :include /nodes/sop/_kinefx_common#motioncliptoolbar/:
+
+@parameters
+
+Joint Group:
+    #id: jointgroup
+
+    If set, instead of deleting the entire pose, only the specified group of joints are deleted from each selected pose.
+
+    TIP:
+        This can be useful for removing the animation on a set of joints during a portion of your animation to avoid the need to counter animate.
+
+Delete Non Selected Joints:
+    #id: jointnames
+
+    When turned on, all joints that are not included in __Joint Group__ are deleted from each selected pose.
+
+Selection Mode:
+    #id: selectionmode
+
+    The method used to select the set of poses to delete.
+
+        Frame Range:
+            Specify a frame range in which to remove poses.
+
+        Frame Pattern:
+            Use a pattern to specify a set of frames. Poses defined at those frames will be selected.
+        
+        Pose Group:
+            Specify a group of the poses for removal.
+
+        Pose Range:
+            Specify a range of the poses for removal.
+
+~~~ Frame Range ~~~
+    #id: framerangesection
+
+    These parameters are used to specify a frame range over which to select poses, as well as a repeating pattern of `N` frames to select, and `M` frames to not select.
+
+    These parameters are available when __Selection Mode__ is set to __Frame Range__.
+
+    Clip Range:
+        #id: cliprange
+            
+        The source used to define the frame range in which to select poses. 
+            
+        Use clipinfo Detail Attribute:
+            The frame range is obtained from the `clipinfo` detail attribute of the input MotionClip.
+
+        Custom Frame Range:
+            The frame range is obtained from the __Frame Range__ parameter.
+
+        All Frames:
+            Poses at any frame can be selected. The __Select `_` of `_` Frames__ parameter can be used to refine the selection.
+
+    Frame Range:
+        #id: framerange
+
+        Only poses in this frame range can be selected for deletion.
+
+        This parameter is available when __Clip Range__ is set to __Custom Frame Range__.
+
+    Select Poses Outside Range:
+        #id: selectoutsideframes
+
+        When turned on, poses outside of the __Frame Range__ are included in the selection.
+
+        This parameter is available when __Clip Range__ is set to __Use clipinfo Detail Attribute__ or __Custom Frame Range__.
+
+    Select Every Nth Frame:
+        #id: selectnthframe
+
+        When turned on, every pose in the MotionClip that is a multiple of __Frame Step__ before or after __Frame Offset__ is selected.
+
+    Frame Step:
+        #id: framestep
+
+        The number of frames between each selected pose.
+
+        This parameter is available when __Select Every Nth Frame__ is turned on.
+
+    Frame Offset:
+        #id: frameoff
+
+        A frame is included in the selection if it is a multiple of __Frame Step__ frames away from this frame.
+
+        This parameter is available when __Select Every Nth Frame__ is turned on.
+
+    Select `_` of `_` Frames:
+        #id: frameselect
+
+        Starting `1` frame before the __Frame Range__ and ending at the end of the __Frame Range__, for every period of (number in the right field) frames, only poses within the first (number in the left field) frames after the start of the period are selected.
+
+        If __Clip Range__ is set to __All Frames__, frame `0` is the initial starting point of the range, and the pattern extends indefinitely.
+
+        For example, with __Select `_` of `_` Frames__ set to `3` and `5`, and __Frame Range__ set to `1-15`, a pose at frame `F` is selected if it falls within one of the following ranges: `0<F<=3`; `5<F<=8`; or `10<F<=13`.
+
+        This parameter is available when __Select Every Nth Frame__ is turned off.
+
+        TIP:
+            This can be used to select every pose in the range except poses at every `N`th frame by using the action button to set the first field, and setting the second field to `N`.
+
+        NOTE:
+            Float values can be used but no new poses are created.
+
+    Include Range Start:
+        #id: includestart
+
+        Determines whether a pose at the start of the frame range is selected.
+
+        Auto:
+            It is selected if it matches the pattern defined by the other parameters.
+
+        Always:
+            It is always selected.
+
+        Never:
+            It is never selected.
+
+        This parameter is available when __Clip Range__ is set to __Use clipinfo Detail Attribute__ or __Custom Frame Range__.
+
+    Include Range End:
+        #id: includestart
+
+        Determines whether a pose at the end of the frame range is selected.
+
+        Auto:
+            It is selected if it matches the pattern defined by the other parameters.
+
+        Always:
+            It is always selected.
+
+        Never:
+            It is never selected.
+
+        This parameter is available when __Clip Range__ is set to __Use clipinfo Detail Attribute__ or __Custom Frame Range__.
+
+    Delete Non Selected:
+        #id: negateframerange
+
+        When turned on, all poses that are not included in the selection are deleted.
+
+~~~ Frame Pattern ~~~
+    #id: framepatternsection
+
+    These parameters are available when __Selection Mode__ is set to __Frame Pattern__.
+
+    Frames:
+        #id: framepattern
+
+        All the samples specified in this pattern are selected for deletion. __Frames__ is a series of space-separated patterns that specify frames and frame ranges.
+            
+        Each pattern must be one of the following:
+
+        `<<*>>` |
+            All frames.
+        `<<n>>` |
+            An individual frame.
+        `<<n>>-<<m>>` |
+            Frames from <<n>> to <<m>> (inclusive). If <<m>> is less than <<n>>, only <<n>> matches.
+        `<<n>>-<<m>>:<<step>>` |
+            Frames from <<n>> to <<m>> (inclusive), skipping every <<step>> frames.
+        `!<<pattern>>` |
+            Every frame not matching <<pattern>>. <<pattern>> must match one of the previous patterns.
+        `^<<pattern>>` |
+            Removes frames matching <<pattern>> from previous patterns in the list. <<pattern>> must match another pattern in this list.
+
+    Delete Non Selected:
+        #id: negatepattern
+
+        When turned on, all poses that are not included in the selection are deleted.
+
+~~~ Pose Range ~~~
+    #id: poserangesection
+
+    These parameters are used to define a range of indices over which to select the poses, and the number out of each set of `N` poses to select.
+
+    These parameters are available when __Selection Mode__ is set to __Pose Range__.
+
+    Pose Range:
+        #id: poserange
+
+        When turned on, only poses at primitive indices within this range can be selected. When turned off, any pose can be selected.
+
+    Select Poses Outside Range:
+        #id: selectoutsideposes
+
+        When turned on, poses outside of the __Pose Range__ are included in the selection.
+
+        This parameter is available when __Pose Range__ is turned on.
+
+    Select Every Nth Pose:
+        #id: selectnthpose
+
+        When turned on, every pose in the MotionClip that is a multiple of __Pose Step__ before or after __Pose Offset__ is selected.
+
+    Pose Step:
+        #id: posestep
+
+        The number of poses between each selected pose.
+
+        This parameter is available when __Select Every Nth Pose__ is turned on.
+
+    Pose Offset:
+        #id: poseoff
+
+        A pose is included in the selection if it is a multiple of __Pose Step__ poses away from this pose index.
+
+        This parameter is available when __Select Every Nth Pose__ is turned on.
+
+    Select `_` of `_` Poses:
+        #id: frameselect
+
+        Selects only the first (number in the left field) poses for every set of (number in the right field) poses following the start of the __Pose Range__.
+
+        This parameter is available when __Select Every Nth Pose__ is turned off.
+
+    Include First Pose:
+        #id: includestart
+
+        Determines whether the first pose in the range is selected.
+
+        Auto:
+            The first pose is selected if it matches the pattern defined by the other parameters.
+
+        Always:
+            The first pose is always selected.
+
+        Never:
+            The first pose is never selected.
+
+        TIP:
+            When __Delete Non Selected__ is turned on, set __Include First Pose__ to __Always__ to ensure that the animaton at the start of the MotionClip does not get truncated.
+
+    Include Last Pose:
+        #id: includelast
+
+        Determines whether the last pose in the range is selected.
+
+        Auto:
+            The last pose is selected if it matches the pattern defined by the other parameters.
+
+        Always:
+            The last pose is always selected.
+
+        Never:
+            The last pose is never selected.
+
+        TIP:
+            When __Delete Non Selected__ is turned on, set __Include Last Pose__ to __Always__ to ensure that the animaton at the end of the MotionClip does not get truncated.
+
+    Delete Non Selected:
+        #id: negateposerange
+
+        When turned on, all poses that are not included in the selection are deleted.
+
+~~~ Pose Group ~~~
+    #id: posegroupsection
+    
+    These parameters are available when __Selection Mode__ is set to __Pose Group__.
+
+    Pose Group:
+        #id: posegroup
+
+        The group of poses to be deleted.
+
+    Delete Non Selected:
+        #id: negateposegroup
+
+        When turned on, all poses that are not included in the selection are deleted.
+
+@inputs
+
+MotionClip:
+    The MotionClip to be adjusted.
+
+@outputs
+
+MotionClip:
+    The MotionClip with the specified frames deleted.
+
+@related
+    - [Node:sop/kinefx--motionclip]
+    - [Node:sop/kinefx--motionclipposeinsert]
+

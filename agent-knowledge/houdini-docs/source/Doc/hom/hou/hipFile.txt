@@ -1,0 +1,313 @@
+= hou.hipFile =
+#type: hommodule
+#cppname: HOM_hipFile
+#group: general
+
+"""Functions for working with the current scene (`.hip`) file."""
+
+
+NOTE:
+    Houdini inherits the "current directory" (sometimes called the "current working directory") from the environment where you run it. Some functions return or accept paths relative to the current directory. You can check Houdini's current directory by calling `os.getcwd()`, and change it by calling `os.chdir`.
+
+
+@functions
+
+::`basename()` -> `str`:
+    #cppname: HOM_hipFile::basename
+
+    Return the filename portion of the current scene's path (including the `.hip` extension).
+
+::`name()` -> `str`:
+    #cppname: HOM_hipFile::name
+
+    Return the *path* of the current hip file relative to the current directory. Remember that *a file may not exist at this path* if the current scene hasn't been saved yet. 
+
+    This function returns a _relative path_ from the current directory. For example, if the current directory is `/home/alyah/` and the current scene file is `/home/alyah/Houdini/Projects/city.hip`, this would return `Houdini/Projects/city.hip`. If the current scene file, this is the same as calling `hou.hipFile.basename()`.
+
+    If you want an absolute path to the current scene file, use `Hom:hou.hipFile#path` instead.
+
+::`path()` -> `str`:
+    #cppname: HOM_hipFile::path
+
+    Return the absolute file path of the current scene file. Remember that *a file may not exist at this path* if the current scene hasn't been saved yet. 
+
+::`hasUnsavedChanges()` -> `bool`:
+    #cppname: HOM_hipFile::hasUnsavedChanges
+
+    Returns whether the current Houdini session has been modified since it was last saved. (This is sometimes referred to as the current file being "dirty".)
+
+    This function only works in a graphical session. In a non-graphical session (`hython`) it will always return True.
+
+::`isNewFile()` -> `bool`:
+    #cppname: HOM_hipFile::isNewFile
+
+    Returns whether the current Houdini file is a new file or is a previously loaded file.
+
+    This function only works accurately in a graphical session. In a non-graphical session (`hython`) it will always return True if the filename matches the default filename.
+
+::`load(file_name, suppress_save_prompt=False, ignore_load_warnings=False)`:
+    #cppname: HOM_hipFile::load
+    #replaces: /commands/mread
+
+    Loads a new scene (`.hip`) file.
+
+    Raises [Hom:hou.OperationFailed] if Houdini cannot read the file.
+
+    Raises [Hom:hou.LoadWarning] if loading the new file triggers warnings (such as missing assets). You can prevent these exceptions by passing `ignore_load_warnings=True`.
+
+    `file_name`:
+        The path to the scene file to load.
+
+    `suppress_save_prompt`:
+        Normally, in a graphical session, this function acts the same as if the user had chosen __File > Open__, and prompts to save the current file if it has unsaved changes. You can force Houdini to load the new file without prompting by passing `suppress_save_prompt=True`.
+
+        In a non-graphical session (`hython`), the function always acts like `suppress_save_prompt` is on.
+
+    `ignore_load_warnings`:
+        Prevents Houdini from raising [Hom:hou.LoadWarning] exceptions if loading the new file triggers warnings (such as missing assets).
+
+    Raises [Hom:hou.OperationFailed] if you call this while Houdini is cooking a node, shutting down (see [Hom:hou.hipFile#isShuttingDown]) or if Houdini is saving the scene file. If this method is called when loading a hip file (from 456.py), the operation will succeed, but after merging the hip file the 456.py script will not be run again.
+
+::`save(file_name=None, save_to_recent_files=True)`:
+    #cppname: HOM_hipFile::save
+    #replaces: /commands/mwrite
+
+    Saves the current scene to a `.hip` file.
+
+    `file_name`:
+        If this is a string, saves the current scene to a file at this path, like __File > Save As__. The path can be absolute or relative to the current directory.
+
+        If this is `None`, saves the scene to its current path ([Hom:hou.hipFile#path]), like __File > Save__.
+
+        If intermediate directories in the path do not exist, _Houdini will create them_.
+        
+    `save_to_recent_files`:
+        In a graphical session, whether to add this file to the list of recent files in the __File > Open Recent Files__ menu. The default is True.
+
+        In a non-graphical session (`hython`), the function always acts like `save_to_recent_files` is off.
+
+    Raises [Hom:hou.OperationFailed] if Houdini can't create intermediate directories or write to the specified file (for example, because of filesystem permissions).
+
+    Also raises [Hom:hou.OperationFailed] if you call this while Houdini is shutting down (see [Hom:hou.hipFile#isShuttingDown]) or if Houdini is already loading or saving the scene file (see [Hom:hou.hipFile#isLoadingHipFile]).
+
+::`setName(file_name)`:
+    #cppname: HOM_hipFile::setName
+
+    Sets the in-memory path of the current scene file. This is the path Houdini will save to if the user chooses __File > Save__ or you call [Hom:hou.hipFile#save] without a file path.
+
+    `file_name`:
+        The path to use. This can be an absolute path or relative to the current directory.
+
+    This function does not save the scene, it only changes the path Houdini thinks the scene should be saved at. To actually save the scene to a new path, use [Hom:hou.hipFile#save].
+
+::`saveAndIncrementFileName()`:
+    #cppname: HOM_hipFile::saveAndIncrementFileName
+    #replaces: /commands/mwrite
+
+    Saves the scene to its current path (same as __File > Save__), but increments a number at the end of the filename.
+
+    Raises [Hom:hou.OperationFailed] if Houdini can't create intermediate directories or write to the specified file (for example, because of filesystem permissions).
+
+    Also raises [Hom:hou.OperationFailed] if you call this while Houdini is shutting down (see [Hom:hou.hipFile#isShuttingDown]) or if Houdini is already loading or saving the scene file (see [Hom:hou.hipFile#isLoadingHipFile]).
+
+::`saveAndBackup()` -> `str`:
+    #cppname: HOM_hipFile::saveAndBackup
+    #replaces: /commands/mwrite
+
+    Saves the current scene but first creates a backup of the previous saved state to a backup file in `$HOUDINI_BACKUP_DIR` with `_bak` and an increasing number added before the `.hip` extension. If `$HOUDINI_BACKUP_DIR` is not set, then this method creates the backup file in a `backup` directory in the same directory as the scene file.
+
+    Returns the absolute path of the backup file.
+
+    Raises [Hom:hou.OperationFailed] if Houdini can't create intermediate directories or write to the specified file (for example, because of filesystem permissions).
+
+    Also raises [Hom:hou.OperationFailed] if you call this while Houdini is shutting down (see [Hom:hou.hipFile#isShuttingDown]) or if Houdini is already loading or saving the scene file (see [Hom:hou.hipFile#isLoadingHipFile]).
+
+::`saveAsBackup()` -> `str`:
+    #cppname: HOM_hipFile::saveAsBackup
+    #replaces: /commands/mwrite
+
+    Saves the current scene to a new file in `$HOUDINI_BACKUP_DIR` with `_bak` and an increasing number added before the `.hip` extension. If `$HOUDINI_BACKUP_DIR` is not set, this saves the file to a `backup` directory in the same directory as the scene file.
+
+    Returns the absolute path of the backup file.
+
+    Raises [Hom:hou.OperationFailed] if Houdini can't create intermediate directories or write to the specified file (for example, because of filesystem permissions).
+
+    Also raises [Hom:hou.OperationFailed] if you call this while Houdini is shutting down (see [Hom:hou.hipFile#isShuttingDown]) or if Houdini is already loading or saving the scene file (see [Hom:hou.hipFile#isLoadingHipFile]).
+
+::`clear(suppress_save_prompt=False)` -> `bool`:
+    #cppname: HOM_hipFile::clear
+    #replaces: /commands/mnew
+
+    Clears the contents of the current scene file, starting a new unsaved file.
+    Returns `True` if the contents were cleared and `False` otherwise.  The
+    contents will not be cleared, if, in a graphic session, the user chooses
+    to cancel when prompted to save the current file.
+
+    `suppress_save_prompt`:
+        Normally, in a graphical session, this function acts the same as if the user had chosen __File > New__, and prompts to save the current file if it has unsaved changes. You can force Houdini to clear without prompting by passing `suppress_save_prompt=True`.
+
+        In a non-graphical session (`hython`), the function always acts like `suppress_save_prompt` is on.
+
+::`merge(file_name, node_pattern="*", overwrite_on_conflict=False, ignore_load_warnings=False)`:
+    #cppname: HOM_hipFile::merge
+    #replaces: /commands/mread
+
+    Imports the contents of the file at path `file_name` into the current scene. (This does not save the current scene file.)
+
+    Raises [Hom:hou.LoadWarning] if loading the new file triggers warnings (such as missing assets). You can prevent these exceptions by passing `ignore_load_warnings=True`.
+
+    `node_pattern`:
+        Only merge in nodes matching this pattern.
+
+    `overwrite_on_conflict`:
+        What to do if merged-in nodes have the same path/name as existing nodes. If this is `True`, merged in nodes replace existing nodes. If this is `False` (the default), merged in nodes are renamed if the conflict with existing nodes.
+
+        See [Hom:hou.hipFile.collisionNodesIfMerged] to check for conflicts _before_ merging.
+
+    `ignore_load_warnings`:
+        Prevents Houdini from raising [Hom:hou.LoadWarning] exceptions if loading the new file triggers warnings (such as missing assets).
+
+    Raises [Hom:hou.OperationFailed] if the file to merge doesn't exist or Houdini cannot read the file.
+
+    Also raises [Hom:hou.OperationFailed] if you call this while Houdini is cooking a node, shutting down (see [Hom:hou.hipFile#isShuttingDown]) or if Houdini is saving the scene file. If this method is called when loading a hip file (from 456.py), the operation will succeed, but after merging the hip file the 456.py script will not be run again.
+
+::`collisionNodesIfMerged(file_name, node_pattern="*")` -> tuple of [Hom:hou.OpNode]:
+    #cppname: HOM_hipFile::collisionNodesIfMerged
+
+    Returns a sequence of [Hom:hou.OpNode] objects representing the nodes that _would have conflicts_ if you tried to merge the given file with [Hom:hou.hipFile.merge].
+
+    `node_pattern`:
+        Only check nodes matching this pattern.
+
+    Raises [Hom:hou.OperationFailed] if the file to merge doesn't exist or Houdini cannot read the file.
+
+    Also raises [Hom:hou.OperationFailed] if you call this while Houdini is shutting down (see [Hom:hou.hipFile#isShuttingDown]) or if Houdini is already loading or saving the scene file (see [Hom:hou.hipFile#isLoadingHipFile]).
+
+::`isLoadingHipFile()` -> `bool`:
+    #cppname: HOM_hipFile::isLoadingHipFile
+    #replaces: /expressions/opisloading
+
+    Returns `True` if Houdini is currently loading a scene file.
+
+::`isShuttingDown()` -> `bool`:
+    #cppname: HOM_hipFile::isShuttingDown
+    #replaces: /expressions/opisquitting
+    
+    Returns `True` if Houdini is currently exiting.
+
+::`setOnSaveCallback(callback)`:
+    #cppname: HOM_hipFile::setOnSaveCallback
+    #status: ni
+
+::`groupColorTable()` -> `dict` of `str` to [Hom:hou.Color]:
+    #cppname: HOM_hipFile::groupColorTable
+
+    Returns a dictionary of color overrides for the viewport group list.
+    The viewport group list automatically assigns colors to groups based on a
+    hash of the group name. The group color table is a dictionary of overrides
+    to these default color assignments. This allows particular important
+    groups to be assigned distinctive colors. The group color table is saved
+    with the hip file. The color table can be modified with
+    [Hom:hou.hipFile#setGroupColorTable].
+
+::`setGroupColorTable(color_table)`:
+    #cppname: HOM_hipFile::setGroupColorTable
+    Sets a dictionary of color overrides for the viewport group list.
+    The viewport group list automatically assigns colors to groups based on a
+    hash of the group name. The group color table is a dictionary of overrides
+    to these default color assignments. This allows particular important
+    groups to be assigned distinctive colors. The group color table is saved
+    with the hip file. The current color table can be queried with
+    [Hom:hou.hipFile#groupColorTable].
+
+    The supplied `color_table` must be a `dict` of `str` to [Hom:hou.Color]. The
+    following example will cause groups names 'special_group' to appear with a
+    red overlay:
+
+    {{{
+    #!python
+    color_table = { 'special_group' : hou.Color([1,0,0]) }
+    hou.hipFile.setGroupColorTable(color_table)
+    }}}
+
+::`saveMode(self)` -> [Hom:hou.saveMode]:
+    #cppname: HOM_hipFile::saveMode
+    Return the save mode of the current scene, either [Hom:hou.saveMode#Binary]
+    or [Hom:hou.saveMode#Text].
+
+::`setSaveMode(self, save_mode)`:
+    #cppname: HOM_hipFile::setSaveMode
+    Set the save mode of the current scene to either [Hom:hou.saveMode#Binary] or
+    [Hom:hou.saveMode#Text].
+
+::`importFBX(file_name, suppress_save_prompt=False, merge_into_scene=True, import_cameras=True, import_joints_and_skin=True, import_geometry=True, import_lights=True, import_animation=True, import_materials=True, resample_animation=False, resample_interval=1.0, override_framerate=False,framerate=-1, hide_joints_attached_to_skin=True, convert_joints_to_zyx_rotation_order=False, material_mode=hou.fbxMaterialMode.FBXShaderNodes, compatibility_mode=hou.fbxCompatibilityMode.Maya, single_precision_vertex_caches=False, triangulate_nurbs=False, triangulate_patches=False, import_global_ambient_light=False, import_blend_deformers_as_blend_sops=False, segment_scale_already_baked_in=True, convert_file_paths_to_relative=True, unlock_geometry=False, unlock_deformations=False, import_nulls_as_subnets=False, import_into_object_subnet=True, convert_into_y_up_coordinate_system=False, create_sibling_bones=True, override_scene_frame_range=False, convert_units=False)` -> ([Hom:hou.ObjNode], `str`):
+    #cppname: HOM_hipFile::importFBX
+    #replaces: /commands/fbximport
+
+    Imports the contents of an FBX file into the scene, like when the user chooses __File > Import > FBX__. Returns a tuple of the parent Subnetwork Object node containing the FBX nodes (see `import_into_object_subnet` option) and a string containing any generated load messages.
+
+    *Important*: see the help for [the FBX import dialog|/ref/windows/import_fbx] for information on the various options.
+
+    `import_into_object_subnet`:
+        When this is `True` (the default), Houdini creates a new Subnetwork node at the object level and puts imported FBX nodes inside the subnet. If you pass `import_into_object_subnet=False`, Houdini creates the FBX nodes directly at the object level (and the first item in the returned tuple will be the `/obj` network node).
+
+    Raises [Hom:hou.OperationFailed] if the file to merge doesn't exist or Houdini cannot read the file.
+
+    Also raises [Hom:hou.OperationFailed] if you call this while Houdini is shutting down (see [Hom:hou.hipFile#isShuttingDown]) or if Houdini is already loading or saving the scene file (see [Hom:hou.hipFile#isLoadingHipFile]).
+
+::`addEventCallback(self, callback)`:
+    #cppname: HOM_hipFile::addEventCallback
+    Register a Python callback to be called whenever a .hip file event occurs
+    (for example, file load, file save).
+
+    `callback`:
+        Any callable Python object that expects one argument.
+        The argument is an [Hom:hou.hipFileEventType] enum value.
+    
+    See [how to write a scene event callback|/hom/locations#scene_events] for more information.
+
+    {{{
+    #!python
+    def scene_event_callback(event_type, **kwargs):
+        hou.ui.displayMessage("An event of type {} occured".format(event_type))
+
+    hou.hipFile.addEventCallback(scene_event_callback)
+    }}}
+
+    The `kwargs` argument of the callback is optional but may provide additional
+    information that pertains to the event.
+
+    The `AfterClear`, `AfterLoad`. `AfterMerge` and `AfterSave` events will
+    return a dictionary including the following keys: `old_hip_file`,
+    `new_hip_file`. These values can be used to determine the filename before
+    and after the event has occured.
+
+    The `BeforeSave` and `AfterSave` events will return a dictionary including
+    the following key: `autosave`. This value can be used to determine if the
+    file was saved by the user, or by the autosave system.
+
+    For all other events, the kwargs will be empty.
+
+::`removeEventCallback(callback)`:
+    #cppname: HOM_hipFile::removeEventCallback
+
+    Removes a Python callback that was previously registered with
+    [Hom:hou.hipFile#addEventCallback].  See [Hom:hou.hipFile#addEventCallback]
+    for more information.
+
+    Raises [Hom:hou.OperationFailed] if the callback was not previously
+    registered.
+
+::`clearEventCallbacks()`:
+    #cppname: HOM_hipFile::clearEventCallbacks
+
+    This method is deprecated in favor of [Hom:hou.hipFile#removeEventCallback].
+
+    Removes all Python callbacks that have been registered with
+    [Hom:hou.hipFile#addEventCallback].
+
+::`eventCallbacks()` -> `tuple` of callback:
+    #cppname: HOM_hipFile::eventCallbacks
+
+    Returns a tuple of all the callback functions that have been registered with
+    [Hom:hou.hipFile#addEventCallback].

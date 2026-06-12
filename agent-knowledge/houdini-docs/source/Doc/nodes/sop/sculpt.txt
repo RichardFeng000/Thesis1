@@ -1,0 +1,100 @@
+#type: node
+#context: sop
+#internal: sculpt::2.0
+#icon: SOP/sculpt
+#version: 2.0
+#since: 20.5
+#verb_since: 20.5
+
+#tags: reshape, brush, model
+
+= Sculpt =
+
+"""Interactively reshape a surface using brushes that push, pull, flatten, smooth, or deform the mesh similarly to sculpting a clay model. """
+
+== How to ==
+
+:task: Resize the brush:
+
+    Hold ((Ctrl + Shift)) and drag with ((LMB)) or use the scroll wheel on the mouse.
+
+:task: Adjust the strength and falloff of the brush:
+
+    Hold ((Ctrl + Shift)) and horizontal drag with ((MMB)) to adjust strength, or drag vertically to adjust falloff.
+    
+:task: Invert the effect of a brush:
+
+    Hold ((Ctrl)) while drawing a stroke.
+
+:task: Temporarily activate the smooth brush:
+
+    Hold ((Shift)) while drawing a stroke.
+
+:task: Switch brushes:
+
+    Use the keys 0-9 to switch to the most popular brushes, or access a radial menu of all brushes using C.
+
+:task: Undo a brush stroke:
+
+    Press ((Ctrl + Z)).
+
+:task: Sculpt with a specified mask
+
+    The sculpt node looks for a point attribute named `mask` to use when __Use Mask Attribute__ is selected. Its value should be 1.0 in areas where you would like the brush to have an effect, and to 0.0 in areas where the brush should have no effect. By default, the mask is set to 1.0.
+
+== Performance Tips ==
+
+* For the best performance, set the viewport shading mode to either __MatCap Shaded__ or __Smooth Shaded__, and remove any materials from the model.
+
+* For high poly models, the OpenGL viewport is currently significantly faster than the Vulkan viewport.
+
+* __Use Mask Attribute__ can have a minor impact on performance, so it's best to keep this off if you don't need it.
+
+== How Sculpt Works ==
+
+This node stores the sculpted edits in an internal _Sculpt Stash_ with a minimal set of attributes. 
+The stash is created when you start sculpting and can be erased with __Erase Edits/Mask__.
+The attributes of the output are split between the input geometry, which stores user-defined attributes and groups. The sculpt stash stores attributes like positions and mask values.
+
+The complete output can be provided if the input and sculpt stash topologies match, but if the topologies do not match then the sculpt stash cannot easily be applied to the input.
+In this case, the originally sculpted geometry (created from the sculpt stash) is outputted, and attributes from the new input are transferred to the output via an __Attribute Transfer__.
+The output can forcibly be updated by checking __Force Output to Update__, but beware that this may not produce expected results.
+
+This node also allows the output sculpted model to deform with changes to the input. 
+This is done automatically as long as the input and sculpt stash topologies match.
+
+@parameters
+
+== Operation ==
+
+:include _sculpt_common#brushop:
+
+:include _sculpt_common#alpha:
+
+:include _sculpt_common#sculpt_elastic:
+
+:include _sculpt_common#strokeop:
+
+:include _sculpt_common#spray:
+
+:include _sculpt_common#linearspray:
+
+:include _sculpt_common#shape:
+
+:include _sculpt_common#viewclusteredgeometry:
+
+:include _sculpt_common#brushparms:
+
+:include _sculpt_common#strokeparms:
+
+:include _sculpt_common#maskparms:
+
+:include _sculpt_common#symmetryparms:
+
+:include _sculpt_common#editsparms:
+
+@related
+    - [Node:sop/attribpaint]
+    - [Node:sop/texturemaskpaint]
+    - [Node:sop/vellumbrush]
+

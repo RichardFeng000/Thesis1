@@ -1,0 +1,190 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: motionclip
+#icon: SOP/kinefx-motionclip
+#tags: animation
+#since: 18.5
+
+= MotionClip =
+
+"""Converts a skeleton animation to a MotionClip."""
+
+This SOP takes as input a skeleton animation (for example, from 
+[FBX Animation Import|Node:sop/kinefx--fbxanimimport]),
+and evaluates and stores each frame of the input animation using the given
+frame range and sample rate.
+
+The output consists of a list of packed primitives. The first primitive contains
+the skeleton topology evaluated at the given rest frame. The remaining
+primitives each represent a cached frame, and contain a list of points
+that represent the position of each joint. This output can be fed into
+[MotionClip Evaluate|Node:sop/kinefx--motionclipevaluate] to
+efficiently display a frame of the cached animation.
+
+@state
+
+This viewport state allows you to visualize a MotionClip or its evaluated poses over time using a color ramp. It is available for every MotionClip SOP node that outputs a MotionClip.
+
+~~~ MotionClip viewport state interaction ~~~
+    :include /nodes/sop/_kinefx_common#motionclipstateinteract/:
+
+~~~ MotionClip viewport state toolbar ~~~
+    :include /nodes/sop/_kinefx_common#motioncliptoolbar/:
+
+@parameters
+
+== MotionClip ==
+
+Pack Inputs:
+    #id: packinputs
+
+    When turned on, each input's clip is placed into its own
+    packed primitive. When turned off, the node only accepts a single
+    input, and the clip is outputted directly.
+
+Rest Frame:
+    #id: restframe
+
+    The clip's `clipinfo` attribute is given by the input evaluated at this frame. If __Use First Frame for Topology__ is turned off, this frame is also used for the topology of the MotionClip's skeleton.
+
+Sample Rate:
+    #id: samplerate
+
+    The rate at which to sample the input animation.
+
+Frame Range:
+    #id: framerange
+
+    The range of the input frames to grab. When turned off,
+    the `clipinfo` detail attribute of the source is used.
+
+Left End Behavior:
+    #id: leftendbehavior
+
+    Determines how the animation should behave when it is evaluated before the start of the MotionClip.
+
+    Clamp:
+        The first and last poses are extended out indefinitely.
+
+    Loop:
+        The animation repeats from the beginning.
+
+    Mirrored Loop:
+        The animation repeats in reverse.
+
+Right End Behavior:
+    #id: rightendbehavior
+
+    Determines how the animation should behave when it is evaluated after the end of the MotionClip.
+
+    Clamp:
+        The first and last poses are extended out indefinitely.
+
+    Loop:
+        The animation repeats from the beginning.
+
+    Mirrored Loop:
+        The animation repeats in reverse.
+
+Reload Method:
+    #id: reloadmethod
+
+    Specifies whether the clip is automatically or manually reloaded
+    when the input is changed.
+
+Attributes to Store:
+    #id: attribs
+
+    A string matching the attributes you want to copy
+    from the input into the MotionClip.
+
+    TIP:
+        When creating a MotionClip, avoid storing any attributes that are expected to remain constant over the course of the animation, such as `rest_transform` and `scaleinheritance`. This will reduce the amount of storage required for the MotionClip and increase the efficency of other nodes that use MotionClips.
+
+Recompute Local Transforms:
+    #id: recomputelocals
+
+    When turned on, the `localtransform` attribute of each of the input frames are recomputed before the frame is stored. 
+
+    This parameter should be turned on if the input has both world and local space transform attributes, and the local space transforms are not in sync with the world space transforms.
+
+Use First Frame for Topology:
+    #id: usefirstframe
+
+    When turned on, the first frame of each input animation is used as the topology of the skeleton for the corresponding MotionClip.
+    When turned off, the pose evaluated at the __Rest Frame__ is used as this topology.
+
+Reload:
+   #id: reload
+
+   Forces a reload of the input. This is useful when __Reload Method__ is set to __Manual__.
+
+Input Operators:
+    Defines the order of the MotionClips when packing inputs.
+
+
+== Key Poses ==
+
+Isolate Key Poses:
+    #id: isolatekeyposes
+
+    When turned on, the key poses of the animation are identified by extracting the times at which a collection of channels are keyed.
+
+
+Key Pose Attribute:
+    #id: keyposeattrib
+
+    When turned on, an integer primitive attribute is created on the MotionClips. The attribute is set to `1` on the identified key poses, and `0` otherwise.
+    When turned off, only the identified key poses are added to the MotionClips.
+
+Key Source:
+    #id: keysource
+
+    The source of the channels used to determine the key poses of the MotionClips.
+
+    Parameters:
+        The channels come from a collection of parameters.
+
+    Channel Primitives:
+        The channels come from a collection of channel primitives on the skeleton topology geometry of each MotionClip.
+
+Source Node:
+    #id: sourcenode
+
+    The node with the parameters for defining the key poses of the MotionClips. When turned off, the immediate input(s) to this SOP are used.
+
+    This parameter is available when __Key Source__ is set to __Parameters__.
+
+Source Parameters:
+    #id: sourceparms
+        
+    The parameters on the __Source Node__ that are used to define the key poses of the MotionClips.
+
+    This parameter is available when __Key Source__ is set to __Parameters__.
+
+Channel Primitives:
+    #id: chprimgroup
+
+    The group of channel primitives on the skeleton topology geometry of each MotionClip that define their key poses.
+
+    This parameter is available when __Key Source__ is set to __Channel Primitives__.
+
+@inputs
+
+    First Input:
+        The skeleton animation to be cached.
+
+    Nth Input:
+        If __Pack Inputs__ is turned on, each input's clip is stored in its own packed primitive.
+
+@outputs
+    
+    MotionClip:
+        The cached skeleton animation.
+
+@related
+- [Node:sop/kinefx--motionclipevaluate]
+- [Node:sop/kinefx--motionclipextract]
+- [Node:sop/kinefx--fbxanimimport]
+

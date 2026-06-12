@@ -1,0 +1,282 @@
+= Component Output =
+#type: node
+#context: lop
+#internal: componentoutput
+#icon: LOP/componentoutput
+#group: usdassets   
+#since: 19.0
+
+"""Assembles the final Component prim, in a network created by the Component Builder tool."""
+
+
+== Overview ==
+
+:include _component#network/:
+
+This node takes the "temp" prims created by the other nodes in the component network, and assembles them into a stage with the Component model in a root prim, ready to be exported into a proper component layer USD file.
+
+You can dive inside this node, to a LOP network inside. In this network you can use LOP nodes to add an additional layer on top of the fully constructed component model. For example, you could add a layer with lights, which would then travel with the asset.
+
+:include _component#more/:
+
+== Edit asset from recipe ==
+
+You can save an asset's component builder network to a separate HDA. Later, when you use the asset, you'll be able to edit it through a recipe that's stored with the asset. 
+
+* To use this function, open the component output node's __Caching > Export Options__ section and turn on __Save Source Nodes to Recipe__.
+* You now have access to the __Recipe File__ and __Recipe Name__ parameters. With the default settings, the recipe HDA will be written to the asset's directory.
+
+To run the recipe, go to the Scene Graph Tree and right-click the the asset. From the menu, choose __Edit Asset Definition from Source Recipe__. 
+
+[Image:/images/nodes/lop/asset_recipe.png]
+
+The recipe reads the original component builder network from the saved HDA and adds it to the stage where you can edit it. To save the edited asset, go to the Component Output LOP's __Caching__ section and click __Save to Disk__. When __Save Source Nodes to Recipe__ is still turned on, the HDA will be updated as well.
+
+@parameters
+
+~~~ Component Options ~~~
+
+Source:
+    #id: source
+
+    Indicates the source type connected to the node. Most of the time 'Component Geometry' is the right choice, as it expects other Component Builder nodes as inputs. __Input Primitives__ reads the input primitives as-is. __Scene Import__ will read the geometry and materials of a component from the [Scene Import LOP|Node:lop/sceneimport].
+
+Root Prim:
+    #id: rootprim
+
+    The root prim of the component asset, which is generally the same as the name. Used when not detected from the input nodes.
+
+Kind:
+    #id: kind
+
+    The root prim of the component asset, which is generally the same as the name.  Used when not detected from the input nodes.
+
+~~~ Set Default Variants ~~~
+
+    Set Default Variants:
+        #id: defaultvariants
+
+        Sets the default geometry and material variant selections for the component.
+
+    Geometry:
+        #id: variantdefaultgeo
+
+        When __Set Default Variants__ is on, the name of the default geometry variant. (The name of each geometry variant is set on the corresponding [Component Geometry LOP|Node:lop/componentgeometry] using the __Advanced > Geo Variant Name__ parameter. The default uses the name of the node as the variant name.)
+
+    Material:
+        #id: variantdefaultmtl
+
+        When __Set Default Variants__ is on, the name of the default geometry variant. The name of each material variant is set on the corresponding [Component Material LOP|Node:lop/componentmaterial] using the __Variant Name__ parameter. The default is the name of the node.
+
+~~~ Advanced ~~~
+
+    Setup Class for Inherits:
+        Adds an [inherits arc from the Component prim a class prim|/solaris/component_builder#class], so this component may receive shot- and sequence-specific overrides.
+
+    Set Variants Inside (Extra Layer):
+        Lets you override the variant selections using Lop nodes inside of this node. This lets you create variant sets that control both the `geo` and `mtl` variants. A consequence of this, is your geometry is likely to disappear from the viewport and scene graph tree, until you choose Default Variants on this node, or select variants inside of the Component Output manually.
+
+        One use case for this is an "uber" variant, that controls both the `geo` and `mtl` variant selections at the same time. Such a variant cannot work if the layers already have variant selections, because the existing variant selection opinions are equally as strong.
+
+    Instanceable by Default:
+        #id: setinstanceable
+
+        Set Instanceable property to True on the root prim. This means that whenever a this asset is referenced into a scene, it will be implicitly instanced by USD.
+
+    Asset Identifier:
+        Optional metadata describing where this component lives on-disk.
+
+    Asset Name:
+        Optional metadata describing the name of this component lives.
+
+    Asset Version:
+        Optional version string.
+
+    Asset Dependencies:
+        Optional string listing arbitrary dependencies.
+
+    Houdini Icon:
+        Optional path to an icon file, or Houdini icon name (for example, `SHELF_tree_conifer`). If you set this, Houdini's Scene Graph Tree pane will display the component prim using this icon.
+
+    Custom Data:
+        Use this multi-parm to add custom attributes to the main __Component__ parm.
+
+
+~~~ Caching ~~~
+
+Load from Disk:
+    Once you have written the file out to USD, you can turn this on to load the component output from disk rather than cooking the input network.
+
+Save to Disk:
+    Exports the component to disk.
+
+Save to Disk in Background:
+    Exports the component to disk in a background thread.
+
+Reload:
+    Reloads the component from disk.
+
+Add to Asset Catalog:
+    Adds the exported asset from disk, into the Asset Catalog. If __Variant Layers__ is turned on, the variant layers will also be added to the Asset Catalog.
+
+Name:
+    Missing
+
+File Name:
+    Missing
+
+Location:
+    Path to the component model's `asset.usda` on disk. By default is derived from the component's name.
+
+Handle Missing Files:
+    Controls whether missing files are errors or warnings.
+
+~~~ Export Options ~~~
+
+    Payload Layer:
+        The name of the file which is payloaded into the asset. It gathers the geometry, material, and extra layers. When __Source__ is set to __Input Primitives__ this node will gather everything into this layer and payload it. Location is relative to the `asset.usda` defined in the __Location__ path.
+
+    Geometry Layer:
+        Name of the file where all the component geometry and component geometry variant output is stored. Location is relative to the `asset.usda` defined in the __Location__ path.
+
+    Material Layer:
+        Name of the file where all the component materials is stored. Only applies to component materials defined below component geometry variants, if those are present to in the network. Location is relative to the `asset.usda` defined in the __Location__ path.
+
+    Extra Layer:
+        Name of the file where any opinions authored within this node's dive target are stored. Location is relative to the `asset.usda` defined in the __Location__ path.
+
+    Localize External Non-USD Files:
+        Copies any non-USD files into a subdirectory of the output location, to make portable, reusable USD models. External files are copied and localized into the specified __Sub-Directory__.
+
+        The most common use case is to ensure texture maps for a model are all located within the asset's output directory.
+
+    Sub-Directory:
+        The sub-folder of the output location, where localized files will be copied.
+
+    ~~~
+
+    Save Source Nodes as Recipe:
+        #id: saverecipe
+
+        Enables saving the component builder nodes to a recipe, to easily resume editing later. Only nodes connected to the component output node, or contained within the nodes connected, will be saved to the recipe.
+
+    Recipe File:
+        #id: recipeoutput
+
+        The sidecar file where the source recipe is saved.
+
+    Recipe Name:
+        #id: recipename
+
+        The name of the recipe saved within the file. This recipe is hidden from normal recipe tools, but may appear in the recipe manager.
+
+    ~~~
+
+    :include configurelayer#upaxis:
+    :include configurelayer#metersperunit:
+
+~~~ Variant Layers ~~~
+
+    Variant Layers:
+        When this is on, the node generates an extra USD layer file per variant, along with a thumbnail. This can make it more convenient to work with variants as separate assets, for example in the Layout node's asset catalog, or an asset management system.
+
+    Variant Set:
+        The name of the variant set to use when writing out separate USD files for each variant. The default variant set name for geometry variants created with the component builder network is `geo` (the default for this parameter). The default variant set name for material variants created with the component builder network is `mtl`. If you changed the default variant set name, or somehow created variants outside the component builder system, you may need to change this.
+
+    Directory Name:
+        The name of the subdirectory (next to the main USD file) to write the variant layer files into.
+
+    ~~~
+
+    :include /nodes/out/usd#savestyle:
+    :include /nodes/out/usd#striplayerbreaks:
+    :include /nodes/out/usd#fileperframe:
+
+~~~ Layer Metadata ~~~
+
+    :include /nodes/out/usd#requiredefaultprim:
+    :include /nodes/out/usd#savetimeinfo:
+    :include /nodes/out/usd#clearhoudinicustomdata:
+    :include /nodes/out/usd#ensuremetricsset:
+
+~~~ Context Options ~~~
+
+    Enable:
+        #id: optionenable
+
+        Use the toggle to turn the context option temporarily on and off.
+
+    :include /nodes/out/usd#optioncount:
+    :include /nodes/out/usd#optionname:
+    :include /nodes/out/usd#optiontype:
+    :include /nodes/out/usd#optionvalue:
+
+:include /nodes/out/standard#prerender:
+:include /nodes/out/standard#preframe:
+:include /nodes/out/standard#postrender:
+:include /nodes/out/standard#postframe:
+:include /nodes/out/usd#initsim:
+:include /nodes/out/usd#alfprogress:
+:include /nodes/out/usd#reportnetwork:
+
+~~~ Thumbnail ~~~
+
+    Generate Thumbnail:
+        Click this to manually generate the thumbnail image and save it in the component output directory (as set up in the __Caching__ section of this node).
+
+    Mode:
+        How the thumbnail is generated or sourced.
+
+        Houdini GL:
+            Generates the thumbnail from the Houdini GL ROP.
+
+        File:
+            Select an image on disk, which is copied to the asset's output directory.
+
+        Render:
+            Select a render delegate to render your thumbnail image.
+
+        Viewer:
+            Save the current viewport as your thumbnail image.
+
+    Resolution:
+        Resolution of the generated thumbnail. Only applies to the Houdini GL or Render modes.
+
+    Camera and Scene:
+        Source of the thumbnail camera and scene.
+        
+        Automatic:
+            Generates a thumbnail camera automatically from the bounds. Includes any `Thumbnail.usda` files on the Houdini path, to customize lights.
+            
+        Second Input:
+            Uses a camera from the second input, to generate the thumbnail. Any other objects, such as lights, will also be used to render the thumbnail image.
+
+    Automatic Camera:
+
+        View Thumbnail Camera:
+            Turn this on to temporarily look through the thumbnail camera in the viewer, to adjust the thumbnail positioning as-needed.
+
+        Spin:
+            Rotate the camera around the Y axis.
+
+        Pitch:
+            Raise and lower the camera.
+
+        Distance:
+            Move the camera closer or further from the model.
+            
+            
+    Second Input:
+    
+        Camera:
+            Second input camera prim used to create thumbnails.
+            
+        Thumbnail Scene Quickstart:
+            Sets up a camera and insertion point, to make custom thumbnail scenes easier to setup.
+
+
+@related
+
+- [Node:lop/componentgeometry]
+- [Node:lop/componentgeometryvariants]
+- [Node:lop/componentmaterial]

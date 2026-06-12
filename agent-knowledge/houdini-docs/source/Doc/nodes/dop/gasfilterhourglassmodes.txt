@@ -1,0 +1,78 @@
+#type: node
+#context: dop
+#internal: gasfilterhourglassmodes
+#icon: DOP/gasfilterhourglassmodes
+#since: 18.0
+
+= Gas Filter Hourglass Modes =
+
+""" Filters spurious divergent modes that may survive pressure projection on a center-sampled velocity field. """
+
+Gas Filter Hourglass Modes is a low-level operator used in the [Smoke Solver (Sparse)|Node:dop/smokesolver_sparse]. Its purpose is to filter out divergent modes that may get left behind when the [Gas Project Non-Divergent Multigrid|Node:dop/gasprojectnondivergentmultigrid]
+node performs pressure projection on a center-sampled velocity field. As such, it only works on center-sampled vector fields.
+
+Concretely, this DOP performs explicit fourth-order diffusion on the provided
+__Field__. Filtering __Amount__ controls the step size, relative to the largest
+stable value. Additionally, the step size can be spatially varied based on the
+severity of leftover divergence, allowing you to selectively filter only in the
+areas that need it.
+
+NOTE:
+    If a non-zero goal divergence field was passed to the 
+    [Gas Project Non-Divergent Multigrid|Node:dop/gasprojectnondivergentmultigrid]
+    node, then non-zero output divergence is not indicative of a spurious mode.
+    In such a case, it is best to keep __Scale by Divergence__ disabled.
+
+@parameters
+
+Field:
+    #id: field
+    Name of the center-sampled vector field to apply hourglass filtering to.
+
+:include standard_gas_stencil:
+
+Amount:
+    #id: amount
+    Strength of hourglass filtering. Value of `0` disables the filtering
+    altogether, while `1` performs full filtering.
+
+Scale by Divergence:
+    #id: scalebydiv
+    Instead of performing the filtering everywhere, it can be selectively
+    applied to voxels where divergence is still detected by turning this option
+    on.
+
+Use Relative Divergence:
+    #id: relativediv
+    Similar to __Scale by Divergence__, this setting applies the filtering with
+    different strength in different places. Instead of pure divergence, however,
+    the quantity used to control filtering strength is the ratio of divergence
+    to speed.
+
+Divergence Scale:
+    #id: divscale
+    Controls how sensitive filter strength is to the remaining divergence (or
+    divergence relative to speed if __Use Relative Divergence__ is enabled).
+    That is, the relevant quantity is multiplied by this amount before it is
+    used to determine filter strength.
+
+Visualize Filter Strength:
+    #id: divscalefield
+    When using an adaptive filter (__Scale by Divergence__ turned on), the
+    strength field can be saved out by providing the name of a scalar field
+    here.
+
+@inputs
+
+:include standard_microsolver_inputs:
+
+@outputs
+
+:include standard_data_outputs:
+
+@locals
+
+:include standard_data_locals:
+
+:include standard_locals:
+

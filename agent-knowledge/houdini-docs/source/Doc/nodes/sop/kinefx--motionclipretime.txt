@@ -1,0 +1,195 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: motionclipretime
+#icon: SOP/kinefx-motionclipretime
+#tags: animation
+#since: 18.5
+
+= MotionClip Retime =
+
+"""Adjusts the timing of a MotionClip"""
+
+This SOP provides an interface from retiming its input MotionClip by altering the `time` attribute of the poses or by resampling the MotionClip. This SOP also provides controls to alter the left and right end behaviors of the output MotionClip.
+
+When altering the `time` attribute of the poses, this SOP provides controls to crop and shift the timing of a MotionClip as well as change its playback speed by a constant positive factor.
+
+This SOP provides three modes to resample the MotionClip: __Resample By Time__, __Resample By Frame__, and __Resample By Speed__. For each of these modes, parameters are provided to define the frame range and sample rate of the output MotionClip.
+
+When in the __Resample By Time__ and __Resample By Frame__ modes, this SOP provides a parameter to define the function of time used to sample the input MotionClip. The units of this function are determined by the mode. These modes are simiilar to the __By Time__ and __By Frame__ modes on the [Retime|retime] SOP.
+
+When in the __Resample By Speed__ mode, this SOP provides a parameter used to define the playback speed of the MotionClip. This parameter can be animated to alter the playback speed of the MotionClip over time. This mode is similar to the __By Speed__ mode on the [Retime|retime] SOP.
+
+@state
+
+This viewport state allows you to visualize a MotionClip or its evaluated poses over time using a color ramp, and it is available for every MotionClip SOP node that outputs a MotionClip.
+
+~~~ MotionClip viewport state interaction ~~~
+    :include /nodes/sop/_kinefx_common#motionclipstateinteract/:
+
+~~~ MotionClip viewport state toolbar ~~~
+    :include /nodes/sop/_kinefx_common#motioncliptoolbar/:
+
+@parameters
+
+=== Timing ===
+
+    Evaluation Mode:
+        #id: evalmode
+
+        Controls how the time of the MotionClip poses are computed and controls whether the MotionClip is resampled.
+
+        Range Shift:
+            The timing of the poses will be cropped and shifted without resampling the MotionClip.
+
+            This mode is similar to the __Range Shift__ mode on the [Retime|retime] SOP.
+        
+        Resample by Time:
+            The MotionClip will be resampled and the evaluation time of the input MotionClip is determined by the __Time__ function.
+
+            This mode is similar to the __By Time__ mode on the [Retime|retime] SOP.
+
+        Resample by Frame:
+            The MotionClip will be resampled and the evaluation time of the input MotionClip is determined by the __Frame__ function.
+
+            This mode is similar to the __By Frame__ mode on the [Retime|retime] SOP.
+
+        Resample by Speed:
+            The MotionClip will be resampled and the evaluation time of the input MotionClip is calculated from the start of the __Output Range__ and the __Speed__ function.
+
+            This mode is similar to the __By Speed__ mode on the [Retime|retime] SOP.
+
+    ~~~ By Shift ~~~
+        
+        These parameters are used to crop and shift the `time` parameter on the poses of the input MotionClip.
+
+        These parameters are only available when __Evaluation Mode__ is set to __Range Shift__.
+
+        Trim Outside Samples:
+            #id: trim
+
+            The samples of the MotionClip which are cropped by the __Animation Start__ and __Animation End__ parameters will be deleted.
+        
+        Animation Start:
+            #id: animstart
+        
+            The output MotionClip will begin at this frame of the input MotionClip.
+        
+        Animation End:
+            #id: animend
+        
+            The output MotionClip will end with this frame of the input MotionClip.
+        
+        Playback Start:
+            #id: shift
+        
+            The output MotionClip's playback will begin at this frame.
+        
+        Speed Factor:
+            #id: speed
+
+            A constant speed factor. The playback speed of the output MotionClip will be multiplied by this value. This is applied after any clamping is performed from the Animation Start/End parameters.
+
+    ~~~ Resample ~~~
+        
+        These parameters are used to resample the input MotionClip.
+
+        These parameters are only available when __Evaluation Mode__ is set to __Resample by Time__, __Resample by Frame__, or __Resample by Speed__.
+
+        Time:
+            #id: time
+
+            The function of time in seconds used to resample the input MotionClip over the __Output Range__. If this is disabled, a function of `$T` will be used instead.
+
+            This parameter is only available when __Evaluation Mode__ is set to __Resample By Time__.
+
+        Frame:
+            #id: frame
+
+            The function of time in frames used to resample the input MotionClip over the __Output Range__. If this is disabled, a function of `$FF` will be used instead.
+
+            This parameter is only available when __Evaluation Mode__ is set to __Resample By Frame__.
+
+        Speed:
+            #id: speedanim
+
+            The function of speed used to calculate the times at which the input MotionClip will be resampled over the __Output Range__. If this is disabled, a constant of `1` will be used instead.
+
+            This parameter is only available when __Evaluation Mode__ is set to __Resample By Speed__.
+
+        Output Frame Range:
+            #id: outputrange
+
+            The range of the output MotionClip in frames. If this is disabled, the range defined within the `clipinfo` dictionary attribute on the input MotionClip will be used instead.
+
+            This parameter is only available when __Evaluation Mode__ is set to one of the resample modes.
+
+        Output Sample Rate:
+            #id: outputsamplerate
+
+            The sample rate of the output MotionClip. If this is disabled, the rate defined within the `clipinfo` dictionary attribute on the input MotionClip will be used instead.
+
+        Repack Attributes:
+            #id: repackattribs
+
+            When enabled, the attributes defined by the __Rest Attributes__ and __Animated Attributes__ patterns will be evaluated from the input MotionClip and packed into the output MotionClip's poses.
+            This will result in all of these attributes becoming animated attributes on the output MotionClip.
+
+            For more details on what distinguishes an animated attribute from a rest attribute, see the __Attributes__ folder on the [MotionClip Evaluate SOP|kinefx--motionclipevaluate].
+
+            TIP:
+                To maintain the attributes which were previously animated without adding any additional attributes to the poses, toggle __Repack Attributes__ on, clear __Rest Attributes__, and set __Animated Attributes__ to `*`.
+
+                Theses are the default values for these parameters.
+
+        Rest Attributes:
+            #id: restattribs
+
+            The attributes that should be unpacked from the rest pose of the input MotionClip.
+            All attributes that match this pattern will become animated attributes on the output MotionClip.
+
+        Animated Attributes:
+            #id: animattribs
+
+            The attributes that should be evaluated from the animated poses of the input MotionClip.
+            All attributes that match this pattern will remain animated on the output MotionClip.
+
+=== End Behavior ===
+
+    Left End Behavior:
+        #id: leftendbehavior
+
+        Sets the left end behavior of the clip. This determines how the animation should behave when it is evaluated before the start of the MotionClip.
+
+        Clamp:
+            The first and last poses will be extended out indefinitely.
+        Loop:
+            The animation will repeat from the beginning.
+        Mirrored Loop:
+            The animation will repeat in reverse.
+
+    Right End Behavior:
+        #id: rightendbehavior
+
+        Sets the right end behavior of the clip. This determines how the animation should behave when it is evaluated after the end of the MotionClip.
+
+        Clamp:
+            The first and last poses will be extended out indefinitely.
+        Loop:
+            The animation will repeat from the beginning.
+        Mirrored Loop:
+            The animation will repeat in reverse.
+
+@inputs
+
+    MotionClip:
+        The MotionClip to be adjusted.
+
+@outputs
+
+    MotionClip:
+        The MotionClip on the first input after having been retimed.
+
+@related
+    - [Node:sop/kinefx--motionclip]
+    - [Node:sop/retime]

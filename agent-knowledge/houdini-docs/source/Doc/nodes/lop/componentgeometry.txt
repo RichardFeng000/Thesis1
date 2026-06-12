@@ -1,0 +1,266 @@
+= Component Geometry =
+#type: node
+#context: lop
+#internal: componentgeometry
+#icon: LOP/componentgeometry
+#group: usdassets   
+#since: 19.0
+
+"""Geometry container or import source, in a network created by the Component Builder tool."""
+
+
+== Overview ==
+
+:include _component#network/:
+
+This node is either a SOP network the user can use to build the component model from scratch, or an import node to grab the geometry from somewhere else (such as another SOP network or a geometry file).
+
+You can dive to a SOP network inside this node. In this network you can build the component model's geometry.
+
+To build a component with multiple geometry variants, you can insert a [Component Geometry Variants LOP|Node:lop/componentgeometryvariants] between the initial Component Geometry node and the [Component Material LOP|Node:lop/componentmaterial]. Then you can wire in more Component Geometry LOP nodes representing the variants.
+
+:include _component#more/:
+
+
+== Proxy outputs == (proxies)
+
+The SOP network inside has three output nodes:
+
+* Green (`default`) output node. This is the "real" geometry of the component.
+
+* You can also optionally generate simplified proxy geometry and connect it to the yellow `proxy` output. This geometry can be used for display in an OpenGL viewer. If you connect this output, the default output is used as the `render` purpose.
+
+    Generating efficient GL proxy geometry can make a big difference in performance. Use the following tips to make fast display proxy geometry:
+
+    * When translating to USD, use as few mesh prims as possible, ideally just one.
+
+    * Triangulate your polygons and remove vertex attributes.
+
+    * Use the [Normal SOP|Node:sop/normal] to add a point normal attribute to the geometry, instead of making the GL viewer do it.
+
+    * [Divide SOP|Node:sop/divide] and [Vertex Split SOP|Node:sop/vertexsplit] nodes may be helpful in creating proxy geometry.
+
+* You can also optionally generate simplified collision geometry and connect it to the pink `simproxy` output. This geometry is used for computing collisions in a simulation, as well as for things such as the [Edit LOP's|Node:lop/edit] "Use Physics" mode or the [Drop LOP|Node:lop/drop].
+
+    Sim proxy geometry is often _very_ simple compared to the render or display geometry.
+
+    For example, if you have an apple component, even the low-res "display" proxy will probably be mostly round, have indentations with the top having stem coming out of it, a leaf on the stem, and so on, so you can tell what it represents in the viewer.
+
+    The "sim proxy" version of the geometry will almost certainly eliminate the indentations, stem, leaf, small bumps, and so on. It can be just a simple spheroid that approximates the general shape of the original. Depending on how much you value speed vs. accuracy in the simulation, you could use quite a low-poly shape that is more blocky than round.
+
+* The [PolyReduce SOP|Node:sop/polyreduce] is useful for quickly creating a low-res display proxy.
+
+* The [Convex Decomposition SOP|Node:sop/convexdecomposition] is useful for creating a low-res convex collision proxy.
+
+
+@parameters
+
+Source:
+    #id: sourceinput
+
+    The source of this node's geometry.
+
+    Internal SOP Network:
+        Use the output(s) of the SOP network inside this node.
+
+    Imported Files:
+        Use the contents of an external geometry file (or files).
+
+    External SOP Network:
+        Use the output of a SOP node (or nodes) somewhere else in this scene file.
+
+    Referenced Files:
+        Create references to external file (or files). Any USD file format is supported. These relative references are never localized.
+
+~~~ Internal SOP Network ~~~
+
+    Fix SOP Outputs:
+        #id: fixsopoutputs
+
+        When __Source__ is __Internal SOP Network__, recreate the three output nodes in the contained SOP network. This can be useful if you accidentally delete one of the output nodes.
+
+~~~ Imported Files ~~~
+
+    Default/Render:
+        #id: source
+
+        When __Source__ is __Imported Files__, the path to a file containing the default geometry (if the other fields are filled in, this is the render purpose geometry).
+
+    Proxy:
+        #id: sourceproxy
+
+        When __Source__ is __Imported File__, the path to a file containing the fast display proxy geometry.
+
+    SimProxy:
+        #id: sourcesimproxy
+
+        When __Source__ is __Imported File__, the path to a file containing the simulation (collision) proxy geometry.
+
+    Missing Frame:
+        What to do when a file is missing from an animated sequence: either have no geometry just at that frame, or trigger an error.
+
+~~~ External SOP Network ~~~
+
+    Default/Render:
+        #id: sourcesop
+
+        When __Source__ is __External SOP Network__, the node path to the SOP node whose output to use as the default geometry.
+
+    Proxy:
+        #id: sourcesopproxy
+
+        When __ Source__ is __External SOP Network__, the node path to the SOP node whose output to use as the fast display proxy geometry.
+
+    SimProxy:
+        #id: sourcesopsimproxy
+
+        When __Source__ is __External SOP Network__, the node path to the SOP node whose output to use as the simulation (collision) geometry.
+
+~~~ Referenced Files ~~~
+
+    Default/Render Layer:
+        The path to the file to reference as the geometry, or render-purpose geometry.
+
+    Default/Render Prim:
+        Controls which prim to import from the multi-input connections.
+
+        Reference Automatically Chosen Primitive:
+            If the referenced input connection has a [default primitive|/solaris/glossary#default_prim] set, use that. If there is no default prim, use the first Xform prim at the root. If there is no Xform prim at the root, use the first root prim of any type.
+
+        Reference Default Primitive:
+            If the referenced input connection has a [default primitive|/solaris/glossary#default_prim] set, use that. If not, display a warning on this node.
+
+        Reference Specific Primitive:
+            Reference in the scene graph path in the __Reference Primitive Path__ parameter. In this mode the reference primitive specified in each row of the input table takes precedence over the value in the __Reference Primitive Path__ parameter.
+
+    Default Render Prim Path:
+        The scene graph path of the prim in the referenced layer that that is composed onto the stage. Contents of the referenced layer outside of this referenced primitive path will not appear on the composed stage. This parameter is only used if the __Reference Primitive__ parameter is set to __Reference Specific Primitive__.
+
+        (If you set this field `automaticPrim` or `defaultPrim`, it mimics the behavior of setting __Reference Primitive__ to __Reference Automatically Chosen Primitive__ or __Reference Default Primitive__.)
+
+    Proxy Layer:
+        The path to the file to reference as the proxy geometry.
+
+    Proxy Prim:
+        Controls which prim to import from the multi-input connections.
+
+        Reference Automatically Chosen Primitive:
+            If the referenced input connection has a [default primitive|/solaris/glossary#default_prim] set, use that. If there is no default prim, use the first Xform prim at the root. If there is no Xform prim at the root, use the first root prim of any type.
+
+        Reference Default Primitive:
+            If the referenced input connection has a [default primitive|/solaris/glossary#default_prim] set, use that. If not, display a warning on this node.
+
+        Reference Specific Primitive:
+            Reference in the scene graph path in the __Reference Primitive Path__ parameter. In this mode the reference primitive specified in each row of the input table takes precedence over the value in the __Reference Primitive Path__ parameter.
+
+    Proxy Prim Path:
+        The scene graph path of the prim in the referenced layer that that is composed onto the stage. Contents of the referenced layer outside of this referenced primitive path will not appear on the composed stage. This parameter is only used if the __Reference Primitive__ parameter is set to __Reference Specific Primitive__.
+
+        (If you set this field `automaticPrim` or `defaultPrim`, it mimics the behavior of setting __Reference Primitive__ to __Reference Automatically Chosen Primitive__ or __Reference Default Primitive__.)
+
+    Sim Proxy Layer:
+        The path to the file to reference as the sim proxy geometry.
+
+    Sim Proxy Prim:
+        Controls which prim to import from the multi-input connections.
+
+        Reference Automatically Chosen Primitive:
+            If the referenced input connection has a [default primitive|/solaris/glossary#default_prim] set, use that. If there is no default prim, use the first Xform prim at the root. If there is no Xform prim at the root, use the first root prim of any type.
+
+        Reference Default Primitive:
+            If the referenced input connection has a [default primitive|/solaris/glossary#default_prim] set, use that. If not, display a warning on this node.
+
+        Reference Specific Primitive:
+            Reference in the scene graph path in the __Reference Primitive Path__ parameter. In this mode the reference primitive specified in each row of the input table takes precedence over the value in the __Reference Primitive Path__ parameter.
+
+    Sim Proxy Prim Path:
+        The scene graph path of the prim in the referenced layer that that is composed onto the stage. Contents of the referenced layer outside of this referenced primitive path will not appear on the composed stage. This parameter is only used if the __Reference Primitive__ parameter is set to __Reference Specific Primitive__.
+
+        (If you set this field `automaticPrim` or `defaultPrim`, it mimics the behavior of setting __Reference Primitive__ to __Reference Automatically Chosen Primitive__ or __Reference Default Primitive__.)
+
+    Reload Files:
+        Click to reload the contents of all files imported by this node.
+
+~~~ Attributes ~~~
+
+Converted Attribs:
+    Geometry attributes to be imported from SOPs as primvars.
+
+Index Attributes:
+    Converted attributes which should be index primvars.
+
+:include _sopimport_shared#partitionattribs:
+
+:include _sopimport_shared#prefixpartitionsubsets:
+
+Subset Groups:
+    Primitive groups which will be converted into GeomSubests on meshes.
+
+Translate UV Attribute to ST:
+    Converts the SOP vertex attribute `uv` into a USD PrimVar called `primvars:st`.
+
+Topology Attributes:
+    Controls whether USD topology attributes should be authored as time sampled or default values.
+
+Treat Polygons as Subdivision Surfaces:
+    Any polygon meshes not already tagged as subdivs, set the `subdivisionScheme` to `catmullClark`.
+
+Reverse Polygon Vertex Ordering:
+    #id: reversepolygons
+    USD supports an `orientation` attribute on mesh primitives that indicates whether polygons have a left-handed or right-handed ordering, while SOP geometry is always left-handed ordering. When this option is on, the importer always reorders vertices (and associated primvars) to be right-handed.
+
+    This is useful when round tripping right-handed oriented polygons from USD into SOPs and back into USD. The data is always converted to a left handed ordering when importing it into SOPs. If you imported the polygons back into USD without this option, they would be left-handed, unlike the original.
+    
+Set Missing Widths:
+    #id: setmissingwidths
+    USD has a fallback value of 1.0 for the width of curves and points, which is often far wider/thicker than desired. If the SOP geometry does not explicitly author `width`/`pscale` data, this control can be used instead to explicitly author a USD value.
+
+Author Time Samples:
+    Whether attributes imported from SOP should be imported as default values or as time samples.
+
+Compute Extents Hint:
+    Generates `extentsHint` and extents on missing Gprims, Xforms, and scopes.
+
+~~~ Primitives ~~~
+
+Packed Primitives:
+    Configures how packed prims from SOPs should be converted to USD.
+
+Import Height Fields as Mesh:
+    Converts imported heightfields to geometry, rather than importing as field prims.
+
+Bind Materials:
+    Creates empty materials and bindings, using the `usdmaterialpath` attribute.
+
+Partitions:
+    Automatically turns the material bindings into geometry subsets.
+
+Setup Quick Materials for Bindings:
+    Appends a new Component Material node, and creates a [Quick Surface Material|/solaris/quick_materials] for each of the empty materials.
+
+~~~ Advanced ~~~
+
+Geo Variant Name:
+    Sets the variant name when this node is connected to a [Component Geometry Variants|Node:lop/componentgeometryvariants].
+
+Houdini Icon:
+    Optional path to an icon file, or Houdini icon name (for example, `SHELF_tree_conifer`). If you set this, Houdini's Scene Graph Tree pane will display this variant of the component prim using this icon.
+
+Enforce Model Kind Hierarchy:
+    Ensures that no model kind (component, assembly, etc...) is found beneath the component root.
+
+
+~~~ Add GeomModelAPI ~~~
+
+    Turn this on to set the wireframe color and draw mode.
+
+
+~~~ Custom Data ~~~
+
+    You can use this multiparm to add custom attributes to the geometry prim created by this node.
+
+@related
+
+- [Node:lop/componentgeometryvariants]
+- [Node:lop/componentmaterial]
+- [Node:lop/componentoutput]

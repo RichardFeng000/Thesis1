@@ -1,0 +1,257 @@
+= Attribute Randomize =
+
+#type:     node
+#context:  top
+#internal: attributerandomize
+#icon:     TOP/attributerandomize
+#since:    20.0
+
+"""Create randomly-generated integer and float attributes on work items."""
+
+This node provides methods for creating float and integer array attributes populated by random values.
+
+@parameters
+
+:include processor_common#pdg_workitemgeneration:
+
+Create When:
+    #id: condition
+
+    When this parameter is on, you can set it to an expression that's evaluated for each work item. The attribute below will only be created/updated on a work item if this parameter's expression returns to a non-zero value for that item. For example, to set only an attribute on work items whose `tile_x` attribute is greater than 5, enable this parameter and set its expression to `@tile_x > 5`.
+
+New Attribute Name:
+    #id: attribname
+
+    Name of the attribute to create.
+
+Existing Name:
+    #id: nameconflict
+
+    What to do when there is already an attribute with the name __New Attribute Name__ .
+
+    Replace Existing Attribute:
+        Replace the attribute if it already exists.
+
+    Keep Existing Attribute:
+        The old attribute is kept and no values are modified.
+
+    Update Existing Attribute:
+        Overwrite the existing elements in-place, does not remove unaffected elements.
+
+    Append to Existing Attribute:
+        Adds new elements to the end of the existing array.
+
+    Prepend to Existing Attribute:
+        Adds new elements to the front of the existing array.
+
+    Generate Warning on Type-mismatch:
+        When the existing attribute has a different type, generate a node warning and does not change the attribute.
+
+    Generate Error on Type Mis-match:
+        When the existing attribute has a different type, generate a node error.
+
+Array Type:
+    #id: arraytype
+
+    The data type of the array to create. If set to Float, numbers from integer distributions will be converted to a `Float` attribute. If set to Integer, numbers from floating point distributions will be rounded and converted to an `Int` attribute.
+
+Rounding:
+    #id: roundtype
+    
+    This determines the method that is used to round numbers from floating point distributions to integers. This is enabled if __Array Type__ is set to Integer.
+
+    Round Nearest:
+        Round to the nearest integer. For example: 1.7 rounds to 2 and 1.2 rounds to 1. When a number is perfectly between two integers, we round up; i.e. 1.5 rounds to 2.
+
+    Round Up:
+        Round to the nearest integer greater than the generated number. For example: 1.2 and 1.7 both round to 2.
+
+    Round Down:
+        Round to the nearest integer less than the generated number. For example: 1.2 and 1.7 both round to 1.
+
+
+Array Size:
+    #id: arraysize
+    
+    The size of the resulting array of random numbers.
+
+~~~~ Random Options ~~~~
+
+Random Seed:
+    #id: randseed
+
+    The random seed used to generate the random numbers. Modify this if you want to generate different random numbers from the same distribution. Otherwise, if the seed remains the same, it is guaranteed that with every run, the node will generate the same numbers. Two nodes with the same seed and settings will also generate the same numbers. 
+
+Random Distribution:
+    #id: randdist
+
+    The type of probability distribution from which values are generated.
+
+    Uniform (Continuous):
+        The generated values will be between __Min Value__ and __Max Value__ (inclusive), with equal probability for all values in that range.
+
+    Uniform (Discrete):
+        The generated values will be between __Min Value__ and __Max Value__ (inclusive), landing only on values that are some multiple of __Step Size__ greater than __Min value__, with equal probability for all such values.
+
+    Two Value:
+        The generated values will either be __Value A__ or __Value B__, depending on __Probability of Value B__.
+
+    Normal (Gaussian):
+        The generated values will be drawn from the normal distribution whose mean/median is given by __Middle Value__, and whose standard deviation is given by __Scale Around Middle__.
+
+        [Image:/images/nodes/sop/attribrandomize/normal_distrib.jpg]
+
+    Exponential:
+        The generated values will be drawn from the exponential distribution whose median is given by __Middle Value__.
+        The mean and the standard deviation are equal to the median divided by `ln(2)`.
+
+        [Image:/images/nodes/sop/attribrandomize/exponential_distrib.jpg]
+
+    Log-Normal:
+        The generated values will be drawn from the log-normal distribution whose median is given by __Middle Value__ and whose standard deviation is given by __Spread Around Middle__.
+        This distribution is useful for generating random scales, because its values are strictly positive, and it tapers off toward zero, helping avoid scales that are too small or negative.
+
+        [Image:/images/nodes/sop/attribrandomize/lognormal_distrib.jpg]
+
+        The parameter μ, of the underlying normal distribution is `ln(median)`.
+        The parameter σ, of the underlying normal distribution is
+        `sqrt(ln(0.5*(1 + sqrt(1 + 4*(stddev*stddev)/(median*median)))))`.
+
+    Custom Discrete:
+        The specified values will be sampled with the specified weights, i.e. unnormalized probabilities.
+
+        [Image:/images/nodes/sop/attribrandomize/discrete_example.jpg]
+
+~~~~ Uniform (Continuous) ~~~~
+
+Minimum:
+    #id: uniformcontmin
+
+    The minimum value that can be generated.
+
+Maximum:
+    #id: uniformcontmax
+
+    The maximum value that can be generated.
+
+~~~~ Uniform (Discrete) ~~~~
+
+Minimum:
+    #id: uniformdiscmin
+
+    The minimum value that can be generated.
+
+Maximum:
+    #id: uniformdiscmax
+
+    The maximum value that can be generated.
+
+Step:
+    #id: uniformdiscstep
+
+    The step between each possible value that can be generated. For example, to generate numbers only among {4, 6, 8, 10} you should set this parameter to 2, and set __Minimum__ to 4, and set __Maximum__ to 10.
+
+~~~~ Two Value ~~~~
+
+Value A:
+    #id: valuea
+
+    The first of the values that can be generated.
+
+Value B:
+    #id: valueb
+
+    The second of the values that can be generated.
+
+Probability of Value B:
+    #id: probvalueb
+
+    The likelihood that __Value B__ will be generated. Increase this if you want to increase the number of occurences of __Value B__ or if you want to decrease the number of occurences of __Value A__.
+
+~~~~ Normal ~~~~
+
+Middle Value:
+    #id: normmedian
+
+    The median of the distribution. The region with the highest probability of generating numbers is around this parameter.
+
+Scale Around Middle:
+    #id: normstdev
+
+    The standard deviation of the distribution. Increase this if you want the randomly generated numbers to be more spread out from __Middle Value__.
+
+~~~~ Exponential ~~~~
+
+Middle Value:
+    #id: expmedian
+
+    The median of the distribution. Increase this if you want the generated values to be larger and more spread out.
+
+~~~~ Log-Normal ~~~~
+
+Middle value:
+    #id: lognormmedian
+
+    The median of the distribution. Increase this if you want the generated values to be larger.
+
+Spread Around Middle:
+    #id: lognormstdev
+
+    The standard deviation of the distribution. Increase this if you want the randomly generated numbers to be larger and more spread out from __Middle Value__.
+
+~~~~ Custom Discrete ~~~~
+
+Number of Values:
+    #id: values
+
+    The number of values to choose from when generating the random attribute.
+
+Value:
+    #id: value#
+
+    One of the possible values that can be generated.
+
+Weight:
+    #id: weight#
+
+    The unnormalized probability of the corresponding value being chosen. Increase this if you want a larger chance of the value being selected.
+
+~~~~ Limit Options ~~~~
+
+Minimum Limit:
+    #id: minlimit
+
+    If enabled, any generated numbers less than this value, will be set to this value.
+
+    This option is only available for the Normal, Exponential, and Log-Normal random distributions.
+
+Maximum Limit:
+    #id: maxlimit
+
+    If enabled, any generated numbers greater than this value, will be set to this value.
+
+    This option is only available for the Normal, Exponential, and Log-Normal random distributions.
+
+~~~~ Options ~~~~
+
+Sorted:
+    #id: sorted
+
+    If enabled, the contents of the array will be sorted order.
+
+Reversed:
+    #id: reversed
+
+    If enabled, the contents of the array will be reversed.
+
+Log Data Statistics:
+    #id: enablestats
+
+    If enabled, each work item will log the mean, median, and standard deviation of the generated data. Use this if you want numerical summaries of the generated data and you are okay with a small increase in computation time.
+
+@related
+- [Node:top/attributearray]
+- [Node:top/attributecreate]
+- [Node:top/attributecopy]
+- [Node:top/attributefromstring]
+- [Node:top/partitionbyattribute]

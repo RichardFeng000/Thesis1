@@ -1,0 +1,132 @@
+= hou.GeometryDrawableGroup =
+#type: homclass
+#cppname: HOM_GeometryDrawableGroup
+#superclass: hou.AdvancedDrawable
+#group: view
+
+"""A container of `hou.GeometryDrawable` objects."""
+
+== Overview ==
+`hou.GeometryDrawableGroup` acts as a regular [Hom:hou.GeometryDrawable] object which can contain several 
+`hou.GeometryDrawable` children. `hou.GeometryDrawableGroup` performs operations on its children in the order
+they were added. You can also query specific children from `hou.GeometryDrawableGroup` for setting their 
+parameters individually.
+
+Here's an example that creates a group composed of two `hou.GeometryDrawable` objects. 
+
+{{{
+#!python
+import hou
+import viewerstate.utils as su
+
+class State(object):       
+    def __init__(self, state_name, scene_viewer):
+        self.state_name = state_name
+        self.scene_viewer = scene_viewer
+
+        # create the geometry
+        sops = hou.sopNodeTypeCategory()
+        verb = sops.nodeVerb('tube')
+        verb.setParms({
+            "rad": (0.2, 0.4),
+            "rows": 3,
+            "cols": 6,
+            'height': 1.0,
+            "cap":True
+        })
+
+        geo = hou.Geometry()
+        verb.execute(geo, [])
+
+        # creates the drawable group              
+        self.cursor = hou.GeometryDrawableGroup("cursor")
+
+        # adds the drawables
+        self.cursor.addDrawable( hou.GeometryDrawable( self.scene_viewer,
+            hou.drawableGeometryType.Face, "face", params = {'color1' : (0.0,1.0,0.0,1.0)} ))
+        self.cursor.addDrawable( hou.GeometryDrawable(self.scene_viewer, 
+            hou.drawableGeometryType.Line, "line", params = {'color1' : (0,0,0,1.0)} ))
+
+        # set the geometry on all children
+        self.cursor.setGeometry(geo)
+        self.cursor.show(False)
+        
+        self.cursor_pos = hou.Vector3()
+
+    def onMouseEvent(self, kwargs):
+        ui_event = kwargs["ui_event"]
+        (origin, dir) = ui_event.ray()
+
+        gi = su.GeometryIntersector(kwargs["node"].geometry())
+        gi.intersect(origin, dir)
+        
+        if gi.intersected:        
+            self.cursor_pos = gi.position
+            self.cursor.show(True)
+        else:
+            self.cursor.show(False)
+
+    def onDraw(self, kwargs):
+        handle = kwargs['draw_handle']
+
+        params = {
+            'translate' : (self.cursor_pos[0], self.cursor_pos[1], self.cursor_pos[2]),            
+            'line_width' : 0.25
+        }
+
+        self.cursor.draw( handle, params )
+}}}
+
+@related
+    - [Hom:hou.GeometryDrawable]
+
+@methods
+::`__init__(self, name, label=None)`:
+    #cppname: HOM_GeometryDrawableGroup::HOM_GeometryDrawableGroup
+
+    Creates a new geometry drawable group object. The new object is empty and must be filled with 
+    `hou.GeometryDrawable` objects to be useful. 
+
+    `name`:
+        Name of the drawable group.
+
+    `label`:
+        An optional string for the drawable label. Defaults to empty.
+
+::`addDrawable(geometry_drawable)`:
+    #cppname: HOM_GeometryDrawableGroup::addDrawable
+
+    Adds a [Hom:hou.GeometryDrawable] object at the end of the children.
+
+    `geometry_drawable`:
+        The [Hom:hou.GeometryDrawable] to add.
+
+::`drawable(name)`: -> [Hom:hou.GeometryDrawable]:
+    #cppname: HOM_GeometryDrawableGroup::drawable
+    Returns a drawable by name.
+
+::`drawables(): -> `list` of [Hom:hou.GeometryDrawable]:
+    #cppname: HOM_GeometryDrawableGroup::drawables
+    Returns a list of all children.
+
+::`setGeometry(self, geometry)`:
+    #cppname: HOM_GeometryDrawableGroup::setGeometry
+
+    Sets all drawable children with a new geometry. The changes will appear the next time the viewer redraws.
+
+    `geometry`:
+        A [Hom:hou.Geometry] object.
+
+::`geometry(self)`: -> [Hom:hou.Geometry]:
+    #cppname: HOM_GeometryDrawableGroup::geometry
+
+    Returns the drawable's geometry object. The returned geometry is `read-only`.
+
+::`useClipPlane(self, value)`:
+    #cppname: HOM_GeometryDrawableGroup::useClipPlane
+
+    Enable or disable the clip plane on all drawables in this group. By default the clip plane for
+    all drawables are disabled.
+
+    `value`:
+        `True` to enable the clip plane on all drawables and `False` to disable it.

@@ -1,0 +1,150 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: attribtransformextract
+#icon: SOP/kinefx-attribtransformextract
+#tags: animation
+#since: 19.0
+#verb_since: 19.0
+
+= Attribute Transform Extract =
+
+"""Decomposes transform point attributes into their component pieces and applies an Euler filter to the rotation component"""
+
+This SOP provides an interface to decompose matrix attributes on the points of the input into new attributes. This SOP provides two method of decomposing your matrix.
+
+The first method is to run a polar decomposition of your matrix. In this mode, translation and rotation vectors can be outputted as well as 3x3 stretch matrices. This can be more reliable at computing meaningful Euler rotation angles for points in your scenes.
+
+The second method is to crack your matrix into translation, rotation, scale, and shear vectors. These vectors are the same as those used in the [Transform|xform] SOP.
+
+Finally, this SOP provides controls to apply an Euler rotation filter to the new rotation attributes to rectify discontinuities in the rotation data.
+
+The attributes which are created by this node can be used to recompute the matrices easily with the [Attribute Transform Compute SOP|kinefx--attribtransformcompute].
+
+@parameters
+
+    Group:
+        #id: group
+    
+        Specifies which points will be used to create the hierarchy and from which points the attributes will be extracted.
+    
+    === Euler Filter ===
+    
+        These parameters can be used to define how to apply an Euler rotation filter to the rotation attributes which are created by this node.
+    
+        Hierarchy Source:
+            #id: hiersource
+    
+            The source used to compute a hierarchy in the geometry. This hierarchy is used to filter the Euler angles.
+    
+            NOTE:
+                A hierarchy is a structure to the points such that every point has at most one parent point. When filtering the Euler angles, the parent of a point is used to provide the hint for the Euler Filter. For something like a motion trail, the parent of a point should be the previous point in the trail.
+    
+            None:
+                No hierarchy is computed. Every angle is computed to be as close to the __Hint__ as possible.
+    
+            Topology:
+                The hierarchy is obtained from the topology or the geometry. If a hierarchy of points cannot be obtained from the topology, no hierarchy is used.
+    
+                TIP:
+                    This option could prove useful if your geometry is a set of motion trails such as those that can be created by the [MotionClip Extract SOP|kinefx--motionclipextract].
+    
+            Pieces or Points:
+                The hierarchy is computed by filtering the Euler angles in point order. If a __Piece Attribute__ is specified, this operation will occur in each piece separately.
+    
+                TIP:
+                    This option can be useful if you are working with a sequence of frames of an animation such as those that can be created by the [MotionClip Extract SOP|kinefx--motionclipextract].
+    
+        Piece Attribute:
+            #id: pieceattrib
+    
+            The name of a partition attribute defining pieces, where each point where the attribute has the same value is considered part of the same piece. If not given or if the attribute is invalid, every point will be considered part of the same piece.
+    
+            Partition attributes can only be integers or strings. This will be a point attribute.
+    
+            This parameter is only available when __Hierarchy Source__ is set to __Pieces or Points__.
+    
+        Hint:
+            #id: hintx hinty hintz
+    
+            A hint which is used to filter the Euler angles of any point that does not have a parent in the hierarchy.
+    
+    === Transform ===
+    
+        These parameters manage what matrix point attributes to decompose and how they should be decomposed.
+    
+        Decomposition:
+            #id: decompmethod
+    
+            The method used to decompose the matrix attributes.
+    
+            Polar Decomposition:
+                A polar decomposition of the matrix attributes will be computed. Translation vectors, rotation vectors, and 3x3 stretch matrices can be computed by this decomposition method.
+    
+            Crack Transform:
+                The matrix attributes will be cracked for its component attributes. Translation, rotation, scale, and shear vectors can be computed by this method.
+    
+        Transform Order:
+            #id: xOrd
+    
+            Order in which the transformations can occur to recreate the matrix.
+    
+        Rotation Order:
+            #id: rOrd
+    
+            Order in which the rotations can occur to recreate the matrix.
+    
+        Attributes:
+            #id: attributes
+    
+            The matrix attributes to be decomposed.
+    
+        Translation:
+            #id: trnprefix trnsuffix
+    
+            The prefix and suffix of the new translation vector attributes. Translation attributes will only be computed for 4x4 matrices.
+            
+            For example, if the `localtransform` 4x4 matrix attribute is decomposed, the translation prefix is `_` and the suffix is `_t`, the new translation attribute will be `_localtransform_t`. 
+    
+        Rotation:
+            #id: rotprefix rotsuffix
+    
+            The prefix and suffix of the new rotation vector attributes.
+    
+        Stretch:
+            #id: stretchprefix stretchsuffix
+            
+            The prefix and suffix of the new 3x3 stretch matrix attributes.
+    
+            This parameter is only available when __Decomposition__ is set to __Polar Decomposition__.
+    
+        Scale:
+            #id: scaleprefix scalesuffix
+            
+            The prefix and suffix of the new scale vector attributes.
+    
+            This parameter is only available when __Decomposition__ is set to __Crack Transform__.
+    
+        Shear:
+            #id: shearprefix shearsuffix
+            
+            The prefix and suffix of the new shear vector attributes.
+    
+            This parameter is only available when __Decomposition__ is set to __Crack Transform__.
+
+
+
+@inputs
+
+    Geometry to Process:
+        The geometry with matrix point attributes to decompose.
+
+@outputs
+
+    Geometry with Extracted Attributes:
+        The geometry with new attributes created from the decomposed matrices.
+
+@related
+    - [Node:sop/kinefx--attribtransformcompute]
+    - [Node:sop/xform]
+    - [Node:sop/kinefx--motionclipextract]

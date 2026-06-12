@@ -1,0 +1,574 @@
+= Attribute Create =
+
+#type: node
+#context: top
+#internal: attributecreate
+#icon: SOP/attribcreate
+#tags: attribute, file
+#since: 17.5
+
+"""Creates or sets an attribute on all incoming work items."""
+
+This node lets you change internal attributes (`pdg_index`, `pdg_frame`, `pdg_priority`, `pdg_output`) as well as create/set custom attributes. If an attribute with the given name and type already exists, this will overwrite its size/value.
+
+
+@top_attributes
+
+When the __Check Files When__ parameter is set to __Work Item is Cooked__, this node adds extra attributes in addition to the attributes created using the multiparms. Each work item also stores a list of files that need to be validated, and whether they should produce errors or warnings.
+
+::`validateerrors`:
+    #type: int
+
+    A list of flags that determine whether the files being validated should produce a warning or error when validation fails. This is the same size as the `validatefiles` attribute.
+
+::`validatefiles`:
+    #type: string
+
+    A list of file paths that need to be validated when the work item cooks.
+
+
+@parameters
+
+~~~~ Create ~~~~
+
+    :include processor_common#pdg_workitemgeneration:
+
+    On Empty Input:
+	#id: emptyinput
+
+	Determines how the node should handle a lack of input work items. By default, if no input work items are found the node creates a single work item with the specified attributes.
+
+	Create Work Item:
+	    Create a single work item.
+	
+	Ignore:
+	    Silently ignore the lack of inputs and create no work items.
+
+	Report Warning:
+	    Report a warning and create no work items.
+
+	Report Error:
+	    Report an error and fail the cook.
+
+    Create When:
+        #id: condition
+
+	When this parameter is on, you can set it to an expression that's evaluated for each work item. Attributes will only be created/updated on a work item if this parameter's expression returns to a non-zero value for that item. For example, to only set attributes on work items whose `index` is greater than 5, enable this parameter and set its expression to `@pdg_index > 5`.
+
+~~~~ Work Item ~~~~
+
+    Copy Inputs to Outputs:
+        #id: copyoutputs
+
+        Determines whether or not work items in this node should copy input files to their output file list.
+
+        Never:
+            Never copy inputs files the output file list.
+
+        Always:
+            Always copy inputs files the output file list.
+
+        If Node Doesn't Add Outputs:
+            Input files are only copied if the Attribute Create does _not_ add any new output files to the work item on its own. If this node has output files specified using the __Files__ multiparm, then only those files will appear in the output file list.
+
+    :include processor_common#pdg_workitempriority:
+
+    :include processor_common#pdg_workitempriorityexpr:
+
+    Index:
+        #id: indexvalue
+
+        When on, the node sets each work item's internal `index` attribute to the result of the given expression. 
+
+        For example, to set each work item's index to be the value of its `foo` attribute minus one, turn on __Index__ and set the expression to `@foo - 1`.
+
+    Frame:
+        #id: framevalue
+
+        When on, the node sets each work item's internal `frame` attribute to the result of the given expression. 
+
+        For example, to set each work item's frame number to be the value of its `source_frame` attribute, turn on __Frame__ and set the expression to `@source_frame`.
+
+~~~~ Attributes ~~~~
+
+    You can use the parameters in this section to create work item attributes of various types. Integer and Float attributes take an array size between 1 and 4, and other attribute types only take scalar values. 
+
+    If you need to create attributes that contain an array of strings or have a longer array length, please consider using a [Icon:MISC/python.svg] [Python Processor|Node:top/pythonprocessor] or [Icon:MISC/python.svg] [Python Script|Node:top/pythonscript] node instead. 
+
+    You can also create attributes using the PDG work item Python API: [Py:pdg.WorkItem#addAttrib].
+
+    Strings:
+        #id: stringattribs
+
+        Multiparm that allows you to add/set one or more string attributes.
+
+    Name:
+        #id: stringname
+
+        The name of the string attribute to add/set.
+
+    Existing Name:
+        #id: stringconflict
+
+        Determines how to handle a conflict when an existing attribute with the same name is found. 
+
+        Replace Existing Attribute:
+            #id: string_replaceexisting
+
+            The node deletes the old attribute and add the one described by this multiparm entry.
+
+        Keep Existing Attribute:
+            #id: string_keepexisting
+
+            The old attribute is kept and no values are modified.
+
+        Update Existing Attribute Value:
+            #id: string_updateexisting
+
+            The node attempts to update the value if the attribute type matches, otherwise it issues a warning.
+
+        Generate Warning on Type Mis-match:
+            #id: string_genwarning
+
+            The node issues a warning if the attribute type doesn't match.
+
+        Generate Error on Type Mis-match:
+            #id: string_generror
+
+            The node issues an error if the attribute type doesn't match.
+
+    Scope:
+	#id: stringscope
+
+	The scope that the attribute should be created in. By default attributes are created on work items, but they can also be added as global attributes on the graph instead.
+
+	Work Item:
+	    The attribute is added to work items in the node.
+
+	Graph (Bound):
+	    The attribute is set globally on the graph, but its lifetime is still bound to the work item that created it.
+
+	Graph (Global):
+	    The attribute is set globally on the graph and will exist even after the work item that created it is deleted.
+
+    Value:
+        #id: stringvalue
+
+        The value of the string attribute. This can be an expression that is evaluated for each incoming work item.
+
+        NOTE:
+            When __Value__ is an expression, then you must place the expression inside _backticks_ (`).
+
+    Index:
+	#id: stringindex
+
+	When this parameter is enabled, the string value is assigned to the attribute at the specified index. Otherwise, the string is set at index=0.
+
+    ~~~~~
+
+    Integers:
+        #id: integerattribs
+
+        A multiparm that allows you to add/set one or more integer attributes.
+
+    Name:
+        #id: intname
+
+        The name of the integer attribute to add/set.
+
+    Existing Name:
+        #id: intconflict
+
+        Determines how to handle a conflict when an existing attribute with the same name is found. 
+
+        Replace Existing Attribute:
+            #id: integer_replaceexisting   
+
+            The node deletes the old attribute and adds the one described by this multiparm entry. 
+
+        Keep Existing Attribute:
+            #id: integer_keepexisting
+
+            The old attribute is kept and no values are modified.
+
+        Update Existing Attribute Value:
+            #id: integer_updateexisting
+      
+            The node attempts to update the value if the attribute type matches, otherwise it issues a warning. 
+
+        Generate Warning on Type Mis-match: 
+            #id: integer_genwarning
+
+            The node issues a warning if the attribute type doesn't match.
+
+        Generate Error on Type Mis-match:
+            #id: integer_generror
+
+            The node issues an error if the attribute type doesn't match.
+
+        TIP:
+            If you set this parameter to __Update Existing Attribute Value__ and specify a __Size__ value that is _less than_ the size of an existing attribute array, only the first __Size__ component will be updated. For example, you can use this to update the first three values in a four-component vector without affecting the fourth component.
+
+    Size:
+        #id: intsize
+
+        The vector size of the integer attribute (1-4). Use `1` for a single scalar value or `3` for a 3D vector.
+
+    Scope:
+	#id: intscope
+
+	The scope that the attribute should be created in. By default attributes are created on work items, but they can also be added as global attributes on the graph instead.
+
+	Work Item:
+	    The attribute is added to work items in the node.
+
+	Graph (Bound):
+	    The attribute is set globally on the graph, but its lifetime is still bound to the work item that created it.
+
+	Graph (Global):
+	    The attribute is set globally on the graph and will exist even after the work item that created it is deleted.
+
+    Value:
+        #id: intvalue
+
+        The value for the integer attribute. This can be an expression that is evaluated for each incoming work item.
+
+        NOTE:
+            When __Value__ is an expression, then you must place the expression inside _backticks_ (`).
+
+    ~~~~~
+
+    Floats:
+        #id: floatattribs
+
+        A multiparm that allows you to add/set one or more float attributes.
+
+    Name:
+        #id: floatname
+
+        The name of the float attribute to add/set.
+
+    Existing Name:
+        #id: floatconflict
+
+        Determines how to handle a conflict when an existing attribute with the same name is found. 
+
+        Replace Existing Attribute:
+            #id: float_replaceexisting   
+
+            The node deletes the old attribute and add the one described by this multiparm entry. 
+
+        Keep Existing Attribute:
+            #id: float_keepexisting
+
+            The old attribute is kept and no values are modified.
+
+        Update Existing Attribute Value: 
+            #id: float_updateexisting
+
+            The node attempts to update the value if the attribute type matches, otherwise it issues a warning. 
+
+        Generate Warning on Type Mis-match: 
+            #id: float_genwarning
+
+            The node issues a warning if the attribute type doesn't match.
+
+        Generate Error on Type Mis-match: 
+            #id: float_generror
+
+            The node issues an error if the attribute type doesn't match.
+
+        TIP:
+            If you set this parameter to __Update Existing Attribute Value__ and specify a __Size__ value that is _less than_ the size of an existing attribute array, only the first __Size__ component will be updated. For example, you can use this to update the first three values in a four-component vector without affecting the fourth component.
+
+    Size:
+        #id: floatsize
+
+        The vector size of the float attribute (1-4). Use `1` for a single scalar value or `3` for a 3D vector.
+
+    Scope:
+	#id: floatscope
+
+	The scope that the attribute should be created in. By default attributes are created on work items, but they can also be added as global attributes on the graph instead.
+
+	Work Item:
+	    The attribute is added to work items in the node.
+
+	Graph (Bound):
+	    The attribute is set globally on the graph, but its lifetime is still bound to the work item that created it.
+
+	Graph (Global):
+	    The attribute is set globally on the graph and will exist even after the work item that created it is deleted.
+
+    Value:
+        #id: floatvalue
+
+        The value for the float attribute. This can be an expression that is evaluated for each incoming work item.
+
+        NOTE:
+            When __Value__ is an expression, then you must place the expression inside _backticks_ (`).
+
+
+    ~~~~~
+
+    Dictionaries:
+        #id: dictattribs
+
+        Multiparm that allows you to add/set one or more dictionary attributes.
+
+    Name:
+        #id: dictname
+
+        The name of the dictionary attribute to add/set.
+
+    Existing Name:
+        #id: dictconflict
+
+        Determines how to handle a conflict when an existing attribute with the same name is found. 
+
+        Replace Existing Attribute:
+            The node deletes the old attribute and add the one described by this multiparm entry.
+
+        Keep Existing Attribute:
+            The old attribute is kept and no values are modified.
+
+        Update Existing Attribute Value:
+            The node attempts to update the value if the attribute type matches, otherwise it issues a warning.
+
+        Generate Warning on Type Mis-match:
+            The node issues a warning if the attribute type doesn't match.
+
+        Generate Error on Type Mis-match:
+            The node issues an error if the attribute type doesn't match.
+
+    Scope:
+	#id: dictscope
+
+	The scope that the attribute should be created in. By default attributes are created on work items, but they can also be added as global attributes on the graph instead.
+
+	Work Item:
+	    The attribute is added to work items in the node.
+
+	Graph (Bound):
+	    The attribute is set globally on the graph, but its lifetime is still bound to the work item that created it.
+
+	Graph (Global):
+	    The attribute is set globally on the graph and will exist even after the work item that created it is deleted.
+
+    Value:
+        #id: dictvalue
+
+        The value of the dictionary attribute. This value is evaluated as a Python literal and stored to the dictionary. This can be an expression that is evaluated for each incoming work item.
+
+        NOTE:
+            When __Value__ is an expression, then you must place the expression inside _backticks_ (`).
+
+    Index:
+	#id: dictindex
+
+	When this parameter is enabled, the dict value is assigned to the attribute at the specified index. Otherwise, the value is set at index=0.
+
+    Skip Unsupported Types:
+	#id: dictinvalid
+
+	When this parameter is enabled, keys in the __Value__ that refer to unsupported types are skipped instead of treated as errors.
+
+    ~~~~~
+
+    PyObjects:
+        #id: pyobjectattribs
+
+        A multiparm that allows you to add/set one or more PyObject attributes.
+	
+	The expressions used to create PyObjects with this node must be literal expressions, meaning they can only consist of strings, booleans, numbers, lists, dicts and tuples. To create more complicated PyObject attributes, you should use a [Python Script|Node:top/pythonscript] node instead. The [Py:pdg.WorkItem#setPyObjectAttrib] API method can be used to store any type of PyObject to a work item attribute.
+
+    Name:
+        #id: pyobjectname
+
+        The name of the PyObject attribute to add/set.
+
+    Existing Name:
+        #id: pyobjectconflict
+
+        Determines how to handle a conflict when an existing attribute with the same name is found. 
+
+        Replace Existing Attribute:
+            #id: pyobj_replaceexisting 
+
+            The node deletes the old attribute and adds the one described by this multiparm entry. 
+
+        Keep Existing Attribute:
+            #id: pyobj_keepexisting
+
+            The old attribute is kept and no values are modified.
+
+        Update Existing Attribute Value:
+            #id: pyobj_updateexisting 
+
+            The node attempts to update the value if the attribute type matches, otherwise it issues a warning. 
+
+        Generate Warning on Type Mis-match:
+            #id: pyobj_genwarning
+
+            The node issues a warning if the attribute type doesn't match.
+
+        Generate Error on Type Mis-match:
+            #id: pyobj_generror
+
+            The node issues an error if the attribute type doesn't match.
+
+    Scope:
+	#id: pyobjectscope
+
+	The scope that the attribute should be created in. By default attributes are created on work items, but they can also be added as global attributes on the graph instead.
+
+	Work Item:
+	    The attribute is added to work items in the node.
+
+	Graph (Bound):
+	    The attribute is set globally on the graph, but its lifetime is still bound to the work item that created it.
+
+	Graph (Global):
+	    The attribute is set globally on the graph and will exist even after the work item that created it is deleted.
+
+    Expression:
+        #id: pyobjectexpression
+
+        The Python expression for the new PyObject attribute. This can be an expression that is evaluated for each incoming work item. It must consist only of Python literals, meaning that it can only use strings, booleans, numeric values, lists, dictionaries and tuples.
+
+    ~~~~~
+
+    Files:
+        #id: resultdata
+
+        A multiparm that allows you to add/set one or more output file paths. For each work item, TOPs tracks the file paths of files created by that work item. Often times work items [work script|/tops/stocknodes#script] update this information automatically, but you can also use this node to set it _manually_.
+
+    Create As:
+        #id: resultmenu
+
+        Output File:
+            The file is added to the work item's output file list.
+
+        File Attribute:
+            The file is added to the work item as an attribute with the `file` type.
+
+    Attribute Name:
+        #id: resultattrname
+
+        When __Create As__ is set to __Attribute__, choose the name of the created attribute.
+
+    Existing Name:
+        #id: resultconflict
+
+        This parameter is only used when __Create As__ is set to __Attribute__.
+
+        Determines how to handle a conflict when an existing attribute with the same name is found. 
+
+        Replace Existing Attribute:
+            #id: files_replaceexisting
+
+            The node deletes the old attribute and adds the one described by this multiparm entry. 
+
+        Keep Existing Attribute:
+            #id: files_keepexisting
+
+            The old attribute is kept and no values are modified.
+
+        Update Existing Attribute Value:
+            #id: files_updateexisting
+
+            The node attempts to update the value if the attribute type matches, otherwise it issues a warning.
+
+        Generate Warning on Type Mis-match:
+            #id: files_genwarning
+
+            The node issues a warning if the attribute type doesn't match.
+
+        Generate Error on Type Mis-match: 
+            #id: files_generror
+
+            The node issues an error if the attribute type doesn't match.
+
+    Scope:
+	#id: resultscope
+
+	The scope that the attribute should be created in. By default attributes are created on work items, but they can also be added as global attributes on the graph instead.
+
+	Work Item:
+	    The attribute is added to work items in the node.
+
+	Graph (Bound):
+	    The attribute is set globally on the graph, but its lifetime is still bound to the work item that created it.
+
+	Graph (Global):
+	    The attribute is set globally on the graph and will exist even after the work item that created it is deleted.
+
+    File Path:
+        #id: resultvalue
+
+        A file path to add to each work item's list of file outputs. This can be an expression that is evaluated for each incoming work item.
+
+    File Tag:
+        #id: resulttag
+
+        The [file tag|/tops/filetags] to apply to the __File Path__. For example, `file/geo` or `file/pic`. This can be an expression that is evaluated for each incoming work item.
+
+    NOTE:
+        When __File Path__ or __File Tag__ are expressions, then you must place the expression inside _backticks_ (`).
+
+    Take Ownership:
+        #id: resultown
+
+        Mark the file as __owned__ by PDG.  This should be used to indicate that the file was produced by the PDG cook. WARNING: owned __Output Files__ are deleted by menu actions like __Delete All File Outputs From Disk__.
+        
+        In the case of __Output Files__, __owned__ additionally indicates the file is owned by the work item. Owned File attributes are not treated as work item Outputs and so they are not deleted by those menu actions.
+
+    Copy File to Working Directory:
+        #id: resultcopy
+
+        Indicates that the file should be copied from its source location to the scheduler's working directory when this work item cooks.
+
+        Enabling this toggle sets the [Py:pdg.attribFlag#Transfer] attribute flag on the file attribute or output file added by this node. 
+
+    Check File Path:
+        #id: resultcheckfilepath
+
+        Determines if the node should verify that the file path exists and is readable before adding it to your work items.
+
+        No File Path Validation:
+            #id: checkfilepath_novalid
+
+            The node does _not_ perform file validation.
+
+        Error on Missing File:
+            #id: checkfilepath_generror
+
+            The node issues an error when the specified __File Path__ _does not_ exist.
+
+        Warning on Missing File:
+            #id: checkfilepath_genwarning
+
+            The node issues a warning when the specified __File Path__ _does not_ exist.
+
+    Check File When:
+        #id: checkpathwhen
+
+        Determines when the work items are validated. 
+
+        Work Item is Generated:
+            Work items are validated during work item generation.
+
+        Work Item if Cooked:
+            Work items are validated when the work items cook.
+
+            Validating files during the cook is useful when you expect the files to be created when something upstream cooks, as opposed to referring to a existing path already on disk.
+
+    Exists Attribute Name:
+        #id: existsattrib
+
+        When __Check File Path__ is set to __Warning on Missing File__, this attribute specifies the name of an integer attribute which will be used to indicate whether the file exists. If the attribute is set to 0, it indicates that the file does not exist, while 1 indicates that the file does exist.
+
+@related
+- [Node:top/attributecopy]
+- [Node:top/attributedelete]
+- [Node:top/partitionbyattribute]

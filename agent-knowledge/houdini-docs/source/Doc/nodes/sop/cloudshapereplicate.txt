@@ -1,0 +1,181 @@
+= Cloud Shape Replicate =
+
+#type:     node
+#context:  sop
+#internal: cloudshapereplicate
+#icon:     SOP/cloudshapereplicate
+#tags: clouds, volumes
+#since: 20.0
+
+"""Generates primitive spheres used to model cumulus cloud-like shapes around existing primitive spheres."""
+
+== Overview ==
+
+This node is useful for cloud modeling to produce further spherical cloud mesh for cumulus cloud-like shapes for additional detail.
+
+@parameters
+
+~~ General ~~
+
+Group:
+    #id: group
+    The subset of the input points or primitive to use for generating the cloud shapes.
+    
+== Cloud Shapes ==
+
+~~~ Scatter ~~~
+
+Scatter on Surface:
+    #id: surfacescatter
+    When this is on, it scatters points onto the surface of the incoming primitive spheres, otherwise the points are scattered inside the primitive sphere.
+    
+Point Separation:
+    #id: pointsep
+    Sets the point density generated around the incoming primitive spheres. Smaller values will create denser point clouds, but will also reduce the size of the primitive spheres. Increase this value to create larger, more bulky shapes. Change the menu on the right side of this parameter from __Set Uniform__ to __Scale Attribute__ to control point separation by a float `pscale` point attribute.
+
+    
+Particle Scale:
+    #id: particlescale
+    Uniformly scales the size of each generated primitive sphere.
+
+Constraint To Source Point:
+    #id: srcptconstraint
+    When a point moves so far out from its source point that their representative spheres are not colliding, this will try to move back the point.
+    
+=== Jitter ===
+
+Position Jitter:
+    #id: dopjitter
+    Randomizes the position of the scattered points around the source point in all directions.
+    
+Jitter Scale:
+    #id: pjitterscale
+    Overall scale of the offset to move the points. Points are jittered by a value of `-0.5` to `0.5` times this scale.
+    
+Seed:
+    #id: pjitterseed
+    The random number seed used to generate the jitter values. Changing this will create a different set of jitter offsets.
+    
+Normal Jitter:
+    #id: donjitter
+    Randomizes the position of the scattered points along the normal direction of each source point. When points are scattered, they are assigned a normal vector that is equal to the surface normal of the source sphere where the point is scattered. Calculated from the scattered point position minus the source sphere center.
+
+Jitter Scale:
+    #id: njitterscale
+    Overall scale of normal jitter. Larger values could cause the scattered spheres to move further from their source.
+    
+Percent:
+    #id: njitterpercent
+    Controls the number of points to apply the jitter to. The value of `10` means the jitter will affect 10% of all the scattered points.
+    
+Seed:
+    #id: njitterseed
+    The random number seed used to generate the jitter values. Changing this will create a different set of jitter offsets.
+    
+=== Scale by Noise ===
+
+:include cloudshapefromline#donoisescale:
+
+:include cloudshapefromline#scalemin:
+
+:include cloudshapefromline#scalemax:
+
+:include cloudshapefromline#elementsize:
+
+:include cloudshapefromline#offset:
+
+=== Scale by Random ===
+
+Do Random Scale:
+    #id: dorandscale
+    Randomizes the size of each generated primitive sphere using a random values.
+    This is useful to create size variation between spheres to make the generated cloud shape more interesting looking.
+
+Percent:
+    #id: randpercent
+    Controls the number of points to apply the random scale to. The value of `15` means the scale will affect 15% of all the scattered points.
+    
+Scale:
+    #id: randscale
+    Controls the maximum allowed scale.
+    
+Seed:
+    #id: randseed
+    The random number seed used to generate the scale values. Changing this will create a different set of jitter offsets.
+    
+=== Directional Influence ===
+
+Direction:
+    #id: direction
+    When __Pull Along Direction__ or __Scale Along Direction__ is turned on, this controls the direction to be used. Change the menu on the right side of this parameter from __Set Uniform__ to __Use Attribute__ to control direction based on a direction point attribute. When the menu is set to __Closest Intersection Points__, intersections are detected between the input primitive spheres which control the direction. This can be used to elevate peaks even further.
+
+Direction Attribute:
+    #id: dirattribname
+    The point attribute to use as the direction vector when __Use Attribute__ is selected for the __Direction__ parameter.
+
+Align Along Direction:
+    #id: dodirpull
+    When turned on, the scattered spheres will be pulled to be aligned along the direction vector (given by __Direction__). This is useful to orient the newly scattered points along a given direction.
+    
+Pull Strength:
+    #id: dirpullstrenth
+    Controls how much to pull the spheres to be aligned along the direction vector (given by __Direction__).
+    
+Directional Bias:
+    #id: dirpullbias
+    Controls how much each scattered sphere needs to be aligned along the direction vector (given by __Direction__) based on the angle between the direction vector and the calculated normal. When this is set to `1`, all scattered spheres will be closely aligned towards the direction vector. Lower this value to spread the spheres out more.
+    
+    NOTE:
+        When points are scattered, their normal vector is equal to the surface-normal of the source sphere where the points are scattered. Calculated from the scattered point position minus the source sphere center.
+
+Scale Along Direction:
+    #id: dodirscale
+    When turned on, randomizes the size of each generated primitive sphere based on the direction vector (given by __Direction__).
+    
+Scale Min:
+    #id: dirscalemin
+    Sets the minimum amount of an allowed scale for spheres with normals that facing in the opposite direction of the direction vector (given by __Direction__).
+    
+Scale Max:
+    #id: dirscalemax
+    Sets the maximum amount of an allowed scale for spheres with normals that facing in the same direction as the direction vector (given by __Direction__).
+    
+Directional Bias:
+    #id: dirscalestrenth
+    Controls how much to scale the size of each scattered sphere based on the angle between the direction vector (given by __Direction__) and the calculated normal vector. When this is set to `1`, only spheres with a normal vector pointing in the same direction as the direction vector will be scaled by __Scale Max__. Lower this value to make more and more spheres affected by the maximum scale.
+
+    NOTE:
+        When points are scattered, their normal vector is equal to the surface-normal of the source sphere where the points are scattered. Calculated from the scattered point position minus the source sphere center.
+
+== Output ==
+
+=== Ouptut ===
+
+Up Vector Bias:
+    #id: upvectorbias
+    When turned on, the spheres will be aligned based on their normal direction and the up vector. Use this to help flatten the bottom of the cloud shape.
+
+    NOTE:
+        When points are scattered, they are assigned a normal vector that is equal to the surface-normal of the source sphere where the points are scattered. Calculated from the scattered point position minus the source sphere center.
+
+Up Vector:
+    #id: upvector
+    User specified up vector for alignment.
+    
+Update Normals:
+    #id: updatenormals
+    When turned on, the normals are updated from the scattered point position minus the source sphere center.
+    
+Keep Input Geometry:
+    #id: keepgeo
+    When turned on, the source input points are kept.
+    
+@related
+- [VDB From Particles|Node:sop/vdbfromparticles]
+- [Cloud Shape From Intersection|Node:sop/cloudshapefromintersection]
+- [Cloud Shape From Polygon|Node:sop/cloudshapefrompolygon]
+- [Cloud Shape From Line|Node:sop/cloudshapefromline]
+- [Cloud Shape Generate|Node:sop/cloudshapegenerate]
+- [Cloud Billowy Noise|Node:sop/cloudbillowynoise]
+- [Cloud Wispy Noise|Node:sop/cloudwispynoise]
+

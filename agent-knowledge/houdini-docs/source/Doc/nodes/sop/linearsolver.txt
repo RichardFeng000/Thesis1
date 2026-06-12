@@ -1,0 +1,389 @@
+#type:     node
+#context:  sop
+#internal: linearsolver
+#icon:     SOP/linearsolver
+
+= Linear Solver =
+
+"""Solves system of linear equations."""
+
+This SOP node performs common numerical linear algebra operations, including linear system solve, least squares solve, and matrix decompositions, using real matrix and vector stored as geometry attributes, and outputs the result as a geometry attribute.
+This node supports both dense and sparse matrix inputs encoded in several ways. A dense matrix is a matrix where entries are fully populated with non-zero entries, whereas a sparse matrix is a matrix with a small proportion of non-zero entries.
+Both dense and sparse linear systems can be solved using direct or iterative solvers. Direct solvers first decompose the input matrix and solve the system using the decomposition, while iterative solvers multiply the input matrix to vectors multiple times until convergence to find the solution.
+Refer to [Numerical Linear Algebra|Wp:Numerical_linear_algebra] and [Apple Accelerate Framework: Sparse Solvers|https://developer.apple.com/documentation/accelerate/sparse_solvers] for the summary of numerical linear algebra.
+
+This node is implemented as a wrapper of linear solver and matrix decomposition classes available in [Eigen|https://eigen.tuxfamily.org/index.php?title=Main_Page] and [Spectra|https://spectralib.org/].
+
+
+TIPS:
+    For dense matrices, [numpy|https://numpy.org/doc/stable/reference/routines.linalg.html], a popular library written in Python, offers similar capabilities using direct solvers.
+    If you are familiar with numpy, you may utilize the table below about the rough correspondence between what numpy offers and the mode and the choice of direct solver in this node to help you with the transition.
+    However, note that the computation results are not expected to be identical between the two, and it is advised that you carefully evaluate the choice of solver and the usage to obtain the best performance with your application.
+    Some of the considerations include, but are not limited to, the size, sparsity, and symmetry of the input matrix, whether you can gain advantages by precomputing the decomposition, and whether you should use an iterative solver.
+
+    table>>
+        tr>>
+            td>>
+                *Function in `numpy.linalg`*
+            td>>
+                *Mode*
+            td>>
+                *Direct Solver*
+        tr>>
+            td>>
+                `solve(a, b)`
+            td>>
+                Linear System Solve
+            td>>
+                PartialPivLU
+        tr>>
+            td>>
+                `lstsq(a, b)`
+            td>> 
+                Linear System Solve
+            td>>
+                BDCSVD
+        tr>>
+            td>>
+                `cholesky(a)`
+            td>>
+                Decompose
+            td>>
+                LLT
+        tr>>
+            td>>
+                `qr(a)`
+            td>>
+                Decompose
+            td>>
+                HouseholderQR
+        tr>>
+            td>>
+                `svd(a)`
+            td>>
+                Decompose
+            td>>
+                BDCSVD
+        tr>>
+            td>>
+                `eig(a)`
+            td>>
+                Decompose
+            td>>
+                EigenSolver
+        tr>>
+            td>>
+                `eigh(a)`
+            td>>
+                Decompose
+            td>>
+                SelfAdjointEigenSolver
+
+
+WARNING:
+    It is your responsibility to choose the appropriate solver for your own problem.
+    This node does not check if the given input matrix satisfies the required conditions for a specific solver to work, such as symmetry, positive definiteness, or invertibility of the input matrix.
+
+:include _mkl_note:
+
+@inputs
+Matrix/Decomposition (&Vectors):
+    Specifies the matrix and the decomposition used to perform operations in all modes. See __Matrix__ for the details. Optionally, known and unknown vectors can be specified in this input when the second or third geometry is not given.
+
+Known Vector:
+    Specifies the vector that is multiplied to a matrix in __Multiply__ mode or the right-hand side vector in __Linear System Solve__ and __Solve with Decomposition__ modes. See __Known Vector__ for the details. When there is no second input geometry available, the node tries to retrieve information from the first input. When the size of the vector is an integer multiple of the required length, the vector will be reinterpreted as a stack of vectors and outputs the stack of vectors if possible.
+
+Unknown Vector:
+    Specifies the configuration related to the unknown vector in the __Linear System Solve__, __Decompose__, and __Solve with Decomposition__ modes. This includes the original vector when we accumulate the results and information about the pinned/known entries in the vector. See __Unknown Vector__ for the details. When there is no third input geometry available, the node tries to retrieve information from the first input. When the size of the vector is an integer multiple of the required length, the vector will be reinterpreted as a stack of vectors.
+
+@parameters
+
+Mode:
+    #id: mode
+    Linear System Solve:
+        Solves the system of linear equations using the choice of solver and outputs the resulting vector, given a matrix and a vector. Some solvers support least squares solve as well. See __Linear Solver Setting__ for the available solvers.
+        
+    Decompose:
+        Outputs the decomposition of the input matrix with the choice of a direct solver from Eigen or an eigensolver from Spectra.
+        
+    Solve with Decomposition:
+        Performs the solve of the system of linear equations and outputs the resulting vector, given a decomposition produced with __Decompose__ mode and a vector. The type of decomposition is inferred from the input.
+        
+    Multiply:
+        Multiplies the given matrix and vector and outputs the resulting vector.
+        
+Cook In-Place:
+    #id: cookinplace
+
+    Turn on this toggle to create the output in place. Otherwise, a new geometry is created. Note the in-place output cannot change the number of incoming points, if they exist, and the number of incoming primitives. If this requirement is not satisfied, the node reports an error.
+
+Precision:
+    #id: precision
+    
+    Linear Solver SOP can evaluate at 32-bit or 64-bit floating point precision. 64-bit provides higher accuracy. The auto mode will switch between 32-bit and 64-bit depending on the preferred precision of the incoming matrix/decomposition. When run in 64-bit precision, any created floating point attributes will be 64-bit. When run in 32-bit any created floating point attributes will be 32-bit. Use [Node:sop/attribcast] to change the preferred precision.
+        
+~~~ Solver Settings ~~~
+
+Direct Solver:
+    Specifies the direct solver used for __Linear System Solve__ and __Decompose__ modes.  The available choices are as follows.
+    
+    Dense:
+        #id: densedirectsolver
+        - __PartialPivLU__
+        - __FullPivLU__
+        - __HouseholderQR__
+        - __ColPivHouseholderQR__
+        - __FullPivHouseholderQR__
+        - __CompleteOrthogonalDecomposition__
+        - __LLT__
+        - __LDLT__
+
+        - __BDCSVD__
+        - __JacobiSVD__
+            __BDCSVD__ and __JacobiSVD__ perform singular value decomposition. In __Decompose__ mode, the resulting triplets that consist of a singular value and the corresponding left and right singular vectors are stored  in the output geometry one triplet per point.
+        - __EigenSolver__
+        - __SelfAdjointEigenSolver__
+            __EigenSolver__ and __SelfAdjointEigenSolver__ perform eigenvalue decomposition. In __Decompose__ mode, the resulting pairs that consist of an eigenvalue and the corresponding eigenvector are stored in the output geometry one pair per point.
+
+        See [Eigen: Catalogue of Dense Decompositions|https://eigen.tuxfamily.org/dox/group__TopicLinearAlgebraDecompositions.html] for the description of these solvers.
+
+        NOTE:
+            __Decompose__ mode does not support __CompleteOrthogonalDecomposition__.
+
+            __Solve with Decomposition__ mode does not support the decompositions made with __Decompose__ mode using __EigenSolver__ or __SelfAdjointEigenSolver__.
+    
+    Sparse:
+        #id: sparsedirectsolver
+
+        - __LLT__  
+        - __LDLT__
+        - __LU__
+        - __QR__
+
+    See __Backend__ for the choice of backend.
+        
+
+Backend:
+    #id: sparsedirectsolverbackend
+
+    This option lets you choose the backend used for the sparse direct solver used in the __Linear System Solve__ mode. Note that __Decompose__ mode always uses a decomposition computed with Eigen backend, and this option is hidden.
+
+    Pardiso / Accelerate:
+        This mode uses the implementation provided by Intel PARDISO or Apple Accelerate Framework, if available. Intel PARDISO is used on all x86 platforms, and Apple Accelerate Framework is used on Mac OS with Apple Silicon.
+        The solver options in __Direct Solver__ correspond to the solvers below.
+        
+        Pardiso:
+            - __PardisoLLT__  
+            - __PardisoLDLT__
+            - __PardisoLU__
+            - __SparseQR__ (Eigen's implementation)
+
+        Accelerate:
+            - __AccelerateLLT__  
+            - __AccelerateLDLT__
+            - __SparseLU__ (Eigen's implementation)
+            - __AccelerateQR__
+
+    Eigen:
+        This mode uses the implementation provided by Eigen. Use this option when you want to get consistent results between the solution you get with __Linear System Solve__ mode and __Solve with Decomposition__ mode.
+        The solver options in __Direct Solver__ correspond to the solvers below.
+
+        - __SimplicialLLT__  
+        - __SimplicialLDLT__
+        - __SparseLU__
+        - __SparseQR__
+
+    See [Eigen: Solving Sparse Linear Systems|https://eigen.tuxfamily.org/dox/group__TopicSparseSystems.html] for the description of these solvers.
+    
+Use Iterative Solver:
+    #id: useiterativesolver
+    
+    Turn on this toggle to use an iterative solver instead of a direct solver. Direct solvers are more accurate but consume more memory. Iterative solvers are less accurate but consume less memory. Therefore, it is recommended in general that you use direct solvers for small problems and iterative solvers for large problems. Note iterative solvers are supported in __Linear System Solve__ mode only.
+
+Iterative Solver:
+    #id: iterativesolver
+
+    Specifies the direct solver for dense and sparse input matrices. The available choices are as follows.
+    - __GMRES__
+    - __DGMRES__
+    - __MINRES__
+    - __ConjugateGradient__
+    - __LeastSquaresConjugateGradient__
+    - __BiCGSTAB__
+    - __IDRS__
+
+    See [Eigen: Iterative Linear Solvers module|https://eigen.tuxfamily.org/dox/group__IterativeLinearSolvers__Module.html] and
+    [Eigen-unsupported: Iterative Linear Solvers module|https://eigen.tuxfamily.org/dox/unsupported/group__IterativeLinearSolvers__Module.html] for the description of solvers.
+    
+Preconditioner:
+    #id: densepreconditioner
+    
+    Specifies the preconditioner used for iterative solvers. The available choices are as follows.
+    - __[Identity|https://eigen.tuxfamily.org/dox/classEigen_1_1IdentityPreconditioner.html]__
+    - __[Diagonal|https://eigen.tuxfamily.org/dox/classEigen_1_1DiagonalPreconditioner.html]__
+    - __[IncompleteLUT|https://eigen.tuxfamily.org/dox/classEigen_1_1IncompleteLUT.html]__ (for sparse matrix only)
+    - __[IncompleteCholesky|https://eigen.tuxfamily.org/dox/classEigen_1_1IncompleteCholesky.html]__ (for sparse matrix only)
+    
+    For __LeastSquaresConjugateGradient__ solver, choosing __Diagonal__ preconditioner lets the solver use [LeastSquareDiagonalPreconditioner|https://eigen.tuxfamily.org/dox/classEigen_1_1LeastSquareDiagonalPreconditioner.html] instead.
+
+Solve with Guess:
+    #id: solvewithguess
+
+    Turn on this toggle to use the iterative solver with the unknown vector as an initial guess.
+
+Use Eigensolver:
+    #id: useeigensolver
+
+    Turn on this toggle to use an eigensolver from [Spectra|https://spectralib.org/] library instead of a direct solver. These eigensolvers are designed to efficiently find a fraction of eigenpairs instead of finding all eigenpairs. These eigensolvers are available for both dense and sparse matrices. Note these eigensolvers are supported in __Decompose__ mode only.
+
+Eigensolver:
+    #id: spectraeigensolver
+
+    Specifies the eigensolver used. The prefix "Gen" means that the solver is for general matrices, while the prefix "Sym" means that the solver is for symmetric matrices.
+    - __[GenEigsSolver|https://spectralib.org/doc/classspectra_1_1geneigssolver]__
+    - __[SymEigsSolver|https://spectralib.org/doc/classspectra_1_1symeigssolver]__
+        These solvers find the specified number of largest eigenpairs.
+    - __[GenEigsRealShiftSolver|https://spectralib.org/doc/classspectra_1_1geneigsrealshiftsolver]__
+    - __[SymEigsShiftSolver|https://spectralib.org/doc/classspectra_1_1symeigsshiftsolver]__
+        These solvers find the specified number of eigenpairs with the closest eigenvalues to the specified shift using the shift-and-invert mode.
+
+    See the documentation of Spectra for the details of each solver.
+
+Num Eigenpairs:
+    #id: numeigenpairs
+    Specifies the number of pairs of eigenvalue and eigenvector to request to the eigensolver. The node will report a warning when the solver cannot find the requested number of eigenpairs. The solvers from Spectra cannot find all the eigenpairs for a given matrix, and it is advised that you use the solvers from Eigen in __Direct Solver__ for such cases.
+
+Shift:
+    #id: shift
+    Specifies the real shift value for __GenEigsRealShiftSolver__ and __SymEigsShiftSolver__. 
+
+Tolerance:
+    #id: solvertolerance
+
+    Specifies the relative error tolerance for the iterative solvers and the eigensolvers. Solvers may take longer to converge if you specify a smaller tolerance.
+
+Max Iterations:
+    #id: solvermaxiter
+
+    Specifies the maximum number of iterations that should be taken. This number is multiplied by the number of columns that the input matrix has in order to determine the final number of iterations. Solvers may take longer to converge if you specify a large number.
+
+~~~ Matrix ~~~
+
+Storage:
+    #id: matrixstorage
+
+    Specifies the source of the input matrix from a volume primitive, point attributes, primitive attributes, or detail attributes.
+    
+Encoding:
+    Volume:
+        #id: volumeencoding
+    
+        Dense Col-Major / Row-Major:
+            The input dense matrix is stored as a volume primitive specified in the __Value Attribute__ parameter field in the column-major (or row-major) order. The size of the matrix is inferred from the `x` and `y` dimensions of the volume primitive.
+        
+    
+    Points / Primitives:
+        #id: pointsprimsencoding
+    
+        Dense Col-Major / Row-Major:
+            The input dense matrix is stored as an array per point / primitive in the column-major (or row-major) order, where arrays are of the same length. The number of columns and rows are inferred from the number of points / primitives and the length of arrays.
+
+        LIL Col-Major / Row-Major:
+            The input sparse matrix is stored in the list of lists format (LIL) as point / primitive attributes. Each point / primitive stores the matrix entries for one column for the column-major option (respectively one row for the row-major option). For each column (resp. row), an array of row (resp. column) indices and the corresponding array of values must be given. The number of columns (resp. rows) are inferred from the number of points / primitives whereas the number of rows (resp. cols) must be specified.
+
+            NOTE:
+                This format is the same as the more commonly used compressed sparse column (resp. row) format (CSC/CSR) if we additionally provide an outer index array instead of using the column-wise (resp. row-wise) point / primitive storage.
+        
+        COO:
+            The input sparse matrix is stored in the coordinate list format (COO) as point / primitive attributes. Triplets of column index, row index, and value, stored as scalars, tuples, or arrays with the same length per point / primitive, specify the matrix entries.
+
+            NOTE:
+                COO encoding is less efficient than LIL. For large systems, using LIL is recommended.
+        
+
+    Detail:
+        #id: detailencoding
+    
+        Dense Col-Major / Row-Major:
+            The input dense matrix is stored as a flattened array as a detail attribute in the column-major (or row-major) order. The number of columns and rows must be specified.
+            
+        COO:
+            The input sparse matrix is stored in the coordinate list format (COO) as detail attributes. Triplets of column index, row index, and value, stored as tuples, or arrays with the same length, specify the matrix entries. 
+
+Square Matrix:
+    #id: squarematrix
+    Turn on this toggle to infer the shape of the matrix from the given data whenever possible, assuming that the matrix is square.
+
+Rows:
+    #id: rows
+    Specifies the number of rows of the matrix when not inferred from the encoding.
+    
+Cols:
+    #id: cols
+    Specifies the number of columns of the matrix when not inferred from the encoding.
+    
+Row Attribute:
+    #id: rowattr
+    Specifies the name of the integer attribute that stores the row indices for LIL Col-Major and COO sparse matrix formats. When an array or a tuple is used, the length must be the same as the ones for __Col Attribute__ and __Value Attribute__ when they need to be specified as well.
+    
+Col Attribute:
+    #id: colattr
+    Specifies the name of the integer attribute that stores the column indices for LIL Row-Major and COO sparse matrix formats. When an array or a tuple is used, the length must be the same as the ones for __Row Attribute__ and __Value Attribute__ when they need to be specified as well.
+    
+Value Attribute:
+    #id: matrixvalueattr
+    Specifies the name of the floating point attribute that stores the values of matrix entries. When an array or a tuple is used, the length must be the same as the ones for __Col Attribute__ and __Row Attribute__ when they need to be specified as well.
+    
+~~~ Known Vector ~~~
+
+Storage:
+    #id: vectorsrcstorage
+    Specifies what storage is used to store the vector.
+
+    Points / Primitives:
+        The input vector is stored as a point / primitive attribute. Each point / primitive can store one or more entries. The entries are concatenated in the order of the point / primitive number as a flat vector.
+
+    Detail: 
+        The input vector is stored as an array detail attribute.
+        
+Value Attribute:
+    #id: vectorsrcattr
+    Specifies the name of the floating point attribute that stores the values of vector entries.
+    
+~~~ Unknown Vector ~~~
+
+Storage:
+    #id: vectordststorage
+    Specifies what storage is used to store the vector.
+
+    Points / Primitives:
+        The output vector will be stored as a point / primitive attribute. Each point / primitive stores one entry.
+
+    Detail:
+        The output vector will be stored as an array detail attribute.
+    
+Value Attribute:
+    #id: vectordstattr
+    Specifies the name of the floating point attribute that stores the values of vector entries.
+
+Pinned Group:
+    #id: pinnedgroup
+    Specifies a "pinned" point / primitive group when the unknown vector is encoded as points/primitives. In the __Linear System Solve__, __Decompose__, and __Solve with Decomposition__ modes, the pinned vector entries will be ignored and the corresponding matrix columns will be removed during the computation. Note that this pin information will not modify the known vector (right-hand vector) in the solve, and you need to perform such operations separately. Note that the pinned group can be specified for the  __Decompose__ mode, too, without specifying the unknown vector __Value Attribute__ to perform the decomposition of a matrix with column reduction (and row reduction; see below).
+
+Reduce Rows:
+    #id: reducerows
+    Turn on this toggle to reduce the corresponding matrix rows in addition to the columns when a pinned group is specified. This option is valid only for square matrices. 
+
+Scale:
+    #id: scale
+    Specifies a constant scale applied to the result vector. 
+
+Accumulate Result:
+    #id: accumulateresult
+    Turn on this toggle to output the sum of the computed vector and the vector specified in the incoming geometry. The scaling is applied before the summation.
+    
+@related
+- [Node:sop/laplacian]
+- [Node:sop/pca]
+
+

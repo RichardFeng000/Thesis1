@@ -1,0 +1,327 @@
+#type:     node
+#context:  out
+#internal: image
+#icon:     ROP/Image
+
+= Image =
+
+"""Writes the output of a COP network to disk."""
+
+This node writes COP network outputs to disk as image files.
+
+@parameters
+
+Render to Disk:
+    #id: execute
+
+    Saves the images to disk with the last control settings.
+
+Render to Disk in MPlay:
+    #id: renderpreview
+
+    Renders the images to MPlay.
+
+Render to Disk in Background:
+    #id: executebackground
+
+    Starts another copy of Houdini in the background and instructs that
+    copy to cook and save the images. This allows one to continue working
+    and load the image files as they complete.
+
+Controls...:
+    #id: renderdialog
+
+    Opens the control dialog to allow adjustments of the render parameters before rendering.
+
+:include standard#valid_frame_range:
+
+Start/End/Inc:
+    #id: f
+
+    Specifies the range of frames to render (start frame, end frame, and increment). All values may be floating point values. The range is inclusive.
+
+    These parameters determine the values of the local variables for the output driver.
+
+    `$NRENDER`:
+        The number of frames to be rendered by the output driver.
+    `$N`:
+        The current frame being rendered (starting at 1 and going to `$NRENDER`).
+
+Set UDIM:
+    #id: setudim
+
+    Renders out a range of UDIM values using specific UDIM values,
+    rather than what is currently set.
+
+UDIM Range:
+    #id: udim
+
+    Renders out a range of UDIM values. The COP network is
+    cooked with different UDIM context options in this range and the
+    file saved. The <UDIM> token should be in the filename to save to
+    different files.
+
+Render with Take:
+    #id: take
+
+    Uses the settings in a particular take while rendering. Choose __Current__ to use the current take when rendering.
+
+COP Path:
+    #id:coppath
+
+    The COP node, or COP subnet to render from.
+
+Output File:
+    #id: copoutput
+
+    File path to write the rendered images to.
+
+    If this has a `<LAYER>` token, instead of many AOVs saving
+    to a single file, the AOV name replaces the `<LAYER>` token
+    and many files are saved.
+
+    The `<F>` or `<F#>` token can be used to replace the current frame number
+    with the token.  The `#` should be a number for the padding zeros
+    to use.
+
+    The `<UDIM>` token can be used to insert the currently processed
+    UDIM into the file name.
+
+Compiled Cook:
+    #id: docompile
+
+    Controls if the input nodes will be executed as a compiled block.
+    Disabling through this toggle is a quick way to compare compiled
+    and non-compiled behavior.
+
+Set Default Resolution:
+    #id: setres
+
+    Turn this on to specify a custom resolution to render at.
+    If this is off, the node uses the COP node's resolution.
+
+Default Resolution:
+    #id: res
+
+    Resolution of rendered images.
+
+Set Default Pixel Scale:
+    #id: setpixelscale
+
+    Turn this on to specify a custom pixel scale to render at.
+    If this is off, the node uses the COP node's pixel scale.
+
+Default Pixel Scale:
+    #id: pixelscale
+
+    Pixel scale of rendered images.
+
+Set Default Border:
+    #id: setborder
+
+    Turn this on to specify a custom border to render with.
+    If this is off, the node uses the COP node's border.
+
+Default Border:
+    #id: border
+
+    Border of rendered images.
+
+Set Default Precision:
+    #id: setprecision
+
+    Turn this on to specify the precision to render with.
+    If this is off, the node uses the COP node's precision.
+
+Default Precision:
+    #id: precision
+
+    Precision of rendered images.
+
+Colorspace Conversion:
+    #id: colorconversion
+
+    OpenColorIO Colorspace:
+        Use OpenColorIO to perform the color space transformations.
+
+    Bake to OpenColorIO Display/View:
+        Bake the output image to an OpenColorIO display and view.
+
+    Raw:
+        Don't perform any colorspace conversion.
+
+Colorspace:
+    #id: ociocolorspace
+
+    When __Colorspace Conversion__ is __OpenColorIO Colorspace__, this is the output color space.
+    The menu lists the color spaces from the OpenColorIO configuration file.
+
+Look:
+    #id: ociolook
+
+    When __Colorspace Conversion__ is __OpenColorIO Colorspace__, this is the OpenColorIO look to apply.
+
+Display:
+    #id: ociodisplay
+
+    When __Colorspace Conversion__ is __Bake to OpenColorIO Display/View__, this is the display to use.  If this is `Default`, the node uses the default display specified in the OpenColorIO configuration file.
+    
+View:
+    #id: ocioview
+
+    When __Colorspace Conversion__ is __Bake to OpenColorIO Display/View__, this is the view for the display.  If this is `Default`, the node uses the default view for the specified display in the OpenColorIO configuration file.
+
+Save Retries:
+    #id: saveretry
+    If saving the image to disk fails due to a disk writing error,
+    Houdini will usually error the output node immediately.  This
+    is desirable for most cases where a failure to save means an
+    illegal path, which is not recoverable.  However, sometimes files
+    fail to save due to network issues.  If the number of save retries
+    is non-zero, Houdini will re-attempt to save this number of times.
+    Each time will be accompanied with an output to the console of the
+    failure to save and a five second wait in the hopes that the network will clear up.
+
+Reload All Files:
+    Tell the Copernicus network to reload any cached files (for example, images loaded by the [File COP|Node:cop/file]).
+
+== File Layout ==
+
+Add AOVs from Input:
+    #id:addaovs
+
+    Pressing this button will remove all existing AOVs and import each AOV from
+    the specified input's outputs and set their properties appropriately.
+
+AOV Name:
+    #id: aov#
+
+    The name of the COP output to write to disk.
+
+Data Size:
+    #id: size#
+
+    Data size of output AOV.
+
+Raw:
+    #id: raw#
+
+    Don't perform any colorspace conversion on this AOV.
+
+Explicit Port:
+    #id: useport#
+
+    When enabled, allows you to explicity specify the output port index of the
+    source COP.
+
+Port:
+    #id: port#
+
+    The output port index of the AOV on the source COP. If you add your AOVs
+    in non-sequential order, you must use this parameter to specify the correct
+    order.
+
+    For instance, the AOVs in your source COP are `C`, `N`, `P`, and you add
+    them to the Image ROP as `P`, `C`, `N`, you will need to set the port
+    parameters to `2`, `0`, `1`, respectively.
+
+== Render Settings ==
+
+:include standard#mkpath:
+
+Alfred Style Progress:
+    #id: alfprogress
+    A percentage complete value is printed out as files are written. This is in the style expected by Pixar's Alfred render queue.
+
+Save in Background:
+    #id: savebackground
+    When saving more than one frame, save in a background thread. This can
+    make saving faster for large file sizes, but may use more memory since it
+    will retain the output image until the save completes.
+
+== Metadata ==
+
+Export Attributes:
+    Writes out layer attributes as image metadata.
+
+::Attribute Filter:
+    Specifies which attributes to export as image metadata.
+
+::Artist:
+    #hprop: vm_image_artist
+
+    The name of the image creator. By default uses the current user's log in name.
+
+    Houdini, TIFF, PNG formats
+
+::Comment:
+    #hprop: vm_image_comment
+
+    A text comment to include in the output file.
+
+    Houdini, OpenEXR, PNG formats
+
+::Hostname:
+    #hprop: vm_image_hostname
+
+    The name of the computer where this image was created.
+
+::MPlay session label:
+    #hprop: vm_image_mplay_label
+
+    When rendering to MPlay, all Houdini sessions will send the output to the same MPlay flipbook. This can be problematic when running multiple Houdini sessions. The MPlay Label lets you specify a label for the MPlay associated with the output driver. Only renders which match the given label will be sent to that MPlay.
+
+    Houdini Process ID:
+        Uses the operating system process identifier so that the MPlay flipbook will only accept renders from that Houdini session.
+
+    HIP Name:
+        Uses the `$HIPNAME` variable so the MPlay will only accept renders from the running `$HIP` file.
+
+    Output Driver Name:
+        The MPlay flipbook will only accept renders from the given output driver. For example, if you copy paste the output driver, each output driver will be sent to different MPlay flipbooks because the operators will have different names.
+
+        If there are multiple Houdini sessions, there may be output drivers in the other session which match the same operator name.
+
+        For example, say you have two output drivers: "High quality" and "Low Quality". If you set the MPlay Label to different values for the two output drivers, each render will be sent to different MPlay sessions.
+
+::MPlay gamma:
+    #hprop: vm_image_mplay_gamma
+
+    Display gamma for MPlay, from `0.0` to `4.0`.
+
+== Optimization ==
+
+Tile and Generate Mip-Maps:
+    #id: mktx
+    Writes out the output image as a mipmapped texture map. 
+
+Tile Size:
+    #id: tilesize#
+    The width and height of the tiles to use for mipmapping.
+
+Mip-Map Resize Filter:
+    #id: txmipmapfilter
+    The filter to use when down-scaling the image.
+
+::JPEG quality:
+    #hprop: vm_image_jpeg_quality
+
+    JPEG Quality, integer from `10` to `100`.
+
+::TIFF compression:
+    #hprop: vm_image_tiff_compression
+
+    Type of image compression to use in TIFF files. Possible values are `"None", "LZW", "AdobeDeflate", "Deflate", "PackBits", "JPEG", "PixarLog", "SGILog", "SGILog24", "LZMA", "Zstd"`.
+
+::EXR Compression:
+    #hprop: vm_image_exr_compression
+
+    Compression type for EXR format images. Possible values are `"none", "rle", "zips", "zip", "piz", "pix", "b44", "b44a", "dwaa", "dwab"`.
+
+:include standard#pngtga_alpha_multiplication:
+
+:include standard#scripts_tab:
+
+@related
+    - [Node:cop/file]
+    - [Node:cop/rop_image]

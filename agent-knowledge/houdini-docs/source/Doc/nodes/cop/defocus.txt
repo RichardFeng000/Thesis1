@@ -1,0 +1,146 @@
+#type:     node
+#context:  cop
+#internal: defocus
+#icon:     COP/defocus
+#since:    21.0
+
+= Defocus  =
+
+"""Defocuses an input layer."""
+
+This node defocuses a layer similar to a real camera defocus. The __Focus__ parameters determine the camera specifications to mimic. Any arbitrary shape can drive the shape of the bokeh. This node also lets you perform color correction on the image's out of focus areas.
+
+TIP:
+	When rendering with Karma, you can output a depth map AOV and use it with this node.
+
+@parameters
+
+Signature:
+    #id: signature
+    The layer type that the source accepts.
+
+    See [Signatures|/copernicus/glossary#signatures] for more information.
+
+Mask:
+    #id: mask
+    The amount of the new value to mix in with the original value. Higher values mix in more of the new value. Lower values mix in less of the new value.
+
+    The default value is `1`, which means this node uses only the new value. See [Mask|/copernicus/glossary#mask] for more information.
+
+== Focus ==
+
+Focal Length:
+    #id: focallength
+    The focal length (zoom) of the camera.
+
+Focus Distance:
+    #id: focusdistance
+    The distance from the camera at which objects are in focus. Objects outside of this distance are blurred.
+    
+    TIP:
+        Enter the viewer state and click on the area of the layer you'd like to be in focus.
+
+F-Stop:
+    #id: fstop
+    The F-Stop of the camera. The f-stop determines the blurriness of the defocus.
+
+Focus Plane Blur:
+    #id: radius
+    The amount to blur the focus mask to smooth the transition between in and out of focus.
+
+    NOTE:
+        The focus mask is a mono layer that determines what areas of the image are in or out of focus.
+
+Focus Ramp:
+    #id: focusramp
+    Remaps the focus mask.
+
+    See [Ramp parameters|/network/ramps] for more information.
+
+== Bokeh ==
+
+Radius:
+    #id: bokehradius
+    The maximum radius (in pixels) of the bokeh effect for out of focus areas. This can be expensive for a large radius since a lot of scattering is done.
+
+Gain:
+    #id: bokehgain
+    The aperture mask is normalized so the bokeh doesn't change the total brightness, but it can be useful to boost the result to gain or lose total luminance.
+
+Resolution:
+    #id: bokehres
+    The resolution to resample the aperture layer to, which speeds up filtering of the aperture layer.
+
+Resample Input:
+    #id: resample
+    The amount to resample the input layer before computing the bokeh layer. This speeds up computing at the slight cost of quality.
+
+== Color Correct ==
+
+Color Correct:
+    #id: docolorcorrect
+    Applies color correction on the image's out of focus areas.
+
+Brightness threshold:
+    #id: threshold
+    The threshold that a pixel's luminance value must be above for the pixel to brighten.
+
+Brightness Blur:
+    #id: brightradius
+    The amount to blur the brightness mask, which smooths the transition between pixels in and out of the threshold.
+
+Brightness:
+    #id: bright
+    The amount to brighten the pixels within the __Brightness threshold__.
+
+Saturation Threshold:
+    #id: satthreshold
+    The threshold that a pixel's luminance value must be above for the pixel to desaturate.
+
+Saturation Blur:
+    #id: saturationradius
+    The amount to blur the saturation mask, which smooths the transition between pixels in and out of the threshold.
+
+Saturation Scale:
+    #id: satscale
+    The amount to desaturate the pixels within the __Saturation Threshold__. Bright pixels tend to be slightly desaturated.
+
+Gamma:
+    #id: gamma
+    The gamma of the out of focus areas.
+
+== Depth Blend ==
+
+Depth Blend:
+    #id: dodepthblend
+    Applies depth to blend the original layer with the out of focus layer.
+
+Min: 
+    #id: remapmindepth
+    The amount to remap the minimum depth of the mask that blends the original layer with the out of focus layer.
+
+Max:
+    #id: remapmaxdepth
+    The amount to remap the maximum depth of the mask that blends the original layer with the out of focus layer.
+
+@inputs
+    source:
+		The source layer to defocus.
+
+    depth:
+		A depth map that determines how far away from the camera the objects are. The values should be in meters.
+
+    bokeh:
+        An optional mono mask that provides the shape to spread pixels into. For example, a white star causes the bokeh to appear star-like. If not provided, a circular bokeh is used.
+
+    :include /nodes/cop/_input_descriptions#mask/:
+
+@outputs
+    defocus:
+		The source layer with the defocus applied.
+
+    focusmask:
+		The mask used to blend between the original layer and the out of focus layer. This is useful when you want to run your own postprocess based on the depth map.
+
+@related
+- [Node:cop/lensdistort]

@@ -1,0 +1,196 @@
+#type:     node
+#context:  sop
+#internal: vellumpostprocess
+#icon:     SOP/vellumpostprocess
+#since: 17.0
+
+= Vellum Post-Process =
+
+"""Applies common post-processing effects to the result of Vellum solves."""
+
+The Vellum Post-Process node provides common post-processing operations
+for Vellum solvers.  It can fuse the welds to be shared points, smooth
+the geometry, and subdivide the mesh.  In addition, if constraints
+are provided it can visualize the constraint energies, very useful
+when inspecting a simulation that has been saved to disk.
+
+
+@parameters
+
+== Operations ==
+
+Apply Welds:
+    #id: doweld
+
+    Fuse all the points that have been implicitly welded with
+    `weld` and `branchweld` attributes.
+
+
+=== Smooth ===
+
+Blur Group:
+    #id: blurgroup
+
+    Points to apply spatial blurring effects to.
+
+
+Spatial Blur:
+    #id: spatialblur
+
+    Amount of blurring to apply.  Points move to the average of their
+    neighbors.  This can smooth out unwanted spikes in the cloth.
+
+
+Subdivision:
+    #id: subdivide
+
+    A low res cloth can be up-resed after the solve by smoothly subdividing it.  Non-manifold patches will be split prior to subdividing to ensure gaps aren't formed.
+
+    None:
+	No subdivsion is done.
+
+    Catmull-Clark:
+	Catmull-Clark subdivision, which works best for quadrilaterals, is done.
+
+    Loop:
+	Loop subdivision, which works best for triangles, is done.
+
+
+Subdivision Depth:
+    #id: depth
+
+    Number of rounds of subdivision to perform.
+
+
+=== Collision Correction ===
+
+Detangle:
+    #id: dodetangle
+
+    The smooth and subdividing may introduce collisions.  Detangling
+    moves points to avoid such introduced collisions.  Note each point
+    moves independently, so this can result in ugly geometry if large
+    changes are required.
+
+Self Collisions:
+    #id: doself
+
+    Check for self-collisions.
+
+
+Passes:
+    #id: detangle_pass
+
+    Number of iterations of detangling to perform.
+
+
+Default Thickness:
+    #id: detangle_thickness
+
+    If no `pscale` is present, this is used for the thickness of the objects.
+
+
+Shape Match Rigidity:
+    #id: rigidity
+
+    Ensure that all pieces of geometry constrained by a Shape Match constraint
+    remain rigid by blending in the specified amount of rigid motion.
+
+
+=== Thicken ===
+
+Extrude by Thickness:
+    #id: doextrude
+
+    Extrude cloth sheets in both directions and thickens wires into
+    tubes.
+
+
+Thickness Scale:
+    #id: extrude_scale
+
+    Multiplier to scale `pscale` by for the extrusion amount.
+
+Wire Divisions:
+    #id: wire_div
+
+    Number of divisions to use in the generated tube.
+
+== Visualize ==
+
+Show Collision:
+    #id: showcollision
+
+    Visualize the third input, the collision geometry, as blue wireframe.
+
+
+Show Guide Geometry:
+    #id: showguide
+
+    Display the constraint guide geometry.
+
+:include /nodes/sop/_vellum_common:
+
+== Output Attributes ==
+
+Output various point attributes on the simulation geometry, calculated
+from the constraints applied to those points.  These values are the many of the same ones
+that can be visualized in the __Visualization__ section, but output to the geometry for
+further processing and/or shading.
+
+Stretch Stress:
+    #id: bake_stretch_stress_enable
+
+    The stretching force applied by the constraints.
+
+Bend Stress:
+    #id: bake_bend_stress_enable
+
+    The bending force applied by the constraints.
+
+Stretch Distance:
+    #id: bake_stretch_distance_enable
+
+    How far constraints are stretched.
+
+Stretch Ratio:
+    #id: bake_stretch_distance_enable
+
+    The ratio between original and current stretch.
+
+Bend Angle:
+    #id: bake_bend_angle_enable
+    
+    How many degrees the bend angle has deviated.
+
+Stretch Plastic Flow:
+    #id: bake_stretch_plasticflow_enable
+    
+    How much the stretch plastic flow has been triggered.
+
+Bend Plastic Flow:
+    #id: bake_bend_plasticflow_enable
+    
+    How much the bend plastic flow has been triggered.
+
+Volume Stress:
+    #id: bake_volume_stress_enable
+    
+    The volumetric force applied by the constraints.
+
+Volume Distance:
+    #id: bake_volume_distance_enable
+    
+    How far volumetric constraints have expanded from their rest state.
+
+Volume Ratio:
+    #id: bake_volume_ratio_enable
+    
+    The ratio between volumetric expansion and the rest state.
+
+@related
+    - [Node:sop/vellumsolver]
+    - [Node:sop/vellumdrape]
+    - [Node:sop/vellumconstraints]
+    - [Node:sop/vellumconstraints_grain]
+    - [Node:sop/vellumio]

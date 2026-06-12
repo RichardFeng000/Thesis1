@@ -1,0 +1,109 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: jointdeform
+#icon: SOP/kinefx-jointdeform
+#tags: capture, character
+#since: 19.0
+
+= Joint Deform =
+
+"""Perform skin deformation from KineFX skeleton animation."""
+
+TIP:
+    This node supports the character joint deformation
+    workflow. To do a cage deformation of geometry, use the
+    [Node:sop/lattice] SOP.
+
+Joint Deform works in conjunction with Joint Capture nodes
+([Node:sop/kinefx--jointcapturebiharmonic], [Node:sop/kinefx--jointcaptureproximity])
+to deform geometry. As the joints move (eg. created by
+[Node:sop/kinefx--skeleton] and animated with [Node:sop/kinefx--rigpose]),
+this node displaces the points on the geometry according to the point capture
+weights.
+
+This node requires three inputs: the skin geometry with capture weights as the
+`boneCapture` point attribute, the capture pose skeleton in its second input,
+and the animated skeleton in its third input. The capture paths in the
+`boneCapture` attribute in its first input are matched with the point `name`
+attribute in the second and third inputs. The "pose" of the skeletons are 
+defined by their point `P` (vector3) and `transform` (matrix3) point attribute values.
+
+@attributes
+
+boneCapture:
+    This required attribute defines the rest transforms and skinning weights
+    for the deformation. It can be created by various SOPs such as
+    [Node:sop/kinefx--jointcapturebiharmonic] or
+    [Node:sop/kinefx--jointcaptureproximity].
+
+@parameters
+
+Group:
+    #id: group
+    Optional point and/or primitive groups to limit the points which are deformed.
+
+Skinning Method:
+    #id: method
+    Choose deformation method
+
+    Linear Skinning:
+	    The standard, fastest method. However, artifacts can occur for twisting geometry between two bones, producing volume loss. To fix these artifacts, introduce additional bones to even out the deformation.
+	
+    Dual Quaternion Skinning:
+	    Dual quaternion skinning is an alternate way of computing the deformation from bones. This method is better for deforming twisting geometry and preventing volume loss than the traditional Linear Skinning method. This is often used for body parts, such as the shoulders of characters.
+
+    Blend Dual Quaternion and Linear Skinning:
+	    Blends the deformation computed using both methods together based on a point attribute. For this method, a float point attribute must be supplied in the `Blend Attribute` parameter.  A blend attribute value of 0.0, will use the Linear Skinning solution. A blend attribute value of 1.0 will use the Dual Quaternion solution. A blend value of 0.5 will mix both solutions together evenly.
+
+    From Input Geometry:
+        When selected, the `deformSkinMethod` global attribute gives the method where the string value `linear` specifies __Linear Skinning__ skinning, `dualquat` specifies __Dual Quaternion Skinning__ skinning, and `blenddualquat` specifies __Blend Dual Quaternion and Linear Skinning__ skinning. The `deformDualQuaternionBlendAttrib` global attribute also gives the __Blend Attribute__ name.
+
+Blend Attribute:
+    The name of the point attribute to use when blending dual quaternion and
+    linear solutions together.
+
+Other Attributes:
+    Name of other attributes (beyond positions and normals) to deform.
+    This is typically a list of attribute names separated by spaces, but pattern
+    characters such as '`*`' can also be used to match multiple attributes. An attribute's __type qualifier__ (see the [Attribute Create SOP|Node:sop/attribcreate]) is used to determine whether the geometry can be transformed. Only attributes with the "transforming" type qualifiers of __Position__, __Vector__, __Normal__, __Quaternion__, or __Transform Matrix__ can be deformed. Attributes that don't have these type qualifiers are ignored.
+    
+Deform Normals:
+    Deforms the normals to match the deformation of the points.
+
+    NOTE:
+        If __Deform Normals__ is turned off, this also prevents the deforming of normals that are matched in the __Other Attributes__ parameter.
+
+Delete Capture Attributes:
+    Delete capture attributes lighten the geometry data such as `boneCapture`,
+    `pCaptAlpha`, `pCaptSkelRoot`, `pCaptFrame`.
+    
+Delete Point Colors:
+    Delete point color attribute to lighten the geometry data.
+
+@inputs
+
+Rest Geometry:
+    The skin geometry to deform. It's required to have a `boneCapture`
+    attribute (eg. created by [Node:sop/kinefx--jointcapturebiharmonic]).
+
+Capture Pose:
+    The capture paths from the first input's `boneCapture` attribute are
+    matched with the `name` point attribute in this input to provide rest
+    transforms that override the values found in `boneCapture`. These
+    transforms are provided from the input's `P` and `transform` (matrix3)
+    point attribute values.
+
+Animated Pose:
+    #id: anim_pose
+    The capture paths from the first input's `boneCapture` attribute are
+    matched with the `name` point attribute in this input to provide
+    deformation transforms, provided as `P` and `transform` (matrix3) point
+    attribute values.
+
+@related
+- [Working with skeletons|/character/kinefx/skeletons]
+- [Capture|/character/kinefx/capture]
+- [Node:sop/kinefx--jointcapturebiharmonic]
+- [Node:sop/kinefx--jointcaptureproximity]
+- [Node:sop/kinefx--skeleton]

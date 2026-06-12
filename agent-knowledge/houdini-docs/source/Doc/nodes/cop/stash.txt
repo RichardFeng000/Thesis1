@@ -1,0 +1,70 @@
+#type:     node
+#context:  cop
+#internal: stash
+#icon:     COP/stash
+
+= Stash =
+
+"""Stashes the input of the node on command and uses it as the node's output."""
+
+When you click __Stash Input__, this node cooks the input and caches it into a data parameter. The node continues to output its stored data even if you disconnect the input. Reclick __Stash Input__ to recache when the input changes.
+
+TIP:
+    You can disconnect the node's input and click __Stash Input__ to discard the cached geometry.
+
+The node never passes the input directly to the output, so downstream nodes don't depend on upstream nodes. This is useful when a live connection could create a dependency cycle.
+
+For example, use this node when you want to do the following:
+
+* Harden files inside a `.hip` file so you can give them to someone else.
+
+* Manually cook an expensive part of a network. You don't have to wait for it to recook when you load a file, and can still force an update.
+
+* Save the result of an interactive session, such as a frame of Live Video that you can't recook or when playing with live cooking in reaction diffusion.
+
+See [/copernicus/cooking] for more information about cooking in Copernicus.
+
+=== Notes ===
+
+* The stashed data is saved as part of the node instance when you save the scene, which means stashing large geometry can bloat the size of the `.hip` file.
+
+* You can modify or overwrite the cached data with [Hom:hou.Geometry], [Hom:hou.ImageLayer], or [Hom:hou.NanoVDB] through scripting.
+
+* You can link the parameter to a parameter on a parent [asset|/assets/]. This allows assets to inject data into a network without making the contents editable.
+
+* The caching process is manual, which makes it independent of time. For example, you can run a simulation process (such as a reaction diffusion), cache the final layer, disconnect the simulation, and then go back to frame 1 and use the layer in an animation.
+
+@parameters
+
+Signature:
+    #id: signature
+
+    The layer type that the source accepts.
+  
+    When `Select Automatically`, this updates to match the layer type of the stashed input. This layer type remains even if you disconnect the input. When `Cable`, this lets you stash multiple inputs at once.
+
+    See [Signatures|/copernicus/glossary#signatures] for more information.
+    
+Layer Stash:
+    #id: stash
+
+    The data parameter (internal name `stash`) where the node stores the input data.
+  
+    If there's one input, this is the specific input type (geometry, layer, or VDB). If the input is a cable, a cable data stores all the inputs and their names.
+    
+Stash Input:
+    #id: stashinput
+  
+    Cooks the input and caches its outputs in the __Layer Stash__. After the node caches the data, the node outputs that cached data.
+
+@inputs
+    source:
+        The original layer to stash.
+
+@outputs
+    stash:
+        The input's cached data, which the node stores in the __Layer Stash__ parameter.
+    
+@related
+- [Node:cop/file]
+- [Node:cop/cache]

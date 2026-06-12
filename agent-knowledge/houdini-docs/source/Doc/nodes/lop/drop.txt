@@ -1,0 +1,158 @@
+= Drop =
+#type:     node
+#context:  lop
+#internal: drop
+#icon:     LOP/drop
+#since: 18.0
+
+"""Runs a simulation to drop primitives under gravity."""
+
+
+== Overview ==
+
+This node creates a Bullet physics simulation where the selected prims are dynamic rigid bodies under the influence of gravity, and you set other prims act as static colliders that don't move.
+
+This node shows a time-based simulation that replays in the viewer when you press play. However, this node does _not_ actually create USD animation (it does not write time samples to the prims). The workflow is to find a frame of the animation where you like the positioning of the objects, and "snapshot" those transforms. See [how to use the node|#howto] below.
+
+This can be useful to drop a bunch of objects in a natural-looking pile. However, in general the __Use Physics__ mode of the [Edit LOP|Node:lop/edit] is much easier to understand and use.
+
+
+== How to ==
+
+:task: Drop objects using a physics simulation:
+
+    # Add a Drop LOP.
+
+    # Set __Active Primitives__ to the prims you want to drop.
+
+    # Go to frame 1 and click [Icon:PLAYBAR/play_forward] in the playbar to play the simulation. Find a frame where the simulated prims have a position you want to keep.
+
+    # Click __Stash Transforms__.
+
+        This automatically turns on __Use Stashed Transforms__. This switches the node to set the stashed transforms on the selected prims, instead of running a simulation.
+
+    (You may want to go back to frame 1 or whatever frame you were working on.)
+
+:task: Re-run the simulation to choose a different frame:
+
+    # Turn off __Use Stashed Transforms__.
+
+    # Go to frame 1 and click [Icon:PLAYBAR/play_forward] in the playbar to play the simulation.
+
+    # Find the frame where the simulated prims have a position you want to keep, the click __Stash Transforms__.
+
+
+== Tips and notes ==
+
+* By default the simulation uses the full prim geometry. For very detailed geometry, this can be slow and inefficient. See the [Simulation Proxy LOP|Node:lop/simulationproxy] for how to generate low-res collision geometry for prims.
+
+* You can change physics constants (such as friction between the prims, or increasing gravity) to change the simulation outcome.
+
+* Increase both gravity and drag to make objects settle faster.
+
+
+@parameters
+
+~~~ Primitives ~~~
+
+Active Primitives:
+    #contentfrom: _primpattern#primpattern
+
+Active Geo Representation:
+    #id: georep
+
+    How bullet treats geometry when computing collisions.
+
+    Convex Hull:
+        The default. This tends to be fast and stable in most situations. Acts like the objects have a skin wrapped around outside (ignores concave parts).
+
+    Concave:
+         More realistic, but more expensive to compute. You should use this sparingly, such as for terrain, which cannot be well represented using the methods described below.
+
+    Box/Capsule/Cylinder/Compound/Sphere/Plane:
+        Let the Bullet solver try to fit a basic shape to the object.
+
+Create Rigid Body Per:
+    #id: split
+
+    Create a rigid body per USD __Group__, __Component__, or __Leaf Primitive__.
+
+    __No Traversal__ means that each primitive specified in the __Active Primitives__ pattern will be turned into a rigid body.
+
+Passive Primitives:
+    #id: collprimpattern
+
+    Scene graph paths/patterns selecting prims to collide with. These prims don't move, but the active prims will be affected by them.
+
+Passive Geo Representation:
+    #id: passivegeorep
+
+    Like __Active Geo Representation__ but for the static colliders.
+
+Prune Other Primitives:
+    #id: pruneotherprims
+
+    Deactivates primitives that don't participate in the simulation. This can speed up interaction and playback while working on the simulation. Once you're finished simulating, turn this off to get the rest of the scene graph tree back.
+
+~~~ Simulation ~~~
+
+Use Stashed Transforms:
+    #id: usestashedxforms
+
+    Apply "stashed" transforms to the selected prims, rather than simulating them. See [how to use this node|#howto] above.
+
+Stash Transforms:
+    #id: stashtransforms
+
+    Take the transforms of the simulated prims, and stash them inside this node. Automatically turns on __Use Stashed Transforms__. Click this when you find a simulation frame you want to use as the new positions of the selected prims. See [how to use this node|#howto] above.
+
+Delete Stashed Transforms:
+    #id: deletestashedxforms
+
+    Delete any stashed transforms inside this node. Automatically turns off __Use Stashed Transforms__ so the node starts simulating again. See [how to use this node|#howto] above.
+
+Collision Padding:
+    #id: collisionpadding
+
+    A padding distance between shapes, which is used by the Bullet engine to improve the reliability and performance of the collision detection. You may need to scale this value depending on the scale of your scene. The actual collision geometry is shrunk by the same amount to prevent the collision shape from growing by this padding amount.
+
+Lift:
+    #id: lift
+
+    Initially lift the selected primitives by this amount. This moves objects in the opposite direction of gravity.
+
+Separation:
+    #id: separation
+
+    Initially spaces active primitives by this amount in the opposite direction of gravity.
+
+Gravity:
+    #id: gravity
+
+    The gravity vector, defaults roughly to earth gravity, assuming Houdini units are meters.
+
+Linear Drag:
+    #id: lineardrag
+
+    A resistance to (drag on) changes in position.
+
+Torque Drag:
+    #id: torquedrag
+
+    A resistance to (drag on) changes in rotation.
+
+Friction:
+    #id: friction
+
+    Higher numbers make objects more "sticky", lower numbers make objects more "slippery".
+
+Reset Simulation:
+    #id: resimulate
+
+    Clears the simulation cache, causing the simulation to recook up the current frame.
+
+
+@related
+
+::[Node:lop/simulationproxy]
+::[Node:lop/edit]

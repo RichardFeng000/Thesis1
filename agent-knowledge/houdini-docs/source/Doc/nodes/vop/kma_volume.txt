@@ -1,0 +1,76 @@
+#type: node
+#context: vop
+#internal: kma_volume
+#icon: VOP/kma_volume
+#since: 19.5
+
+= Karma Volume =
+
+""" Karma XPU compatible node for building MaterialX volume shader """
+
+== Overview ==
+
+This node combines parameters of [Mtlx Anisotropic Vdf|Node:vop/mtlxanisotropic_vdf] and [Mtlx Uniform Edf|Node:vop/mtlxuniform_edf] and outputs `volumeshader`. Karma XPU currently has no support for MaterialX's PBR nodes, so this node can instead be used to construct a volume shader.
+
+* Compatible with MaterialX nodes.
+
+@inputs
+
+Absorption:
+    #id: absorption
+
+    #contentfrom: mtlxanisotropic_vdf#absorption
+
+Scattering:
+    #id: scattering
+
+    #contentfrom: mtlxanisotropic_vdf#scattering
+
+Emission:
+    #id: emission
+
+    Radiant emittance of light leaving the surface.
+
+Anisotropy:
+    #id: anisotropy
+
+    Anisotropy factor, controlling the scattering direction between `-1.0` and `1.0`. Negative values give backwards scattering, positive values give forward scattering, and a value of 0.0 (the default) gives uniform scattering. Note that values smaller than `-0.8` and greater than `0.8` tend to produce fireflies.
+
+    Scattering direction lets you control the look of volumes. Forward scattering, for example, is typically used for white clouds and smoke. Backward scattering is normally seen with solid materials like marble.
+
+Secondary Mix:
+    #id: secondarymix
+
+    Performs a linear blend between the two anisotropy factors and allows for more complex effects such as rim-lighting on clouds.
+
+Secondary Anisotropy:
+    #id: secondaryanisotropy
+
+    Enables a secondary phase function, which is blended linearly with the primary anisotropy. This allows the phase function to include both forward (positive values) and backwards (negative values) scattering. This can improve volume rendering where you can fill the volume with backwards scattering, while maintaining the silver lining on the edges with forward scattering.
+
+Extinction Modifier:
+    #id: extinctionmodifier
+
+    When the number of volumetric ray bounces reached the __Modifier Start Level__, the extinction coefficient is scaled by the power of this value. A value of `0` has no effect, while a value less then `1.0` exponentially reduces the extinction coefficient. As a result you'll see brighter shadow regions, because the rays are less attenuated and exit the medium sooner with a fewer number of ray bounces. This effect helps to reduce rendering time for volumes that otherwise need many more ray bounces. To render a volume with multiple volumetric ray bounces, increase the __Volume Limit__ on the [Karma Render Settings LOP|Node:lop/karmarendersettings].
+
+Contribution Modifier:
+    #id: contributionmodifier
+
+    #contentfrom: kma_pyroshader#albedocontribution
+
+Modifier Start Level:
+    #id: modifierstartlevel
+
+    When the number of volumetric ray bounces reaches the adjusted value, the __Extinction Modifier__ and __Contribution Modifer__ multiplier take effect. To render a volume with multiple volumetric ray bounces, increase the __Volume Limit__ on the [Karma Render Settings LOP|Node:lop/karmarendersettings].
+
+@outputs
+out:
+    volumeshader
+
+@related
+- [MtlX Anisotropic Vdf VOP|Node:vop/mtlxanisotropic_vdf]
+- [MtlX Uniform Edf VOP|Node:vop/mtlxuniform_edf]
+- [MtlX Volume Material VOP|Node:vop/mtlxvolumematerial]
+- [Karma Pyro Shader VOP|Node:vop/kma_pyroshader]
+- [Karma Render Settings LOP|Node:lop/karmarendersettings]
+

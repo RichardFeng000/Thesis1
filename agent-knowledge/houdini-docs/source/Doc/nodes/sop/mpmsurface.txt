@@ -1,0 +1,227 @@
+#type: node
+#context: sop
+#icon: SOP/mpmsurface
+#internal: mpmsurface
+#tags: MPM
+#since: 21.0
+
+= MPM Surface =
+
+"""Generates a surface based on a MPM simulation."""
+
+== Overview ==
+
+The [MPM Surface|Node:sop/mpmsurface] creates a surface based on a MPM simulation. It can output VDBs as well as polygon meshes. This node comes with many functionalities to streamline the process of turning your MPM simulation into renderable geometry.
+
+For more information, see the [Surfacing|/mpm/surfacing] help page in the MPM Chapter.
+
+@inputs
+
+MPM Particles:
+    The output of the [MPM Solver|Node:sop/mpmsolver].
+
+MPM Surface and Vel:
+    The output of the [MPM Surface|Node:sop/mpmsurface]. Useful to split the SDF creation from the polygon mesh creation in two separate steps.
+
+Rest Source Model:
+    The renderable geometry used by the [MPM Source|Node:sop/mpmsource].
+
+Polygon Mesh Surface Mask:
+    A VDB `surface` used as a mask to prune polygons that would not be visible at render time.
+
+@parameters
+
+Output Type:
+    #id: outputtype
+    The different geometry outputs.
+    
+    Surface VDB:
+        Outputs a VDB surface grid.
+    Density VDB:
+        Outputs a VDB density grid.
+    Polygon Mesh:
+        Outputs a polygon mesh.
+    
+Voxel Size:
+    #id: voxelsize
+    Manually overwrite the voxel size estimated by the node.
+    
+Voxel Scale:
+    #id: voxelscale
+    Scale the voxel size for fine tuning adjustments.
+    
+== Density ==
+
+Particle Scale:
+    #id: densitypscalemult
+    Scale the radius of the particles before rasterization to the VDB `density` grid.
+    
+Multiplier:
+    #id: densitymult
+    Scale the VDB `density` grid values.
+    
+Mask by Surface:
+    #id: maskdensitybysurface
+    Use the generated `surface` grid as a mask applied to the rasterized `density` grid.
+
+    TIP:
+        This reduces the high frequency fuzziness of the point rasterization and helps bring back some low frequency structures to widen the detail range.
+    
+== Surface ==
+
+Use Second Input Surface:
+    #id: useinputsdf
+    If the second input is connected, use the incoming `surface` and `vel` grids instead of regenerating them from scratch.
+    
+Method:
+    #id: surfacingmethod
+    The algorithm used to generate the VDB `surface` grid. See [Neural point surfacing|/mpm/nps] for more information.
+    
+    Neural Point Surface:
+        Use the [Neural Point Surface|Node:sop/neuralpointsurface] node to generate the `surface` grid using a pre-trained neural network. This is the newer and more experimental approach.
+        
+    VDB from Particles:
+        Use a combination of VDB morphological operations to generate the `surface` grid. This is the more robust and traditional approach.
+        
+:include /nodes/sop/neuralpointsurface#model:
+
+:include /nodes/sop/neuralpointsurface#onnxmodelpath:
+
+:include /nodes/sop/neuralpointsurface#closesdf:
+    
+Particle Scale:
+    #id: surfacepscalemult
+    Scale the radius of the particles before rasterization to the VDB `surface` grid.
+    
+Rebuild SDF:
+    #id: rebuildsdf
+    Rebuild the VDB `surface` to reduce the footprint of the grid in memory.
+    
+Fill Interior:
+    #id: fillinterior
+    Fills the inside of the VDB `surface` for more accurate collision detection.
+
+:include /nodes/sop/neuralpointsurface#enablepartitioning:
+
+:include /nodes/sop/neuralpointsurface#maxpartptcount:
+    
+=== Filtering ===
+
+Dilate:
+    #id: sdfdilate
+    Dilate the VDB `surface` grid in number of voxels.
+    
+Smooth:
+    #id: iterations
+    Smooth the VDB `surface` grid in number of iterations.
+    
+Erode:
+    #id: sdferode
+    Erode the VDB `surface` grid in number of voxels.
+    
+=== Masked Smooth ===
+
+Min Stretch:
+    #id: minstretch
+    Define the minimum amount of stretch to protect from smoothing.
+    
+Min Curvature:
+    #id: mincurv
+    Define the minimum amount of curvature to protect from smoothing.
+    
+Smooth:
+    #id: iterationssecond
+    Number of smooth iterations of the VDB `surface`. This operation is using a mask to preserve sharp details and only smooth low frequency areas.
+    
+== Velocity ==
+
+Use Second Input Vel:
+    #id: useinputvel
+    If the second input is connected, use the incoming VDB `vel` grid instead of computing it from scratch.
+    
+Create Velocity Grid:
+    #id: computevel
+    Create a VDB `vel` grid based on the `v` point attribute on the MPM particles.
+    
+Velocity Voxel Scale:
+    #id: velvoxelscale
+    Define the voxel size of the `vel` grid by scaling the `surface` grid voxel size.
+    
+== Polygon Mesh ==
+
+Adaptivity:
+    #id: adaptivity
+    How closely to match the surface when converting to polygons. Higher adaptivities will allow more variation in polygon size, using fewer polygons to express the surface.
+    
+Sample Velocity from VDB:
+    #id: samplevel
+    Sample the `vel` grid instead performing an attribute transfer from the MPM particles.
+    
+Convert to Polysoup:
+    #id: converttopolysoup
+    Convert the polygon mesh into a polysoup for a smaller footprint in memory and on disk.
+    
+=== Attribute Transfer ===
+    
+=== From MPM Particles ===
+
+Enable Transfer from MPM:
+    #id: enabletransferfrommpm
+    Transfer attributes from the MPM particles in the first input.
+
+Attribute List:
+    #id: transferattrib
+    The list of point attributes to transfer.
+    
+Kernel Radius:
+    #id: kernelradius
+    The drop-off radius for the kernel function. As the kernel radius approaches zero, the filter resembles nearest neighbor interpolation. As the kernel radius increases, the filter approaches uniform weighting.
+    
+Max Sample Count:
+    #id: maxsamplecount
+    The maximum number of points to interpolate from. A maximum sample count of 1 gives nearest neighbor interpolation.
+
+=== From Rest Source Model ===
+
+Enable Transfer from Rest Source Model:
+    #id: enabletransferfrommodel
+    Transfer attributes from the rest source model in the third input.
+    
+Start Frame:
+    #id: startframe
+    Manually define the start frame of the MPM simulation. The start frame usually comes as a detail attribute on the MPM particles.
+    
+Attribute List:
+    #id: transferattribsecond
+    The list of attributes to transfer.
+
+    NOTE:
+        The `uv` attributes will be treated differently to prevent the seams from blending together. Internally, the transfer is performed per `uv` island.
+    
+Kernel Radius:
+    #id: kernelradiussecond
+    The drop-off radius for the kernel function. As the kernel radius approaches zero, the filter resembles nearest neighbor interpolation. As the kernel radius increases, the filter approaches uniform weighting.
+    
+Max Sample Count:
+    #id: maxsamplecountsecond
+    The maximum number of points to interpolate from. A maximum sample count of 1 gives nearest neighbor interpolation.
+
+=== VDB Surface Mask ===
+
+Enable SDF Mask:
+    #id: enablesdfmask
+    Use a `surface` grid in the fourth input to define where polygons can be pruned to reduce memory and disk footprint without affecting visual quality.
+
+Mask Offset:
+    #id: maskoffset
+    Iso value used to offset the interior region of the `surface` grid mask.
+    
+Spread Iterations:
+    #id: spreaditer
+    Number of iterations where connected each point will gather the maximum mask distance from its neighbors. This effectively shrinks the selection of polygons set for deletion and prevents small gaps from appearing at the intersection of the `surface` mask and the polygon mesh.
+
+@related
+- [MPM Solver|Node:sop/mpmsolver]
+- [MPM Debris Source|Node:sop/mpmdebrissource]
+- [MPM Post-Fracture|Node:sop/mpmpostfracture]
+- [MPM Deform Pieces|Node:sop/mpmdeformpieces]

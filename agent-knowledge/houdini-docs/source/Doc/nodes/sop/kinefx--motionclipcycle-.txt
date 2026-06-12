@@ -1,0 +1,292 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: motionclipcycle
+#icon: SOP/kinefx-motionclipcycle
+#tags: animation
+#since: 18.5
+
+= MotionClip Cycle =
+
+"""Smoothly loops a section of a MotionClip"""
+
+This SOP takes as input a MotionClip (eg. from [MotionClip|kinefx--motionclip])
+and a frame range. It outputs a clip containing the specified number of repetitions,
+blending between each of them.
+
+@parameters
+
+== Cycle ==
+
+    Frame Range:
+        #id: range
+
+        Specifies the start/end/increment of the range of frames to be cycled.
+
+    Cycles Before:
+        #id: cyclesbefore
+        
+        The number of cycles to output before the specified range.
+
+        This does not need to be an integer, it can output a fraction of a cycle.
+
+    Cycles After:
+        #id: cyclesafter
+        
+        The number of cycles to output after the specified range.
+
+    Mirror Odd Cycles:
+        #id: mirror
+
+        Every other cycle will be reversed.
+
+    Blend Start to End:
+        #id: loop
+        
+        This enables blending from the end of the last cycle to the start of the first, allowing for seamless looping of the clip.
+
+== Locomotion ==
+    
+    Locomotion:
+        #id: locomotion
+        
+        The method used to determine the locomotion of the MotionClip and cycle it.
+
+        None:
+            Locomotion will not be computed and the MotionClip will be cycled without translating or rotating it between cycles.
+        
+        Existing Locomotion:
+            The locomotion will be obtained from the `__locomotion__` point of the MotionClip. This point should be created by the [Extract Locomotion|kinefx--extractlocomotion] node.
+
+        Compute Locomotion:
+            The locomotion of the MotionClip will be computed by this node.
+
+    Locomotion Joint:
+        #id: locomotionjoint
+
+        The name of the joint in the input MotionClip which will be used to calculate the locomotion and to translate and rotate the clip between cycles.
+
+        This parameter is only available when *Locomotion* is set to 'Compute Locomotion'.
+
+    Blend Locomotion:
+        #id: blendlocomotion
+
+        The locomotion of the animation will undergo the same blending as the poses.
+
+    Apply Locomotion:
+        #id: applylocomotion
+        
+        The animation will be shifted by its locomotion.
+
+        This parameter is only available when *Locomotion* is set to 'Existing Locomotion'.
+
+    Match Translation:
+        #id: matchtranslation
+        
+        The method of choosing the joint which will begin at the translation where the previous iteration left off.
+
+        This parameter is only available when *Locomotion* is set to 'Compute Locomotion'.
+        
+        None:
+            Do not match translations.
+
+        Locomotion Joint:
+            The joint provided in the *Locomotion Joint* parameter will be chosen.
+        
+        Custom Joint:
+            The joint provided in the *Translation Joint* parameter will be chosen.
+
+    Translation Joint:
+        #id: relativejointtranslations
+
+        This joint will begin at the translation where the previous iteration left off.
+
+        This parameter is only available when *Locomotion* is set to 'Compute Locomotion'.
+
+    Shift Axes:
+        #id: shiftaxes
+
+        Choose on which axes to shift the cycles.
+
+        This parameter is only available when *Locomotion* is set to 'Compute Locomotion'.
+
+    Method:
+        #id: orientationmethod
+
+        Specify around which axes to match the orientation. See below for details on the parameters for each of these options.
+
+        This parameter is only available when *Locomotion* is set to 'Compute Locomotion'.
+
+        None:
+            Do not match orientations.
+
+        Around Up Axis:
+            Match the orientation around the Up axis of the character. The Up axis will be deduced from the *Ground Plane* parameter.
+            
+            Ground Plane:
+                #id: groundplane
+                This plane will be treated as the ground for the purpose of determining the Up axis.
+
+            Up Axis:
+                Specify which method to use when extracting the orientation around the Up axis. See below for details on the parameters for each of these options.
+
+                Use Joint Orientation:
+                    Extract the orientation by pulling out the Euler angles from the joint specified in *Match Orientation* and using those to extract orientation data around the chosen axis.
+
+                Direction Between Joints:
+                    Extract the orientation by specifying an extra joint and drawing a direction vector between the joint specified in *Match Orientation* and the *Look At Joint*. This direction vector will be projected on the relevant plane and used to determine the orientation around the chosen axis.
+
+                    Look At Joint:
+                        #id: updirvector
+
+                        Specify an extra joint that will act as the tip of the direction vector.
+
+        Around All Axes:
+            Match the orientation around all axes of the character.
+
+        Custom:
+            Customize which axis and which method you want to use for extracting the orientation of the character.
+
+            Rotation Order:
+                Specify which rotation order to use when extracting the orientation from the character animation.
+
+            X Axis:
+                #id: xorientationmethod
+                Specify which method to use when extracting the orientation around the X axis. See the *Up Axis* above for details on the parameters for each of these options.
+
+            Y Axis:
+                #id: yorientationmethod
+                Specify which method to use when extracting the orientation around the Y axis. See the *Up Axis* above for details on the parameters for each of these options.
+
+            Z Axis:
+                #id: zorientationmethod
+                Specify which method to use when extracting the orientation around the Z axis. See the *Up Axis* above for details on the parameters for each of these options.
+
+== Blend ==
+
+    Method:
+        #id: method
+        
+        The method of blending.
+
+        Preserve Length:
+            Keeps the total length of each cycle the same as the length of the input CHOP.
+        
+        Overlap Sequences:
+            Overlaps each cycle with with the previous cycle.
+        
+        Insert Blend Region:
+            Inserts a region between the cycles where blending is done.
+
+    Blend Frames:
+        #id: region
+
+        The number of frames over which the blending is applied.
+
+    Point Attributes:
+        #id: ptblend
+
+        The point attributes of the joints which will be blended in addition to the 'P', 'transform', and 'localtransform' attributes.
+
+    Blend Mode:
+        #id: blendmode
+
+        The mode used to determine how each joint is blended.
+
+        All Joints:
+            All joints are blended using the same parameters.
+
+        By Joint Group:
+            A set of blending parameters can be defined for any number of joint groups.
+
+        By Attribute:
+            The blend shape and bias will be determined from point attributes in the rest frame of one of the two clips.
+
+    ~~~ All Joints ~~~
+
+        These parameters are visible when __Blend Mode__ is set to __All Joints__.
+
+        Blend Type:
+            #id: shape
+
+            The type of the blending function.
+
+            Linear:
+                Linear shape.
+            Ease in:
+                Smooth on entry.
+            Ease out:
+                Smooth on exit.
+            Ease in Ease out:
+                Smooth on entry and exit.
+
+        Bias:
+            #id: bias
+
+            The bias of the blend. 0 biases toward the base and +1 biases towards the layer.
+    
+    ~~~ By Joint Group ~~~
+    
+        These parameters are visible when __Blend Mode__ is set to __By Joint Group__.
+ 
+        Number of Joint Groups:
+            #id: numgroups
+
+            The number of joint groups to be blended between cycles. If a joint belongs to multiple groups, it will be blended based upon the parameters for the first group to which it belongs.
+
+        Joint Group:
+            #id: jointgroup0
+
+            A group of the topology skeleton's joints to be blended between cycles. 
+
+        Blend Type:
+            #id: blendtype0
+
+            The type of the blending function for this joint group.
+
+            Linear:
+                Linear shape.
+            
+            Ease in:
+                Smooth on entry.
+            
+            Ease out:
+                Smooth on exit.
+            
+            Ease in Ease out:
+                Smooth on entry and exit.
+
+        Bias:
+            #id: bias0
+
+            The bias of the blend for this joint group. 0 biases towards the beginning and 1 biases towards the end.
+
+    ~~~ By Attribute ~~~
+
+        These parameters are visible when __Blend Mode__ is set to __By Attribute__.
+        
+        Blend Type Attribute:
+            #id: blendtypeattrib
+
+            The name of the attribute which determines the blend type.
+        
+        Bias Attribute:
+            #id: biasattrib
+
+            The name of the attribute which determines the bias.
+
+
+@inputs
+
+    MotionClip:
+        The MotionClip you wish to cycle.
+
+@outputs
+
+    MotionClip:
+        The MotionClip on the first input cycled the specified number of times.
+
+@related
+    - [Node:sop/kinefx--motionclip]
+    - [Node:sop/kinefx--extractlocomotion]
+

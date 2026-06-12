@@ -1,0 +1,599 @@
+#type:     node
+#context:  top
+#internal: ml_trainregression
+#icon:     ROP/ml_trainregression
+#since: 20.5
+
+= ML Train Regression =
+
+"""Trains a neural network for regression."""
+
+== Overview == (oview)
+
+This is a generic ML training node that can solve regression problems. In ML, regression means training a feedforward neural network (a model) so it can closely approximate a continuous function from a fixed number of input variables to a fixed number of output variables. In Houdini, this function may be provided in the form of a procedural network. See [Machine Learning documentation|/ml/index] for more general information.
+
+For example, regression ML may learn how to realistically deform a character based on its rig pose to improve over linear blend skinning. See [ML Deformer Content Library|https://www.sidefx.com/contentlibrary/ml-deformer-h205/]. In this case, you use ML to learn the function that maps a rig pose to a skin deformation.
+
+ML Train Regression trains a model given a set of data set consisting of labeled examples, see [ML Example|Node:sop/ml_example]. Each labeled example is a pair consisting of an input component and a corresponding target component. For regression, both the input component and the target component are tuples of continuous variables, which may include point coordinates, colors, or PCA components. The term __regression__ is used because each target component consists of continuous variables. Labeled examples are the basis for training. In the specific case of the ML Deformer, each input component is an (serialized) pose and the corresponding target component is the (PCA-compressed) skin deformation obtained by a flesh simulation.
+
+ML Train Regression creates a model that predicts a target component given some user-specified input component. The goal is to have a model that is generalized well; it should produce useful predictions for inputs that are not included in the training portion of the data set. ML Train Regression provides several methods that can help ensure that a trained model performs well on unseen inputs. These are called regularization methods.
+
+The trained model produced by ML Train Regression is written out to disk in ONNX format. The easiest way to bring this model into Houdini is the [ML Regression Inference|Node:sop/ml_regressioninference] tool. 
+
+ML Train Regression creates a feedforward neural network. The number of inputs in this network corresponds to the number of input variables. The number of outputs of the network corresponds to the number of target variables. ML Train Regression automatically figures out the number of inputs and outputs of the network using the dimensions stored in the raw data set that it works with.
+
+In-between there are several hidden layers, which can be controlled by the user. The width of these hidden layers is the maximum of the number of inputs and outputs. The behavior of the network is controlled by a set of parameters. Each parameter is either a weight (scaling factor) or a bias (additive constant). The training aims to optimize these parameters for the regression task.
+
+ML Train Regression does multiple passes through the training portion of the data set. Each such pass is called an _epoch_.
+
+The training process may be repeated multiple times, each time with different settings on the training node. These training settings are commonly referred to as _hyperparameters_. Common examples of such hyperparameters are settings such as the learning rate, the number of hidden layers of the network and the width of the network.
+The [Wedge TOP|Node:top/wedge] allows the training process to be repeated with varying hyperparameters. For each setting in a wedge, the resulting model can be saved to a separate file by adding a TOP attribute name at the end of the __Model Base Name__.
+
+ML Train Regression internally splits the data set provided by the user into two portions: a training portion and a validation portion. These portions can be controlled by the user. The training portion is used to improve the network's parameters during each training epoch.
+The validation portion is used to verify the network's performance on data that is not used for the training.
+
+Overfitting occurs when a model produces outputs that are accurate for inputs in the training data but inaccurate for inputs outside the training data (unseen). To reduce overfitting, the ML Train Regression TOP supports two simple regularization strategies: early stopping and weight decay.
+Early stopping checks whether the validation loss (the loss on the validation set) stops decreasing. If this is the case, then the training terminates. Weight decay modifies the loss function that is used for training to include a term that penalizes large weights.
+
+== Partial Training ==
+
+Instead of training a model all at once, a model can be partially trained bit by bit, where each training pass consists of a limited number of epochs. Breaking up the training into several passes offers various training setup possibilities. For example, it allows partial models to be periodically saved to disk. By inferencing each of the saved-out partially trained models, it is possible to visualize the training progress.
+
+Another training setup is to generate fresh training data before each partial training pass. This may be applicable when the data set is generated within Houdini through a procedural network.
+
+Training on a stream of fresh training data compared to revisiting data points in a fixed-size data set may produce a model that generalizes better to unseen data. Another advantage is the amount of training data does not have to be decided upfront.
+
+Breaking up the training into several passes can be achieved by placing and configuring TOP nodes around ML Train Regression as follows:
+* ML Train Regression can be placed inside a feedback block, see [Feedback Begin|Node:top/feedbackbegin].
+* The input to [Feedback Begin|Node:top/feedbackbegin] should have one work item per partial training.
+    * For example, a [Wedge node|Node:top/wedge] can be put before [Feedback Begin|Node:top/feedbackbegin] on which __Wedge Count__ specifies the number of partial training passes.
+* The __Create Iterations From__ on [Feedback Begin|Node:top/feedbackbegin] should be set to Upstream Items.
+* The maximum number of epochs per partial training pass can be controlled by setting __Max Epochs per Cook__ on ML Train Regression to some relatively small value such as 1024.
+* To output and retain partially trained ONNX models, you can specify on the ML Train Regression node. 
+    * In the Files tab, a __Model Base Name__ that includes an attribute such as `@wedgeindex`.
+* To generate fresh training data before each partial training pass, you can put a [ROP Fetch|Node:top/ropfetch] that triggers the generation of a new data set in front of ML Train Regression inside the feedback loop.
+
+== File Access ==
+
+ML Train Regression accesses a variety of files. Each file name can be optionally modified by inserting one or more TOP attributes into a base name of a file. For example, `@wedgeindex` or `@loopiter`.
+
+This creates various types of TOP ML training setups such as:
+* Training for varying hyperparameters with the use of a Wedge TOP,
+* Performing repeated partial training in a TOP feedback loop,
+* Generating additional training data on demand in a TOP feedback loop.
+
+Some of the files ML Train Regression accesses are read-only, both read from and written to,
+and only written to (or appended to).
+
+In the read-only category, there is the data set, specified using __Data Set Folder__ and __Data Set Base Name__. This provides the source for training data and validation data if early stopping is on.
+
+In the write-only category, there are partially trained models in ONNX format, with file names determined by __Models Folder__ and __Model Base Name__. 
+
+The current state of the training is specified using __States Folder__ and __State Base Name__.
+The training state is read from at the start of a single invocation of ML RegressionTrain and written to at the end. The training state allows ML Train Regression to resume training where it left off in a previous invocation. This is valid when the state name is the same as the previous invocation. The training state can act like a checkpoint, allowing an imcomplete training to resume.
+
+Diagnostic and progress information related to the training is logged to a file location controlled using __Logs Folder__ and __Log Base Name__. If a log file exists, log information is appended to that existing log file. This logging allows the creation of a single log file if a single training is broken up into parts by invoking ML Train Regression multiple times. For example, in a TOP feedback loop.
+
+== Re-Training from Scratch ==
+
+ML Train Regression trains from scratch only if its expected output files are not found on disk. This behavior enables partial training setups. The expected output files include the exported ONNX model, training state, and training log. If these files exist, ML Train Regression will not re-train from scratch.
+
+To make ML Train Regression re-train, remove the output files from disk.
+You can remove files through the TOPs UI:
+* ((RMB)) ML Train Regression node and select __Delete this Node's Output Files from Disk__.
+* For a single work item, ((RMB)) the work item and select __Delete File Outputs from Disk__.
+
+== Custom Network Architectures ==
+
+ML Train Regression provides a simple model network architecture that consists of fully connected layers when __Architecture__ is set to Fully Connected Layers (MLP). In theory, you could always use an MLP for your training. However, this is not always practical. For larger input and output sizes, your MLP model may end up having a very large capacity. Such a large model may require a very large number of training examples in order to achieve good generalization. Also, large models may exceed the amount of memory available on your machine.
+
+To overcome such disadvantages, you may switch to more sparse network architectures, that have a lower capacity, for example, models based on convolutional layers. Switch __Architecture__ to Custom to experiment with a much wider range of network architectures, instead of just MLP.
+
+Standard loss functions are provided when Loss Function is set to Standard. Set this parameter to Custom to create your own loss functions.
+
+You can define your own custom network in python by writing a module, a torch.nn.Module subclass, that describes the entire network.
+
+=== Hyperparameters ===
+
+Each custom network script can make use of an optional dictionary of hyperparameters. These hyperparameters are a dictionary loaded from a JSON file. The location of this JSON file can be specified using the __Hyperparameter Folder__ and the __Hyperparameter Base Name__ parameters.
+
+=== Shapes ===
+
+Within both script styles, you can use the shape information. When writing a model network script, `input_shapes` variable which is a list of shapes for each input. For MLPs with one flat array input, access the single input's dimension using `input_shapes[0][0]`.
+
+Shapes in scripts exclude dynamic axis or batch dimension, showing only the shape of a single example component.
+
+=== Module Script ===
+
+A module script imports the torch library for you, so you may refer to torch in it. See [the pytorch documentation|https://pytorch.org/docs/2.2/nn.html] for building blocks to use on these scripts. 
+
+In a creation script you need to set the variables `module_class` and `module_kwargs`. 
+
+`module_class` |
+    A python class object. For example `module_class = MyNetwork`, where MyNetwork is a subclass of `torch.nn.Module` that is defined earlier in the script.
+
+`module_kwargs` |
+    Dictionary of keyword arguments that is passed to `module_class` whenever a module object of this type is created.
+
+== Limitations ==
+
+ML Train Regression and the example-based ML nodes in SOP and ROP provide an easy starting point for experimentation with supervised ML in Houdini. The applicability of ML Train Regression can be extended by making use of the script options that allow you to optionally create your own model networks and loss functions. However, regression ML is not the only way to approach ML. You may want to experiment with an alternative training approach that does not fit into the supervised learning paradigm. In that case, you can extract and copy the underlying scripts of this node, located in $HHP/hutil/ml/regression and use these as a starting point for creating a custom training node. If you do this, you may still be able to use many of the other tools of the example-based ML toolkit that exist in SOP and ROP to prepare your data set.
+
+@parameters
+
+~~~ Network ~~~
+
+    Network Composition:
+        #id: networkcomposition
+
+        How to compose the neural network that is being trained.
+
+        Partitioned:
+            The neural network is composed of separate parts: a model, a loss function, and a regularizer. The model takes only the input component from each example (batch), returning the model output. The loss function takes both the model output (batch) and the target component from an example (batch). The regularizer takes only the model output (batch), but also has access to the model parameters.
+
+        Unified:
+            The neural network accepts the input and target components of an example (batch) and outputs a loss (batch). This option offers greater flexibility than having separated network parts for the model, the loss function and the regularizer.
+
+~~ Model ~~
+
+    Model Kind:
+        #id: modelkind
+
+        Specify kind of model network to train
+
+        Standard:
+            A standard kind of model network
+
+        Custom:
+            A user-defined kind of model network
+
+    Standard Model Type:
+        #id: standardmodeltype
+
+        The type of standard model network
+
+        MLP:
+            Creates a model network consisting of fully connected linear layers alternated by activation layers. This is network architecture is commonly referred to as a multilayer perceptron (MLP).
+
+    Hidden Layer Format:
+        #id: hiddenlayerformat
+
+        The way the hidden layers are configured. For example, Uniform gives each hidden layer the same width and the same activation function.
+
+    Uniform Hidden Layers:
+        #id: uniformhiddenlayers
+
+        Specify the amount of hidden layers.
+
+    Uniform Hidden Width:
+        #id: uniformhiddenwidth
+
+        Specify a common width for all hidden layers.
+
+    Uniform Hidden Activation:
+        #id: uniformhiddenactivation
+
+        The common type of activation function that is used for all hidden layers. For example, tanh (hyperbolic tangent).
+
+    Model Module:
+        #id: modelcreationscript
+
+        A python script that defines `nn.torch.Module` subclass and initialization `kwargs`. See Custom Network Architectures for details.
+
+~~ Loss ~~
+
+    Loss Kind:
+        #id: losskind
+
+        Either a standard loss (e.g., Mean Squared Error) or a custom loss specified in python.
+
+    Standard Loss Type:
+        #id: standardlosstype
+
+        The specific standard loss function. Currently supports only Mean Squared Error (MSE).
+
+    Loss Module:
+        #id: losscreationscript
+
+        A python script that defines `nn.torch.Module` subclass and initialization `kwargs`. See Custom Network Architectures for details. This expected to be a loss that's an average over examples in a batch, not a sum.
+
+    Unified Module:
+        #id: unifiedcreationscript
+
+        A python script that defines `nn.torch.Module` subclass and initialization `kwargs`. See Custom Network Architectures for details.
+
+~~ Regularizer ~~
+
+    Weight Decay:
+        #id: weightdecay
+
+        The higher this value is set, the more the training session will try to keep the weights small (only the weights, not the biases). This is a very basic method for preventing overfitting.
+
+        Setting a higher value, the training session will try to keep the weights small (not the biases). A basic method to prevent overfitting.
+	
+
+~~ Initialization ~~
+
+    Random Seed:
+        #id: parameterrandomseed
+
+        The random seed used to initialize neural network parameters. Different seeds result in different models with varying accuracies. This hyperparameter is suitable for wedging.
+
+~~~ Training ~~~
+
+~~ Data Preparation ~~
+
+    Shuffle:
+        #id: shuffle
+
+        When enabled (recommended), reorders data set elements randomly before use. Ensures validation set contains random samples from the data set.
+
+
+    Limit Size:
+        #id: limitsize
+        
+        When on, only an initial part of the data set is preserved. The remaining data is deleted. This step takes part right after shuffling, before any of the data is used for training. This option is useful for finding out how the generalization error of the trained model depends on the data size (making use of a Wedge TOP, for example). The resulting curve may inidicate whether more data would be beneficial to improve the generalization.
+
+        When on, preserves only the initial part of data set after shuffling. Useful for analyzing how generalization error depends on data size using Wedge TOP.
+
+
+    Upper Limit:
+        #id: upperlimit
+
+        Specify an upper limit of the number of data sets that are preserved. The size of the remaining data set is the minimum of the initial data set size and this limit. 
+
+
+~~ Partial Training ~~
+
+    Enable Partial Training:
+        #id: limitepochs
+
+        Enforce a hard upper limit on the number of epochs per work item during training. This is useful when ML Train Regression is used in a feedback loop in TOPs. During each iteration of the feedback, the number of epochs can be limited using this parameter.
+
+    Max Epochs (for a single cook):
+        #id: maxepochs
+
+        Hard upper limit on the number of epochs for one single cook of ML Train Regression. The next cook, the training resumes at the next epoch.
+
+
+~~ Validation ~~
+
+    Enable Validation:
+        #id: enablevalidation
+
+        When on, splitting the data set into training and validation parts, controlled by __Training Data Proportion__ and __Validation Data Proportion__. Evaluates validation part every __Epochs per Validation__ epochs.
+
+
+    Training Data Proportion:
+        #id: trainingdataproportion
+
+        Applies only when __Enable Early Stopping__ is on. The proportion of data set used to train the model. 
+
+
+    Validation Data Proportion:
+        #id: validationdataproportion
+
+        Applies only when __Enable Early Stopping__ is on. The proportion of the data set to validate the performance of the model. The validation set consists of a contiguous range of elements at the end of the data when __Shuffle__ is on. It is recommended to turn on the __Shuffle__ option, otherwise the validation set will generally not consist of a random sample of the entire data set. 
+
+    Epochs per Validation:
+        #id: epochsperevaluation
+
+        The number of epochs that are trained before each validation loss evaluation.
+
+~~ Termination ~~
+
+    Maximum Epochs Total (over all cooks):
+        #id: maxiterations
+
+        Maximum number of epochs trained over all cooks of ML Train Regression. Training terminates when number of epochs is reached. This is most useful when partial training is enabled. 
+
+
+    Enable Early Stopping:
+        #id: enableearlystopping
+
+        When on, terminates training when performance of the model on the validation set stops improving.
+
+
+    Patience:
+        #id: patience
+
+        The number of times the validation loss is evaluated without finding an improvement of the current best validation loss before giving up. 
+
+
+        NOTE:
+            This parameter is expressed as number of evaluations, not epochs. See the __Epochs per Validation__ parameter to see how many epochs are trained between validations.
+
+~~ Optimization ~~
+
+    Algorithm:
+        #id: optimizertype
+
+        Determines which optimization algorithm to use during the training process.
+
+        Adam:
+            Uses the Adam algorithm, see [pytorch documentation|https://pytorch.org/docs/stable/generated/torch.optim.Adam.html]
+            for more detail.
+
+        Adadelta:
+            Uses the ADADELTA algorithm, see [pytorch documentation|https://pytorch.org/docs/stable/generated/torch.optim.Adadelta.html]
+            for more detail.
+
+        SGD:
+            Uses the Stochastic Gradient Descent algorithm, see [pytorch documentation|https://pytorch.org/docs/stable/generated/torch.optim.SGD.html]
+            for more detail.
+
+        ASGD:
+            Uses the Averaged Stochastic Gradient Descent algorithm, see [pytorch documentation|https://pytorch.org/docs/stable/generated/torch.optim.ASGD.html]
+            for more detail.
+
+
+    Learning Rate:
+         #id: learningrate
+
+        Controls step size during training. Larger steps mean larger parameter updates. Smaller rates may take longer but help avoid skipping locally optimal solutions.
+
+
+    Beta1:
+         #id: betaone
+
+         This coefficient is specific to the Adam optimization algorithm. See [Pytorch documentation|https://pytorch.org/docs/stable/generated/torch.optim.Adam.html].
+
+
+    Beta2:
+         #id: betatwo
+
+         This coefficient is specific to the Adam optimization algorithm. See [Pytorch documentation|https://pytorch.org/docs/stable/generated/torch.optim.Adam.html].
+
+
+    Rho:
+        #id: adarho
+
+        When __Algorithm__ is set to __Adadelta__, determines the `rho`
+        value used by the optimization algorithm. A higher value results in a faster
+        rate of training, but maybe also decrease stability.
+
+        When using Adadelta algorithm, determines the `rho` value. Higher values increase training speed but may reduce stability.
+
+
+    Momentum:
+        #id: sgdmomentum
+
+        When __Algorithm__ is set to __SGD__, determines the momentum value. This value is optional, but helps the training process
+        converge faster by allowing past gradient calculations to influence the
+        optimization process. The momentum value determines how heavily past
+        results influence the optimization process.
+
+        Optional SGD parameter that allows past gradients to influence optimization, increasing convergence speed. Determines influence strength of past results.
+
+~~ Scheduling ~~
+
+    Rate Scheduler:
+        #id: schedulertype
+
+        Determines the type of scheduler which varies the learning rate over the training process.
+
+        Cosine Annealing:
+            Uses a cosine annealing schedule, see [pytorch docs|https://pytorch.org/docs/stable/generated/torch.optim.lr_scheduler.CosineAnnealingLR.html]
+
+        Linear:
+            Maintains a constant learning rate as defined in the __Learning Rate__
+            parameter, and then linearly decays it towards a value of `0` near the end
+            of the training process. The __Linear Decay__ parameter determines the
+            number of training iterations that should be spent reducing the learning
+            rate value to `0`.
+
+        Step:
+            Maintains a constant learning rate which is multiple by a factor of
+            __Gamma__ after every __Step__ training iterations.
+
+        Exponential:
+            Each epoch the learning rate is multiplied by a constant
+                        
+    Linear Decay:
+        #id: lineardecay
+
+        When __Rate Scheduler__ is set to __Linear__, determines how
+        many iterations should be spent decaying the learning rate toward `0`. For
+        example, if set to `50` then learning rate will decay
+        towards zero for the last 50 training iterations.
+
+    Step Size:
+        #id: stepsize
+
+        When __Rate Scheduler__ is set to __Step__, determines the
+        number of training iterations between updates to the learning rate.
+
+    Gamma:
+        #id: stepgamma
+
+        When __Rate Scheduler__ is set to __Step__, determines the
+        scale factor applied to learning rate each time a scheduler step is reached.
+
+    Exponential Style:
+        #id: exponentialstyle
+
+        The way the constant with which the learning rate is multiplied is specified
+        
+        Multiplicative Factor:
+            Specify the constant directly
+
+        End Learning Rate:
+            Determine the constant from the start learning rate and a given end learning rate
+
+    Gamma:
+        #id: exponentialgamma
+
+        When __Rate Scheduler__ is set to __Step__ and
+        __Exponential Style__ is set to __Multiplicative Factor__,
+        then this is the scale factor applied to the learning rate after each epoch
+
+    End Learning Rate:
+        #id: endlearningrate
+ 
+        When __Rate Scheduler__ is set to __Step__ and
+        __Exponential Style__ is set to __End Learning Rate__,
+        then this is sets the scale factor such that the learning rate after the last epoch becomes this specified end learning rate
+
+~~ Training Granularity ~~
+
+    Max Batch Size:
+        #id: maxbatchsize
+
+        Upper limit on the number of labeled examples, randomly selected from the training set for each optimization step.   
+
+~~~ Files ~~~
+
+~~ Hyperparameters ~~
+    Hyperparameter Folder:
+        #id: hyperparameterfolder
+
+        Source folder that contains json files that store hyperparameters that are made available to neural network specification and creation scripts.
+
+    Hyperparameter Base Name:
+        #id: hyperparameterbasename
+
+        The base name of a hyperparameters file, excluding the .json extension.   
+
+~~ Input ~~
+
+    Data Set Folder:
+        #id: datasetfolder
+
+        Source folder that contains one or more data sets.
+
+    Data Set Base Name:
+        #id: datasetbasename
+
+        The base name of a data set, excluding the .raw extension.   
+
+~~ Output ~~
+
+    Models Folder:
+        #id: modelsfolder
+
+        Destination folder for trained models.
+
+    Models Base Name:
+        #id: modelsbasename
+
+        The base name of a trained model, excluding the .onnx extension.   
+
+    Model Save Event:
+        #id: The type of event that causes the model to be saved while training
+
+        Never:
+            #id: never
+            
+            The model is never saved during training. Only the final model is saved.
+            
+        Per Epoch:
+            #id: perepoch
+            
+            The model may be saved at each epoch, regardless of whether it is an improvement.
+        
+        Per Improvement:
+            #id: perimprovement
+            
+            The model may be only when it improves.
+            
+        Model Save Epochs per Output
+            #id: modelsaveepochsperoutput
+            
+            The minimum number of epochs between any two saves. The final model is always saved, regardless of this parameter.
+            
+    Model Export Event:
+        #id: The type of event that causes the model to be saved while training
+
+        Never:
+            #id: never
+            
+            The model is never saved during training. Only the final model is saved.
+            
+        Per Epoch:
+            #id: perepoch
+            
+            The model may be saved at each epoch, regardless of whether it is an improvement.
+        
+        Per Improvement:
+            #id: perimprovement
+            
+            The model may be only when it improves.
+            
+        Model Export Epochs per Output:
+            #id: modelsaveepochsperoutput
+            
+            The minimum number of epochs between any two saves. The final model is always saved, regardless of this parameter.
+
+~~ Log ~~
+
+    Logs Folder:
+        #id: logsfolder
+
+        Folder that contains one or more training logs.
+
+    Logs Base Name:
+        #id: logsbasename
+
+        The base name of a training log, excluding the .txt extension.   
+
+    Log to TensorBoard during Training
+        #id: tensorboardtrain
+
+        When on, loss values are logged out to disk during training.
+        These values can be viewed using TensorBoard.
+        The TensorBoard log folder is a subfolder inside __Logs Folder__.
+        The name of this subfolder is __Logs Base Name__, with `_tensorboard` added to the end.
+
+    Log to Standard Output:
+        #id: logtostandardoutput
+
+        When on, information is written to the standard output during training. This does not stop the same information from being written out to log files.
+
+
+~~ State ~~
+
+    States Folder:
+        #id: statesfolder
+
+        Destination folder where the training node keeps the training state.
+
+    States Base Name:
+        #id: statesbasename
+
+        The base name of a training state, excluding any extensions. This is the state the training node will be resumed.
+
+~~~ Execution ~~~
+
+~~ Device ~~
+
+    Use CPU Exclusively:
+        #id: usecpuexclusively
+
+        When on, the entire training is on the CPU, not using the GPU. This is not recommended as it is very slow. This option exists for debugging purposes.
+
+    Environment Path:
+        #id: venvpath
+  
+        The path to the python virtual environment in which the internal training script of this node is run.
+
+    :include _python_venv_common#usepipcache:
+
+~~~ Schedulers ~~~
+
+    :include processor_common#topscheduler:
+
+    :include processor_common#pdg_schedulewhen:
+
+    :include processor_common#pdg_workitemlabel:
+
+    :include processor_common#pdg_workitemlabelexpr:
+
+    :include processor_common#pdg_workitempriority:
+
+    :include processor_common#pdg_workitempriorityexpr:
+
+
+@related
+
+- [Houdini geometry concepts|/model/index]
+

@@ -1,0 +1,423 @@
+#type:     node
+#context:  sop
+#internal: vellumbrush
+#icon:     SOP/vellumbrush
+#since: 18.5
+
+= Vellum Brush =
+
+"""Interactive brushing of Vellum geometry, grains, and fluids in the viewport."""
+
+== Overview ==
+
+:video:
+    #src: /videos/vellum_set_dress_end.mp4
+
+The [Vellum Brush SOP|Node:sop/vellumbrush] is an interactive tool that lets you brush Vellum geometry in the viewport. This interactivity enables sculpting operations in __Damped__ mode, and draping operations in __Settle__ mode. The purpose of this tool is to modify existing Vellum setups. It can be used on Vellum cloth, Vellum hair, Vellum softbodies, as well as Vellum grains and fluids.
+
+
+:col:
+    :video:
+        #src: /videos/basic_vellum_cloth.mp4
+        
+:col:
+    :video:
+        #src: /videos/basic_vellum_hair.mp4
+        
+:col:
+    :video:
+        #src: /videos/pig_head_brush.mp4
+
+NOTE:
+    Once you connect the node in your network, press ((Enter)) to activate the brush state. When the brush is active, a HUD is displayed in the viewport.
+    
+You can use the menus in the toolbar to change the shape and type of brush, depending on the effect you're trying to create.
+
+== Brushing grains and fluids ==
+
+The Vellum brush can be used to work on grains and fluids. For example, if you want to pile up sand, sweep away particles in certain areas, or shape a fluid after simulation. Brushing grains and fluids relies on a minimal solver and runs entirely on the GPU. The workflow for grains and particles is the same as with other Vellum objects, but with some restrictions:
+
+The only supported __Shape__ is __Screen__. __Mode__ supports __Brush__, __Drag__, __Contract/expand__, and __Rotate__. Other shapes and modes are not available, because they require triangles. The __Static Friction__ attribute is mainly relevant in conjunction with grains.
+
+Imagine, you have created a sand simulation. Now you want to pile up the particles and clean up the area. Make sure that the brush is in __Damped__ mode and __Live Simulation__ is active. Set __Input Frame__ to the frame you want to work on. Select the brush node and press ((Enter)) in the viewport to activate the brush. Press ((LMB)) and move the particles towards the area where you want to pile the particles. You might want to increase __Static Friction__ for better results.
+
+Once you're finished, change the mode to __Settle__ to release the particles and minimize gaps. Repeat the process of brushing and settling if necessary. Click __Set Rest State__ to save your work.
+
+== Vellum brush hotkeys ==
+
+:task: Toggle between different brushes:
+    Press ((Shift + B)).
+    
+:task: Resize the brush:
+    Hold ((Ctrl + Shift)) and drag with ((LMB)) or ((Ctrl + Shift)) and use the scroll wheel on the mouse.
+
+:task: Switch between brush modes:
+    * ((1)) turns on __Brush__ mode.
+    * ((2)) turns on __Drag__ mode.
+    * ((3)) turns on __Contract / Expand__ mode.
+    * ((4)) turns on __Rotate__ mode.
+    * ((5)) turns on __Crease / Ruffle__ mode.
+    * ((6)) turns on __Disable Collisions__ mode.
+
+:task: Undo a brush stroke:
+    Press ((Ctrl + Z)).
+    
+:task: Set a new rest state for the constraints:
+    Press ((H)) or click the __Set Rest State__ button on the parameter editor.
+    
+:task: Only affect the points within the brush radius:
+    Turn on __Freeze Outside__ by using the hotkey ((F)) or with the checkbox in the parameter editor.
+    
+    NOTE:
+        Once you let go of the cursor, the rest of cloth will settle by the number of __Post Drag Frames__. If you set this to 0, the cloth won't settle and you'll be able to create stretched out areas, but you will get harsh creases. To smooth out the boundaries, you can hold ((Shift)) and paint with ((LMB)) to simulate only the areas under the brush.
+    
+== Pinning ==
+
+:task: Add pins:
+    Hold ((Shift)) and paint with ((MMB)) the area to create pins.
+
+:task: Drag pins:
+    Hold ((MMB)) and drag selected pins.
+    
+:task: Remove pins:
+    Hold ((Ctrl)) and paint with ((MMB)) the pins you want to remove.
+    
+:task: Rotate pins:
+    Hold ((Ctrl + Shift + MMB)) the pins you want to rotate, and move the mouse in the direction you want to rotate them.
+
+* Any time you're working with pins, whether it be adding, dragging, rotating, or removing, __Live Simulation__ will be paused.
+    
+* Each set of pins get treated as a group. However, if two groups of pins become connected (by adding pins in between the two groups) they will become one large group and move together as a single group.
+
+* Pinning is available on all brushes. 
+
+== Tips ==
+
+* Working with self collisions off is a lot faster if you have very high-res cloth and want to work with fast interactive speeds in the viewport.
+
+* Undo works with this tool by pressing ((Ctrl + Z)).
+
+* __Reset All Changes__ will undo all brush strokes made to the geometry.
+
+* When brushing the cloth in the viewport, it will simulate the number of __Post Drag Frames__ to allow things to settle after the drag. 
+
+* If you turn on __Live Simulation__, once you stop dragging, the simulation will continue moving. This is affected by the __Velocity Damping__ parameter. Lowering this value will cause the cloth to move quite significantly when brushed, which is useful for draping cloth but not for shaping cloth.
+
+* The fastest method for volumes is __Dense Volume__ with __Self Collisions__ turned off. The second fastest is still  __Dense Volume__ with __Self Collisions__ turned on. However, if you don't have a lot of RAM on your video card, __Dense Volume__ might run out of RAM even though it's faster, so you may have to use __VDB Volume__ is which is a sparse method.
+
+* When brushing volumes, you can turn on the __Display__ flag of the Point Deform node to display the high-res geometry in the viewport, while you're brushing interactively in the Vellum brush state.
+
+* If you're trying to fix up a single frame in a simulation, you can connect this node and use the __Input Frame__ parameter to time shift the input geometry, constraint, and collision geometry to that particular frame before brushing.
+
+
+
+@parameters
+
+Show Collision:
+    #id: showcollision
+
+    Shows the collision geometry.
+
+Show Guide Geometry:
+    #id: showguide
+
+    Shows the guide geometry, including any pins and disabled collisions.
+
+Show Output when not Displayed:
+    #id: usedisplay
+
+    Shows the output geometry when a different node has the __Display__ flag.  By default this option is off, which is useful when the output feeds into a [Point Deform SOP|Node:sop/pointdeform], for example, and you want to keep this node current while displaying and brushing the point-deformed geometry.  Turn on this option to see the underlying Vellum geometry while another node has the __Display__ flag.
+
+Set Rest State:
+    #id: setrest
+
+    Sets a new rest state for the constraints in the Vellum geometry. This allows brushing in wrinkles that will remain permanent, for example. The parameters in the __Rest State__ section control which types of constraints are affected.
+
+Reset All Changes:
+    #id: resetall
+
+    Reset any changes made to the geometry by this node.
+
+Input Frame:
+    #id: inputframe
+
+    If this checkbox is turned on, the input geometry, constraint, and collision geometry will be time shifted to this frame before brushing.  This option can be useful when the input to this node is a simulation and you want to modify and "fix up" a single frame of it.  Setting __Post Drag Frames__ to zero and enabling __Freeze Outside__ can also be useful in this context to freeze all parts of the simulation except where brushing.
+
+~~~ Brush ~~~
+
+Shape:
+    #id: shape
+
+    The shape and behavior of the brush.
+
+    Volume:
+        Creates a sphere within the brush radius and moves everything within the sphere. This will affect points whether or not they are connected topologically, and is typically used for softbodies. This mode has no effect on grains and fluids.
+
+    Surface:
+        Chooses all of the points in a circle along the surface of the geometry. The points must be connected to the main intersection point. This is useful if you're brushing cloth that's tangled, as the brush will walk along the surface and allow you to drag to unfold the cloth. It is also useful when you have multiple layers of cloth, since it will only grab the first layer. This mode has no effect on grains and fluids.
+
+    Screen:
+        Affects all points in a circle in _screen space_.  All points that would draw in that part of the screen will be affected, whether or not they are connected.
+
+    Nearest Point:
+        Lets you choose an individual point to brush. This only affects the nearest point to the targeted location.  It is useful for making changes to low resolution geometry where it can be hard to capture a point precisely. The red line represents the normal to the selected point. This mode has no effect on grains and fluids.
+
+    Connected Geometry:
+        Selects and affects all geometry connected topologically to the targeted location. For example, this is often used with __Rotate__ mode to turn an entire piece of cloth. This mode has no effect on grains and fluids.
+
+Mode:
+    #id: mode
+
+    Controls the operation when manipulating the geometry with the mouse or tablet.
+
+    Brush:
+        Pushes the geometry in the direction of the brush stroke, with the affected area following the cursor along the Vellum object. This is similar to the way you would run your fingers through strands of hair or your hand across a piece of fabric. It is useful for smoothing out wrinkles in a piece of cloth or detangling strands of hair.
+
+        [Image:/images/vellum/brush_brush.jpg]
+
+    Drag:
+        Takes the geometry underneath the brush, and moves it in the direction of the brush stroke, keeping the affected area the same as at the initial click. This is similar to the way you would hold a point on a piece of cloth and move it. There is also a push/pull option that you can use to either pull cloth toward you or push it away from you by holding ((Ctrl + LMB)) and dragging in the viewport. This push/pull option is useful when you have self collisions off and you want to fix tangles by pulling the cloth out.
+
+        [Image:/images/vellum/brush_drag.jpg]
+
+    Contract / Expand:
+        This scales points inward or outward around the brush. This is similar to the way you would pinch cloth together to bunch up the fabric, or iron it out to smooth out wrinkles. Holding ((LMB))) will contract the fabric and holding ((Ctrl + LMB)) will expand. 
+
+        [Image:/images/vellum/brush_contract.jpg]
+
+    Rotate:
+        Spins the points around the mouse cursor either clockwise or counter clockwise. Holding ((LMB)) will rotate the cloth clockwise and ((Ctrl + LMB)) will rotate the cloth the other direction.
+
+        [Image:/images/vellum/brush_rotate.jpg] 
+
+    Crease / Ruffle:
+        Shrinks or expands the cloth distance constraints around the brush by the __Crease Scale__ and __Ruffle Scale__. This puts permanent wrinkles in the cloth. Holding ((Shift)) and painting with ((LMB)) will restore the rest lengths. This mode has no effect on grains and fluids.
+        
+        NOTE:
+            This brush requires the __Stretch Type__ to be __Distance Along Edges__.
+        
+        [Image:/images/vellum/brush_crease.jpg] 
+
+    Disable Collisions:
+        Temporarily turns off self or external collisions, which can be useful when trying to detangle collisions. This lets you pull cloth apart manually, to fix any tangling issues. 
+        
+        The blue spheres indicate where collisions are disabled. If you paint over the tangled area and then turn on __Live Simulation__, only the points that are tangled will be disabled. The surrounding blue spheres will fade/become enabled again, since those points are not tangled. This mode has no effect on grains and fluids.
+
+        [Image:/images/vellum/brush_disable.jpg]
+
+        [Image:/images/vellum/brush_disable2.jpg]
+
+Screen Radius:
+    #id: radius
+
+    Increase or decrease size of the brush.
+
+Freeze Outside:
+    #id: freezeoutside
+
+    By default, the entire Vellum geometry will enforce its constraints while brushing.  When this option is turned on, only the points within the mask around the mouse cursor will be simulated and their constraints enforced.
+
+Strength:
+    #id: strength
+
+    Controls how much of an effect the various operations should have.  Internally this temporarily scales up the mass of any points within the mask around the mouse cursor.
+
+Soft Edge:
+    #id: softedge
+
+    The mask is drawn with a solid core that drops off to zero.  The soft edge controls what percentage of the mask is in the drop off.  Soft Edge of 0 will thus make a hard edge, and a soft edge of 1 will have a smooth fall off from the core.
+
+Crease Scale:
+    #id: lmbrestlen
+
+    The amount to scale down the rest length during a crease operation.
+
+Ruffle Scale:
+    #id: mmbrestlen
+
+    The amount to scale up the rest length during a ruffle operation.
+
+Post Drag Frames:
+    #id: postframes
+
+    How many frames to solve constraints after a mouse drag has finished.
+
+Strength Pressure:
+    #id: strengthpressure
+
+    How much the stroke pressure affects the strength. If this is 0, the strength will be independent of how hard you press.  If this is 1, the strength will scale to zero as the stylus pressure scales to zero.
+
+Radius Pressure:
+    #id: radiuspressure
+
+    How much the stroke pressure affects the brush radius. If this is 0, the radius will be independent of how hard you press on a tablet.  If this is 1, the radius will scale to zero as the stylus pressure scales to zero.
+
+~~~ Forces ~~~
+
+Simulation Mode:
+    #id: simmode
+
+    This node operates in two primary simulation modes:  __Damped__ and __Settle__.  
+    
+    In __Damped__ mode, __Velocity Damping__ is very high, so there is very little momentum after brushing.  There is also no __Gravity__ or __Live Simulation__, so this mode is appropriate for brushing and modeling operations on geometry.  
+    
+    __Settle__ mode reduces __Velocity Damping__, and adds __Gravity__ and __Live Simulation__, so is more appropriate for draping geometry over collision objects.
+
+    Each __Simulation Mode__ enables a different set of default values for several parameters, which can be changed and will be saved when switching between modes and when the file is saved.  The following are the parameters that are affected
+
+    - Velocity Damping
+    - Live Simulation
+    - Time Scale
+    - Gravity
+    - Substeps
+    - Constraint Iterations
+    - Smoothing Iterations
+
+Live Simulation:
+    #id: livesim
+
+    When this checkbox is turned on, the simulation of the Vellum geometry will continue even when not brushing in the viewport. 
+    
+    This is affected by the __Velocity Damping__ parameter. Lowering this value will cause the cloth to move quite significantly when brushed, which is useful for draping cloth but not for shaping cloth.
+
+Time Scale:
+    #id: timescale
+
+    Scales the effective time of the Vellum solve.  The default setting of 0.2 slows the simulation down to 1/5 speed.
+
+Gravity:
+    #id: gravity
+
+    Turn on gravity in the Vellum simulation.
+
+Velocity Damping:
+    #id: velocitydamping
+
+    Dampen all velocity in the simulation by this amount each frame.
+
+:include /nodes/dop/vellumsolver#static_threshold:
+:include /nodes/dop/vellumsolver#dynamic_scale:
+
+~~~ Quality ~~~
+
+Substeps:
+    #id: substeps
+
+    Each solve will be broken into this number of substeps.  Additional substeps are usually required while in __Settle__ mode.
+
+Constraint Iterations:
+    #id: niter
+
+    Within each substep, this number of passes will be taken by the constraint enforcement operations.
+
+Smoothing Iterations:
+    #id: smoothiter
+
+    The number of smoothing iterations to apply after the initial constraint solve.  These passes tend to smooth out error that might remain from the primary constraint passes.
+
+~~~ Collisions ~~~
+
+External Collisions:
+    #id: enablecollisions
+
+    Controls the type of collisions between Vellum geometry and any external geometry plugged into the third input of this node.
+
+    None:
+        Turns off external collisions.
+
+    Polygons:
+        Collisions are polygon-to-polygon using the [Detangle SOP|Node:sop/detangle]. This only works for surface collisions, not for volumes.
+
+    VDB Volume:
+        Collisions are polygon-to-VDB that can run on the GPU and are generally faster than __Polygons__.  However, they require building a VDB of the collision geometry using the __Resolution Scale__ and __Dilation__ parameters. 
+
+    Dense Volume:
+        Collisions are polygon-to-SDF that run on the GPU and are the fastest external collision type.  However these collisions use dense Houdini volumes and can take up more GPU memory than VDBs if the collision geometry is spread out over a large distance.
+
+Resolution Scale:
+    #id: volumeresscale
+
+    This node will build a signed distance volume of the incoming collision geometry when __External Collisions__ is set to __VDB Volume__ or __Dense Volume__.  By default, the largest dimension of this volume will be approximately 100 voxels, but can be increased or decreased by changing this value.  Turn on __Show Volume__ to see the generated volume.
+
+Dilation:
+    #id: volumedilate
+
+    After a volume is built it can be dilated outwards by setting this value greater than zero, or eroded inwards by setting it less than zero.
+
+Show Volume:
+    #id: showvolume
+
+    Shows the collision volume rather than the polygonal geometry.  This option is useful to visualize the effects of changing the __Resolution Scale__ and __Dilation__ parameters to build a proper collision volume, as it lets you see what the solver is seeing.
+
+Self Collisions:
+    #id: selfcollisions
+
+    Turns on self collisions for the Vellum simulation.
+
+Reset Detangled Points:
+    #id: resetdetangled
+
+    If a disabled point resolves its colliding relationship and is no longer
+    detangled, reset its disabled status so it will start colliding again.
+    You may want to turn off this checkbox if you're untangling cloth, so that the solver doesn't automatically re-enable collisions that you explicitly turned off.
+
+Polygon Passes:
+    #id: collisioniter
+
+    The number of triangle and self-collision passes to perform.
+
+Volume Passes:
+    #id: sdfcollisioniter
+
+    The number of volume collision passes to perform.
+
+Ground Position:
+    #id: groundpos
+
+    Turning on this checkbox adds an infinite ground plane at the location determined by the X, Y, Z parameters.
+
+Ground Up:
+    #id: groundup
+
+    The up direction of the ground plane.
+    
+~~~ Rest State ~~~
+
+These checkboxes (__Stretch__, __Bend__, and __Volume__) determine which type of constraints are affected when you click the __Save Rest State__ button. 
+
+For example, if you are painting wrinkles into cloth, you may only want the __Bend__ constraints updated, so that you can bake in the wrinkles but not affect cloth stretching.
+
+~~~ Simulation ~~~
+
+These parameters controls various aspects of the underlying Vellum simulation.
+
+~~~~ Grain Collisions ~~~~
+
+:include /nodes/dop/standard_fluid_grains_parms#grain_uniformradius:
+:include /nodes/dop/standard_fluid_grains_parms#ignorepiece:
+:include /nodes/dop/standard_fluid_grains_parms#repulsionweight:
+:include /nodes/dop/standard_fluid_grains_parms#attractionweight:
+
+~~~~ Fluids ~~~~
+
+:include /nodes/dop/standard_fluid_grains_parms#viscosity:
+:include /nodes/dop/standard_fluid_grains_parms#surfacetension:
+
+~~~ Snapshot ~~~
+
+:include standard_stash:
+
+Cloth Stash File:
+    #id: clothstashfile
+
+    File path to store the final brushed geometry.
+
+Constraint Stash File:
+    #id: constraintstashfile
+
+    File path to store the final constraint values.
+
+@related
+- [Node:sop/vellumconstraints]
+- [Node:sop/vellumdrape]
+- [Node:sop/vellumsolver]

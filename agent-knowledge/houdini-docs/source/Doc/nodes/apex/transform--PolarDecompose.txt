@@ -1,0 +1,52 @@
+#type: node
+#context: apex
+#namespace: apex
+#internal: transform::PolarDecompose<T>
+#icon: APEX/transform-PolarDecompose
+#tags: apex
+#since: 20.0
+
+= transform::PolarDecompose<T> =
+
+"""Decomposes a matrix into rotation and stretch matrices using polar decomposition."""
+
+Performs polar decomposition of matrix __m__ into matrices __rigid__ and __stretch__ such that `m = stretch * rigid`. __rigid__ is an orthogonal matrix that represents the closest orientation to __m__, and __stretch__ is a positive semi-definite matrix that is composed of additional scaling and shearing.
+
+:disclosure: Technical discussion
+
+    As stated by Ken Shoemake and Tom Duff [Fold:1]:
+
+    blockquote>>
+        "One drawback of Polar Decomposition is that there is no explicit representation of shear. ... shear will be factored as rotation and stretch."
+
+    :box:
+        #fold: 1
+        K. Shoemake and T. Duff. Matrix Animation and Polar Decomposition. Proceedings of Graphics Interface '92, pp. 258- 264, 1992
+
+    Polar decomposition returns the closest rotation matrix to matrix __m__. When __m__ contains shearing, some of the shearing is interpreted as rotation, and some as stretch. This may be important if the matrix is decomposed with the purpose of selectively recomposing the matrix while replacing various transformation components. In this case, consider using [transform::Explode|Node:apex/transform--Explode], which has an explict treatment for shears. 
+
+NOTE:
+    If matrix __m__ has a reflection, the __rigid__ matrix will also contain a reflection.
+
+@inputs
+
+::m: 
+    #type: Matrix3, Matrix4
+    The input matrix to decompose.
+
+@outputs
+
+::rigid: 
+    #type: Matrix3, Matrix4
+    An orthogonal rotation matrix representing the closest orientation to the input matrix __m__.
+
+::stretch: 
+    #type: Matrix3
+    A stretch matrix composed of the additional scaling and shearing components left over once the rigid rotation matrix has been computed.
+
+::success: 
+    #type: Bool
+    Returns True if the decomposition is successful. The decomposition fails if the input matrix is singular.
+
+@related
+- [Node:apex/transform--Explode]

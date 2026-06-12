@@ -1,0 +1,114 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: agentcharacterunpack
+#icon: SOP/kinefx-agentcharacterunpack
+#tags: agent, character, animation, retargeting
+#since: 18.5
+
+= Agent Character Unpack =
+
+"""Extracts the rest geometry, skeleton, and animation from an agent primitive."""
+
+This SOP unpacks an [agent primitive|/crowds/agents] into a SOP rig. It is a higher-level wrapper based on the more generic [Agent Unpack SOP|Node:sop/agentunpack].
+
+The first output contains the character's rest geometry, which is unpacked using the agent's [current layer|/crowds/agents#currentlayers].
+For any deforming shape bindings in the layer, the shape's rest geometry is unpacked.
+For any static shape bindings in the layer, the shape is output as a packed primitive, and the `boneCapture` attribute for the primitive's point is assigned a weight of 1 for the joint that the shape was attached to.
+This will rigidly deform the shape when the [Joint Deform SOP|Node:sop/kinefx--jointdeform] is applied.
+
+The second output provides the agent's capture pose.
+The skeleton is represented with a point for each joint, and a two-point polygon between each child joint and its parent.
+
+The third output provides the agent's current pose in the same geometry representation as the capture pose, and is time-dependent.
+This output is equivalent to the geometry produced by [Agent Animation Unpack|Node:sop/kinefx--agentanimationunpack].
+
+@parameters
+
+== Unpack ==
+
+Group:
+    #id: group
+
+    Specifies the input agent(s) to unpack.
+
+Group Type:
+    #id: grouptype
+
+    The type of group that __Group__ specifies.
+
+    Guess from Group:
+        Infers the type of group that is specified based on the contents of __Group__.
+
+    Points:
+        Unpacks the agents from the specified point group.
+
+    Primitives:
+        Unpacks the agents from the specified primitive group.
+
+~~~ Geometry ~~~
+
+    Shapes:
+        #id: shapefilter
+        Specifies a list or pattern of shape names to include from the agent layer when unpacking the agent.
+
+    Shape Name Attribute:
+        #id: shapeattrib
+        Creates a primitive string attribute that records the name of the source agent shape.
+
+    Transfer Attributes:
+        #id: geo_transferattrs
+        Specifies a list or pattern of attributes to transfer from the agent primitive to the unpacked skin geometry.
+
+    Transfer Groups:
+        #id: geo_transgroups
+        Specifies a list or pattern of groups to transfer from the agent primitive to the unpacked skin geometry.
+
+~~~ Skeleton ~~~
+
+    Output:
+        #id: output
+        Specifies whether to output the agent's current pose (__Current Pose__), or the pose sampled from a specific agent clip (__Agent Clip Pose__).
+
+    Agent Clip Name:
+        #id: agentclipname
+        When __Output__ is __Agent Clip Pose__, specifies which of the agent's clips to sample.
+
+    New Clip Name:
+        #id: clipname
+        #contentfrom: kinefx--usdanimimport#clipname
+
+    Rig Color:
+        #id: rigcolor
+        #contentfrom: agentunpack#skeletoncolor
+
+    Transfer Attributes:
+        #id: skel_transferattrs
+        Specifies a list or pattern of attributes to transfer from the agent primitive to the skeleton geometry.
+
+    Transfer Groups:
+        #id: skel_transgroups
+        Specifies a list or pattern of groups to transfer from the agent primitive to the skeleton geometry.
+
+== Timing ==
+
+:include standard_kinefx_timing_parms_with_speed:
+
+@attributes
+
+:include _kinefx_common#clipinfo:
+
+@inputs
+
+Agents:
+    Agent primitive(s) to unpack.
+
+@outputs
+
+:include standard_kinefx_importoutputs:
+
+@related
+- [Node:sop/kinefx--agentanimationunpack]
+- [Node:sop/kinefx--usdcharacterimport]
+- [Node:sop/kinefx--fbxcharacterimport]
+- [Node:sop/agentunpack]

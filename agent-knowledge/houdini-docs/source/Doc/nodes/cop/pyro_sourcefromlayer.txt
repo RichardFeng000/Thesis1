@@ -1,0 +1,155 @@
+#type:     node
+#context:  cop
+#internal: pyro_sourcefromlayer
+#icon:     COP/pyro_sourcefromlayer
+#since:    21.0
+
+= Pyro Source from Layer =
+
+"""Sources from a layer's envelope into a VDB."""
+
+This operation will update a Float VDB according to an envelope described by Mono layers.
+
+NOTE:
+    This does not activate any voxels, so any sources outside of activated areas will have no effect.
+
+@parameters
+
+Method:
+    #id: method
+    
+    How to update the VDB from the envelope values.
+    
+    Set:
+        Replace the value.
+        
+    Add:
+        Add to the current value.
+        
+    Minimum:
+        Take the minimum of the current value with the envelope values.
+        
+    Maximum:
+        Take the maximum of the current value with the envelope values.
+        
+    
+Border:
+    #id: border
+
+    The wrapping mode of the reference layers can be used to make tiling sources.  However, it is often expected for the source to not be present past the layer, so this allows just in time overriding of the border type.
+
+    Auto will use the input's border type.
+
+    See [Border types|/copernicus/glossary#border] for more information.
+    
+== Shape ==
+
+Thickness:
+    #id: thickness
+    
+    A global scale on the `thickness` input, allowing a 0-1 layer to be rescaled to world units.
+    
+Scale by Timestep:
+    #id: dotimestep
+    
+    Scale the envelope values by the current timestep.  In __Add__ mode, this ensures the same amount will be added over a second even if substepping occurs.
+    
+Amount:
+    #id: amount
+    
+    The density to use for voxels in the envelope.  This is scaled by the `density` input.
+    
+Falloff:
+    #id: falloff
+
+    The density is scaled by the falloff ramp.  The left side is the outer surface of the envelope.  The distance along the ramp is based on the distance from the surface scaled by the global thickness (rather than the local thickness). This ensures that thin areas also decrease in magnitude.
+    
+    
+    
+== Enable Noise ==
+
+Noise Enable:
+    #id: noise_enable
+    
+    Enable scaling the value by a noise function.
+
+Noise Scale:
+    #id: noise_scale
+    
+    How much to scale the value by.
+    
+Element Size:
+    #id: noise_elemsize
+    
+    The size in world space of the feature size of the noise.
+    
+Element Scale:
+    #id: noise_elemscale
+    
+    The anisotropic scaling of the noise feature sizes.
+    
+Noise Offset:
+    #id: noise_offset
+    
+    The offset of the noise in noise-space, the first three are the spatial offset and the fourth the time offset.
+    
+Noise Pulse:
+    #id: noise_pulse
+    
+    The time in seconds for the feature size of the noise's change over time.  This is roughly the rate at which it will seem to pulse.
+    
+    
+== Enable Distortion ==
+
+Distort Enable:
+    #id: distort_enable
+
+    Enable distorting of the shape of the sphere by a noise function.
+    
+Distort Scale:
+    #id: distort_scale
+
+    How far to distort in worldspace.
+    
+    
+Element Size:
+    #id: distort_elemsize
+    
+    The size in world space of the feature size of the noise.
+    
+Element Scale:
+    #id: distort_elemscale
+    
+    The anisotropic scaling of the noise feature sizes.
+    
+Distort Offset:
+    #id: distort_offset
+    
+    The offset of the noise in noise-space, the first three are the spatial offset and the fourth the time offset.
+    
+Distort Pulse:
+    #id: distort_pulse
+    
+    The time in seconds for the feature size of the noise's change over time.  This is roughly the rate at which it will seem to pulse.
+    
+@inputs
+    source:
+        A Float VDB to apply the source to.
+
+    thickness:
+        A Mono layer specifying how thick the envelope is at each pixel.
+
+    height:
+        A Mono layer specifying where the envelope's center line will be, as measured from the layer itself.
+
+    density:
+        A Mono layer specifying the density of the envelope.
+
+@outputs
+    result:
+        The source VDB modified by the layer source.
+
+@related
+- [Node:cop/pyro_sourcefromlayer]
+- [Node:cop/layertovdbleafpoints]
+

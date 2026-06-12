@@ -1,0 +1,121 @@
+= Split Point Instancers =
+#type: node
+#context: lop
+#internal: splitpointinstancers
+#icon: LOP/splitpointinstancers
+#since: 19.0
+
+"""Splits a point instancer into two or more instances, which divide up the original instances."""
+
+
+== Overview ==
+
+See [Instancing in USD|/solaris/glossary#instancing] for information on how point instancing works in USD.
+
+This node creates the _appearance_ of splitting the instances in an instancer into multiple instancers, by creating references to the original instancer, and then hiding or deleting instances inside the instancers.
+
+Splitting instancers may be useful for optimizations or scene management, such as render passes or light linking.
+
+The node supports different methods for splitting point instancers, see the __Split Method__ parameter below.
+
+
+@locals
+
+You can use these local variables in the __Duplicate Instancer Name__ string parameter. In a string parameter you need to enclose [expression functions|/expressions/] and locals in backticks for them to be evaluated.
+
+`@copy`:
+    A number which increases for each new instancer. This is a simple way to ensure unique names for new instancers.
+
+`@numcopy`:
+    The total number of new instancers created by this node.
+
+`@src`:
+    An index into the list of instancers to split in the __Instancers__ parameter (starting at `0`), indicating which instancer is being split. For example, if an expression is being evaluated for a new instancer being split off from the third instancer in the list, this variable will be `2`.
+
+`@numsrc`:
+    The total number of instancers to split listed in the __Instancers__ parameter.
+
+`@srcname`:
+    When evaluated for a new instancer, this is the name of the "source" instancer it is being split off from.
+
+`@srcpath`:
+    When evaluated for a new instancer, this is the full prim path of the "source" instancer it is being split off from.
+
+
+@parameters
+
+Split Method:
+    #id: splitmethod
+
+    How to create a new instancer or instancers from the existing instancer.
+
+    Prototypes:
+        Creates a new instancer taking all the instances that instance a particular prototype prim, or group all instances into new instancers based on the prototype (see the __Per Prototype__ parameter).
+
+    Point Instances:
+        Creates a new instancer with a selected set of instances from an existing instancer.
+
+    Attribute:
+        Group the instances in the original instancer into new instancers based on the value of an attribute. For example, an instancer containing all points where `@type=apple`, an instancer containing all points where `@type=pear`, and so on.
+
+Per Prototype:
+    #id: perprototype
+
+    When __Split Method__ is __Prototypes__ and this is _off_ (the default), the list of prototypes in the __Prototypes__ parameter are split off into _one_ new instancer. When this is _on_, each of the prototypes are split into separate new instancers.
+
+Instancers:
+    #id: instancers
+    When __Split Method__ is __Prototype__ or __Attribute__, this is a space-separated list of the instancer prims to split.
+
+Point Instances:
+    #id: instances 
+    #contentfrom: _instances#instances
+
+Prototypes:
+    When __Split Method__ is __Prototypes__, this is a space-separated list of paths to the prototype prims to split out into a new instancer or instancers (see the __Per Prototype__ parameter).
+
+Attribute:
+    #id: attribute
+
+    The name of a USD array attribute on the instancer to use to split instances. All instances with the same value for this attribute will be split into a new instancer.
+
+Duplicate Instancer Name:
+    #id: duplicatename
+
+    This parameter is evaluated to get the name for each newly-created instancer prim. Prim names must be unique among siblings.. You can embed [expression functions|/expressions/] and [locals|#locals] by enclosing them in backticks. The default string (<code>&#96;@srcname&#96;&#95;&#96;@copy&#96;</code>) builds a new name using the original instancer name (`@srcname`, inside backticks so it's evaluated as an expression), a literal underscore, and a number (`@copy`, again in backticks). See the list of available local variables above.
+
+Modify Source Primitive:
+    #id: modifysource
+
+    What to do with the original instancer prim. The default is __Source Primitives Are First Duplicates__.
+
+    Deactivate Source Primitives:
+        Set the original instancer prim to "inactive". Create a "new" instancer (with a new name computed from the __Duplicate Instancer Name__ parameter) by referencing the original. This hides the original instancer from view, and prevents changes to the source (which would affect all of the newly created instancers).
+
+    Hide Source Primitives:
+        Set the visibility of the original instancer prim to "invisible". Create a "new" instancer (with a new name computed from the __Duplicate Instancer Name__ parameter) by referencing the original. This hides the original instancer from view, but allows changes to it, which can affect the newly created instancers.
+
+    Source Primitives Are First Duplicates:
+        Leave the original instancer (with its original name), treat it as one of the "split off" instancers. Changes to the original instancer will affect the newly created instancers. But changes to one of the newly created instancers will not affect the others.
+
+Reference Type:
+    #id: reftype
+
+    How to generate the new instancer(s). __Reference__ (the default) creates a reference to the original instancer and then authors changes on the reference. __Copy__ authors a completely new prim using data copied from the original. Don't use __Copy__ unless you have a specific reason.
+
+Prune Unused Instances:
+    #id: piprunemethod
+
+    What to do with instances that have been "split out" into new instancers. __Hide__ adds the pruned point IDs to the `invisibleIds` array to make them invisible. __Delete__ resizes the instancer arrays in order to remove the pruned instances.
+
+Prune Unused Prototypes:
+    #id: protoprunemethod
+
+    When __Split method__ is __Prototypes__, what to do with prototypes that have been "split out" into new instancers. __Hide__ sets the visibility of the pruned prims to hidden. __Deactivate__ sets the prims to inactive.
+
+
+@related
+
+- [Node:lop/duplicate]
+- [Node:lop/modifypointinstances]
+- [Node:lop/editprototype]

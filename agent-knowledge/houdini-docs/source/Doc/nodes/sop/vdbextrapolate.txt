@@ -1,0 +1,145 @@
+#type: node
+#context: sop
+#internal: vdbextrapolate
+#icon: COMMON/openvdb
+#since: 19.0
+#verb_since: 19.0
+
+#tags: vdb
+
+= VDB Extrapolate =
+
+"""Extrapolate a VDB signed distance field."""
+
+This node extrapolates signed distance fields stored as VDB volumes.
+Optionally, extrapolation can be masked with another VDB, so that
+new distances are computed only where the mask is active.
+
+@parameters
+
+Source Group:
+    #id: group
+
+    A subset of the input VDB scalar grid(s) to be processed
+    in an operation involving Fast Sweeping.
+
+    See [specifying volumes|/model/volumes#group]).
+
+Extension Group:
+    #id: extfields
+
+    Arbitrary VDB fields picked up by this group
+    will be extended off an iso-surface of a scalar VDB (fog/level set)
+    as specified by the __Source Group__.  This group is only used
+    when the __Operation__ parameter is set to
+    __Extend Field(s) Off Fog VDB__ or __Extend Field(s) Off SDF__.
+
+Mask VDB:
+    #id: mask
+
+    A VDB volume whose active voxels are to be used as a mask
+    (see [specifying volumes|/model/volumes#group]).
+    This mask is only used when the __Operation__ parameter is set to
+    __Expand SDF Into Mask SDF__.
+
+Operation:
+    #id: mode
+
+    The operation to perform
+    _Expand SDF Narrowband__:
+        Dilates the narrowband of an existing signed distance field by a specified
+        number of voxels.
+    __Expand SDF Into Mask SDF__:
+        Expand/extrapolate an existing signed distance field into
+        a mask.
+    __Convert Fog VDB To SDF__:
+        Converts a scalar Fog volume into a signed distance
+        grid. Active input voxels with scalar values above
+        the given isoValue will have NEGATIVE distance
+        values on output, i.e. they are assumed to be INSIDE
+        the iso-surface.
+    __Renormalize SDF__:
+        Given an existing approximate SDF it solves the Eikonal
+        equation for all its active voxels. Active input voxels
+        with a signed distance value above the given isoValue
+        will have POSITIVE distance values on output, i.e. they are
+        assumed to be OUTSIDE the iso-surface.
+    __Extend Field(s) Off Fog VDB__:
+        Computes the extension of several attributes off a Fog volume.
+        The attributes are defined by VDB grids that will be sampled
+        on the iso-surface of a Fog volume (defined by the __Source Group__).
+        The attributes are defined by the __Extension Group__ parameter.
+        This mode only uses the first Fog grid specified by the
+        __Source Group__ parameter.
+    __Extend Field(s) Off SDF VDB__:
+        Computes the extension of several attributes off a signed distance field.
+        The attributes are defined by VDB grids that will be sampled
+        on the iso-surface of a SDF (defined by the __Source Group__).
+        The attributes are defined by the __Extension Group__ parameter.
+        This mode only uses the first SDF grid specified by the
+        __Source Group__ parameter.
+
+Domain Direction:
+    #id: sweepdomain
+        Which side of the field to sweep values over.   Greater than
+        will only update values greater than the isovalue, while less
+        than will only update values less.  This can be used to only
+        extrapolate outside or inside of an oobject.   All directions
+        will sweep in both directions.
+
+Convert Fog To SDF or Renormalize SDF:
+    #id: convertorrenormalize
+
+    Only works when __Extend Field(s) of Scalar VDB__ is chosen.
+    If checked, it will either convert a Fog Grid to an SDF or it will renormalize an SDF.
+
+    Use this option if one wants to convert the Fog grid specified by the __Source Group__
+    to be an SDF or to renormalize an SDF.
+
+Iterations:
+    #id: sweeps
+
+    The desired number of iterations of the Fast Sweeping algorithm
+    (one is often enough).
+
+SDF Isovalue:
+    #id: sdfisovalue
+
+    Use this to define an implicit surface from the SDF volume.
+
+Fog Isovalue:
+    #id: fogisovalue
+
+    Use this to define an implicit surface from the Fog volume.
+
+Ignore Active Tiles:
+    #id: ignoretiles
+
+    Ignore active tiles in scalar field and mask VDBs.
+
+    This option should normally be disabled, but note that active tiles
+    (sparsely represented regions of constant value) will in that case
+    be densified, which could significantly increase memory usage.
+
+    Proper signed distance fields don't have active tiles.
+
+Dilation:
+    #id: dilate
+
+    The number of voxels by which to dilate the level set narrow band.
+    Works with __Expand SDF Narrowband__ mode of operation.
+
+Dilation Pattern:
+    #id: pattern
+
+    The neighborhood pattern for the dilation operation.
+
+    __Faces__ is fastest. __Faces, Edges and Vertices__ is slowest.
+    but can produce the best results for large dilations.
+    __Faces and Edges__ is intermediate in speed and quality.
+
+@related
+
+- [Node:sop/convertvdb]
+- [Node:sop/vdbrenormalizesdf]
+

@@ -1,0 +1,109 @@
+#type:     node
+#context:  dop
+#internal: gasconvexclipsdf
+#icon:     DOP/gas
+
+= Gas Convex Clip SDF =
+
+"""A microsolver that clips an SDF field with a convex hull."""
+
+The Gas Convex Clip SDF DOP is a microsolver used in building larger fluid simulations. The [Fluid Solver|Node:dop/fluidsolver] and [Smoke Solver|Node:dop/smokesolver] DOPs that allow microsolvers to be added before or after the main solver step to extend or tweak the simulation. Alternatively, advanced users may attempt to build an entire new solver out of microsolvers.
+
+The Gas Convex Clip SDF DOP performs a CSG operation between a signed distance field and a convex hull defined by a set of point. Optionally, the hull can be offset by a voxel or world space distance.
+
+Note that the convex hull is defined as a set of intersecting half planes.  As such, the distance will not be exact for exterior points closest to a convex vertex.
+
+@parameters
+
+Surface Field:
+    #id: surface
+
+    A scalar field to apply a CSG operation with the convex hull.
+    
+Geometry:
+    #id: geo
+
+    The geometry to use to specify a convex hull.  Only the points are
+    used.   If there are no points, it is considered an infinite hull.
+    If there are one to three points, the hull is degenerate and
+    considered fully empty.
+    
+Convex Hull Group:
+    #id: ptgroup
+
+    Subset of points on the geometry to use to generate the convex
+    hull.
+    
+== Number of Planes ==
+
+Additional half planes can be provided.  These will further reduce the
+size of the convex hull as each plane will clip away all the space
+outside of it.
+
+Enable:
+    #id: enable#
+
+    Clips the convex hull by the half plane when set.
+    
+Origin:
+    #id: origin#
+    
+    The center of the half plane.
+    
+Normal:
+    #id: normal#
+
+    The direction facing outside of the halfplane.   All points
+    outside of the half plane will be clipped.
+    
+    
+Operation:
+    #id: operation
+
+    How to combine the convex hull with the existing signed distance
+    field.   Note that this is restricted to the provided bandwidth,
+    so tile-artifacts may be created if the incoming signed distance
+    field is not itself restricted to the bandwidth.
+    
+    Intersect:
+        Only parts of the signed distance field inside the convex hull are kept.
+        
+    Subtract:
+        The convex hull is removed from the signed distance field.
+        
+    Union:
+        The convex hull is merged with the signed distance field.
+        
+    
+Voxel Offset:
+    #id: voxeloffset
+
+    Number of voxels to expand the convex hull outwards.   Negative values will shrink the hull.
+
+    NOTE:
+        This is done by offsetting the half planes so corners are not accurate.
+    
+    
+World Offset:
+    #id: worldoffset
+
+    Distance to expand the convex hull outwards.   Negative values will shrink the hull.
+
+    NOTE:
+        This is done by offsetting the half planes so corners are not accurate.
+    
+Bandwidth:
+    #id: bandwidth
+
+    TO speed computation the signed distance field is made constant
+    rather than computing precisely when it is farther outside or
+    inside of this bandwidth.  The bandwidth is provided in voxels.
+    
+    
+@outputs
+:include standard_data_outputs:
+
+@locals
+:include standard_data_locals:
+
+:include standard_locals:

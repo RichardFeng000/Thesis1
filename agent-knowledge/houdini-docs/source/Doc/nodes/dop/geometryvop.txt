@@ -1,0 +1,171 @@
+#type: node
+#context: dop
+#internal: geometryvop
+#icon: DOP/geometryvop
+#since: 12.5
+
+#tags: volumes
+
+= Geometry VOP =
+
+"""Runs CVEX on geometry attributes."""
+
+The Geometry VOP operation runs CVEX over a set of geometry attributes.  The CVEX shader can be defined as a `.vfl` file, a SHOP, or by building a CVEX VOP network inside this node.  The last is the most straightforward approach.
+
+Binding to the CVEX script controls what attributes are passed to which parameters of the script.  The default AutoBind will use the name of the attributes to determine which parameter they should override.  If that parameter is marked as exported in the CVEX script,
+the attribute will be written to and/or created.  Otherwise, the attribute is just read to get the parameter's values.  
+
+Optionally, you can also bind read-only field parameters.  These will be sampled at the attribute's location in space and passed to CVEX.
+
+
+@parameters
+
+== Vex Setup ==
+
+Vex Source:
+    Where to get the CVEX script from.  Myself will refer to the VOP network built inside this node.  SHOP will use the __Shop Path__ and __Script__ will load the .vex file specified in the script.
+
+Shop Path:
+    The CVEX Shop to apply.
+
+    This can also point to any node that contains a CVEX VOP Network.
+
+    NOTE:
+            Referenced node's parameters will be used.
+
+Script:
+    The CVEX script to apply.
+
+Re-load VEX Functions:
+    When in script mode, this reloads any .vex files to account for updates made outside of Houdini.
+
+Compiler:
+    The command line used by VOPs to compile the inside of this node.
+
+Force Compile:
+    Trigger a recompile of the VOP network.
+
+Evaluation Node Path:
+    VEX functions like `ch()` usually evaluate with respect to this node.
+    Providing a path here can override where the path search starts
+    from.  This is useful for embedding in a digital asset where you
+    would like the top level digital asset to be the search root.
+
+Export Parameters:
+    When a VEX parameter is exported, the bound attribute will be
+    created if it doesn't exist.  This pattern can be used to override
+    the export option on the VEX shader to avoid writing to or creating
+    certain attributes.  The pattern matches the VEX parameter, not
+    the bound attribute.  The attribute will still be bound for reading.
+
+Enable Multithreading:
+    There should be no threading issues with VEX.  In the unlikely
+    event that there are, this will allow you to determine which
+    node is guilty, and work around it without turning off threading
+    on a global scale.
+
+
+== Data Bindings ==
+
+Geometry:
+    The list of the geometry on the object to process.
+
+Group:
+    The subset of that geometry to process.  The type of group must match the __Run Over__ specified.
+
+:include /nodes/sop/_run_over:
+
+Autobind by Name:
+    Will use the name of the attribute to determine which attribute binds with which parameter.  
+
+    Integer attributes will bind to integer parameters.  Float attributes will bind to float, vector, point, matrix, or matrix4 depending on their tuple size.  String attributes will bind to strings.
+
+Attribute Name, VEX Parameter:
+    Manually specifies the bindings of each attribute.  
+
+Field Name, VEX Parameter:
+    Optionally binds Scalar, Vector, Matrix, or Index fields from this object to the CVEX function.  They will be sampled at the current `P` location of each element.
+
+Autobind Groups by Name:
+    Automatically bind any groups to the integer parameter prefixed with `group_`.
+
+Group Name, VEX Parameter:
+    Manually specifies the bindings of each group.
+
+Update Normals If Displaced:
+    If points are being run over, and the `P` attribute is written to,
+    but the `N` attribute is not written to, any incoming normals will
+    become out of date.  When this option is set, vertex and point
+    normals will be updated when this occurs.
+
+VEX Precision:
+    #id: vex_precision
+    VEX can evaluate at 32-bit or 64-bit precision.  64-bit provides
+    higher accuracy, especially for transforms.
+    
+    NOTE:
+        Incoming attributes will preserve their original precision, so using 64-bit VEX on 32-bit positions will convert them to 64-bit, apply the operation, then convert back to 32-bit when writing out.
+    
+    The auto mode will switch between 32-bit and 64-bit depending on the preferred precision of the incoming geometry. When run in 64-bit precision, any created attributes will be 64-bit. When run in 32-bit any created attributes will be 32-bit. Use [Node:sop/attribcast] to change the preferred precision.
+
+
+== Inputs ==
+
+Input 1, 2, 3, 4:
+	These control the four virtual inputs accessible inside of VOPs.
+
+	They can be accessed with the OpInput1-4 wires from the VOP, or with
+	the `@OpInput1-4` string parameters when using VEXpressions.
+
+	They can also be accessed numerically as 0-3 with VEX functions
+	that take an input number.
+
+	None:
+	    No geometry is wired to this input.
+	SOP:
+	    The SOP geometry will be cooked prior to running the VEX and
+	    the result wired to this input.
+	DOP Data:
+	    Data in the current simulation to reference.  Specified as
+	    an object/data, for example, `pyro1/vel` to refer to the velocity
+	    field of the `pyro1` object (which will show up as three volume
+	    primitives).
+	Myself:
+	    Referring to the geometry currently being processed is
+	    special as you have to ensure a copy is made so the VEX
+	    functions can refer to its original form.  This handles
+	    that for you.
+	Nth Context Geometry:
+	    These refer to the SOPs wired into the parent DOP Network itself.
+	Myself (No Reads from Outputs):
+	    Refers the currently processed geometry.  Does not make a copy
+	    so it is up to the user to ensure no reads are made from
+	    any attributes that are bound.
+
+SOP Path:
+    #id: bindgeoinput
+    Path to a SOP to wire in.
+
+DOP Data:
+    #id: binddopinput
+    Object/data path of a piece of DOP data in THIS simulation to wire in.
+    If __Use This Object's Data__ is enabled, this specifies the data path for data attached to the currently solved object.
+
+Use This Object's Data:
+    #id: binddopuseself
+    When enabled, the __DOP Data__ specifies the name of data attached to the currently solved object.
+    This is usually equivalent to `$OBJID/DataName`, but using `$OBJID` requires one to set the __Solver Per Object__ toggle which prevents mutual affectors from working with solvers such as RBD.
+    If the referenced data is the geometry being currently processed, a copy is made (similar to the __Myself__ binding option).
+
+== Solver ==
+
+:include standard_gas_timestep:
+
+:include standard_solver_parms:
+
+@inputs
+:include standard_data_inputs:
+
+@outputs
+:include standard_data_outputs:
+

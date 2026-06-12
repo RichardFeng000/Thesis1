@@ -1,0 +1,97 @@
+#type: node
+#context: top
+#internal: topfetch
+#icon: TOP/topfetch
+#tags: fetch
+#since: 17.5
+
+= TOP Fetch  =
+
+"""Cooks another TOP network."""
+
+This node can be used to cook a different TOP network. The other network can
+exist in the same .hip file or an external file, and will be cooked via the
+active scheduler. The other TOP network is evaluated in a separate process from the current one.
+
+This node works in two steps.  First work items are generated to cook the external TOP network referred to by the __TOP Path__ parameter.  The attributes and input files associated with each work in this node are made accessible to the fetched network using the standard work item JSON format. The path to the JSON file is exported as `$PDG_FETCH_JSON_FILE` in the environment used to cook the fetched network. The fetched network can use a [TOP Fetch Input|Node:top/topfetchinput] node to load that work item into its own network.
+
+When the remote TOP network is cooked, the work items on the output node of that network are saved to disk and reported back to PDG.  Then these items are re-created in the __TOP Fetch__ node. The items visible on the __TOP Fetch__ node are those re-created
+items.
+
+TIP:
+    The `$HH/help/files/pdg_examples/top_topfetch` example shows how you can use this node to fetch a TOP network.
+
+@parameters
+
+== TOP Fetch == 
+
+:include processor_common#pdg_workitemgeneration:
+
+TOP Path:
+    #id: toppath
+
+    The path to the TOP network within the `.hip` file specified in the __Hip
+    File Path__ parameter.
+
+Hip File Path:
+    #id: hipname
+
+    The path to the `.hip` file that contains the TOP network to fetch.
+
+Custom Output Dir:
+    #id: outputdir
+
+    When on, this parameter determines where the output `.json` files are written to for the work items that were fetched from __TOP Path__. When off, the `.json` files are written to the working directory of the scheduler used to cook the fetched node.
+
+Cook Type:
+    #id: cooktype
+
+    Determines how the output node in the target TOP network is cooked. By default, the output node is cooked directly which in turn triggers a cook of all inputs and upstream work items in the graph. However, it's also possible to explicitly cook the individual work items in the output node, which will cook the minimal set of upstream dependencies instead.
+
+Verbosity:
+    #id: verbosity
+
+    Determines the verbosity of log messages printed by the TOP Fetch tasks. By default, only information about failed tasks is logged.
+
+Print Failed Tasks Logs:
+    id: printlogs
+
+    When this parameter is enabled, the work item output logs for any failed tasks are also printed to the log of the TOP Fetch task.
+
+Cook Sequentially:
+    #id: sequential
+
+    When on, work items in this node will cook one at a time in the order they appear in the node. Once one of the TOP fetch work items fails, the remaining work items will also be marked as failed as well. Otherwise, if the toggle is disabled, work items in this node will cook in parallel.
+
+Load Work Items from Fetched Network:
+    #id: expand
+
+    When on, this parameter recreates the output work items from the fetched network in this node. In order to do this, the node is set to _dynamic_ because it relies on cooked outputs produced during the fetch operation. When off, the node creates exactly one work item for each fetch operation, and the node is set to _static_ because it no longer depends on cooked outputs. Output work items are stored in a `.json` file on those work item(s).
+
+Keep Failed Work Items:
+    #id: keepfailed
+
+    When on, outputs from failed work items in the fetched network are imported and recreated by the TOP Fetch node. Otherwise, failed work items are ignored. This parameter can only be used when __Load Work Items from Fetched Network__ is enabled.
+
+Preserve Work Item Indices:
+    #id: preserveindices
+
+    When on, work items loaded from the fetched network will keep their original index values. Otherwise, the index of the fetched work items will be set to the index of the parent work item for the fetch task. This parameter can only be used when __Load Work Items from Fetched Network__ is enabled.
+
+== Schedulers ==
+
+:include processor_common#topscheduler:
+
+:include processor_common#pdg_schedulewhen:
+
+:include processor_common#pdg_workitemlabel:
+
+:include processor_common#pdg_workitemlabelexpr:
+
+:include processor_common#pdg_workitempriority:
+
+:include processor_common#pdg_workitempriorityexpr:
+
+
+@related
+- [Node:top/topfetchinput]

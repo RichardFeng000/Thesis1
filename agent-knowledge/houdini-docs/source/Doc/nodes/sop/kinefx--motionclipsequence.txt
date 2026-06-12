@@ -1,0 +1,407 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: motionclipsequence
+#icon: SOP/kinefx-motionclipsequence
+#tags: animation
+#version: 2.0
+#since: 19.0
+
+= MotionClip Sequence =
+
+"""Concatenates two MotionClips."""
+
+
+This SOP appends the second MotionClip input to the first with blending to create
+a smooth transition.
+
+@state
+
+This viewport state allows you to visualize a MotionClip or its evaluated poses over time using a color ramp, and is available for every MotionClip SOP node that outputs a MotionClip.
+
+~~~ MotionClip viewport state interaction ~~~
+    :include /nodes/sop/_kinefx_common#motionclipstateinteract/:
+
+~~~ MotionClip viewport state toolbar ~~~
+    :include /nodes/sop/_kinefx_common#motioncliptoolbar/:
+
+@parameters
+
+Group:
+    #id: joints
+
+    Only the joints in this group of the second MotionClip are sequenced. The rest of the joints remain in their final positions from the end of the first MotionClip.
+
+== Locomotion ==
+
+    These parameters manage how the locomotion of the MotionClips are computed and sequenced.
+
+    Sequence Locomotion:
+        #id: sequencetype
+
+        The method used to sequence the locomotion.
+
+        By Shifting the Second Clip:
+            The second MotionClip is shifted so that it begins where the first MotionClip ended.
+
+        By Blending Velocity:
+            The velocity of each frame of the input MotionClips is blended and used to sequence each frame of the output MotionClip.
+
+    Locomotion:
+        #id: locomotion
+        
+        The method used to determine the locomotion of the MotionClips and sequence them.
+
+        None:
+            The locomotion of the MotionClips is not computed, and the MotionClips are not sequenced without translating or rotating the second clip.
+        
+        Existing Locomotion:
+            The locomotion is obtained from the `__locomotion__` point of the MotionClips. This point should be created by the [Extract Locomotion SOP|kinefx--extractlocomotion] and be present in both MotionClips.
+
+        Compute Locomotion:
+            The locomotion of the MotionClips is computed by this node.
+
+    Shift Second Clip:
+        #id: shiftsequence
+
+        The number of frames to shift the second clip.
+
+        If the value is `0`, the second MotionClip starts at the end position and orientation of the first MotionClip.
+
+        If the value is negative `n`, the second MotionClip is shifted so that it starts at the position and orientation of the skeleton `n` frames before the last frame of the first MotionClip.
+
+        If the value is positive `n`, the second MotionClip is shifted so that it starts at the position and orientation of the skeleton `n` frames after the beginning of the _second_ MotionClip, had it not been shifted.
+
+        This parameter is available when __Sequence Locomotion__ is set to __By Shifting the Second Clip__, and __Locomotion__ is set to __Use Existing Locomotion__ or __Compute Locomotion__.
+
+        TIP:
+            If you want the MotionClip to continue moving forward between the first and second clips, try setting this to `1`.
+
+        TIP:
+            When using the blend __Method__ of __Overlap Sequences__, try setting the value of this to `'1 - ch("region")'` so that the first frames involved in the blend overlap.
+
+    Apply Locomotion:
+        #id: applylocomotion
+
+        When __Locomotion__ is set to __Existing Locomotion__, turning this on shifts the output animation by its locomotion.
+
+    Locomotion Source:
+        #id: locomotionsource
+
+        When __Locomotion__ is set to __Compute Locomotion__, this is the source of the locomotion of the MotionClip.
+
+        Joint:
+            A joint in the skeletons of the MotionClips is used as a reference for extracting the locomotion.
+
+        Center of Mass:
+            The center of mass of the skeletons of the MotionClips is computed and used as a reference for extracting the locomotion.
+
+    Locomotion Joint:
+        #id: locomotionjoint
+
+        When __Locomotion Source__ is set to __Joint__, this is the name of the joint in the input MotionClips that is used for translating and rotating the second clip to the end of the first clip.
+
+    COM Joint:
+        #id: comtargetname
+
+        When __Locomotion Source__ is set to __Center of Mass__, this is the name of the center of mass joint in the input skeleton to use as a reference for extracting the translation and orientation.
+
+    Configuration Attribute:
+        #id: configurationattrib
+        
+        When __Locomotion Source__ is set to __Center of Mass__, this is the name of the configuration point attribute from which to read the `mass` and `local_com` attributes.
+        See the [Configure Joints SOP|Node:sop/kinefx--configurejoints].
+
+    ~~~ Translation ~~~
+
+        These parameters manage how the position of the locomotion of the MotionClips are computed and sequenced.
+
+        These parameters are available when __Locomotion__ is set to __Compute Locomotion__.
+
+        Match Translation:
+            #id: matchtranslation
+
+            When __Sequence Locomotion__ is set to __By Shifting the Second Clip__, this is the method of choosing the joint that begins at the translation where the previous clip left off.
+
+            None:
+                Do not match translations.
+
+            Locomotion Joint:
+                The joint provided in the __Locomotion Joint__ parameter is chosen.
+
+            Custom Joint:
+                The joint provided in the __Translation Joint__ parameter is chosen.
+
+        Translation Joint:
+            #id: relativejointtranslations
+
+            When __Sequence Locomotion__ is set to __By Shifting the Second Clip__, and __Match Translation__ is set to __Custom Joint__, this is the joint that begins at the translation where the previous clip left off.
+
+        Shift Axes:
+            #id: shiftaxes
+
+            When __Match Translation__ is set to __Locomotion Joint__ or __Custom Joint__, these specify the axes to translate the second clip.
+    
+    ~~~ Orientation ~~~
+
+        These parameter manage how the orientation of the locomotion of the MotionClips are computed and sequenced.
+
+        These parameters are available when __Locomotion__ is set to __Compute Locomotion__.
+
+        Method:
+            #id: orientationmethod
+
+            Specifies around which axes to match the orientation. 
+
+            None:
+                Do not match orientations.
+
+            Around Up Axis:
+                Match the orientation around the Up axis of the character. The Up axis is deduced from the viewport orientation option.
+
+            Around All Axes:
+                Match the orientation around all axes of the character.
+
+            Custom:
+                Customize the axis and method you want to use for extracting the orientation of the character.
+
+        Ground Plane:
+            When __Method__ is set to __Around Up Axis__, this plane is treated as the ground for the purpose of determining the Up axis. 
+
+        Up Axis:
+            When __Method__ is set to __Around Up Axis__, this specifies the method to use when extracting the orientation around the Up axis. 
+
+            Use Joint Orientation:
+                Extracts the orientation by pulling out the Euler angles from the locomotion joint, and uses those to extract orientation data around the chosen axis.
+
+            Direction Between Joints:
+                Extracts the orientation by specifying an extra joint and drawing a direction vector between the locomotion joint and the joint specified in __Look At Joint__. This direction vector is projected on the relevant plane and is used to determine the orientation around the chosen axis.
+
+        Look At Joint:
+            #id: updirvector
+
+            When __Up Axis__ is set to __Direction Between Joints__, this specifies an extra joint that acts as the tip of the direction vector.
+
+        Rotation Order:
+            When __Method__ is set to __Custom__, this specifies the rotation order to use when extracting the orientation from the character animation.
+
+        X Axis:
+            #id: xorientationmethod
+        
+            When __Method__ is set to __Custom__, this specifies the method to use when extracting the orientation around the X axis.
+
+        Y Axis:
+            #id: yorientationmethod
+        
+            When __Method__ is set to __Custom__, this specifies the method to use when extracting the orientation around the Y axis.
+
+        Z Axis:
+            #id: zorientationmethod
+        
+            When __Method__ is set to __Custom__, this specifies the method to use when extracting the orientation around the Z axis.
+
+== Attributes ==
+
+    These parameters are used to determine the attributes from the input MotionClips that become animated on the output MotionClip.
+
+    For more details on what distinguishes an animated attribute from a rest attribute, see the __Attributes__ folder on the [MotionClip Evaluate SOP|kinefx--motionclipevaluate].
+
+    TIP:
+        To maintain the attributes that were previously animated without adding any additional attributes to the poses, turn on __Repack Attributes__, clear __Rest Attributes__, and set __Animated Attributes__ to `*`. These are the default parameter values.
+
+    Repack Attributes:
+            #id: repackattribs
+
+            When turned on, the attributes defined by the __Rest Attributes__ and __Animated Attributes__ patterns are evaluated from the input MotionClips and packed into the output MotionClip's poses.
+            This results in all of these attributes becoming animated attributes on the output MotionClip.
+
+    Rest Attributes:
+        #id: restattribs
+
+        The attributes that are unpacked from the rest pose of each input MotionClip.
+        All attributes that match this pattern become animated attributes on the output MotionClip.
+
+    Animated Attributes:
+        #id: animattribs
+
+        The attributes that are evaluated from the animated poses of the input MotionClips.
+        All attributes that match this pattern remain animated on the output MotionClip.
+
+== Blend ==
+
+    Method:
+        #id: method
+
+        The method of blending.
+
+        Preserve Length:
+            Keeps the total lengths of the input MotionClips the same. Blends the end of the first MotionClip to the first frame of the second MotionClip.
+        
+        Overlap Sequences:
+            Overlaps the end of the first MotionClip with the beginning of the second MotionClip.
+
+        Insert Blend Region:
+            Inserts a region between the MotionClips where blending is done.
+
+    Blend Frames:
+        #id: region
+
+        The number of frames over which the blending is applied.
+
+    Sample Increment:
+        #id: inc
+
+        When turned on, defines the distance between each sample in the blended region.
+
+    ~~~ Locomotion ~~~
+
+        These parameters manage how the locomotion of the MotionClip is blended.
+        The parameters that affect the blend of the locomotion is obtained from the parameters that affect the blend of a joint in the MotionClip.
+
+        Match Blend:
+            #id: blendlocomotion
+
+            The method of choosing the joint from which the parameters and attributes that affect the blend of the locomotion is obtained.
+
+            None:
+                No joint is chosen, and the locomotion is not blended.
+
+            Locomotion Joint:
+
+                If __Locomotion__ is set to __Compute Locomotion__, and __Locomotion Source__ is set to __Joint__, the joint provided by __Locomotion Joint__ is chosen. Otherwise, the `__locomotion__` joint is chosen.
+
+            Custom Joint:
+                The joint provided by __Blend Joint__ is chosen.
+
+        Blend Joint:
+            #id: blendjoint
+
+            When __Match Blend__ is set to __Custom Joint__, the parameters and attributes that affect the blend of the locomotion of this joint are used to blend the locomotion of the animation.
+
+    ~~~ Attributes ~~~
+
+        These parameters affect the attributes that are blended in the blend region, and the shape of the blend for each joint.
+
+        Point Attributes:
+            #id: ptblend
+    
+            The point attributes of the joints that are blended, in addition to the `P`, `transform`, and `localtransform` attributes.
+    
+        Blend Mode:
+            #id: blendmode
+    
+            The mode used to determine how each joint is blended.
+    
+            All Joints:
+                All joints are blended using the same parameters.
+    
+            By Joint Group:
+                A set of blending parameters can be defined for any number of joint groups.
+    
+            By Attribute:
+                The blend shape and bias are determined from point attributes in the rest frame of one of the two clips.
+    
+        ~~~ All Joints ~~~
+    
+            These parameters are available when __Blend Mode__ is set to __All Joints__.
+    
+            Blend Type:
+                #id: shape
+    
+                The type of the blending function.
+    
+                Linear:
+                    Linear shape.
+
+                Ease in Ease out:
+                    Smooth on entry and exit.
+    
+                Ease In:
+                    Smooth on entry.
+
+                Ease Out:
+                    Smooth on exit.
+
+            Bias:
+                #id: bias
+    
+                The bias of the blend. `0` biases toward the base, and `1` biases toward the layer.
+        
+        ~~~ By Joint Group ~~~
+        
+            These parameters are available when __Blend Mode__ is set to __By Joint Group__.
+     
+            Number of Joint Groups:
+                #id: numgroups
+    
+                The number of joint groups that are blended between the clips. If a joint belongs to multiple groups, it is blended based on the parameters of the first group to which it belongs.
+    
+            Joint Group:
+                #id: jointgroup0
+    
+                A group of the topology skeleton's joints that are blended between the two clips.
+    
+            Blend Type:
+                #id: blendtype0
+    
+                The type of the blending function for this joint group.
+    
+                Linear:
+                    Linear shape.
+                
+                Ease in Ease out:
+                    Smooth on entry and exit.
+    
+                Ease In:
+                    Smooth on entry.
+                
+                Ease Out:
+                    Smooth on exit.
+                
+            Bias:
+                #id: bias0
+    
+                The bias of the blend for this joint group. `0` biases toward the beginning and `1` biases toward the end.
+        
+        ~~~ By Attribute ~~~
+    
+            These parameters are available when __Blend Mode__ is set to __By Attribute__.
+    
+            Attribute Source:
+                #id: attribsource
+    
+                The MotionClip from which the attributes are taken.
+    
+                First Clip:
+                    The attributes are taken from the rest frame of the first clip.
+    
+                Second Clip:
+                    The attributes are taken from the rest frame of the second clip.
+            
+            Blend Type Attribute:
+                #id: blendtypeattrib
+    
+                The name of the attribute that determines the blend type.
+            
+            Bias Attribute:
+                #id: biasattrib
+    
+                The name of the attribute that determines the bias.
+
+@inputs
+
+    First MotionClip:
+        The first MotionClip.
+    
+    Second MotionClip:
+        The second MotionClip.
+
+@outputs
+
+    MotionClip:
+        A MotionClip that is made up of the MotionClip on the first input followed by the MotionClip on the second input.
+
+@related
+    - [Node:sop/kinefx--motionclip]
+    - [Node:sop/kinefx--configurejoints]
+

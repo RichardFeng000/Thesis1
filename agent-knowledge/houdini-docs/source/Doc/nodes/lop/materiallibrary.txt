@@ -1,0 +1,134 @@
+= Material Library =
+#type: node
+#context: lop
+#internal: materiallibrary
+#icon: LOP/materiallibrary
+#since: 17.0
+
+"""Authors USD material primitives from shader VOP nodes."""
+
+
+== Overview ==
+
+NOTE:
+    In Houdini 20, the Material Library LOP's way of creating materials changed fundamentally. In previous versions you could access all shader nodes from the library's root level. This often lead to confusion, because it was possible to mix incompatible shader nodes. Now, shaders are created inside subnets:
+
+    * Karma Material Builder
+    * USD MaterialX Builder
+    * VEX Material Builder
+    * USD Preview Material Builder
+
+    The new approach also filters the nodes in the tab menu and it's, for example, not possible to add MaterialX nodes to a VEX subnet.
+
+This node translates shader VOP nodes into USD material primitives. 
+
+A newly created Material Library node uses a pattern asterisk `*` in the __Material VOP__ parameter to match children VOP nodes inside the LOP and translate them into USD materials. See [USD materials|#usdmat] below.
+
+Alternatively, this LOP can also import Houdini VOP materials from other VOP networks (such as `/mat`), using __Auto-fill Materials__ button.
+
+== Tips ==
+
+* You can use patterns in the __Material VOP__ parameter.
+
+* You can define a common USD path for all materials, using __Material Path Prefix__ parameter. Any material whose __Material Path__ multi-parm instance is not an absolute path will use it as a prefix.
+
+* The __Material Path Prefix__ parameter can be used to specify either the ancestor primitive (if the path ends with a slash), or the ancestor path and the shader primitive name prefix (if the path does not end with a slash).
+
+* If you want to re-do importing all materials (for example, to grab new materials), click __Clear__ in the multi-parm, then click __Auto-fill Materials__ again.
+
+* Even though this node allows you to assign the material at the same time you import it, we recommend you use a separate node ([Material Linker LOP|Node:lop/materiallinker] or [Assign Material LOP|Node:lop/assignmaterial]) to assign materials. Keeping the two operations separate makes your network easier to understand for others.
+
+* [Parameter VOPs|Node:vop/parameter] set to __Subnet Connector__ can be used within a Material Builder subnet, to promote a public interface. These inputs are editable using an [Edit Material Properties LOP|Node:lop/editmaterialproperties].
+
+* Additionally, you can make the USD material interface more Houdini-like using __Edit Parameter Interface__ on the Builder subnet. The Material Library will author the customData `houdini:dialogScript`. This allows users better organization/curate Material interfaces for use Solaris. The [Quick Materials|/solaris/quick_materials] use this mechanism.
+
+
+== USD materials == (usdmat)
+
+Inside the Material Library LOP, the VOP nodes, their parameters, and inputs represent *USD shaders*, their attributes and input connectors.  For example, a [Principled Shader VOP|Node:vop/principledshader] represents a Karma material, and the Pxr Surface VOP represents a USD RenderMan shader.
+
+The [Collect VOP|Node:vop/collect] can gather several shaders for different renderers to create a USD material that contains all of them.
+
+You can connect the shader VOPs can be connected to one another, and the node will translate these as USD shader connections. (For example, if you connect the output of a [USD UV Texture VOP|node:vop/usduvtexture] to the input of a [MtlX USD Preview Surface VOP|Node:vop/mtlxUsdPreviewSurface].)
+
+TIP:
+    To import materials from inside this node, set __Fill > Material Network__ to `.` (a single period).
+
+TIP:
+    You can use a [Visualize VOP|Node:vop/visualize] (((X)) hotkey) to debug the shader node network.  If the shader translator for a given shader node supports output value visualization via the Visualize VOP node, then the USD material will be authored in such a way that geometry will be shaded using the value of the shader node feeding into the Visualize VOP.
+
+@parameters
+
+Auto-generate Preview Surface Shaders:
+    When possible, the LOP will generate a [USD Preview Surface VOP|Node:vop/usdpreviewsurface] primitive. This shader type is part of the USD standard and should be implemented by all USD renderers, so this shader (which may be an approximation of the original shader) should show up in any renderer, even if the renderer doesn't understand the original shader type.
+
+    Note, if textures are involved, the auto-generated preview network will wire the alpha output of a USD Texture Reader primitive to the opacity input of a USD Preview Surface shader primitive. Some renderers, like Storm, are known to mishandle the opacity, leading to artifacts in the viewport. To workaround such cases, you can turn this toggle off and then you can manually create a USD Preview network inside, feeding it to the Collect VOP along with the original surface shader.
+
+Allow Shader Parameter Animation:
+    #id: allowparmanim
+
+    When it is turned off, all USD values are assumed non-animatable and will be authored at a default time code. And, with this option turned on, shader node parameters that are time-dependent will get translated to USD values at non-default time codes, while time-independent parameters will still author a value at a default time code.
+
+    Note, checking parameter time dependency can be costly and may add up to a large portion of the shader translation time. Since the vast majority of shader nodes don't have animated parameters, this toggle is off by default to save the work involved in checking it.
+
+Reference Material Render Vars into Render Products:
+    #id: referencerendervars
+
+    When this checkbox is turned on, the LOP will reference the render vars parent scope primitive (if it exists) into the global render products namespace (i.e., `/Render/Products/Vars`).
+
+    Some shader translators author render vars primitives inside the material, and referencing them into the global location makes it easy for renderers to include them in the render product, without traversing the whole stage to look for materials and information about their potential render vars.  But if this behavior is not desirable, you can toggle this checkbox off.
+
+Parent Primitive Type:
+    #id: parentprimtype
+
+    If the intermediate prims in a material path don't exist, the node will create them. This controls the type of the intermediate prims this node creates.
+
+Material Path Prefix:
+    #id: pathprefix
+
+    This is automatically prefixed to any material paths that are not absolute (do not start with a slash). This lets you specify relative paths in the multi-parm, and set their common USD parent hierarchy in this one parameter.
+
+~~~ Tab Menu ~~~
+
+Tab Menu Mask:
+    Define the node categories you want to show in the tab menu when you dive into the library.
+
+~~~ Fill ~~~
+
+Material Network:
+    Node path to the VOP network containing material nodes to import. The node looks for materials here when you click __Auto-fill Materials__. Set this to `.` (a single period) to use the VOP subnet inside this node.
+
+Container Path:
+    The default parent scene graph path of newly created materials. This is prefixed to the material names to get the material prim path when you click __Auto-fill Materials__.
+
+Auto-fill Materials:
+    Click this to automatically create instances of the multi-parm for each material node in __Fill > Material Network__.
+
+    This button will look for the material VOPs with material flag turned on inside the network  specified in __Fill > Light Filter Network__. Each such node will be filled into own multi-parm instance. The filled entry will also use the __Fill > Container Path__ for the USD path at which to author the USD material translated from that node.
+
+~~~
+
+Number of Materials:
+    The number of materials to import. Set the number or click the plus and minus buttons to add or remove material imports.
+
+Include Only VOPs with Material Flag Set:
+    If __Material VOP__ is a pattern, this excludes nodes that don't have the Material flag on. Default is off.
+    
+Material VOP:
+    The Houdini node path to a VOP node representing a shader or material. This can be a node pattern, in which case this node will import all matched nodes as USD materials.
+
+Material Path:
+    #id: usdpath
+    
+    The scene graph path at which to create the USD prim. If this is an absolute path (starts with a slash), it is used as-is. If this path is relative, it is relative to the path in the __Path Prefix__ parameter.
+
+Assign to Geometry:
+    When this is on, you can assign the newly imported material to USD geometry prims using the __Geometry Path__ parameter below.
+
+Geometry Path:
+    When __Assign to Geometry__ is on, assigns the newly imported material to the primitives listed in this parameter.
+
+
+@related
+
+- [Node:lop/lightfilterlibrary]

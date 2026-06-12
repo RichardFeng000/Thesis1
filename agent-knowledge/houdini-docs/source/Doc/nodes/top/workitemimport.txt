@@ -1,0 +1,167 @@
+#type: node
+#context: top
+#internal: workitemimport
+#icon: TOP/workitemimport
+#tags: work items
+#since: 19.5
+
+= Work Item Import =
+
+"""Import work items from a .json file or another TOP node."""
+
+This node imports work item(s) from a `.json` file on disk or from another TOP node in the scene file, including any attribute data or output files listed on the source work item(s).
+
+@parameters
+
+== Source == (source)
+
+:include processor_common#pdg_workitemgeneration:
+
+Work Item Source:
+    #id: workitemsource
+
+    Determines where work items are imported from.
+
+    TOP Node:
+	Work items are imported from the TOP node specified by the __TOP Path__ parameter. The TOP node is also cooked if necessary.
+
+    Upstream Output File(s):
+	Work items are imported from upstream output files that match the specified __File Tag__.
+
+    Upstream Work Item ID Attribute:
+	Work items are imported using their unique ID from the integer attribute array specified by the __Attribute Name__ parameter.
+
+    Custom File Path:
+	Work items are imported from the `.json` file specified by the __File Path__ parameter.
+
+    Upstream Dictionary Attribue:
+	Work items are imported from an upstream Dictionary attribute, which can contain either a single work item or a work item array. If the dictionary attribute itself is an array, each dictionary is imported indepenently.
+
+TOP Path:
+    #id: toppath
+
+    Specifies the path to the TOP node to import. The TOP node must be in a different TOP graph than this __Work Item Import TOP__ node. 
+
+    This parameter is only available when __Work Item Source__ is set to __TOP Node__.
+
+File Tag:
+    #id: filetag
+
+    Specifies which [file tag|/tops/filetags] to apply to the upstream output files. 
+
+    This parameter is only available when __Work Item Source__ is set to __Upstream Output File(s)__. 
+
+ID Attribute:
+    #id: idattrib
+
+    Specifies the name of the upstream integer array attribute that contains the work item IDs to import. 
+
+    This parameter is only available when __Work Item Source__ is set to __Upstream Work Item ID Attribute__.
+
+Dictionary Attribute:
+    #id: dictattrib
+
+    Specifies the name of the upstream dictionary attribute that contains the serialized work items to import. 
+
+    This parameter is only available when __Work Item Source__ is set to __Upstream Work Item Dictionary Attribute__.
+
+File Path:
+    #id: filepath
+
+    Specifies the path to the `.json` file to import. 
+
+    This parameter is only available when __Work Item Source__ is set to __Custom File Path__.
+
+~~~ TOP Cook Options ~~~
+
+    These parameters allow you to configure how the TOP node is cooked, and they are only available when __Work Item Source__ is set to __TOP Node__. 
+    
+    Evaluation Time:
+        #id: usetime
+
+        Determines the time (in seconds) at which to cook the TOP.
+
+        Work Item Frame:
+            The TOP is evaluated at the frame value specified on the upstream work item.
+
+        Custom Time:
+            The TOP is evaluated at the __Custom Time__ value.
+
+        Network Evaluation Time:
+            The TOP is evaluated at the Houdini playbar time that was set when this TOP network began to cook.
+
+    Custom Time:
+        #id: time
+
+        Configures the time value at which the target TOP node is evaluated.
+
+        This parameter is only available when __Evaluation Time__ is set to __Custom Time__.
+
+    ~~~
+
+    Dirty Before Cook:
+	   #id: topdirty
+
+	   Determines if or when the TOP node should be dirtied before it is cooked.
+
+	   None:
+	       The TOP node is not dirtied.
+
+	   Work Items:
+	       The work items on the TOP node are deleted, but their output files are not removed from disk.
+
+	   Work Items and Output Files:
+	       The work items on the TOP node are deleted and their outputs are removed from disk.
+
+    Generate Only:
+	   #id: topgenerate
+
+	   The TOP node is generated instead of cooked. However, if the TOP node is dynamic, then its input nodes will still cook.
+
+    Evaluate with Work Item Attributes:
+	   #id: topattribs
+
+	   The attributes of the upstream work items are applied to the scene before cooking the TOP node. This also means that the TOP node is invalidated and may need to recook for each input work item for this node.
+
+~~~ Import Options ~~~
+
+    These parameters allow you to configure how imported work items are processed.
+
+    On Attribute Collision:
+	   #id: importcollision
+
+	   Determines what should happen if an imported work item has an attribute that already exist on an upstream input work item. By default, this node prefers to keep upstream attribute values, but you can change this parameter to __Keep Imported Attribute__ instead to ensure that upstream attributes are overwritten by the values found on the imported work item.
+
+	Keep Upstream Attribute:
+	    When an upstream work item and an imported work item have an attribute with the same name, work items on this node will keep the _upstream_ attribute data.
+
+	Keep Imported Attribute:
+	    When an upstream work item and an imported work item have an attribute with the same name, work items on this node will keep the _imported_ attribute data.
+
+	Report Warning:
+	    When an upstream work item and an imported work item have an attribute with the same name, work items on this node will keep the _upstream_ attribute data and a warning is issued.
+
+    Preserve Work Item DataType:
+	   #id: importdatatype
+
+	   When on, PDG will attempt to preserve the custom data type of the imported work items (if possible). Otherwise, the work items will be imported as generic work items.
+
+    Add	Status AttributeS:
+	   #id: importattribs
+
+	   When on, the imported work items will have `itemname`, `itemid`, and `cookedsuccess` attributes created on them to track the names, IDs, and statuses of the original work items.
+
+== Schedulers == (schedulers)
+
+:include processor_common#topscheduler:
+:include processor_common#addjobparms:
+:include processor_common#pdg_schedulewhen:
+:include processor_common#pdg_workitemlabel:
+:include processor_common#pdg_workitempriority:
+
+@related
+- [Node:top/geometryimport]
+- [Node:top/jsoninput]
+- [Node:top/jsonoutput]
+- [Node:top/topfetch]
+

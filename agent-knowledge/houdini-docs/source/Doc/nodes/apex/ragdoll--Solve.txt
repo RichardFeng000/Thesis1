@@ -1,0 +1,311 @@
+#type: node
+#context: apex
+#namespace: apex
+#internal: ragdoll::Solve
+#icon: APEX/ragdoll-Solve
+#tags: apex
+#since: 20.0
+
+= ragdoll::Solve =
+
+"""Applies a ragdoll simulation to one or more characters."""
+
+@inputs
+
+::skeleton:
+    #type: GeometryArray
+    The rest skeletons for each character.
+    The skeleton geometry is expected to provide the [joint limits|Node:sop/kinefx--configurejointlimits] via the __configurationattrib__ point attribute.
+
+::collision_shapes:
+    #type: GeometryArray
+    The [collision shape geometry|Node:sop/kinefx--ragdollcollisionshapes] for each character.
+
+::motionclip:
+    #type: GeometryArray
+    A motion clip for each character.
+    The motion clip is used as the target animation for the ragdoll and also determines the ragdoll's initial pose.
+
+::channels:
+    #type: GeometryArray
+    Geometry containing animated or static parameters for each character and their joints. Animated parameters are specified by channel primitives with a `name` primitive attribute. Static parameters are stored in a detail dictionary attribute named `parms`.
+
+    NOTE:
+        The values for integer parameters are determined by rounding the evaluated channel value to the nearest integer.
+
+    The following parameters apply to the entire character:
+
+    Name ||
+        Type ||
+            Animated ||
+                Default Value ||
+                    Description ||
+
+    `globalactive` |
+        `int` |
+            Yes |
+                1 |
+                    Controls whether the entire ragdoll is active. This can be used to keyframe when the ragdoll becomes active.
+
+    `configurationattrib` |
+        `string` |
+            No |
+                `""` |
+                    A per-character override for the node's `configurationattrib` parameter.
+
+    The following parameters apply to individual joints. These channel primitives or dictionary keys are expected to be named by prefixing the parameter name with the joint name (for example, `LArm_active`).
+
+    Name ||
+        Type ||
+            Animated ||
+                Default Value ||
+                    Description ||
+
+    `active` |
+        `int` |
+            Yes |
+                1 |
+                    Controls whether the joint is simulated as an active object.
+
+    `matchlocaltransforms` |
+        `int` |
+            Yes |
+                0 |
+                    :include /nodes/sop/kinefx--ragdollsolver#matchlocaltransforms#/:
+
+    `bendstiffness` |
+        `float` |
+            Yes |
+                5 |
+                    :include /nodes/sop/kinefx--ragdollsolver#bendstiffness#/:
+
+    `benddampingratio` |
+        `float` |
+            Yes |
+                1 |
+                    :include /nodes/sop/kinefx--ragdollsolver#benddampingratio#/:
+
+    `matchworldtransforms` |
+        `int` |
+            Yes |
+                0 |
+                    :include /nodes/sop/kinefx--ragdollsolver#matchworldtransforms#/:
+
+    `targetposstiffness` |
+        `float` |
+            Yes |
+                100 |
+                    :include /nodes/sop/kinefx--ragdollsolver#targetposstiffness#/:
+
+    `targetposdampingratio` |
+        `float` |
+            Yes |
+                5 |
+                    :include /nodes/sop/kinefx--ragdollsolver#targetposdampingratio#/:
+
+    `targetorientstiffness` |
+        `float` |
+            Yes |
+                100 |
+                    :include /nodes/sop/kinefx--ragdollsolver#targetorientstiffness#/:
+
+    `targetorientdampingratio` |
+        `float` |
+            Yes |
+                5 |
+                    :include /nodes/sop/kinefx--ragdollsolver#targetorientdampingratio#/:
+
+    `disablecollisions` |
+        `int` |
+            Yes |
+                0 |
+                    Disables all collisions for the joint's collision shape.
+
+    `bounce` |
+        `float` |
+            Yes |
+                0.5 |
+                    :include /nodes/sop/kinefx--ragdollsolver#bounce#/:
+
+    `density` |
+        `float` |
+            No |
+                1000 |
+                    :include /nodes/sop/kinefx--ragdollsolver#density#/:
+
+    `friction` |
+        `float` |
+            Yes |
+                1 |
+                    :include /nodes/sop/kinefx--ragdollsolver#friction#/:
+
+::time:
+    #type: Float
+    The time at which to evaluate the simulation (in seconds).
+
+::timestep:
+    #type: Float
+    The length of a simulation timestep (in seconds).
+
+::configurationattrib:
+    #type: String
+    :include /nodes/sop/kinefx--ragdollsolver#configurationattrib/:
+
+::starttime:
+    #type: Float
+    The start time of the simulation (in seconds).
+
+::groundpos:
+    #type: Vector3
+    The position of the ground plane.
+
+::groundorient:
+    #type: Vector4
+    The orientation of the ground plane, specified as a quaternion.
+
+::groundbounce:
+    #type: Float
+    The elasticity of the ground plane. If two objects of bounce 1.0 collide, they rebound without losing energy. If two objects of bounce 0.0 collide, they come to a standstill.
+
+::groundfriction:
+    #type: Float
+    The coefficient of friction of the ground plane. A value of 0 means the object is frictionless. This governs how much the tangential velocity is affected by collisions and resting contacts.
+
+::pinroot:
+    #type: Bool
+    :include /nodes/sop/kinefx--ragdollsolver#pinroot/:
+
+::groundenable:
+    #type: Bool
+    If set to True, enables a ground plane collision object.
+
+::forceresetsim:
+    #type: Bool
+    If set to True, forces the simulation to be reset. This causes all time steps from the __starttime__ to the current __time__ to be solved.
+
+::gravity:
+    #type: Vector3
+    The gravity force to apply to the simulation objects.
+
+::autoresimframe:
+    #type: Bool
+    :include /nodes/apex/sim--EvaluateAtTime#autoresimframe/:
+
+::resetvelocities:
+    #type: Bool
+    If set to True, sets the velocity and angular velocity of each object to zero after every timestep. This can be useful for accurately following the target skeleton when interactively posing a character.
+
+::solverparms:
+    #type: Dict
+    A dictionary that specifies parameter overrides for the [Bullet solver|Node:dop/bulletrbdsolver].
+
+::constraints:
+    #type: Dict
+    A dictionary describing the constraints between objects in the simulation. The dictionary has the following key-value pairs:
+
+    * Key: A unique name for the constraint, used to identify channel primitives for animated constraint parameters (for example, `constraint1_stiffness`).
+
+    * Value: A dictionary that specifies the two constrained objects and the constraint's parameters. The paths of the constrained objects are in the format `<ragdoll_character>/<joint_name>`.
+
+    An example format for the __constraints__ dictionary is:
+
+    {{{
+        "constraint1": {
+            "src": "electra/hand_l",
+            "dst": "electra/hand_r",
+            "enable": 1
+        },
+        "constraint2": ...
+    }}}
+
+    When creating a constraint in the ragdoll tool, the tool generates one of the nested dictionaries above and sets the `restlength` entry (see the table below) to be the distance between the two constraint anchors. It also sets `src_offset` such that the original orientation of the source joints is preserved. The following table lists the keys within the nested dictionary: 
+
+    Key ||
+        Type ||
+            Description ||
+
+    `src` |
+        `string` |
+            The path to the first constrained joint.
+
+    `dst` |
+        `string` |
+            The path to the second constrained joint.
+
+    `src_offset` |
+        `matrix` |
+            Specifies where on the `src` object to attach the constraint anchor. This is a transform in the joint's local space.
+
+    `dst_offset` |
+        `matrix` |
+            Specifies where on the `dst` object to attach the constraint anchor. This is a transform in the joint's local space.
+
+    `enable` |
+        `int` |
+            Specifies whether the constraint is enabled.
+
+    `stiffness` |
+        `float` |
+            :include /nodes/dop/bulletsoftconrel#stiffness/:
+
+    `damping` |
+        `float` |
+            :include /nodes/dop/bulletsoftconrel#dampingratio/:
+
+    `restlength` |
+        `float` |
+            The distance to enforce between the two anchors. A rest length of 1 means the two anchors try to stay one unit away from each other. The strength of the force used by the solver to maintain the rest length depends on the `stiffness` (above).
+    
+    `override_angular` |
+        `bool` |
+            If set to True, the solver uses the angular stiffness channel primitives (`angular_stiffness` in __constraintschannels__) to set the angular stiffness on the constraints. If set to False, the solver uses the value of `stiffness` (above) to set both the stiffness and angular stiffness on the constraints.
+
+::disableresimframe:
+    #type: Bool
+    :include /nodes/apex/sim--EvaluateAtTime#disableresimframe/:
+
+::constraintschannels:
+    #type: Geometry
+    The geometry containing channel primitives with a `name` primitive attribute corresponding to the custom constraint. These names are dictated by the __constraints__ dictionary. The channel primitives should have the format `<constraint_name>_<attribute>`, for example, `constraint_1_stiffness`. 
+    
+    NOTE:
+        The values for integer parameters are determined by rounding the evaluated channel value to the nearest integer.
+
+    Name ||
+        Type ||
+            Description ||
+
+    `enable` |
+        `int` |
+            Specifies whether the constraint is enabled.
+
+    `stiffness` |
+        `float` |
+            :include /nodes/sop/kinefx--ragdollsolver#constraint_stiffness#/:
+            
+    `damping` |
+        `float`|
+            :include /nodes/sop/kinefx--ragdollsolver#constraint_dampingratio#/:
+    
+    `restlength` |
+        `float`|
+            Scales the constraint's rest length. A value of 1 keeps the original distance between the two anchors.
+    
+    `angular_stiffness` |
+        `float`|
+            The strength of the force that attempts to match the orientation of the two anchors. These are only read by the solver if `override_angular` is set to True in the __constraints__ dictionary.
+
+@outputs
+
+::skeleton:
+    #type: GeometryArray
+    The modified skeletons from the ragdoll simulation.
+
+@related
+- [Node:apex/sim--CreateObject]
+- [Node:apex/sim--EvaluateAtTime]
+- [Node:apex/skel--EvaluateMotionClipArray]
+- [Node:dop/bulletrbdsolver]
+- [Node:sop/kinefx--configurejointlimits]
+- [Node:sop/kinefx--ragdollcollisionshapes]
+- [Node:sop/kinefx--ragdollsolver]

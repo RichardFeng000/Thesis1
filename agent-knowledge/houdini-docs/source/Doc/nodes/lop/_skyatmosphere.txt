@@ -1,0 +1,188 @@
+#type: include
+
+:box:
+    #id: parameter_block
+
+    ~~~ Rayleigh ~~~
+
+    Rayleigh scattering models light interacting with air molecules to give Earth's sky its signature blue color at daytime and orange color at sunrise/sunset. Below you can see the effect of Rayleigh scattering with change in Sun's elevation.
+
+    [Image:/images/nodes/lop/karmaskyatmosphere_rayleigh.jpg]
+
+    Scatter:
+        #id: rayleighcol
+
+        This parameter is multiplied by __Scale__ and creates a Rayleigh scattering coefficient for each color channel representing the amount of light that is scattered by pure air.
+
+    Scale:
+        #id: rayleighscale
+
+        Multiplier for Rayleigh __Scatter__.
+
+    Distribution:
+        #id: rayleighdist
+
+        Controls, how fast the air density falls off with increasing altitude. This parameter is measured in kilometers and multiplied by __Unit Scale__. For example, with the default of `8` km and a __Unit Scale__ of `1000`, air density is 37% at 8000 units above sea level.
+
+        __Distribution__ uses Nishita's exponential decay model (referred to as "Scale Height" in literature) for calculating air density.
+
+    ~~~ Mie ~~~
+
+    Mie scattering/absorption models large aerosols in air such as water or dust particles creating smoggy haze and haloing around light sources such as the Sun. Below you can see the how a scene looks without (left) and with (right) Mie scattering.
+
+    [Image:/images/nodes/lop/karmaskyatmosphere_mie.jpg]
+
+    Scatter:
+        #id: miescattercol
+
+        This parameter is multiplied by __Scale__ and creates a Mie scattering coefficient for each color channel representing the amount of light that is scattered by aerosols.
+
+    Scatter Scale:
+        #id: miescatterscale
+
+        Multiplier for Mie __Scatter__.
+
+    Absorption:
+        #id: mieabsorpcol
+
+        This parameter is multiplied by __Absorption Scale__ and creates a Mie absorption coefficient for each color channel representing the amount of light that is absorbed by aerosols.
+
+    Absorption Scale:
+        #id: mieabsorpscale
+
+        Multiplier for Mie __Absorption__.
+
+    Distribution:
+        #id: miedist
+
+         Controls, how fast the air density falls off with increasing altitude. This parameter is measured in kilometers and multiplied by __Unit Scale__. For example, with the default of `8` km and a __Unit Scale__ of `1000`, air density is 37% at 8000 units above sea level.
+
+        __Distribution__ uses Nishita's exponential decay model (referred to as "Scale Height" in literature) for calculating air density.
+
+    Phase:
+        #id: miephase
+
+        Phase ranges from `-1` to `1` and covers full back scatter to full forward scatter. Scattering represents the atmosphere's anisotropy. Aniostropy means that rays don't propagate evenly in all directions.
+
+    ~~~ Ozone ~~~
+
+    The ozone layer is an additional absorption layer that contributes to the deep blue tint of the Earth's sky, particularly near sunrise/sunset. Here's a scene without (left) and with (right) ozone absorption.
+
+    [Image:/images/nodes/lop/karmaskyatmosphere_ozone.jpg]
+
+    Absorption:
+        #id: extraabsorpcol
+
+        This parameter is multiplied by __Scale__ and creates an ozone absorption coefficient for each color channel representing the amount of light that is scattered by the ozone layer.
+
+    Scale:
+        #id: extraabsorpscale
+
+        Multiplier for ozone __Absorption__.
+
+    Altitude:
+        #id: extraaltitude
+
+        The maximum ozone density/absorption is reached at the parameter's value given in kilometers measured from the Earth's surface. The value is multiplied by __Unit Scale__. For example, at an __Altitude__ of `8` km and a __Unit Scale__ of `1000`, the final value will be `8000`.
+
+    Width:
+        #id: extrawidth
+
+        This value indicates the total height range in kilometers at which ozone absorbs (sun)light. Absorption reaches its maximum at the __Altitude__ parameter's value. Note, that __Width__ is multiplied by __Unit Scale__. For example, when __Width__ is `10` km and __Unit Scale__ is `1000`, the final value will be `10000`.
+
+    ~~~ Ground ~~~
+
+    A scene without (left) and with (right) ground albedo.
+
+    [Image:/images/nodes/lop/karmaskyatmosphere_ground.jpg]
+
+    Ground Albedo:
+        #id: groundalbedo
+
+        The ground reflectivity that affects the sky color (when multiple scattering is turned on), as well as its appearance in primary and bounce rays.
+
+    Ground Visibility:
+        #id: groundvisibility
+
+        Controls visibility of the ground depending on different types of rays. For instance, you may not want the ground to be visible in the camera, but still want the sky and indirect bounce rays from underside of clouds (and other geometry) to be affected by the ground color. You can use one of the following expressions
+
+        `*`:
+            Visible to both primary and indirect bounce rays.
+        `primary`:
+            Visible to primary rays only.
+        `-primary`:
+            Visible to indirect bounce rays only.
+
+    ~~~ Geometry ~~~
+
+    Planet Center:
+        #id: planetcenter
+
+        This parameter is multiplied by __Unit Scale__ and represents the position where the planetary atmosphere is centered around. __Planet Center__ is measured in kilometers.
+
+    Sea Level:
+        #id: sealevel
+
+        This parameter is multiplied by __Unit Scale__ and represents the distance from the __Planet Center__ in which the atmosphere starts. __Sea Level__ is measured in kilometers.
+
+    Unit Scale:
+        #id: unitscale
+
+        Multiplier to every parameter in __Karma Sky Atmosphere__ that represents position or distance.
+
+    ~~~ Sampling ~~~
+
+    LPE Tag:
+        #id: karma:object:lpetag
+
+        Custom label assigned to atmospheric volume for use with [light path expression|/render/lpe].
+
+    Minimum Stepsize:
+        #id: stepsizemin
+
+        This parameter is multiplied by __Unit Scale__ and represents the minimum distance between samples when marching through atmosphere. Reducing this parameter can help eliminate banding artifacts when modeling a particularly thick atmosphere, but at extra cost.
+
+    Maximum Stepsize:
+        #id: stepsizemax
+
+        This parameter is multiplied by __Unit Scale__ represents the maximum distance between samples when marching through atmosphere. We recommend leaving __Maximum Stepsize__ at 5 to 10 times the value of __Minimum Stepsize__.
+
+    Multi Scatter Limit:
+        #id: karma:object:volumelimit
+
+        Specifies, how often an atmospheric ray can propagate through the atmosphere. 
+
+        NOTE:
+            Increasing depth will impact render times. A depth of `1` or `2` is typically enough for the realistic appearance of a clear sky on Earth, with diminishing returns beyond that. A limit of `1` or greater is required if __Ground Albedo__ should have an effect on the color of the sky.
+
+    ~~~ Advanced ~~~
+
+    Internal Color Space:
+        #id: ociofrom
+
+        Scatter and absorption coefficients are interpreted in the [OpenColorIO|/solaris/ocio] color space specified by this parameter, and transformed into `scene_linear` (i.e. working space) when computing transmittance. Leave it empty to apply no transformation. This can help in preserving the look if the lookdev for the atmosphere was done in a different color space than the project's working space (however, due to the nature of RGB rendering, it can never be an exact match).
+
+    LUT Resolution:
+        #id: lutdim
+
+        X and Y resolution for the transmittance table. The X axis corresponds to the light angle, and the Y axis corresponds to the viewer's altitude. With appropriate settings, there is no need to deviate from the default settings. An exception is if there are huge differences between the __Distribution__ or ozone __Altitude__ parameters. In this case it can help to increase the Y resolution to avoid bias.
+
+    Ground Offset:
+        #id: groundoffset
+
+        Distance between ground level and sea level. Ground is modeled as a sphere with radius calculated as `Sea Level - Ground Offset`. You can set this parameter to values greater than zero to lower the ground and avoid discontinuity artifacts from objects crossing ground level. As a consequence, you'll see a vacuum between the atmosphere and the ground which may be noticeable near horizon. We recommend leaving this parameter at `0` and keeping the rest of the scene above __Sea Level__ instead.
+
+    Ground Receives Shadows:
+        #id: groundreceiveshadow
+
+        Allow ground elements to receive shadows (i.e. cast shadow rays).
+
+    Render Backside Atmosphere:
+        #id: renderbackside
+
+        Allows rendering of the atmosphere on the other side of the planet.
+
+    Solid Alpha in IPR:
+        #id: solidalphainipr
+
+        Set alpha to `1` in IPR mode. Turned on by default to avoid misleading appearance due to compositing against light viewport background.

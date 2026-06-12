@@ -1,0 +1,180 @@
+#type:     node
+#context:  cop
+#internal: flow_block_end
+#icon:     COP/flow_block_end
+#since:    21.0
+
+= Flow Block End =
+
+"""End of a Flow simulation block."""
+
+This node marks the end of a Flow simulation block.
+
+It should be paired with a [Flow Block Begin COP|Node:cop/flow_block_begin].  
+
+NOTE:
+    :include /copernicus/_common_notes#comp_sim/:
+
+@parameters
+
+Simulate:
+    #id: simulate
+    
+    While Flow will always need to feedback to do anything
+    interesting, it can either work in a simulation mode where it
+    feeds back over time; or for each frame run a set number of steps
+    independently.
+    
+Time Scale:
+    #id: timescale
+
+    Control the size of the timestep within the simulation.
+    
+Iterations:
+    #id: iterations
+
+    When simulation is off, this controls the number of steps the
+    solver will run in an evaluation.
+    
+Substeps:
+    #id: substeps
+
+    When simulation is on, each frame will be broken into this number
+    of substeps.  Substeps allow for more accurate behaviour, but
+    might also increase diffusion.
+    
+    
+Reset Simulation:
+    #id: resimulate
+
+    When __Simulate__ is on, this clears the entire simulation cache.
+    
+Start Frame:
+    #id: startframe
+    
+    When __Simulate__ is on, this is the frame on the Houdini playbar where the simulation starts.
+    
+Live Simulation:
+    #id: continuouscook
+    
+    When __Simulate__ is on, this turns on live simulation to provide an interactive, non-deterministic simulation mode. It simulates independent of the playbar and isn't associated with any keyframes or caching.
+    
+    This parameter (and its associated parameters) is intended as a sandbox mode where you don't have to rely on the playbar.
+
+    TIP:
+        __Live Simulation__ doesn't save the results like other simulation types in Houdini, so use a [Stash COP|Node:cop/stash] to save results.
+
+    
+Toggle Live Simulation:
+    #id: continuouscook_toggle
+    
+    When __Live Simulation__ is on, this lets you pause and resume the live simulation.
+    
+    TIP:
+        You can also use the [Icon:BUTTONS/live_disable] Live Simulation button to pause and resume live simulation. See [Cooking controls|/basics/cooking#cooking-controls] for more information.
+    
+    
+Live Tick:
+    #id: continuouscook_tick
+    
+    When __Live Simulation__ is on, this is the current tick (frame) within the live simulation.
+    
+== Caching ==
+
+Cache Simulation:
+    #id: cacheenabled
+    
+    When __Simulate__ is on, this enables the caching of the
+    simulation.  If the simulation is uncached, it will always have to
+    cook from the start frame on any new frame.
+    
+Cached Frames:
+    #id: cachedframes
+    
+    When __Simulate__ is on, this is how many frames behind the current frame to keep cached.
+    
+Checkpoint Rate:
+    #id: checkpointframes
+    
+    When __Simulate__ is on, this is the rate at which the node continually caches a single frame.
+    
+    For example, set this to `24` to cache frames `24`, `48`, `72`,
+    and such.  This allows random-scrubbing to be faster as it only
+    has to re-cook from the checkpoint frame.
+
+    Set to `0` to disable checkpointing.
+
+    
+== Pressure Projection ==
+
+Collision Iterations:
+    #id: collision_iterations
+    Number of collision iterations to perform. Higher iterations will result in
+    better avoidance of the collision object, but will increase
+    execution times.
+    
+Multigrid Iterations:
+    #id: pressure_iterations
+    Number of multigrid iterations to perform. Higher iterations will result in
+    matching the goal divergence better, but will increase execution times.
+    
+X Border:
+    #id: borderx
+    
+    State of borders on the left and right sides of the image. __Open__ borders
+    allow flow to leave the image's bounds without resistance. __Closed__
+    borders act like solid walls. When set to __Periodic__, flow leaving through
+    the right side re-enters on the left side (and vice versa).
+    
+Y Border:
+    #id: bordery
+    
+    State of borders on the bottom and top sides of the image. __Open__ borders
+    allow flow to leave the image's bounds without resistance. __Closed__
+    borders act like solid walls. When set to __Periodic__, flow leaving throgh
+    the top side re-enters on the bottom side (and vice versa).
+    
+@inputs
+    color:
+        An RGBA layer of the current fluid colors, fedback to the
+        input.
+
+    v:
+        A UV layer of the flow velocities, fedback to the input.
+
+    temperature:
+        A Mono layer of the current fluid temperatures, fedback to the input.
+
+    feedback:
+        A Cable of the current feedback data.  This is fedback to the
+        input.  The structure of this cable must match the initial
+        structure provided on the block begin.
+
+    divergence:
+        An optional Mono layer providing a goal divergence for the
+        velocity, allowing the fluid to expand or contract.
+
+    collision:
+        An optional Mono layer providing a mask of the collider.
+        Values of `1` will act like colliders.
+
+    collisionv:
+        An optional UV layer providing the velocities of the collider.
+
+@outputs
+    color:
+        An RGBA layer of the current color values.
+
+    v:
+        A UV layer of the current flow velocities.
+
+    temperature:
+        A Mono layer of the current fluid temperature.
+
+    feedback:
+        A Cable of the current feedback data.
+
+
+@related
+- [Node:cop/flow_block_begin]
+

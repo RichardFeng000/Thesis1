@@ -1,0 +1,142 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: rigdoctor
+#icon: SOP/kinefx-rigdoctor
+#tags: character
+#since: 18.5
+
+= Rig Doctor =
+
+"""Optimizes and runs checks on a SOP skeleton."""
+
+This node provides a convenient way of placing "breakpoints" in your network after performing modifications to a skeleton's topology (i.e. having added, removed, or reparented joints). This allows you to take advantage of optimizations based on a constant skeleton topology and/or `name` attribute in your downstream network. A constant copy of the input skeleton is stored, and attributes are transferred to this copy from the input.
+
+Any attribute entered in the __Attributes to Freeze__ parameter is not copied from the animation and remains constant on the output.
+
+@parameters
+
+~~~ Freeze Time Dependent Attributes ~~~
+
+    Method:
+        #id: method
+        The method of storing the input skeleton.
+
+        Stash:
+            Manually stashes the input at the current frame.
+
+        Time Shift:
+            Takes the topology from the input at the frame specified in __Frame__.
+    
+    Frame:
+        #id: frame
+        The frame at which to store the topology.
+
+    Stash Input:
+        #id: stashinput
+        When __Method__ is set to __Stash__, this button stashes the input topology at the current frame.
+
+    Attributes To Freeze:
+        #id: freezeattribs
+        A list of attributes to freeze along with the skeleton's topology.
+
+~~~ Point Names ~~~
+
+    Initialize Missing Names:
+        #id: initmissingnames
+        When turned on, finds any points with an empty `name` attribute and initializes the name using the __Prefix__ specified. The prefix is appended with a number starting at 0 and increases for each missing name.
+
+    Prefix:
+        #id: nameprefix
+        The prefix used for initializing empty point names.
+
+    Sanitize Names:
+        #id: sanitizenames
+        When turned on, this node checks through the point names, resolving any duplicates and names with spaces (any space in a point's name is replaced with an underscore).
+
+    Store Input Name As:
+        #id: inputnameattrib
+        When turned on, stores the input name to the specified point string attribute.
+
+~~~ Hierarchy ~~~
+
+    On Failure:
+        #id: onfailure
+        Specifies how the node handles a failed traversal of the skeleton's hierarchy.
+        
+        Warning:
+            Displays a node warning but still allows the geometry to pass through.
+
+        Error:
+            Displays a node error and interrupts the cooking of the downstream network.
+
+    Debug Hierarchy:
+        #id: debughierarchy
+        When turned on, attempts to traverse the input geometry as a SOP skeleton.
+
+    Output Parent Index:
+        #id: outputparentidx
+        When turned on, outputs a `parent_idx` point attribute with its value set to the point number of a given point's parent.
+
+    Output Child Indices:
+        #id: outputchildindices
+        When turned on, outputs an integer array point attribute containing the point numbers of each point's children.
+
+    Output Evaluation Order:
+        #id: outputevalord
+        When turned on, outputs an integer point attribute set to the order in which the point appears in the traversal.
+
+~~~ Transformations ~~~
+
+    Initialize Transforms:
+        #id: inittransforms
+        When turned on, creates a `3@transform` attribute on the points if missing, and initializes it to identity.
+
+    Convert Instance Attributes:
+        #id: convertinstanceattribs
+        When __Initialize Transforms__ is turned on, this sets the `3@transform` attribute based on other point instance attributes, as recognized by the [Copy To Points SOP|Node:sop/copytopoints].
+
+        For orientation, `p@orient` is used if present.
+        If `p@orient` is not present, the combination of `v@N` and `v@up` is used, setting the Z-axis of the transform to `v@N`, and the Y-axis to `v@up`.
+        If none of the above are present, the orientations are set to identity.
+
+        For scales, `v@scale` is used if present.
+        If `v@scale` is not present, the `f@pscale` is used.
+        Otherwise the scales are set to identity.
+
+    Re-Orient To Child:
+        #id: reorienttochild
+        When turned on, performs a simple reorienting of the points' transforms to point the __Vector To Child__  vector to the next joint in the chain. If the point has multiple children, the average position is used. Leaf joints use their parent's position as the reference for the orientation. This parameter is available when __Initialize Transforms__ is turned on.
+        
+        NOTE:
+            This action takes place after __Convert Instance Attributes__ if __Convert Instance Attributes__ is turned on.
+
+    Vector To Child:
+        #id: ref_vector
+        When __Re-Orient To Child__ is turned on, this is the local space vector of the points' transforms to point toward the point's child.
+
+~~~ Visualize ~~~
+
+    :include /nodes/sop/kinefx--visrig#jointaxisstyle:
+
+    :include /nodes/sop/kinefx--visrig#showparenttochild:
+
+    :include /nodes/sop/kinefx--visrig#jointscale:
+
+    :include /nodes/sop/kinefx--visrig#initscalefromroot:
+
+@inputs
+
+Poly Lines:
+    The skeleton geometry whose topology has been modified upstream.
+
+@outputs
+
+Skeleton:
+    A copy of the input skeleton with its topology frozen.
+
+@related
+- [Working with skeletons|/character/kinefx/skeletons]
+- [Node:sop/kinefx--skeleton]
+- [Node:sop/kinefx--deletejoints]
+- [Node:sop/kinefx--visrig]

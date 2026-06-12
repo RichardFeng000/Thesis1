@@ -1,0 +1,95 @@
+#type:     node
+#context:  sop
+#namespace: kinefx
+#internal: fktransfer
+#icon: SOP/kinefx-fktransfer
+#tags: soprigging, rigging, motion, retargeting
+#since: 18.5
+
+= FK Transfer =
+
+"""Transfer forward kinematic motion to a SOP-based skeleton"""
+
+Transfer the local space animation from the source skeleton on the second input to the target skeleton. Unlike the [Full Body IK|Node:sop/kinefx--fullbodyik], this SOP also uses the rest pose of the source skeleton to compute what animation should be transferred (i.e. the local space delta that should be transferred) as well as being used for computing the offsets between mapped joint-pairs.
+
+As this operation performs a simple transfer of FK animation, the offsets computed by this node are only required to compensate for differences in how the two skeletons may be configured in terms of their primary and secondary axes and as such are limited to orientation only. Any differences in translations or scales between the rest poses are ignored.
+
+@parameters
+
+Group:
+    #id: group
+    The group of points on the first input geometry to transfer the animation onto.
+
+Root Constrain:
+    #id: root
+    When enabled, the point with the given name will be parent constrained to the point on the Source skeleton that it has been mapped to. If the point has not been mapped then this parameter will have no effect.
+
+
+:include _kinefx_common#mapusing:
+
+:include _kinefx_common#mappingattribname:
+
+:include _kinefx_common#attribtomatch:
+
+Components:
+    #id: components
+    A mask to set which parts of the source animation should be transferred to the target.
+
+== Offsets ==
+
+Source Rest Transforms:
+    #id: restsource
+    Rest pose on source skeleton to compute local space delta from.
+
+    Rest Attribute:
+        Use the pose stored in the specified __Rest Pose Attribute__ to compute the offsets. This is useful if either of the inputs have already been animated.
+
+    Rest Frame:
+        Use the pose at the given __Rest Frame__ to compute the offsets.
+
+    SOP Node:
+        Use the pose on the given __Source Rest SOP__ to compute the offsets. This setting assumes that the first input is in its rest position. If the first input is animated then __Rest Attribute__ should be used.
+
+Rest Pose Attribute:
+    #id: restposeattrib
+    The matrix point attribute to use for computing the offsets between mapped points.
+
+Rest Frame:
+    #id: restframe
+    The frame at which to compute the offsets.
+
+Source Rest SOP:
+    #id: sourcerestsop
+    The path to the SOP node containing the rest pose for the Source skeleton.
+
+Snap Orientation To Nearest Axes:
+    #id: snapoffsetorientation
+    This option aligns the axes of the source animation to the target joints, preserving clean rotation values in the output. This is useful when performing a transfer of animation to hands and fingers, where performing an initial alignment of all the joint pairs would be tedious, if not impossible.
+    
+    NOTE:
+        This option aligns to the nearest axes from each pair of mapped joints, the rest poses of the Target and Source skeletons should still be aligned in roughly the same orientation to ensure the correct result.
+
+@inputs
+
+    Target Skeleton:
+        The skeleton which we wish to transfer the animation solve onto. Typically this would be the skeleton of the character we wish to transfer animation onto having first mapped the two skeletons to each other use the [Map Points SOP|Node:sop/kinefx--mappoints].
+
+        NOTE:
+            This input does not necessarily have to be static, an animated input can also be modified based upon the driver transforms on the third input.
+
+    Source Skeleton:
+        The animated skeleton whose motion we wish to transfer.
+
+@outputs
+
+First Output:
+    The skeleton on the first input with the animation transferred.
+
+Second Output:
+    The unmodified __Source Skeleton__.
+
+@related
+- [Node:sop/kinefx--fullbodyik]
+- [Node:sop/kinefx--rigpose]
+- [Node:sop/kinefx--rigmatchpose]
+- [Node:sop/kinefx--mappoints]

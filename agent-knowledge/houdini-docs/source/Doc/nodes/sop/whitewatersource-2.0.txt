@@ -1,0 +1,225 @@
+#type: node
+#context: sop
+#icon: SHELF/whitewater
+#internal: whitewatersource::2.0
+#version: 2.0
+#since: 20.0
+
+= Whitewater Source =
+
+""" Generates source volumes for whitewater simulations. """
+
+The Whitewater Source SOP generates an emission field that is used by the [Whitewater Solver|Node:sop/whitewatersolver] to spawn particles. The values in the emission field determine, if whitewater will appear at that point. You can approximate amount and location of the newly-created whitewater by visualizing the generated `emit` VDB: the fog's density is directly related to the birth rate. This node is also able to source whitewater particles using the same method as the [Whitewater Solver|Node:dop/whitewatersolver]. The whitewater particles are colored according to their emission criteria. This way you can evaluate particle counts and fine-tune emission controls with direct visual feedback.
+
+In contrast to the previous particle-based sourcing, the new system is scale-independent and takes the underlying liquid simulation into consideration. You can directly control the physical amount of whitewater, without having to consider particle counts. Additionally, the new system is
+designed to facilitate full-pipeline prototyping for fluid simulations. You can now work with low resolution settings to find a satisfying overall look for both liquid and whitewater simulations. The
+particle count can then be increased for a hi-res final pass on both solvers, without having to care about significant changes in the amount of whitewater.
+
+NOTE:
+    This operator expects `surface` and `vel` volumes in its input.
+
+@inputs
+    Liquid Simulation:
+        Surface and velocity volumes or VDBs from a liquid simulation.
+
+    Extra Source Points:
+        Extra points to splat into the emission volume. The emission amount for each extra source point (indicated by the value of its __Emission Attribute__) is distributed trilinearly to its nearest voxels.
+
+    Emission Mask:
+        Mask to limit the emission regions.
+
+@outputs
+    Volumes:
+        Geometry, containing the emission volume (`emit`). If __Output Volumes__ is turned on, the geometry also contains the fluid's `surface` and `vel` fields. If __Source Particles__ is turned on, the whitewater particles are also included.
+
+@parameters
+
+== Emission ==
+
+Limit by Depth:
+    #id: limitbydepth
+    When turned on, whitewater will only be emitted within the specified range of depths.
+
+Maximum Half-Width:
+    #id: maxhalfwidth
+    When turned on, the system tries to activate the signed distance VDB to ensure that accurate depth readings to the specified limiting values are made. The __Maximum Half-Width__ parameter can be used to limit the number of voxels that are activated to save computing resources.
+    
+    NOTE:
+        This should be turned on when using Narrow Band, and off for dense SDFs such as oceans.
+
+Speed Range:
+    #id: speedrange
+    All regions of the liquid with a speed, greater than the minimum, can emit whitewater. Regions, moving at or above the maximum speed will always emit whitewater.
+
+Remap Speed:
+    #id: remapspeed
+    By default, speed is mapped linearly to a `(0, 1)` range. This behavior can be changed by specifying a custom mapping.
+
+Remap Emission:
+    #id: remapemission
+    You can optionally remap the final emission probability with the __Emission Ramp__.
+
+== Curvature ==
+
+Emit from Curvature:
+    #id: enablecurvature
+    Enhance emission rates with the curvature of the surface SDF. Curvature is an effective method to detect the leading edges of breaking waves.
+
+    NOTE:
+        High resolution fluid simulations tend to contain fine details that may result in spurious curvature-based sourcing. For better results, consider smoothing the surface field with the parameters of the __Volumes__ tab's __Surface Filtering__ subpane.
+
+Max Velocity Angle:
+    #id: maxvelangle
+    The angle between the velocity of the particle and the surface normal must be lower than this value for whitewater emission. This limit helps to ensure that whitewater is only created on the leading edges of waves.
+
+Curvature Range:
+    #id: curvaturerange
+    Range of curvatures that gets mapped to a `(0, 1)` emission range.
+
+Remap Curvature:
+    #id: remapcurvature
+    By default, the curvature is mapped linearly to a `(0, 1)` range. This behavior can be changed by specifying a custom mapping curve.
+
+== Acceleration ==
+
+Emit from Acceleration:
+    #id: enableacceleration
+    Increase emission rates with the magnitude of acceleration. Acceleration is effective at detecting areas where particles are rejoining existing parts of the fluid. This results in trapped air that causes whitewater. Note that this parameter uses Eulerian acceleration, which is the time-rate of changes in the fluid's velocity at fixed locations in space.
+
+Acceleration Range:
+    #id: accelerationrange
+    Range of accelerations that gets mapped to a `(0, 1)` emission range.
+
+Remap Acceleration:
+    #id: remapacceleration
+    By default, the acceleration is mapped linearly to a `(0, 1)` range. This behavior can be changed by specifying a custom mapping curve.
+
+== Vorticity ==
+
+Emit from Vorticity:
+    #id: enablevorticity
+    Enhance emission rates based on vorticity (or magnitude of rotation) inside the velocity volume. This method identifies churning areas of the fluid, which generally occur deeper below the surface.
+
+Vorticity Range:
+    #id: vorticityrange
+    Range of vorticities that gets mapped to a `(0, 1)` emission range.
+
+Remap Vorticity:
+    #id: remapvorticity
+    By default, vorticity is mapped linearly to a `(0, 1)` range. This behavior can be changed by specifying a custom mapping curve.
+
+== Extra Sources ==
+
+Add Extra Sources:
+    #id: extrasources
+    Use points of the second input as additional whitewater sources.
+
+Group:
+    #id: group
+    Only points of the second input that are part of this group will be used for extra emission.
+
+Emission Attribute:
+    #id: emitattrib
+    Name of the attribute that stores the amount of emission for each source point. If the specified attribute does not exist, no extra emission will be added.
+
+Particle Scale:
+    #id: particlescale
+    The `pscale` attribute is scaled by this value. Increase this value to add a larger footprint to the extra emission points.
+
+Merge Method:
+    #id: mergemethod
+    This parameter controls how extra sourcing is combined with the emission volume.
+
+    __Add__:
+        Extra emission is added to the original volume.
+    __Maximum__:
+        Final emission is the maximum of the original volume and extra
+        emission.
+    __Override__:
+        Emission in the areas influenced by extra sources is replaced by their
+        value.
+
+== Volumes ==
+
+Output Volumes:
+    #id: outputvolumes
+    When this option is turned on, the node also outputs the fluid's signed distance field (`surface`) and velocity field (`vel`).
+
+Voxel Size:
+    #id: voxelsize
+    Voxel size for the emission volume.
+
+Emission Size:
+    #id: boundemission
+    Physical size of the emission region. This option can be used to restrict emission to a certain subregion of the fluid simulation.
+
+Emission Center:
+    #id: emitt
+    Center of the restricted emission region.
+
+Mask Name:
+    #id: maskname
+    Name (or name pattern) of the primitive you want to use as an emission mask.
+
+=== Surface Filtering ===
+
+The filtering operations in this section can be used to smooth the surface field before it's used for generating the emission field. This helps to eliminate noise from curvature-based emission.
+
+NOTE:
+    Dilation is performed first, followed by smoothing and, finally, erosion.
+
+NOTE:
+    If __Output Volumes__ is turned on, the filtered surface will be exported by this node. Be careful with transferring the filtered surface to the [Whitewater Solver|Node:dop/whitewatersolver]. Aggressive smoothing may create suddenly disappearing fluid regions.
+
+Dilate:
+    #id: dilatevoxels
+    The surface is expanded by this number of voxels.
+
+Smooth:
+    #id: operation
+    Turn on the filter to choose a smoothing method from the dropdown menu and determine the number of filter iterations. Higher values create smoother surfaces, but will also remove detail.
+
+Erode:
+    #id: erodevoxels
+    The surface is shrunk by this number of voxels.
+
+== Visualization ==
+
+Visualize Emission Volume:
+    #id: visemitvol
+    When this parameter is turned off, the generated `emit` volume is invisible and won't be rendered in the viewport.
+
+Source Particles:
+    #id: createparticles
+    When this option is turned on, the whitewater particles give you an idea of the amount of emitted whitewater for the `emit` volume.
+
+    NOTE:
+        If __Limit Emission__ is turned on, the actual number of particles, seeded by the solver, may be significantly lower than this approximation.
+
+Whitewater Scale:
+    #id: wwscale
+    Whitewater scale controls the number of particles that are created to fill
+    a given volume. The parameter's value should match the solver's __Whitewater Scale__.
+
+Emission Amount:
+    #id: emissionamount
+    The parameter's value should match the solver's __Emission Amount__.
+
+Curvature Color:
+    #id: curvaturecolor
+    Color of the particles from the __Curvature__ emission.
+
+Acceleration Color:
+    #id: accelerationcolor
+    Color of the particles from the __Acceleration__ emission.
+
+Vorticity Color:
+    #id: vorticitycolor
+    Color of the particles from the __Vorticity__ emission.
+
+Extra Color:
+    #id: extracolor
+    Color of the particles from the __Extra Sources__ emission.
+
+@related
+    - [Whitewater Solver|Node:dop/whitewatersolver]

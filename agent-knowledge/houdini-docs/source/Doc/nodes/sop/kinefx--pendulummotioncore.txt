@@ -1,0 +1,556 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: pendulummotioncore
+#icon: SOP/kinefx-pendulummotioncore
+#tags: animation
+#since: 20.0
+
+= Pendulum Motion Core =
+
+"""Shifts a geometry along physically accurate trajectory for a pendulum."""
+
+This SOP takes as input a geometry which is the bob of a pendulum, a motion path to edit/extend, the position of the geometry at the start of the trajectory, and a position of the geometry to target as an end position. It then uses these start and end positions, along with its parameters, to construct a trajectory along which to swing the geometry.
+
+If the __Motion Path__ input is a valid motion path, then the pendulum motion will be inserted into this path with a smoothed region at the beginning and end of the pendulum motion. A valid motion path is a collection of points with `P` and `time` attributes, such as those that can be outputted by the [MotionClip Extract|kinefx--motionclipextract] node. Additionally, if a `v` attribute is provided, it will be interpretted as the instantaneous velocity at each point on the path.
+
+The parameters for this node provide controls for how to define the paths including specifying the period over which the geometry should swing and the initial velocity of the swing.
+
+The output of the node can either be the paths along which the geometry will swing or the geometry having been shifted so that its center of mass follow its path.
+
+@parameters
+
+Group:
+    #id: group
+
+    The points from the __Source Geometry__ that are swung along the pendulum's trajectory.
+
+Pivot Group:
+    #id: pivotgroup
+
+    The group of points on the geometry which are closest to the pivot of the pendulum motion.
+
+Use Motion Path:
+    #id: usemotionpath
+
+    Whether to use the input __Motion Path__ to inform the path of the __Source Geometry__ before and after its pendulum motion.
+
+Start Frame:
+    #id: startframe
+
+    The frame at which the pendulum motion begins.
+    When __Use Motion Path__ is on, the parameters in the __Motion Path__ folder will define the start frame.
+    
+    This parameter is only available when __Use Motion Path__ is set to false.
+
+Output:
+    #id: output
+
+    The format of the output geometry.
+    
+    Pendulum Bob:
+        The output will be a copy of the __Source Geometry__ input shifted to its trajectory at __Frame__.
+
+    Trajectory:
+        The output will be the pendulum's trajectory.
+
+Frame:
+    #id: frame
+
+    The frame along the trajectory at which to shift the geometry.
+
+    This parameter is only available when the __Output__ parameter is set to __Pendulum Bob__.
+
+Pre Behavior:
+    #id: prebehavior
+
+    If __Frame__ is before the __Start Frame__ of the path, this determines where the __Source Geometry__ should be shifted.
+
+    This parameter is only available when the __Output__ parameter is set to __Pendulum Bob__.
+
+    Free:
+        The __Source Geometry__ will not be shifted to the path.
+
+    Hold:
+        The __Source Geometry__ will be held at the start of the path.
+
+Post Behavior:
+    #id: postbehavior
+
+    If __Frame__ is after the end frame of the path, this determines where the __Source Geometry__ should be shifted.
+
+    This parameter is only available when the __Output__ parameter is set to __Pendulum Bob__.
+
+    Free:
+        The __Source Geometry__ will not be shifted to the path.
+    
+    Hold:
+        The __Source Geometry__ will be held at the end of the path.
+    
+    Extend:
+        The __Source Geometry__ will continue to follow the pendulum swing.
+
+Sample Rate:
+    #id: samplerate
+
+    The rate at which to generate point samples along the trajectory.
+
+Steps Per Sample:
+    #id:stepspersample
+
+    The number of substeps that should be taken between each sample of the pendulum's swing. A higher value will result in more accurate motion but will reduce the speed of the node.
+
+=== Motion Path ===
+    
+    These parameters are used to define how the trajectory should be layered onto the input __Motion Path__.
+
+    These parameters are only available when __Use Motion Path__ is toggled on.
+
+    Motion Path Mode:
+        Method used to layer the trajectory onto the input __Motion Path__.
+
+        #id: motionpathmode
+
+        Replace Range:
+            The __Range to Replace__ will be removed from the input __Motion Path__ and the trajectory will replace that range.
+
+            If __Start Source__ is set to __Motion Path__, the trajectory will start at the point on the input __Motion Path__ at the beginning of the __Range to Replace__.
+
+            If __Target Source__ is set to __Motion Path__, the target for the trajectory will be at the point on the input __Motion Path__ at the end of the __Range to Replace__.
+
+        Add to End:
+            The trajectory will be appended to the end of the __Motion Path__.
+
+            If the __Start Source__ or __Target Source__ parameters are set to __Motion Path__, the trajectory will start at/target the point at the end of the input __Motion Path__.
+
+            If __Frames After End__ is negative, it will instead start at/target the point that many frames before the end of the input __Motion Path__.
+
+    Range to Replace:
+        #id: rangetoreplace
+    
+        The range of the input __Motion Path__ that is replaced by the trajectory.
+
+        This parameter is only available when __Motion Path Mode__ is set to __Replace Range__.
+
+    Define Range to Source Frames:
+        #id: usesourceframes
+
+        If on and the __Source Time__ parameter under the __Output Attributes__ tab is toggled on, the __Source Time__ attribute will be used instead of time for defining the __Range to Replace__ on the input __Motion Path__.
+        If __Source Time__ is not sorted in ascending order, this will fail to work properly and time will be used instead.
+
+        This parameter is only available when __Motion Path Mode__ is set to __Replace Range__.
+
+    Frames After End:
+        #id: framesafterend
+
+        Frames after the end of the input __Motion Path__ at which to start the trajectory.
+        If this is negative, the trajectory will start before the end of the input __Motion Path__.
+
+        This parameter is only available when the __Motion Path Mode__ is set to __Add to End__.
+
+    Shift Animation After Pendulum Motion:
+        #id: shiftanimafter
+
+        If on, any portion of the input __Motion Path__ after the end of the pendulum motion will be shifted in world space to follow from its end.
+
+    Shift Animation Before Pendulum Motion:
+        #id: shiftanimbefore
+
+        If on, any portion of the input __Motion Path__ before the beginning of the pendulum motion will be shifted in world space so that it ends at the start of the trajectory.
+
+    Input Interpolation:
+        #id: inputinterp
+
+        Whether to use linear, constant, or hermite interpolation when interpolating between points on the input __Motion Path__.
+
+    Transition Interpolation:
+        #id: transitioninterp
+
+        Whether to use linear, constant, or hermite interpolation when interpolating between the trajectory and the input __Motion Path__.
+
+    Transition In:
+        #id: transitionin
+    
+        Number of frames before/after the start of the pendulum motion to remove before creating a smooth transition region.
+    
+    Transition Out:
+        #id: transitionout
+    
+        Number of frames before/after the end of the pendulum motion to remove before creating a smooth transition region.
+
+    Components:
+        #id: transitioncomponents
+
+        The components of motion that are transitioned in the transition region.
+
+== Physical Properties ==
+
+    These parameters manage the physical properties of the pendulum such as mass and gravity.
+
+    Configuration Attribute:
+        #id: configattrib
+
+        The dictionary or float point attribute on the input geometries which defines the mass on each point. This is used for the computation of the center of mass.
+        If it is a dictionary attribute, the `mass` key will define the mass. Additionally, the `localcom` key can be used to define a local center of mass for each point.
+
+    Mass:
+        #id: mass
+
+        The total mass of the pendulum bob. This reduces the effect __Drag__ has upon the pendulum motion.
+        If the __Configuration Attribute__ defines the mass of the points, it will be used instead of this parameter.
+
+    Drag:
+        #id: drag
+
+        Sets the air resistance for the pendulum motion. Higher values will result in a faster loss of energy and a shorter travel distance.
+
+    Gravity:
+        #id: gravity
+
+        Sets the force that attracts the pendulum towards the ground.
+
+== Pendulum ==
+    
+    Start Source:
+        #id: startsource
+
+        The source used to define the start position of the pendulum.
+
+        Input:
+            The center of mass of the geometry on the __Start Position__ input will be used as the start positions.
+
+        Motion Path:
+            The start position of the pendulum will be equal to the position on the __Motion Path__ at the pendulum's __Start Frame__ plus the __Start Position__ parameter.
+        
+        Attribute:
+            A point attribute on the __Source Geometry__ geometry will be used to define the start position of the pendulum.
+
+        Custom:
+            A parameter will be used to define the start position of the pendulum.
+
+    Start Position:
+        #id: startpos
+
+        The vector parameter or point attribute that defines the start position of the pendulum.
+        When using an attribute, the attribute value is taken from the first point on the __Source Geometry__ which is a member the __Group__.
+    
+    Pivot Source:
+        #id: pivotsource
+
+        The source used to define the pivot of the pendulum.
+        
+        Attribute:
+            A point attribute on the __Source Geometry__ geometry will be used to define the pivot of the pendulum.
+
+        Custom:
+            A parameter will be used to define the pivot of the pendulum.
+
+    Pivot Position:
+        #id: pivotpos
+
+        The vector parameter or point attribute that defines the pivot of the pendulum.
+        When using an attribute, the attribute value is taken from the first point on the __Source Geometry__ which is a member the __Group__.
+
+    Use Worldspace Pivot:
+        #id: useworldpivot
+
+        Whether the pivot position is defined in world space or relative to the start position.
+
+    Pendulum Type:
+        #id: pendtype
+
+        The type of pendulum motion that the __Source Geometry__ should follow.
+
+        Simple Pendulum:
+            The pendulum will follow a circular arc starting from the start position.
+            The default circle will rotate directly around the pivot but the __Tilt__ parameter can be used to force the pendulum to follow other circles along the sphere around the pendulum.
+
+        Conical Pendulum:
+            The pendulum will rotate about the pivot perpendicular to gravity at the speed required to avoid falling due to gravity.
+            The arc of this circle can be tilted using the __Tilt__ parameter.
+
+        Spherical Pendulum:
+            The pendulum will follow a physically acurate spherical pendulum trajectory.
+            Due to the relative complexity of this motion, no options are provided the target an endpoint to the motion when using this mode.
+
+=== Simple/Conical Pendulum ===
+
+    These parameters define the motion of the simple and conical pendulums.
+    
+    These parmeters are only available when __Pendulum Type__ is set to __Simple Pendulum__ or __Conical Pendulum__.
+
+    Speed Source:
+        #id: speedsource
+
+        The source used to define the initial speed of the pendulum.
+
+        This parameter is only available when __Pendulum Type__ is set to __Simple Pendulum__.
+
+        Motion Path:
+            The speed will be inherited from the input __Motion Path__ at the time when the pendulum starts.
+
+        Custom:
+            The speed will be defined by a parameter.
+
+    Speed:
+        #id: speed
+
+        The initial speed of the pendulum.
+        A positive value corresponds to the direction from the initial position furthest from the direction of gravity.
+        In the event that the pendulum's arc is perpendicular to gravity, a postive value is in the direction going counter clockwise of gravity.
+        If this value is too small to reach the target, it will be increased to the minmum speed in the given direction.
+
+        This parameter is only available when __Pendulum Type__ is set to __Simple Pendulum and __Speed Source__ is set to __Custom__.
+
+    Tilt:
+        #id: tilt
+
+        Degrees to tilt the circular arc that the pendulum follows.
+        When targeting a position with a __Simple Pendulum__, the arc of the circle will always pass through the __Start Position__ and through the position as close to the __Target Position__ as possible.
+
+    Reverse Direction:
+        #id: reversedir
+
+        Whether to reverse the initial direction of the pendulum. Toggling this is equivalent to inverting the __Speed__.
+
+    Launch Method:
+        #id: launchmethod
+
+        Controls the nature of the generated trajectory.
+
+        Free:
+            The pendulum will be swung at a specific speed and then allowed to swing for a given time.
+
+        Targeted:
+            The pendulum will be swung so that it hits a target position.
+
+    ~~~ Free ~~~
+        
+        These parameters are only available when __Launch Method__ is set to __Free__.
+
+        Life:
+            #id: lifefree
+
+            The amount of time for which to swing the pendulum.
+
+    ~~~ Targeted ~~~
+
+        These parameters are only available when __Launch Method__ is set to __Targeted__.
+
+        Target Source:
+            #id: targetsource
+
+            The source used to define the target position of the pendulum.
+
+            Input:
+                The center of mass of the pendulum on the __Target Position__ input will be used as the target position.
+
+            Motion Path:
+                The target position of the pendulum will be equal to the position on the __Motion Path__ at the end of the pendulum's period plus the __Target Position__ parameter.
+            
+            Attribute:
+                A point attribute on the __Source Geometry__ will be used to define the target position of the pendulum.
+
+            Custom:
+                A parameter will be used to define the target position of the pendulum.
+
+        Target Position:
+            #id: targetpos
+
+            The vector parameter or point attribute that defines the target position of the pendulum.
+            When using an attribute, the attribute value is taken from the first point on the __Source Geometry__ that is a member of the __Group__.
+
+            This parameter is only available when the __Target Source__ parameter is set to __Attribute__ or __Custom__.
+
+        Maximum Life:
+            #id: maxlife
+
+            The maximum amount of time in seconds to reach the target.
+
+        Circle to Target:
+            #id: circletotarget
+
+            The circular arc of the pendulum will pass through the start position and the closest point on the sphere to the target.
+            The default __Tilt__ of 0 will have the pendulum rotate about the pivot.
+
+            This parameter is only available when __Pendulum Type__ is set to __Simple Pendulum__.
+
+        End at Target:
+            #id: endattarget
+
+            Whether to end the pendulum motion when the bob reaches its target or whether to continue the swing.
+
+        Life:
+            #id: lifetarget
+            
+            Amount of time (in seconds) the pendulum will swing.
+
+=== Spherical Pendulum ===
+
+    These parameters define the motion of the spherical pendulum.
+
+    These parameters are only available when __Pendulum Type__ is set to __Spherical Pendulum__.
+
+    Velocity Source:
+        #id: velocitysource
+
+        The source used to define the initial velocities of the pendulum.
+
+        Motion Path:
+            The initial velocity of the pendulum will be equal to the velocity on the __Motion Path__ at the pendulum's __Start Frame__ plus the __Initial Velocity__ parameter.
+
+        Attribute:
+            A point attribute on the __Source Geometry__ will be used to define their initial velocity.
+
+        Custom:
+            A parameter will be used to define the initial velocity of the pendulum.
+
+    Initial Velocity:
+        #id: velocity
+
+        The vector parameter or point attribute that defines the initial velocity of the pendulum.
+        When using an attribute, the attribute value is taken from the first point on the __Source Geometry__ input which is a member of the __Group__.
+
+    End Condition:
+        #id: endcondition
+
+        Specifies the condition which triggers an end to the pendulum motion.
+
+        Life:
+            The pendulum will stop after a specific amount of time.
+
+        Height:
+            The pendulum will stop when it reaches a specific height on the y-axis.
+
+        End Plane:
+            The pendulum will stop when it collides with a specific plane.
+
+    Compute Life from Frame Range:
+        #id: useendframevel
+
+        When toggled on, the life of the pendulum will be determined by the start frame of the pendulum and the __End Frame__ parameter.
+
+    End Frame:
+        #id: endframe
+
+        The final frame of the pendulum.
+
+        This parameter is only available when __Compute Life from Frame Range__ is on.
+
+    Life:
+        #id: life
+
+        Amount of time (in seconds) the pendulum will be in motion.
+
+        This parameter is only available when __Compute Life from Frame Range__ is off.
+
+    Height:
+        #id: endheight
+
+        The point on the Y-axis at which the trajectory will end.
+
+    Height Pass Number:
+        #id: heightpassnum
+
+        The number of times the pendulum should pass the taregeted height before ending.
+
+    Plane Position:
+        #id: endplanepos
+
+        A position on the plane on which the trajectory will end.
+
+    Plane Normal:
+        #id: endplanenormal
+
+        The normal vector of the plane on which the trajectory will end.
+
+    Plane Pass Number:
+        #id: planepassnum
+
+        The number of times the pendulum should pass the taregeted plane before ending.
+
+    Maximum Frame:
+        #id: maxframe
+
+        The maximum frame that the pendulum can reach before acheiving it's end condition.
+
+        This parameter is only available when __End Condition__ is set to __End Height__ or __End Plane__.
+
+== Output Attributes ==
+
+    These parameters manage what attributes exist on the output geometry.
+
+    Velocity:
+        #id: vscale
+
+        Multiplier applied to the exported velocity point attribute (`v`).
+
+    End Time:
+        #id: endtimeattrib
+
+        Creates a point attribute storing the end time of the pendulum's trajectory.
+
+    Relative Position:
+        #id: relposattrib
+
+        Creates a point attribute storing the relative time of the pendulum along its trajectory where the start of the trajectory is 0 and the end of the trajectory is 1.
+
+    Pivot:
+        #id: pivotattrib
+
+        Creates a point attribute storing the pivot of the pendulum.
+
+    Path Configuration:
+        #id: pathconfig
+
+        Creates a dictionary point attribute that stores information for evaluating the pendulum motion.
+        If __Output__ is set to __Pendulum Bob__ and the __Motion Path__ input contains this attribute, it will be consumed by this node to rotate and shift the character.
+        
+        This dictionary contains the following keys.
+    
+        pivotgroup:
+            A string pattern representation of the group of points that should 'look at' the pivot.
+
+        pivotblend:
+            A float value in the `[0,1]` range that represents the effect that the pivot group should have on the orientation of the pendulum bob.
+            This value is decreased in the transition regions to smoothly transition the rotation of the bob out of the pendulum motion.
+
+        lookdir:
+            The direction that these points should be looking.
+
+    Source Time:
+        #id: sourcetime
+
+        When using the __Motion Path__ input in the __Replace Range__ motion path mode, this creates a point attribute that stores the time at which to evaluate the __Source Geometry__ input to ensure that the animation before and after the __Range to Replace__ occurs before and after the pendulum motion.
+        If the __Motion Path__ input also contains this attribute, that timeline will be warped instead of the deafult timeline to ensure that the animation remains accurate when chaining through multiple __Pendulum Motion Core__ and [Projectile Motion Core|kinefx--projectilemotioncore] SOPs.
+
+        This parameter is only available when __Use Motion Path__ is toggled on.
+
+@inputs
+
+    Source Geometry:
+        The pendulum bob to be swung.
+
+    Motion Path:
+        The path that the pendulum follows before/after the pendulum motion.
+
+    Start Position:
+        The pendulum bob at its initial position.
+        This input is only used when the __Start Position__ parameter is set to __Input__.
+
+    Target Position:
+        The pendulum bob at its target position.
+        This input is only used when the __Target Position__ parameter is set to __Input__.
+
+@outputs
+
+    Output1:
+        When __Output__ is set to __Pendulum Bob__, this is a copy of the __Source Geometry__ input with the pendulum shifted to its trajectory.
+        When __Output__ is set to __Trajectory__, this is the trajectory of the pendulum.
+
+@related
+    - [Node:sop/kinefx--pendulummotion]
+    - [Node:sop/kinefx--projectilemotion]
+    - [Node:sop/kinefx--projectilemotioncore]
+    - [Node:sop/kinefx--motionclipextract]
+

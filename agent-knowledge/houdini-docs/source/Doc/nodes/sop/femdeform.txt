@@ -1,0 +1,241 @@
+#type: node
+#context: sop
+#internal: femdeform
+#icon: SOP/femdeform
+#tags: character, rigging, muscles, vellum
+#since: 19.0
+
+= FEM Deform =
+
+"""Deforms a solid piece of geometry (tetrahedral mesh) using the FEM quasistatic solver."""
+
+== Overview ==
+
+This node deforms a tetrahedral mesh to match the target shape (polygonal surface) supplied on its second input. For example, you can use this node to create a blend shape-like deformation for a muscle in a [Muscle & Tissue|/muscles/overview] set-up.
+
+The second input should have a `rest` position attribute that closely matches the undeformed shape of the tetrahedral mesh. This node uses an attachment constraint to attach the surface of the solid geometry to the rest shape, and then it uses an FEM solver to transform the rest shape to the target shape using a quasistatic solve.
+
+The intent of this node is to maintain the _fidelity_ of the interior tetrahedrons of the solid geometry while its exterior is reshaped, as attempting to deform a tetrahedral mesh without using a solver to perform corrections can easily lead to tetrahedron inversions.
+
+== How-to ==
+    #id: femdeformtargetshape
+
+:task: Set up a target shape for a muscle
+    If you want a muscle to have some details (for example, like showing grooves or indentations) when it contracts that it does not have when it is relaxed, then you can use this node to specify the _target shape_ you want the muscle to try to achieve when it flexes.
+
+    :fig: [Image:/images/nodes/sop/femdeform_baseflexedsurfaces.jpg]
+        #display: right full
+        """Example: Imported base muscle surface and target shape surface"""
+
+    :note:Notes:
+        * You can only add _one_ target shape per `muscle_id`.
+        * This procedure assumes that you are starting with an existing complete muscles pass set-up. For more information about muscle networks, see [Muscle pass|/muscles/workflow#musclepass].
+
+    # In the __Network Editor__, import the static sculpted polygonal surface you want to use as the _target shape_ for your muscle. This will be the shape your muscle will try to achieve anytime it flexes during it's simulation.
+
+        There are many ways to bring in or import geometry with SOPs. For example, you can use an [Icon:/icons/SOP/object_merge.svg] [Object Merge SOP|Node:sop/object_merge] node, a [Icon:/icons/COMMON/file.svg] [File SOP|Node:sop/file], a [Icon:/icons/SOP/stash.svg] [Stash SOP|Node:sop/stash], an [Icon:/icons/SOP/alembic.svg] [Alembic SOP|Node:sop/alembic], and so on.
+
+        :fig: [Image:/images/nodes/sop/femdeform_importtargetshape.jpg]
+            #display: right wide
+            """Example: Bringing in the target shape surface"""
+
+    # Create a `tpose` point attribute from the original undeformed muscle surface.
+
+        * Create a [Icon:/icons/SOP/muscletpose.svg] [Set T-Pose SOP|Node:sop/settpose] node. The __Set T-Pose__ tab menu item creates a [Icon:/icons/SOP/rest.svg] [Rest Position SOP|Node:sop/rest] node with preset __Rest > Store Rest__ t-pose settings.
+        * Use the [Icon:/icons/SOP/rest.svg] [Rest Position SOP|Node:sop/rest] to set the muscle's original undeformed muscle surface as its _rest surface_.
+        
+            * Connect the output of the target shape's import node to the _first input_ (input 1) on this node, and then connect the output of your static muscle geometry import node to the _second input_ (input 2) on this node.
+
+                :fig: [Image:/images/nodes/sop/femdeform_tposerestnode.jpg]
+                    #display: right wide
+                    """Example: Defining the rest surface for the muscle"""
+
+            * In the __Parameter Editor__, type _tpose_ in the __Rest Attrib__ field.
+
+    # Set up the relationship between the base muscle tetrahedral mesh and the modeled surface variation of the muscle that will allow the muscle to morph from one to the other.
+
+        * Create an [Icon:/icons/SOP/femdeform.svg] [FEM Deform SOP|Node:sop/femdeform] node.
+        * Connect the output from the [Icon:/icons/SOP/musclesolidify.svg] [Muscle Solidify SOP|Node:sop/musclesolidify] node to the _first input_ (input 1) of the __FEM Deform SOP__ node.
+        * Connect the output from the target shape's __Rest Position SOP__ node (`tpose`) to the _second input_ (input 2) of the __FEM Deform SOP__ node.
+
+            :fig: [Image:/images/nodes/sop/femdeform_femdeformnode.jpg]
+                #display: right wide
+                """Example: FEM Deform node in the muscles network"""
+
+        The surface points of the base muscle tetrahedral mesh are now constrained to the modeled muscle surface variation as it transforms to the _target shape_ over the course of the muscle's simulation. The muscle's tetrahedral interior points are now also simulated using a quasistatic solver to maintain the muscle's shape and volume.
+
+    # Remove any time dependencies from the __FEM Deform SOP__'s output.
+
+        Since the __FEM Deform SOP__ node produces a static model, you want to remove any time dependencies it may have before sending it downstream in the muscle network.
+
+        * Create a [Icon:/icons/SOP/timeshift.svg] [Time Shift SOP|Node:sop/timeshift] node.
+        * Connect the output from the [Icon:/icons/SOP/femdeform.svg] [FEM Deform SOP|Node:sop/femdeform] node to the input of the __Time Shift SOP__ node.
+
+            :fig: [Image:/images/nodes/sop/femdeform_timeshiftnode.jpg]
+                #display: right wide
+                """Example: Removing time dependencies using a Time Shift SOP"""
+
+        * Select the __Time Shift SOP__ node.
+        * In the __Parameter Editor__, keep the default __Method__ (__By Frame__), remove the `$F` expression from the __Frame__ parameter field, type *1* in the __Frame__ field, and then press ((Enter)).
+
+    # Create a `targetshape` point attribute from the modeled variation of the muscle.
+
+        * Create a [Icon:/icons/SOP/muscletpose.svg] [Set T-Pose SOP|Node:sop/settpose] node. The __Set T-Pose__ tab menu item creates a [Icon:/icons/SOP/rest.svg] [Rest Position SOP|Node:sop/rest] node with preset __Rest > Store Rest__ t-pose settings.
+        * Use the [Icon:/icons/SOP/rest.svg] [Rest Position SOP|Node:sop/rest] to set the modeled variation of the muscle as its _target surface_.
+        
+            * Connect the [Icon:/icons/SOP/musclesolidify.svg] [Muscle Solidify SOP|Node:sop/musclesolidify] node's output to the _first input_ (input 1) on this node, and then connect the [Icon:/icons/SOP/timeshift.svg] [Time Shift SOP|Node:sop/timeshift] node's output to the _second input_ (input 2) on this node.
+
+                :fig: [Image:/images/nodes/sop/femdeform_targetshapeerestnode.jpg]
+                    #display: right wide
+                    """Example: Defining the target surface for the muscle"""
+
+            * In the __Parameter Editor__, type _targetshape_ in the __Rest Attrib__ field.
+
+    # Specify a custom shape activation attribute for the muscle.
+
+        * Select the [Icon:/icons/SOP/musclesolvervellum.svg] [Muscle Solver Vellum SOP|Node:sop/musclesolvervellum] node in your muscles network.
+        * In the __Parameter Editor__, scroll down to the __Activation Attributes__ section in the __Simulation__ tab.
+        * In the __Shape__ parameter field, delete the `muscletension` attribute, type the name of the _custom_ shape activation attribute (for this example's procedure, that would be `muscleshape`) you want to use, and then press ((Enter)). You can use this attribute to drive and animate the muscle's morph between its original undeformed muscle surface shape (relaxed state) and the shape of its modeled muscle variation (flexed state). 
+
+            :fig: [Image:/images/nodes/sop/femdeform_customshapeactivationattrib.png]
+                #display: right wide
+                """Example: Defining a custom shape activation attribute"""
+
+    # Connect the muscle to the custom shape activation attribute.
+
+        * Just below your the main [Icon:/icons/SOP/muscleflex.svg] [Muscle Flex SOP|Node:sop/muscleflex] node in your muscle network that sets up the `muscletension` for you muscles, insert a second __Muscle Flex SOP__ node.
+            :fig: [Image:/images/nodes/sop/femdeform_muscleflexshapenode.jpg]
+                #display: right wide
+                """Example: New Muscle Flex SOP node for keying the shape activation attribute values"""
+        * Select this new __Muscle Flex SOP__ node and then open the __Parameter Editor__.
+        * In the __Attribute__ field at the top of the listed node parameters, type the name of the custom shape activation attribute you specified in the __Activation Attributes > Shape__ field on the [Icon:/icons/SOP/musclesolvervellum.svg] [Muscle Solver Vellum SOP|Node:sop/musclesolvervellum] node in step 6, and then press ((Enter)). For example, `muscleshape`.
+        * Click __Detect New__.
+            All incoming muscles are automatically detected and one __Muscle ID__ parameter (flex control) per `muscle_id` appears in the __Muscle Flex__ tab.
+
+        You can now animate these parameters to determine _when_ the muscle tries to achieve the shape of the target surface and _how much_ of the target surface is reflected in the muscle's shape as it contracts.
+
+        :fig: [Image:/images/nodes/sop/femdeform_muscleflexanimateparms.png]
+            #display: right wide
+            """Example: Keyable Muscle ID (target shape weighting) parameters on the Muscle Flex SOP node"""
+
+    # Animate the custom shape activation attribute over the course of the muscle's simulation.
+    
+        On the shape activation's [Icon:/icons/SOP/muscleflex.svg] [Muscle Flex SOP|Node:sop/muscleflex] node, select the __Muscle Flex__ tab, and then keyframe the __Muscle ID__ parameters over time as needed. A value of *0* is 100% the `tpose` shape (rest surface) for the muscle, and a value of *1* is 100% the `targetshape` shape (target surface).
+
+        This will morph the muscle between its defined `tpose` shape and `targetshape` shape over the course of its simulation.
+
+        :video:
+            #src: /videos/femdeform_customshapeactivation.mp4
+            #loop: true
+            """Example: Keyframed custom shape activation"""
+
+@attributes
+    
+::`muscletension`:
+    #type: point
+    #id: muscletensionattrib
+
+    Stores the variable muscle flex values over time as point transforms.
+    
+
+@parameters
+
+Reset Quasistatic Simulation:
+    #id: resimulate
+    Clears the simulation cache.
+    
+Rest Position Attribute:
+    #id: restattrib
+    Specifies the name of the vector point attribute from the second input that holds the rest position.  If geometry is wired into the third input, this input geometry will be used as the rest position.  This parameter is only available when the third input is not used.
+    
+Stiffness Multiplier:
+    #id: solidstiffness
+    Determines how strongly the tetrahedra will resist local changes in shape and volume.
+    
+Attach to Local Space:
+    #id: attachtolocalspace
+    When on, the tetrahedral surface is constrained to the goal locations that are some distance away from the rest surface.
+    
+Attach Distance Threshold:
+    #id: distancethreshold
+    When on, the distance threshold is used when determining which points to constrain. Only the points that have a goal surface within the specified distance threshold are constrained.
+
+Attach Strength:
+    #id: attachstrength
+    Sets the strength of the force moving the tetrahedral surface points as they adapt to the goal positions.
+    
+Attach Damping:
+    #id: attachdamping
+    Determines how quickly the tetrahedral surface points adapt to the goal positions.    
+    
+~~~ Visualize Quality ~~~
+
+    When on, these parameters allow you to visualize the deformations of your tetrahedral mesh in the viewport state so that you can achieve the best quality output. 
+
+    For example, you can use these parameters to isolate tetrahedrons with inversions or poor quality and then adjust their stiffness and constraint parameters accordingly. Good quality meshes with zero inversions are ideal when simulating with solid geometry.
+  
+    Type:
+        #id: type
+        Determines what information about your tetrahedra is being visualized in the viewport.
+
+        Mesh Quality: 
+            Measures the deviation of each tetrahedron from reaching an ideal equilateral shape.  
+
+        Inversion:
+            Flags tetrahedrons with reversed winding order.
+    
+    Position Type:
+        #id: inversionpositiontype
+        When measuring quality or determining inversions, specifies which position attribute is used.
+
+        Current:
+            The current `P` position attribute is used.
+
+        Material:
+            The `materialP` position attribute is used.
+    
+    Quality Threshold:
+        #id: qualitythreshold
+        Specifies the quality threshold value for flagging poor quality tetrahedrons. As a guideline, try to produce zero tetrahedrons at a quality threshold of 0.05.
+
+        This parameter is only available when __Type__ is set to __Inversion__.
+    
+    Isolate Primitives Below Threshold:
+        #id: qualityisolate
+        When on, isolate only the offending tetrahedra that fall below the quality threshold.
+    
+        This parameter is only available when __Type__ is set to __Inversion__.
+    
+    Isolate Inverted:
+        #id: inversionisolate
+        When on, isolate only the offending inverted tetrahedra.
+    
+    Exterior Surface:
+        #id: displayexteriorsurface
+        When on, the exterior surface appears in the viewport. When off, the  exterior surface is hidden in the viewport.
+    
+    Exterior Surface Color:
+        #id: exteriorsurfacecolor
+        Sets the RGB color of the exterior surface of your tetrahedral mesh. 
+
+    Exterior Surface Alpha:
+        #id: exteriorsurfacealpha
+        Sets the opacity of the exterior surface of your tetrahedral mesh. This allows you to more easily view any problematic tetrahedra in the interior of your solid geometry. 
+    	
+@inputs
+Input 1: 
+    Solid tetrahedral mesh geometry.
+    
+
+Input 2: 
+    Target surface geometry with a `rest` position.
+    
+Input 3: 
+    Optional geometry that defines the `rest` position.  If the third input is used, this geometry is used
+as the rest position instead of the vector attribute on the second input.
+    
+@related
+- [Node:sop/rest]
+- [Node:dop/femattachconstraint]
+- [Node:sop/femvalidate]
+

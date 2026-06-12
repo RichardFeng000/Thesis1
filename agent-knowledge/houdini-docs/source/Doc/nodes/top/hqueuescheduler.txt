@@ -1,0 +1,530 @@
+#type:     node
+#context:  top
+#internal: hqueuescheduler
+#icon:     MISC/hqueue_logo
+#since: 17.5
+
+= HQueue Scheduler =
+
+"""Schedules work items using HQueue."""
+
+This node schedules work items using [HQueue|/hqueue/overview] in order to execute them on remote machines.
+
+For more information on configuring HQueue, see [Getting Started with HQueue|https://vimeo.com/290594152] or [PDG For Design Work Pt. 3 - Setting Up Distributed PDG|https://vimeo.com/323269057].
+  #glyph: fa-vimeo-square
+
+== Cook Modes ==
+This scheduler can operate in two different cook modes:
+
+*  The _normal cook_ mode connects to your HQueue scheduler and creates jobs for work items as they become ready to execute, and the jobs then communicate back to the submitting machine with status changes. This means that the submitting Houdini session _must_ remain open for the duration of the cook.
+
+    This mode is used whenever you select __Cook__ from any of the menus or buttons in the TOP UI.
+
+* The _standalone job_ mode cooks the entire TOP network as a standalone job. In this mode, the submitting Houdini session is detached from the cooking of the TOP network, the `.hip` file is copied if necessary, and a `hython` process executes the TOP network using the default scheduler for that topnet. You will also _not_ see any updates to your current Houdini session. To check the progress of your job when using this mode, you will need to use the HQueue web portal.
+
+    This mode is used whenever you click the [Submit Graph As Job|#submitjob] > __Submit__ button in the HQueue Scheduler's parameters.
+
+:include _scheduler_common#network:
+
+:platform:Windows
+    Windows Services _cannot_ use network-mounted drives. Since HQueue jobs on Windows are executed by a Windows Service, you should only use _UNC paths_. For example, use `//myserver/hq/project/myhip.hip` instead of `H:/project/myhip.hip`. Also be careful with backslashes in paths, as they are interpreted as escape sequences when evaluated by Houdini or the command shell.
+    
+TIP:
+    On the HQueue Scheduler Node, press the [Load Path Map|#loadpathmap] button in the __Path Mapping__ section to automatically load the necessary path maps.
+
+@top_attributes
+::`hqueue_jobid`:
+    #type: integer
+
+    When the scheduler submits a work item to HQueue, it adds this attribute to the work item in order to track the HQueue job ID.
+
+@parameters
+
+== Scheduler ==
+
+These are the global parameters that configure the behavior of the connection and file paths for HQueue.
+
+~~~ HQueue ~~~
+
+    HQueue Server:
+        #id: address
+
+        URL of the HQueue server. For example, `http://localhost:5000`.
+
+    Job Name:
+        #id: jobname
+
+        The name of the top-level HQueue Job for submitted cooks.
+
+    Job Description:
+        #id: description
+
+        The description of the top-level HQueue job. This can be seen in the Job
+        Properties for the job.
+
+    :include _scheduler_common#pdg_maxtasks:
+
+    :include _scheduler_common#pdg_waitforfailures:
+
+    ~~~ Advanced ~~~~
+
+        Verbose Logging:
+            #id: verbose
+
+            Turn on printing output to console.  Can be useful for debugging problems.
+
+        :include _scheduler_common#pdg_tickperiod:
+
+        :include _scheduler_common#pdg_maxitems:
+
+~~~ Paths ~~~
+
+    Working Directory:
+        #id: pdg_workingdir
+
+        Specifies the directory where the cook generates intermediate files and output. The intermediate files are placed in a subdirectory named `pdgtemp`.
+
+        If you are opening your `.hip` file in Houdini from the shared network path (for example, from `H:/myproj/myhip.hip`), you can use `$HIP` here (the default).  However, if you are opening your `.hip` file from a local directory (for example, from `C:/temp/myhip.hip`), you have to copy it to a shared network before it can be accessed by farm machines. In this case, the __Working Directory__ should be an absolute or relative path to that shared network location (for example, `//MYPC/Shared/myproj`).  The `.hip` file will be copied automatically in that case, but note that for cross-platform compatibility you will need to add a __Path Map__ from your local $HIP path to the farm __Working Directory__ (for example c:/temp -> /mnt/hq/pyproj)
+
+    :include _scheduler_common#pdg_workitemdatasource:
+
+    :include _scheduler_common#pdg_deletetempdir:
+
+    :include _scheduler_common#pdg_compressworkitemdata:
+
+    :include _scheduler_common#pdg_validateoutputs:
+
+    :include _scheduler_common#pdg_checkexpectedoutputs:
+
+    :include _scheduler_common#pdg_mapmode:
+
+    :include _scheduler_common#pdg_mapzone:
+
+    Load Path Map:
+        #id: loadpathmap
+
+        Opens the [PDG Path Map Panel|/ref/panes/pdgpathmap] and populates it with path mappings based on the [configuration|/hqueue/gettingstarted#before-you-begin] of your HQueue Server for the default LINUX, MAC, and WIN zones.
+
+    Override Local Shared Root:
+        #id: uselocalsharedroot
+
+        When on, the location of the local shared root directory is overridden by the __Local Shared Root Paths__ parameters.
+
+    ~~~ Local Shared Root ~~~
+
+        The HQueue farm should be configured with a [shared network filesystem|/hqueue/gettingstarted#before-you-begin] and the mount point of this shared file system is specified for each platform.
+
+        These parameters are only available when __Override Local Shared Root__ is _on_.
+
+        Load from HQueue:
+            #id: queryhq
+
+            Queries the HQueue server to retrieve the local shared root paths for each platform and fills the parameters below.
+
+            Windows:
+                #id: localsharedroot_win
+
+                The local shared root path on Windows machines. For example, `I:/`.
+
+            macOS:
+                #id: localsharedroot_macosx
+
+                The local shared root path on macOS machines. For example, `/Volumes/hq`.
+
+            Linux:
+                #id: localsharedroot_linux
+
+                The local shared root path on Linux machines. For example, `/mnt/hq`.
+
+    ~~~ HFS ~~~
+
+        Universal HFS:
+            #id: hfspathuniversal
+
+            When on, a single path to the `$HFS` directory (the Houdini install directory) is used by all platforms. You can use `$HQROOT` and `$HQCLIENTARCH` to help specify the directory path.
+
+        Linux HFS Path:
+            #id: hfs_linux_path
+
+            `$HFS` path for Linux.
+
+            This parameter is only available when __Universal HFS__ is off.
+
+        macOS HFS Path:
+            #id: hfs_macosx_path
+
+            `$HFS` path for macOS.
+
+             This parameter is only available when __Universal HFS__ is off.
+
+        Windows HFS Path:
+            #id: hfs_windows_path
+
+            `$HFS` path for Windows.
+
+            This parameter is only available when __Universal HFS__ is off.
+
+        Python:
+            #id: pythonbin
+
+            Determines which Python interpreter is used for your Python jobs. You can also specify this Python in a command using the `PDG_PYTHON` token.
+
+            From HFS:
+                Use the Python interpreter that is installed with Houdini.
+
+            From HQClient:
+                Use the same Python interpreter that HQClient is using on the farm machine.
+
+            Custom:
+                Use the executable path specified by the __Python Executable__ parameter.
+
+        Python Executable:
+            #id: pythonbincustomuniversal
+
+            This parameter is only available when __Python__ is set to __Custom__.
+
+            The full path to the Python executable to use for your Python jobs.
+
+	:include _scheduler_common#pdg_hythonbin:
+
+	:include _scheduler_common#pdg_hythonbincustomuniversal:
+
+== Submit As Job ==
+
+    Submit:
+        #id: submitjob
+
+        Cooks the entire TOP network as a standalone job. Displays the status URI for the submitted job. The submitting Houdini session is detached from the cooking of the TOP network. The `.hip` file is copied if necessary and a `hython` process executes the TOP network normally using the default scheduler for that topnet.
+
+        TIP:
+            You can restart a finished standalone jobs using the HQueue Web UI. However, you should restart the child job named _TOP Cook_ instead of the parent job.
+
+    Job Name:
+        #id: submitjobname
+
+        Specifies the name of the submitted job.
+
+    Job Verbosity:
+	#id: submitjobverbosity
+
+	Specifies the verbosity level of the standalone job.
+
+    Output Node:
+       #id: submitjobnode
+
+       When on, specifies the path to the node to cook. If a node is not specified, the display node of the network that contains the Scheduler is cooked instead.
+
+    Save Task Graph File:
+        #id: submitjobfile
+
+        When on, the submitted job will save a task graph `.py` file once the cook completes.
+
+    ~~~ Job Parms ~~~
+
+    Assign To:
+        #id: submitjobassign
+
+        Which clients to assign priority to.
+
+        Any Client:
+            Assign to any client.
+
+        Listed Clients:
+            Assign to specified clients.
+
+        Clients from Listed Groups:
+            Assign to specified client groups.
+
+    Clients:
+        #id: submitjobclients
+
+        Names of clients to assign jobs to separated by spaces.
+
+        This parameter is only available when __Assign To__ is set to __Listed Clients__.
+
+    Client Groups:
+        #id: submitjobgroups
+
+        Names of client groups to assign jobs to separated by spaces.
+
+        This parameter is only available when __Assign To__ is set to __Clients from Listed Groups__.
+
+    CPUs per Job:
+        #id: submitjobcpus
+
+        The maximum number of [CPUs|/hqueue/configuration#values] that will be consumed by the job. If the number exceeds a client machine’s number of free CPUs, then the client machine will _not_ be assigned the job.
+
+    ~~~ Data Layer Server ~~~
+
+        :include _scheduler_common#enabledatalayerserver:
+
+        :include _scheduler_common#usedatalayerport:
+
+        :include _scheduler_common#createremotegraph:
+
+        :include _scheduler_common#submitjobwhenfinished:
+
+== Message Queue ==
+    #id: messagequeue
+
+    The Message Queue (MQ) server is required to get work item results from the jobs running on the farm. Several types of MQ are provided to work around networking issues such as firewalls.
+
+    Type:
+        #id: mqusage
+
+        The type of Message Queue (MQ) server to use.
+
+        Local:
+            Starts or shares the MQ server on your local machine.
+
+            If another HQueue scheduler node (in the current Houdini session) already started a MQ server locally, then this scheduler node uses that MQ server automatically. 
+
+            If there are _not_ any firewalls between your local machine and the farm machines, then we recommend you use this setting.
+
+        Farm:
+            Starts or shares the MQ server on the farm as a separate job. 
+
+            If there are firewalls between your local machine and the farm machines, then we recommend you use this parameter.
+
+        Connect:
+            Connects to an already running MQ server. 
+
+            The [MQ server|/ref/utils/mqserver] needs to have been started manually. This is the manual option for managing the MQ and useful for running MQ as a centralized service on a single machine to serve all PDG jobs which use this setting.
+
+    Task Callback Port:
+        #id: taskcallbackport
+
+        Sets the TCP Port used by the Message Queue Server for the `XMLRPC` callback API. This port must be accessible between farm clients.
+
+    Relay Port:
+        #id: mqrelayport
+
+        Sets the TCP Port used by the Message Queue Server connection between PDG and the client that is running the Message Queue Command. This port must be reachable on farm clients by the PDG/user machine.
+
+    Address:
+        #id: address
+
+        IP address of the machine running the persistent MQ server.
+
+        This parameter is only available when __Type__ is set to __Connect__.
+
+== RPC Server == (rpcserver)
+
+Parameters for configuring the behavior of RPC connections from out of process jobs back to a scheduler instance.
+
+:include _scheduler_common#pdg_rpcignoreerrors:
+
+:include _scheduler_common#pdg_rpcmaxerrors:
+
+:include _scheduler_common#pdg_rpctimeout:
+
+:include _scheduler_common#pdg_rpcretries:
+
+:include _scheduler_common#pdg_rpcbackoff:
+
+:include _scheduler_common#pdg_rpcbatch:
+
+:include _scheduler_common#pdg_rpcrelease:
+
+== Job Parms ==
+
+These job-specific parameters affect all submitted jobs, but can be overridden on a node-by-node basis. For more information, see [Scheduler Job Parms / Properties|/tops/schedulers#jobparms].
+
+NOTE:
+    Many of these parameters correspond directly to the [HQueue Job Properties|/hqueue/jobdetails#properties].
+
+~~~ Scheduling ~~~
+
+    Job Priority:
+        #id: hqueue_priority
+
+        The job’s HQueue priority.
+
+        Jobs with higher priorities are scheduled and processed before jobs with lower priorities. `0` is the lowest priority.
+
+    Assign To:
+        #id: hqueue_assign_to
+
+        Which clients to assign priority to.
+
+        Any Client:
+            Assign to any client.
+
+        Listed Clients:
+            Assign to specified clients.
+
+        Clients from Listed Groups:
+            Assign to specified client groups.
+
+    Clients:
+        #id: hqueue_clients
+
+        Names of clients to assign jobs to separated by commas.
+
+        This parameter is only available when __Assign To__ is set to __Listed Clients__.
+
+    Select Clients:
+        #id: select_clients
+
+        Selects clients from HQueue to populate the __Clients__ list.
+
+        This parameter is only available when __Assign To__ is set to __Listed Clients__.
+
+    Client Groups:
+        #id: hqueue_client_groups
+
+        Names of client groups to assign jobs to separated by commas.
+
+        This parameter is only available when __Assign To__ is set to __Clients from Listed Groups__.
+
+    Select Groups:
+        #id: select_client_groups
+
+        Selects client groups from HQueue to populate the __Client Groups__ list.
+
+        This parameter is only available when __Assign To__ is set to __Clients from Listed Groups__.
+
+    CPUs per Job:
+        #id: hqueue_CPUs_to_use
+
+        The maximum number of [CPUs|/hqueue/configuration#values] that will be consumed by the job. If the number exceeds a client machine’s number of free CPUs, then the client machine will _not_ be assigned the job.
+
+        Note that you can control the multi-threading of some jobs with [Houdini Max Threads|#hqueue_houdinimaxthreads].  You can also use the __Tags__ parm to control if this job needs a dedicated machine.
+
+    Houdini Max Threads:
+        #id: hqueue_houdinimaxthreads
+
+        When on, sets the `HOUDINI_MAXTHREADS` environment to the specified value. If __CPUS per Job__ is enabled, `HOUDINI_MAXTHREADS` is set to the same value unless this parameter is also enabled.
+
+	A value of 0 indicates that the job should use all available CPUs cores.
+
+        Positive values limit the number of threads that can be used. For example, a value of `1` disables multi-threading entirely by limiting the job to one thread. Positive values are also clamped to the number of available CPU cores.
+
+        If the value is negative, the value is added to the maximum number of processors to determine the threading limit for the job. For example, a value of `-1` uses all CPU cores except 1.
+
+        See [limiting resource usage|/tops/schedulers#limits].
+
+    Max Run Time:
+        #id: hqueue_maxruntime
+
+        The maximum amount of time (in seconds) that the work item is permitted to run for. If it’s running time exceeds the maximum time then it is automatically canceled by HQueue.
+
+    Create Container Job:
+	#id: hqueue_createcontainerjob
+
+	Determines whether a node-level container job should be created in the job tree, and how it should be named.
+
+    Custom Container Name:
+	#id: hqueue_containerjobname
+
+	When __Create Container Job__ is set to __Custom Name__, this parameter can be set to an expression to define the container job name.
+
+    Job Description:
+        #id: hqueue_description
+
+        Description property for the job.
+
+    Tags:
+        #id: hqueue_tags
+
+        Space-separated [Job Tags|/hqueue/jobdetails#tags], which can be used to indicate if this job requires a dedicated machine. When __Tags__ is set to `single`, the job will occupy all slots on the machine that it runs on, and it will _not_ run concurrently with the other jobs on its machine. To run multiple jobs on the same machine, [CPUs per Job|Node:top/hqueuescheduler#hqueue_CPUs_to_use] needs to be set on either the Scheduler itself or via a Scheduler property added to the job's particular TOP node.
+
+    Allowed Host:
+        #id: hqueue_host
+
+        The host name of the machine that the job should execute on.
+
+    Resources:
+        #id: hqueue_resmulti
+
+        Adds custom resource-quantity pairings of [HQueue Resources|/hqueue/resourcedetails] to the job.
+
+~~~ Non-Zero Exit Code Handling ~~~
+
+    Handle By:
+        #id: hqueue_echandleby
+
+        Customize what to do when the command fails (Returns a non-zero exit code).
+
+        Reporting Error:
+            The work item fails.
+
+        Reporting Warning:
+            The work item succeeds and a warning is added to the node.
+
+        Retrying Task:
+            The work item is retried by HQueue for the number of __Max Retries__ remaining.
+
+        Ignoring Exit Code:
+            The work item succeeds.
+
+    Handle All Non Zero:
+        #id: hqueue_echandleall
+
+        When off, you can specify a particular exit code.
+
+    Exit Code:
+        #id: hqueue_eccustomcode
+
+        Specifies the exit code that you want to handle using __Handle By__. All other non-zero exit codes will be treated as a failure as normal.
+
+        This parameter is only available when __Handle All Non Zero__ is off.
+
+    Max Retries:
+        #id: hqueue_triesleft
+
+        Number of times to retry the job when the command fails.
+
+        This parameter is only available when __Handle By__ is set to __Retrying Task__.
+
+~~~ Task Environment ~~~
+
+    Inherit Local Environment:
+        #id: hqueue_inheritlocalenv
+
+        When on, the environment variables in the current Houdini session are copied into the job's environment.
+
+    Unset Variables:
+        #id: hqueue_envunset
+
+        Space-separated list of environment variables that should be unset in the task environment.
+
+    Environment File:
+        #id: hqueue_env_file
+
+        :include /nodes/top/_scheduler_task_env_common:pdg_env_file_txt:
+
+    Environment Variables:
+        #id: hqueue_envmulti
+
+        Adds custom key-value environment variables to each task.
+
+~~~~ Job Scripts ~~~~
+
+    Pre Shell:
+        #id: hqueue_preshell
+
+        Specifies a shell script to be executed/sourced before the command is executed.
+
+    Post Shell:
+        #id: hqueue_postshell
+
+        Specifies a shell script to be executed/sourced after the command is executed.
+
+    Pre Python:
+        #id: hqueue_prepy
+
+        Specifies the Python script to be executed in the wrapper script before the command process is spawned.
+
+    Post Python:
+        #id: hqueue_postpy
+
+        Specifies the Python script to be executed in the wrapper script after the command process exits.
+
+@related
+- [Getting Started with HQueue|https://vimeo.com/290594152]
+- [Node:top/localscheduler]
+- [Node:top/pythonscheduler]
+- [Node:top/tractorscheduler]
+- [Node:top/deadlinescheduler]
+- [MQ Server|/ref/utils/mqserver]

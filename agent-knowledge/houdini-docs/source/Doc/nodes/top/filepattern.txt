@@ -1,0 +1,165 @@
+= File Pattern =
+
+#type:      node
+#context:   top
+#internal:  filepattern
+#icon:      TOP/filepattern
+#since: 17.5
+
+"""Creates work items based on files that match a certain pattern."""
+
+This node generates a work item for each file or directory name that matches a [pattern|#pattern] in a directory or all sub-directories. This node also has two modes for generating work items, and which mode it uses is determined by the [Split Files into Separate Items|#split] parameter.
+
+Whenever this node is asked to generate items, like when it cooks or when you ask nodes to pre-generate static items, the node checks if the pattern matches different files from the last cook and if the modification times have changed on any files. If the answer is yes, then the node updates the changed items and marks them dirty. So when the directory contents change, usually only the changed items need to be recooked.
+
+@top_attributes
+
+When the __Split Files into Separate Items__ parameter is on, the node sets the following attributes on each work item:
+
+::`directory`:
+    #type: string
+
+    The directory containing the file associated with the work item, without the filename or extension.
+
+::`extension`:
+    #type: string
+
+    The extension of the file associated with the work item.
+
+    This attribute is _not_ set when [File Types|#filetypes] is set to __Directories Only__ or when the matched path is a directory.
+
+::`filename`:
+    #type: string
+
+    The name of the file. 
+
+    This attribute is _not_ set when [File Types|#filetypes] is set to __Directories Only__ or when the matched path is a directory.
+
+@parameters
+
+~~~ Operation ~~~
+
+    :include processor_common#pdg_workitemgeneration:
+
+    File Types:
+        #id: filetypes
+
+        File types to pattern match.
+
+        Files Only:
+            Match only files.
+
+        Directories Only:
+            Match only directories.
+
+        All:
+            Match both files and directories.
+
+    Pattern:
+        #id: pattern
+
+        Specifies the path to start searching in as well as the pattern to match. For example, `$PDG_DIR/geo/*.bgeo` would look in the `geo` directory inside the project working directory and find all files ending in `.bgeo`.
+
+        __Pattern__ allows wild cards such as `?` (match any character), `*` (match any string of characters), and `[abc]` (match any one of the characters inside the square brackets). For example, `*.png` matches any file that ends with `.png`.
+
+        __Pattern__ is always expanded on the machine where the network cooks, not on a remote host on the render farm. The expanded filenames should still be under the working directory in the shared network file system. This node will automatically convert local matched file paths to paths that are relative to the working directory.
+
+        NOTE:
+           `$F` does _not_ work like you would expect. The pattern expression is evaluated in the context of a work item, which has a particular frame value. Please use the [File Range|Node:top/filerange] TOP node instead.
+
+    Recursive:
+        #id: recursive
+
+        When on, the node looks for matching filenames in sub-directories of the path specified by the __Pattern__ parameter.
+
+    Follow Symlinks:
+	#id: followlinks
+
+	When __Recursive__ is enabled, this parameter determines whether or not the node should recursive into directories pointed to by symbolic links.
+
+    No Match Behavior:
+        #id: nomatchbehavior
+
+        Determines what to do when the file pattern fails to match any files.
+
+        Ignore:
+            Does not generate work items for missing files.
+
+        Set Node Error:
+            Sets an error on the node.
+
+        Create Work Items:
+            Creates a work item and sets an attribute indicating that it is missing.
+
+    File Exists Attribute:
+        #id: nomatchattr
+
+        Specifies the name of the attribute to create on each work item which will indicate whether or not the file was found.
+
+~~~ Work Items ~~~
+
+    Split Files into Separate Items:
+        #id: split
+
+        When on, the node creates separate work items for each matched name and stores the filename data in the attributes. This parameter is _on_ by default. When off, the node creates _one_ work item with the matching file paths set as the item's output results. Turning off this parameter can be useful when the node you're wiring this node into operates on results data. 
+
+    Include Extensions in Filename Attribute:
+	#id: includeextensions
+
+	When this toggle is enabled the full filename including the extension is saved to an attribute on the work item. If the toggle is disabled only the base file name, without the an extension, is stored to the attribute.
+
+    Inherit Upstream Work Item Index:
+        #id: inheritupstreamindex
+
+        When __Split Files into Separate Items__ and this parameter are enabled, generated work items will inherit the upstream work item's index. When this parameter is disabled and __Split Files into Separate Items__ is enabled, the work item's index is based on its file's position within the list of discovered files.
+
+    File Attribute:
+	#id: fileattrib
+
+	The name of the attribute created on each work item that contains the base file name, assuming the file is not a directory. This parameter is only available when __Split Files into Separate Items__ is enabled.
+
+    Directory Attribute:
+	#id: directoryattrib
+
+	The name of the attribute created on each work item that references the directory containing the file. This parameter is only available when __Split Files into Separate Items__ is enabled.
+
+    Extension Attribute:
+	#id: directoryattrib
+
+	The name of the attribute created on each work item that contains the file extension, if the file has one. This parameter is only available when __Split Files into Separate Items__ is enabled.
+
+    File Size Attribute:
+	#id: sizeattrib
+
+	When enaabled, this parameter contains the name of the attribute created on each work item to store the file size. This parameter is only available when __Split Files into Separate Items__ is enabled.
+
+    Mod Time Attribute:
+	#id: mtimeattrib
+
+	When enaabled, this parameter contains the name of the attribute created on each work item to store the last modified time. This parameter is only available when __Split Files into Separate Items__ is enabled.
+
+~~~ Outputs ~~~
+
+    Output Attribute:
+	#id: outputattrib
+
+	By default, files that match the __Pattern__ are stored as work item outputs. When this parameter is enabled, the files are instead stored to a file attribute with the specified name.
+
+    Output File Tag:
+        #id: resultdatatag
+
+        When on, assigns this [file tag|/tops/filetags] to the output file paths. When off, the node guesses appropriate file tags based on filename extensions.
+
+    Copy File(s) to Working Directory:
+        #id: copyfiles
+
+        Indicates that the globbed files should be copied from their source location to the scheduler's working directory when this work item cooks. 
+
+        Enabling this toggle sets the [Py:pdg.attribFlag#Transfer] attribute flag on the work item's output file list. 
+
+
+@related
+- [Node:top/filecopy]
+- [Node:top/fileremove]
+- [Node:top/filerename]
+- [Node:top/filerange]

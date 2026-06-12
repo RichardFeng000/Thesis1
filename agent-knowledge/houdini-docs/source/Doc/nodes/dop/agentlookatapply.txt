@@ -1,0 +1,149 @@
+#type: node
+#context: dop
+#internal: agentlookatapply
+#icon: DOP/agentlookatapply
+#tags: crowds
+#version: 3.0
+#since: 19.5
+
+= Agent Look At Apply =
+
+"""Adjusts the agent's skeleton to look at a target."""
+
+This node is used together with [Agent Look At|Node:dop/agentlookat], which defines the available look at targets.
+This node selects and tracks the agent's look at target and adjusts the skeleton so that the head or eye joints look at the target.
+
+Define the joints to be adjusted with [Agent Prep|Node:sop/agentprep]. Agent Prep adjusts the spine from the __Lower Back__ to the __Head__ joint, and also allows you to rotate the optional __Eye__ joints.
+
+@parameters
+
+Activation:
+    Specifies if this node is activated.
+
+Group:
+    #id: group
+    The group of agents to modify.
+
+Guide:
+    #id: guide
+    When turned on, displays the guide geometry indicating each agent's current target.
+
+Minimum Target Score:
+    #id: mintargetscore
+    When an agent needs to select a look at target, it selects the target with the highest interest score.
+    The target scores are calculated according to the __Target Score__ parameters on [Agent Look At|Node:dop/agentlookat].
+    If the highest target score is below the __Minimum Target Score__, the agent will not select a look at target.
+    This ensures that only important targets grab the agents' attention, or that targets that are about to become ineligible (for example, leaving the agent's field of view) will not be selected.
+
+    Choose one of the options on this parameter to specify how to determine the minimum target score for each agent:
+
+    Set Value:
+        Use the __Minimum Target Score__ value.
+
+    Set from Attribute:
+        Overrides the __Minimum Target Score__ with the value of the point attribute, __Minimum Target Score Attribute__.
+
+    Scale by Attribute:
+        Multiplies the __Minimum Target Score__ with the value of the point attribute, __Minimum Target Score Attribute__.
+
+Minimum Target Score Attribute:
+    #id: mintargetscoreattrib
+    The point attribute on the agent. 
+
+    This parameter is only available when the __Minimum Target Score__ mode is set to __Set from Attribute__ or __Scale by Attribute__.
+
+Number of Joints:
+    #id: numjoints
+    Limits the number of joints you can adjust in the IK chain. This number includes the head joint.
+    When turned off, the default behavior is to include all of the joints between the __Lower Back__ and __Head__ joints defined with [Agent Prep|Node:sop/agentprep].
+
+Head Turn Stiffness:
+    #id: headturnstiffness
+    Controls how quickly the head adjusts to match the look at direction.
+    This behaves like the stiffness of a damped angular spring.
+
+~~~ Head Rotation Weight ~~~
+    #id: headrotationweight
+
+    Controls how much the head joint rotates relative to other joints in the IK chain, based on the angle to the target.
+    For example, reducing the head joint's weight as the target angle increases allows the rest of the spine to be more involved for larger rotations.
+
+    Angle Range:
+        #id: headweightanglerange
+        Specifies the angles that match the start and end of the __Weight Ramp__.
+        Outside this angle range, the ramp extends the first and last values.
+
+    Weight Scale:
+        #id: headweightscale
+        Scales the value of the __Weight Ramp__.
+
+    Weight Ramp:
+        #id: headweightramp
+        Sets the head joint's rotation weight based on the angle to the target, multiplied by the __Weight Scale__.
+        The __Angle Range__ defines the ramp's range (outside this range, the first and last values are extended).
+
+Eye Turn Stiffness:
+    #id: eyeturnstiffness
+    Controls how quickly the eye joints adjust to match the look at direction.
+    This behaves like the stiffness of a damped angular spring.
+
+~~~ Eye Rotation Weight ~~~
+    #id: eyerotationweight
+
+    Controls how much the eye joints rotate relative to other joints in the IK chain, based on the angle to the target.
+    For example, reducing the eye joints' weights as the target angle increases allows the head and spine to rotate more.
+
+    Angle Range:
+        #id: eyeweightanglerange
+        Specifies the angles that match the start and end of the __Weight Ramp__.
+        Outside this angle range, the ramp extends the first and last values.
+
+    Weight Scale:
+        #id: eyeweightscale
+        Scales the value of the __Weight Ramp__.
+
+    Weight Ramp:
+        #id: eyeweightramp
+        Sets the eye joints' rotation weights based on the angle to the target, multiplied by the __Weight Scale__.
+        The __Angle Range__ defines the ramp's range (outside this range, the first and last values are extended).
+
+Adjust Immediately on Initial Frame:
+    #id: immediateadjust
+    When turned on, adjusts the head immediately on the initial frame (if necessary), instead of being limited by the maximum turn rate.
+
+Reference Direction:
+    #id: refdir
+    The original facing direction of the agent.
+    Used along with the __Reference Up__ direction to define the agent's field of view cone.
+
+Reference Up:
+    #id: refup
+    The original up vector of the agent.
+    Used along with the __Reference Direction__ to define the agent's field of view cone.
+
+~~~ Output Attributes ~~~
+    #id: outputattribs
+
+    Outputs additional attributes with information about the agent's current target (if the agent has [multiple head joints|Node:sop/agentprep], only the first joint is considered).
+    These attributes can be convenient for controlling forces or other behaviors based on the agent's current target.
+
+    TIP:
+        You can use the [Crowd Trigger DOP|Node:dop/crowdtrigger] to transition between states based on the agent's current target.
+
+    Target Name:
+        #id: targetnameattrib
+        When turned on, creates a string point attribute containing the name of the agent's current target.
+        This value is empty if the agent does not have a current target.
+
+    Target Position:
+        #id: targetposattrib
+        When turned on, creates a vector point attribute containing the position of the agent's current target.
+
+    Target Score:
+        #id: targetscoreattrib
+        When turned on, creates a float point attribute containing the interest score of the agent's current target.
+
+@related
+- [Node:sop/agentprep]
+- [Node:dop/crowdsolver]
+- [Node:dop/agentlookat]

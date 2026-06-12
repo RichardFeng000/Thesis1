@@ -1,0 +1,158 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: poseweightinterpo
+#icon:
+#tags: animation, kinefx, skeletons
+#version: 1.0
+#since: 19.5
+#verb_since: 19.5
+
+= Pose Weight Interpolation =
+
+"""Interpolates between example poses"""
+
+This SOP takes example geometries with specified locations in pose space and allows the user to control driver values to interpolate between them.
+
+@inputs
+
+First input:
+    The rest pose.
+
+Second input:
+    The packed example poses.
+
+Third input:
+    (Optional) Stashed geometry from a prior non-rbf solve.
+
+NOTE:
+    The pose weights are added to the first geometry but it is otherwise unchanged.
+
+@outputs
+
+First output:
+    The rest pose is outputted along with a detail attribute specifying the weight of each example pose.
+
+@parameters
+    Pose Weight Attribute:
+        #id: poseweightattrib
+        Determines which primitive attribute on the examples determines their position in pose space (ie: their driver values).
+
+    Smoothing Mode:
+        #id: smoothingmode
+        Determines which smoothing mode is chosen.
+
+        Mode ||
+            Meaning ||
+
+        '<<Taubin>>' |
+            An iterative mesh smoothing implementation based on Taubin 95'; this method doesn't support Laplacian constraints and automatically enforces box constraints.
+        '<<Quadratic Program>>' |
+            Formulates the mesh energy minimzation as a QP, this mode is required if box constraints are enforced.
+        '<<Sparse Solve>>' |
+            Uses optimality conditions to reduce the mesh smoothing to a sparse linear system; this method does not allow box constraints.
+        '<<RBF>>' |
+            Uses RBF kernel backend.
+
+    Clamp Input:
+        #id: clampinput
+        Clamp input.
+
+    Kernel Type:
+        #id: kerneltype
+        Determines which RBF kernel to use if using one of the RBF solvers.
+
+    Hyerplane:
+        #id: hyperplane
+        Hyperplane.
+
+    Maximize Hyperplane:
+        #id: maxhyperplane
+        Mas hyperplane.
+
+    Exponent:
+        #id: exponent
+        Exponent.
+
+    Falloff:
+        #id: falloff
+        Falloff.
+
+    Falloff From Attribute:
+        #id: usefalloffattrib
+        When enabled, a falloff value per example pose will be taken from a specified attribute.
+
+    Falloff Attribute:
+        #id: falloffattrib
+        Specify the primitive attribute on the example poses to read the per-pose falloff value from.
+
+    Enforce Positive Weights:
+        #id: positiveweights
+        Positive weights.
+
+    Damping:
+        #id: damping
+        Damping.
+
+    Stash:
+        #id: stash
+        When enabled and when the solver type is PWI (so SS, QP, or Taubin), the solved mesh weights are loaded from the third input.
+
+    Interpolation Mode:
+        #id: interpmode
+        The mode of interpolation used (for PWI solvers).
+
+        Mode ||
+            Meaning ||
+
+        '<<Inverse Weight>>' |
+            Interpolates a point using the surrounding mesh cells with weights inversely proportional to the weight to each vertex. This method is not recommended as it introduces wobble.
+        '<<N-Linear>>' |
+            Weights are linearly interpolated based on the weights at the surrounding cell vertices.
+        '<<N-Spline>>' |
+            Same as above except Catmull-Rom splines are used.
+
+    Distance Power:
+        #id: distancepow
+        The exponent for inverse weight interpolation.
+
+    Grid Resolution:
+        #id: resolution
+        The (uniform) resolution of pose space mesh; decreasing this may improve the quality of the solution but will increase the time required to solve.
+
+    Pass Band Frequency:
+        #id: passbandfreq
+        Taubin smoothing.
+
+    Laplacian Constraints:
+        #id: laplacianconstraints
+        When enabled, the laplacian at each exmaple point is constrained to be 0.
+
+    Box Constraints:
+        #id: boxconstraints
+        When enabled, the pose weights are constrained to be between 0 and 1.
+
+    Second Order Smoothing:
+        #id: secondorder
+        When enabled, the mesh will be smoothed with respect to the sum of squares the second order laplacian; this is analagous to choosing to minimize curvature.
+
+    Number of Iterations:
+        #id: numiterations
+        Number of iterations the solvers run for.
+
+    Coordinates From Attribute:
+        #id: usecoordattrib
+        Use a specified detail float vector on the rest pose for the target coordinates instead of the Pose Space Coordinates multiparm
+
+    Coordinate Attribute:
+        #id: coordattrib
+        Specify the name of the attribute to use for the target coordinates
+
+    Pose Space Coordinates:
+        #channels: /coord0 /coord1 /coord2 /...
+        Specify the target coordinates of the interpolation
+
+@related
+    - [Node:chop/blendpose]
+    - [Node:sop/blendshapes]
+

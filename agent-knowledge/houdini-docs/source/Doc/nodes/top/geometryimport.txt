@@ -1,0 +1,510 @@
+= Geometry Import =
+
+#type: node
+#context: top
+#internal: geometryimport
+#icon: TOP/geometryimport
+#tags: geometry, import
+#since: 17.5
+ 
+"""Loads points or primitives from a SOP or geometry file into work item attributes or a temporary file."""
+
+This node lets you:
+
+* Extract points, vertices, or primitives from a SOP or geometry file, turn them into work items, and convert their SOP attributes into work item attributes.
+
+    For example, you could use this node to extract points or curves from a file and then use them to generate parallel simulations.
+
+* Extract points, primitives, or bounding boxes from a SOP or geometry file and save them out to separate files on disk.
+
+* Load whole geometry from a SOP or geometry file and store it in work items in Houdini's native format. 
+
+    Currently, the only other node that can operate on this kind of stored geometry is the [Icon:/icons/SOP/invoke.svg][Invoke TOP|Node:top/invoke], but work items in other nodes are still able to pass along the geometry data.
+
+* Cook a SOP network and save the output geometry to disk.
+
+NOTE:
+    What this node can do varies greatly based on its parameter settings.
+
+The main parameters on this node are __Geometry Source__ (where to load the geometry from), __Store Geometry As__ (where to write the geometry to disk), and __Class__ (what to operate on).
+
+By default, this node loads the geometry whenever the node generates, including when you ask the network to generate static work items. If you intend to load files generated earlier in the network, turn _on_ __Load Geometry During Cook__.
+
+TIP:
+    For tips on how to use the Geometry Import TOP node, please watch [PDG GeoImport Surface Operator|https://www.sidefx.com/tutorials/pdg-geoimport/].
+
+TIP:
+    The `$HH/help/files/pdg_examples/top_invoke` and `$HH/help/files/pdg_examples/top_sop` examples show how you can use this node to load data from a SOP network.
+
+@top_attributes
+
+The __Geometry Import__ TOP creates attributes on work items based on the
+attributes specified in the __Copy Attributes__ parameter, and it also creates several other attributes based on the __Copy From Class__ of geometry being imported.
+
+::`sopname`:
+    #type: string
+
+    When loading geometry from a SOP node, this attribute is set to the name
+    of the node.
+
+::`soppath`:
+    #type: string
+
+    When loading geometry from a SOP node, this attribute is set to the full
+    path to the SOP.
+
+::`*attribs`:
+    #type: string array
+
+    A string array of attribute names is created for each of the element types:
+    `pointattribs`, `vertexattribs`, `primitiveattribs`, and `detailattribs`. If
+    the geometry is being loaded as a detail then all four attributes will be
+    created, otherwise only the attribute for the specified __Copy From Class__ will be
+    created.
+
+    When creating work items using __All Groups__ or __Specified Group__, a
+    `<groupname>attribs` attribute is created containing the list of
+    attributes on elements of the group.
+
+::`groupname`:
+    #type: string
+
+    When loading geometry elements from a particular group, this attribute is set to the name of the group.
+
+::`groupsize`:
+    #type: integer
+
+    When creating work items from __All Groups__ or __Specified Group__, this
+    attribute is set to the size of the group.
+
+::`*offset`:
+    #type: integer
+
+    When loading points, vertices, or primitives, the node creates a `pointoffset`,
+    `vertexoffset`, or `primitiveoffset` attribute that identifies the element in
+    the source geometry.
+
+::`*number`:
+    #type: integer
+
+    When loading pieces, points, vertices, or primitives, the node creates a
+    `piecenumber`, `pointnumber`, `vertexnumber`, or `primitivenumber` attribute
+    that identifies the element in the source geometry.
+
+::`point*`:
+    #type: float array
+
+    When loading primitives with the __Include Points from Primitives__ parameter
+    turned _on_, a float array attribute is created for each point in the
+    primitive.
+
+::`primitive`:
+    #type: string
+
+    When loading primitives with the __Include Points from Primitives__ parameter
+    turned _on_, a string parameter with the full list of prim coordinates is created.
+
+::`pointcount`:
+    #type: integer
+
+    When loading primitives, this attribute is set to the number of points in
+    the primitive.
+
+::`numpoints`:
+    #type: integer
+
+    When loading the geometry as a full detail, this is the number of points
+    in the geometry.
+
+::`numvertices`:
+    #type: integer
+
+    When loading the geometry as a full detail, this is the number of vertices
+    in the geometry.
+
+::`numprimitives`:
+    #type: integer
+
+    When loading the geometry as a full detail, this is the number of primitives
+    in the geometry.
+
+::`minbounds`:
+    #type: float array
+
+    When the __Copy From Class__ parameter is set to __Bounds__, this attribute contains the minimum x, y, and z values of the geometry bounds.
+
+::`maxbounds`:
+    #type: float array
+
+    When the __Copy From Class__ parameter is set to __Bounds__, this attribute contains the maximum x, y, and z values of the geometry bounds.
+
+::`piececount`:
+    #type: integer
+
+    When the __Create Work Item For__ parameter is set to __Piece Attribute Values__, this attribute contains the total number of values in the piece attribute.
+
+::`piecesize`:
+    #type: integer
+
+    When the __Create Work Item For__ parameter is set to __Piece Attribute Values__, this attribute contains the number of elements of the specified __Copy From Class__ in the piece.
+
+::`piecevalue`:
+    #type: integer/string
+
+    When the __Create Work Item For__ parameter is set to __Piece Attribute Values__, this attribute contains the value of the piece attribute. 
+
+    The value of the this attribute depends on whether the piece attribute specified in the __Piece Attribute__ parameter is an integer or string.
+
+::`piecename`:
+    #type: string
+
+    When the __Create Work Item For__ parameter is set to __Piece Attribute Values__, this attribute contains the name of the piece attribute specified in the __Piece Attribute__ parameter.
+
+@parameters
+
+:include processor_common#pdg_workitemgeneration:
+
+~~~ Source ~~~
+
+    Geometry Source:
+        #id: geometrysource
+
+        Determines where to load the geometry from.
+
+        SOP Node:
+            Lets you specify the path to a SOP node in the current HIP file. This TOP node then cooks the SOP node and stores its output geometry.
+
+            NOTE:
+                You can use the __Evaluation Time__ parameter to cook the SOP node at a different point in the timeline.
+
+        Upstream Output File(s):
+            Gets the file path from the incoming work item's `output` attribute and reads the file in as geometry. You can filter the files with the __File Tag__ parameter. If multiple files are found with the same tag, then the __Multiple Inputs__ parameter determines which files to import.
+
+            For example, this is useful when you want to use a [Icon:TOP/filepattern.svg] [File Pattern TOP|Node:top/filepattern] node to generate work items representing geometry files and then load them into this node.
+
+        Upstream Geometry Attribute:
+            Gets the geometry data from an attribute on the incoming work item. For example, this is useful when you have geometry data loaded by a previous Geometry Import TOP node.
+
+        Custom File Path:
+            Loads the geometry data from the file located in the __File Path__ file directory.
+
+    SOP Path:
+        #id: soppath
+
+        The network path of the SOP node to cook. For example, `/obj/geo1/output1`.
+
+        This parameter is only available when __Geometry Source__ is set to __SOP Node__.
+
+    Evaluation Time:
+        #id: usetime
+
+        Determines the time (in seconds) at which to cook the SOP.
+
+        This parameter is only available when __Geometry Source__ is set to __SOP Node__.
+
+        Work Item Frame:
+            The SOP is evaluated at the frame value specified on the upstream work item.
+
+        Custom Time:
+            The SOP is evaluated at the __Custom Time__ value.
+
+        Network Evaluation Time:
+            The SOP is evaluated at the Houdini playbar time that was set when the TOP network began to cook.
+
+    Custom Time:
+        #id: item
+
+        Configures the time value at which the target SOP node is evaluated.
+
+        This parameter is only available when __Evaluation Time__ is set to __Custom Time__.
+
+    On Empty Geometry:
+	#id: emptygeometry
+
+	Determines how the node should handle empty input geometry. An input geometry is considered empty if has no points or primitives.
+
+	Import As Is:
+	    Empty geometry is imported normally. This means that no work items are created if the node is importing points or primitives, but it will produce a work item if it's importing detail attributes.
+	
+	Ignore:
+	    Empty geometry is ignored, and won't create any work items or produce warnings/errors.
+
+	Generate Warning:
+	    Empty geometry is imported normally like the `Import As Is` case, but a warning is also generated.
+
+	Generate Error:
+	    Empty geometry is treated as an error. If __Load Geometry During Cook__ is enabled the error cause the work item importing the geometry to fail, otherwise the error is reported as a node-level error that causes work item generation to fail.
+
+    Evaluate with Work Item Attributes:
+        #id: evaluateattributes
+
+        Turn on when your SOP network uses `@attribute` expressions to [pull|/tops/intro] values from work items (for example, like with wedging). If you use `@attribute` expressions, the node needs to cook the SOP separately for each work item. If you do *not* use `@attribute` expressions, the node only needs to cook the SOP once.
+
+        This parameter is only available when __Geometry Source__ is set to __SOP Node__.
+
+    Reload File Nodes:
+        #id: reloadfiles
+
+	When __Evaluate with Work Item Attributes__ is enabled, this parameter indicates whether or not file nodes should be forced to reload for each evaluating work item.
+
+    File Tag:
+        #id: filetag
+
+        Loads from only file paths tagged with this [file tag|/tops/filetags]. For example, `file/geo`.
+
+        This parameter is only available when __Geometry Source__ is set to __Upstream Output File__.
+
+    Attribute Name(s):
+        #id: upstreamattribute
+
+        Specifies the names of the attributes on the upstream work item that contains the geometry data. This refers to a geometry attribute. The [Attribute Pattern Syntax|/tops/attributes#pattern] can be used to specify multiple geometry attribute names, which are used when the __Merge Operation__ parameter is configured to merge input geometry.
+
+        This parameter is only available when __Geometry Source__ is set to __Upstream Geometry Data__.
+
+    File Path:
+        #id: filepath
+
+        The file path for the geometry file to import.
+
+        This parameter is only available when __Geometry Source__ is set to __Custom File Path__.
+
+    Load Geometry During Cook:
+        #id: asyncload
+
+        When on, loads the geometry when each work item cooks instead of when work items are generated. This is useful if you want to load geometry that is produced when an upstream work item cooks, or if the geometry files being loaded are large.
+
+        This parameter is not available when __Geometry Source__ is set to __SOP Node__.
+
+    Merge Operation:
+	   #id: mergeinput
+
+	   Determines what to do if an upstream work item has multiple sources of geometry. If the __Geometry Source__ parameter is set to __Upstream Output Files__ you can use these options to merge the geometry files. Likewise, if __Geometry Source__ is set to __Upstream Geometry Attribute__ and the __Attribute Name(s)__ parameter is set to a pattern, you can choose to merge that geometry.
+
+	Import First Geometry:
+        The first valid geometry source is imported and any others are ignored.
+
+	Import and Merge All Files:
+        If __Geometry Source__ is set to __Upstream Output Files__ all matching files are merged and imported as a single piece of geometry. If __Geometry Source__ is set to __Upstream Geometry Attribute__ and the input work item is a Partition, the geometry from each item in the partition is merged and imported.
+
+    Expand Partitions:
+	   #id: mergeexpandpartition
+
+	   When on, if the upstream work items are in a partition, then the geometry will be merged from each of the work items inside the partition. Otherwise, only the attributes and files on the partition itself will be merged.
+
+    Create Merge Attribute:
+	   #id: mergeclass
+
+	   Creates an attribute on the geometry of each imported file. The attribute value is set to the index of the file within the list of inputs. 
+
+	   For example, if three files are imported, then the geometry from the first file would have its attribute value set to 0, the second file set to 1, and the third file set to 2.
+
+	   This parameter is only available when __Multiple Inputs__ is set to __Import and Merge All Files__.
+
+	   None:
+	       No attribute is created.
+
+	   Point:
+	       A point attribute is created on the imported geometry.
+
+	   Primitive:
+	       A primitive attribute is created on the imported geometry.
+
+    Merge Attribute Type:
+	   #id: mergeattribtype
+
+	   Determines whether the node should create the merge attribute as an integer or string. 
+
+	   Integer:
+	       The attribute values are set to the file index. 
+
+        String:
+            The attribute values are set to the file path that the geometry was loaded from.
+
+    Merge Attribute Name:
+	   #id: mergeattribname
+
+	   Specifies the name of the attribute to create.
+
+	   This parameter is only available when __Create Merge Attribute__ is set to __Point__ or __Primitive__.
+
+~~~ Storage ~~~
+
+    Store Geometry As:
+        #id: storagetype
+
+        Where to keep the loaded geometry data.
+
+        None:
+            Extracts information from the geometry and stores it as work item attributes, but does _not_ store the actual geometry data on disk.
+
+        External File:
+            Writes the loaded geometry data to a file on disk.
+
+        Geometry Attribute:
+            Stores the native Houdini geometry as a geometry attribute on the work item.
+
+            Currently, the only nodes that can work with attached geometry are the [Invoke TOP|Node:top/invoke] node or another Geometry Import TOP node.
+
+    External File Path:
+        #id: externalpath
+
+        The file path to which to write the geometry data. This is set as the `output` file for the work items.
+
+        This parameter is only available when __Store Geometry As__ is set to __External File__.
+
+    External File Tag:
+        #id: externaltag
+
+        The [file tag|/tops/filetags] to apply to the `output` file.
+
+        This parameter is only available when __Store Geometry As__ is set to __External File__.
+
+    Attribute Name:
+        #id: attributename
+
+        The name of the attribute to which the geometry is stored.
+
+        This parameter is only available when __Store Geometry As__ is set to __Geometry Attribute__.
+
+~~~ Data Extraction ~~~
+
+     Set Item Index To:
+        #id: indextype
+
+        Determines what the work item index is set to.
+
+        Element Index:
+            For settings that generate _new_ work items for each element (point, vertex, or primitive) in the geometry, sets each work item's `index` to the element number.
+
+        Upstream Item Index:
+            Sets each work item's `index` to the upstream item's `index`.            
+
+            For settings that generate _multiple_ work items for each incoming work item, this creates duplicate `index` values.
+
+    Flatten Indices:
+	#id: indexflatten
+
+	When __Set Item Index To__ is __Element Index__, this parameter determines whether or not work item indices created from element numbers should be flattened. If this parameter is enabled, the indices in the node are guaranteed to be unique across all work items. Otherwise, it's possible for work items to have the same index if the node is configured to import multiple copies of the same input geometry.
+
+	For example, this parameter is useful when using a [Node:top/wedge] to import the same SOP network with different attribute variations.
+
+    Copy From Class:
+        #id: class
+
+        Determines how to create work items from the loaded geometry. By default, the node copies attributes from the geometry elements or detail attributes from the whole geometry onto the work items.
+
+        TIP:
+            For more information on Houdini geometry concepts, see [Geometry|/model/index].
+
+        Point:
+            Creates one work item for each point in the loaded geometry.
+
+        Vertex:
+            Creates one work item for each vertex in the loaded geometry.
+
+        Primitive:
+            Creates one work item for each primitive in the loaded geometry.
+
+        Detail:
+            Creates one work item for the entire geometry.
+
+        Bounding Box:
+            Creates one work item with just the bounding box data of the entire geometry.
+
+    Copy Attributes:
+        #id: attributes
+
+        When on, the node copies attributes from the loaded geometry elements (points, vertices, primitives, or detail attributes) to the corresponding work items. To specify which attributes to copy, type a space-separated list of patterns in the text field. By default, the node copies all attributes (`*`). 
+
+        This parameter is _not_ available when __Copy From Class__ is set to __Bounding Box__.
+
+        TIP:
+            For more information on how to write attribute patterns, see the [Attribute Pattern Syntax|/tops/attributes#pattern] documentation.
+
+    Include Bounding Box:
+        #id: copybbox
+
+        When on, creates `minbounds` and `maxbounds` attributes on each work item containing the bounding box of the corresponding geometry element.
+
+        This parameter is _not_ available when __Copy From Class__ is set to __Bounding Box__.
+
+    Include Points from Primitives:
+        #id: primpoints
+
+        When on, creates attributes on each work item containing the positions of the primitive's points.
+
+        This parameter is only available when __Copy From Class__ is set to __Primitive__.
+
+    Create Work Item For:
+        #id: grouptype
+
+        Determines how the node should create work items from imported geometry.
+
+        This parameter is only available when __Copy From Class__ is set to __Point__, __Vertex__, or __Primitive__.
+
+        All Groups:
+            Creates a work item for each _group_ instead of creating a work item for each geometry element.
+
+        Specified group:
+            Creates a single work item for the group(s) specified in the __Group__ field.
+
+        Elements in Specified Group:
+            Creates a work item for each element in the group(s) specified in the __Group__ field. 
+
+            If the __Group__ field is blank, creates a work item for every element regardless of group. This is the default behavior for __Create Work Item For__.
+
+        Each Piece Attribute Value:
+            Creates a work item for each value specified in the __Piece Attribute__ field. __Piece Attribute__ can only be the name of a string or integer attribute.
+
+        Each Element:
+            Creates a work item for each element in the geometry. The element type is determined by the __Copy From Class__ parameter.
+
+    Group:
+        #id: group
+    
+        Specifies a space-separated list of group names/patterns.
+
+        This parameter is only available when __Create Work Item For__ is set to __Specified Group__ or __Elements in Specified Group__.
+
+    Piece Attribute:
+        #id: pieceattribute
+
+        Specifies the name of the piece attribute to use.
+
+        This parameter is only available when __Create Work Item For__ is set to __Piece Attribute Values__.
+
+~~~ Edit Geometry ~~~
+
+    Add Attributes:
+        #id: addattributes
+
+        When on, the node copies attributes from the work items to the imported geometry using the pattern in this parameter.
+
+        For example, if you're importing point attributes, those work item attributes would be created as point attributes on the geometry. 
+
+        To specify which attributes to copy, type a space-separated list of patterns in the text field.
+
+        TIP:
+            For more information on how to write attribute patterns, see the [Attribute Pattern Syntax|/tops/attributes#pattern] documentation.
+
+        The main way you can use this parameter is in conjunction with a node like the [Invoke TOP|Node:top/invoke]. This node evaluates a _compiled block_ SOP network against the geometry on the work items. Please note that it can be a little difficult to pass information from PDG work items into that SOP network because the network being invoked can't use `@` variables. However, since __Add Attributes__ lets you copy data from the work items to the geometry that is used by the Invoke TOP node, it still has a way to access the SOP network.
+
+~~ Schedulers ~~
+
+    :include processor_common#topscheduler:
+
+    :include processor_common#pdg_schedulewhen:
+
+    :include processor_common#pdg_workitemlabel:
+
+    :include processor_common#pdg_workitemlabelexpr:
+
+    :include processor_common#pdg_workitempriority:
+
+    :include processor_common#pdg_workitempriorityexpr:
+
+
+@related
+
+- [Node:top/invoke]
+- [Houdini geometry concepts|/model/index]

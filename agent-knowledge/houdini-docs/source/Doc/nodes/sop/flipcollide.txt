@@ -1,0 +1,97 @@
+#type: node
+#context: sop
+#internal: flipcollide
+#icon: SOP/flipcollide
+#since: 19.5
+
+= FLIP Collide =
+
+"""Converts connected geometry and volumes into collision object for SOP FLIP fluids."""
+
+This node accepts 2D and 3D geometry, and volumes as collision objects for SOP-based FLIP fluids. To turn an object into a collision object, connect the object with the 4th input of the node. The connected geometry is converted to a volume, and you can see this volume in the viewport when you turn on the FLIP Collide node's __Display/Render__ flag. 
+
+The only way to change the collision volume's resolution is to change the [FLIP Container SOP|Node:sop/flipcontainer] node's __Particle Separation__. Smaller values create better volumes, but also increase the number of fluid particles, voxels and simulation time. You can also decrease __Grid Scale__, but be careful, because the number of voxels increases drastically. Good __Grid Scale__ values range between `2` and `1.2` depending on the scene's overall dimensions and complexity.
+
+Accurate velocities for moving collision objects are also very important for fluid simulations in general, but particularly for FLIP. Incorrect collision velocities can lead to less dynamic splashes or fluid leaking through geometry.
+
+You can combine multiple objects through a [Merge SOP|Node:sop/merge] or using multiple FLIP Collide nodes. The FLIP Collide node provides __Volume Collide__ and __Surface Collide__ mode to handle both open and closed 3D objects as well as 2D geometry like grids or planes. 
+
+NOTE:
+    To make objects interact correctly, you have to adjust the [FLIP Solver SOP|Node:sop/flipsolver] node's __Collision Settings__. There you can find the __Collision Detection__ dropdown menu with appropriate modes.
+
+Collision objects can be moving or deforming and their velocity can be taken into account by default to create accurate splashes. You can turn off __Compute Velocity__ on demand. For stronger splashes and more turbulence, increase __Velocity Scale__.
+
+NOTE:
+    For more information see [FLIP fluid collision|Link:../../fluid/sopcollisions].
+
+@parameters
+
+Activation:
+    #id: activate
+    Enter the frame when the collision geometry should be active and contribute to the simulation. You can animate this parameter to turn a source/sink on or off on demand.
+
+Compute Velocity:
+    #id: computevel
+    When turned on, velocity is calculated from moving or deforming objects and then multiplied with __Velocity Scale__.
+
+Velocity Substeps:
+    #id: computevelsubstep
+    When computing velocity the collision is evaluated on multiple frames to find the deformation. If it is fast moving, it may vary considerably within a frame requiring the samples to be closer together. Usually this should match the __Global Substeps__ of the FLIP Solver.
+
+Velocity Scale:
+    #id: velscale
+    Scale the velocity from moving or deforming objects to create stronger (>`1`) or weaker (<`1`) splashes.
+
+Volume Collide:
+    #id: dovolume
+    Turn on this mode for solid 3D objects and volumes. __Volume Collide__ creates a volume from the input geometry. Quality and resolution of this volume is controlled through the [FLIP Container SOP|Node:sop/flipcontainer] node's __Particle Separation__. For low resolution simulations it is often useful to use both the volume and surface collisions (= default state) for the same geometry. The volume collision will handle the bulk fluid, and the surface collision will avoid any particles leaking. If you use a volume as collider, then __Surface Collide__ is not available. Only volume collisions are able to support a column of fluid. If your fluid collapses in on itself, it may be that the volume collision isn't thick enough to be seen by the solver. 
+
+    For solid objects, merged with open 3D or 2D geometry, __Surface Collide__ has to be turned on as well. In this case, go to the FLIP Solver's __Collision__ tab. From the __Particle Collisions__ menu, choose __Particle__.
+
+Surface Collide:
+    #id: dosurface
+    Turn on this mode for 2D objects or open 3D geometry. __Surface Collide__ is a 1:1 representation of the input object's mesh. For correct collisions, go to the FLIP Solver node's __Collision__ tab. From the __Particle Collisions__ menu, choose __Particle__. The __Particle__ mode is also required for 2D or open 3D geometry, merged with solid 3D objects. In this case you have to turn on __Volume Collide__ as well.
+
+    Surface colliders must have the same topology every frame - continuous collision detection is done between corresponding points, so if they do not match up, the sub-frames will be a tangled mesh. Use a [Time Blend SOP|Node:sop/retime] and switch the playbar to sub-frames to verify the geometry interpolates properly.
+
+    # Press ((Alt + Shift + G)) to open the __Global Animation Options__.
+    # Turn off __Integer Frame Values__ to switch to sub-frames.
+    # If necessary, adjust __Step__.
+
+Object Name:
+    #id: objname
+    The `$OS` token represents the node's name, displayed in the Network Editor.
+    The object name allows multiple FLIP Collide nodes to generate
+    different collisions geometry.
+
+@inputs
+
+Sources:
+    This output expects the fluid particles.
+
+Container:
+    This input expects the FLIP Container domain geometry.
+
+Collisions:
+    This input expects a collision object or volume.
+
+New Collision Geometry:
+    Any object or volume, connected to this input, can act as a collider. Multiple objects can be combined through a Merge node, and then connected.
+
+@outputs
+
+Sources:
+    This output contains the fluid particles.
+
+Container:
+    This output is a passthrough of the FLIP Container's domain geometry.
+
+Collisions:
+    This output contains collision geometry/volume from the __New Collision Geometry__ input. If there is another FLIP Collide node connected already, all objects and volumes are merged.
+
+@related
+- [Node:sop/flipsolver]
+- [Node:sop/flipcontainer]
+- [Node:sop/flipboundary]
+- [Node:sop/merge]
+- [Node:sop/retime]

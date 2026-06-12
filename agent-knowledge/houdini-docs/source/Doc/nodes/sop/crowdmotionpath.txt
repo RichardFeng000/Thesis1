@@ -1,0 +1,281 @@
+#type: node
+#context: sop
+#internal: crowdmotionpath
+#icon: SOP/crowdmotionpath
+#tags: crowds, agents
+#since: 20.0
+
+= Crowd MotionPath =
+
+"""Creates motion paths from a crowd's animation clips or a simulation."""
+
+This SOP creates geometry representing the motion of each agent over a time range, which can be manipulated to direct the agent's path or skeletal animation (for example, using [Node:sop/crowdmotionpathfollow] or [Node:sop/crowdmotionpathtransition]).
+
+The [Crowd MotionPath Evaluate SOP|Node:sop/crowdmotionpathevaluate] applies animation to agent primitives by evaluating the motion paths' point attributes.
+
+See [SOP motion paths|/crowds/sopcrowds] for more information on the SOP Crowds MotionPath toolset.
+
+@parameters
+
+Source Mode:
+    #id: sourcemode
+    Specifies how the motion paths are constructed from the input agents.
+
+    Clip:
+        Creates the motion paths by evaluating the input agents' assigned clips over the frame range.
+        The paths' point transforms are set from the clips' locomotion transforms at each time sample.
+
+    Simulation:
+        Creates the motion paths by cooking the input geometry over the frame range.
+        The paths' point transforms are set from the agent primitives' transforms at each time sample.
+        This mode should be used when the input geometry is time-dependent, such as from the output of a crowd simulation.
+
+Start/End/Inc:
+    #id: framerange
+    The frame range of the motion paths.
+    Each path contains a point for each sample in the frame range.
+
+Transfer Attributes:
+    #id: transferattribs
+    Transfers attributes from the input agents to the motion paths.
+
+Transfer Groups:
+    #id: transfergroups
+    Transfers groups from the input agents to the motion paths.
+
+Hide Child Agent Paths:
+    #id: hidechildpaths
+    Hides the motion paths for agents that are [attached to another agent|/crowds/sopcrowds#parentchild].
+    This can be used to simplify the visible path geometry or limit interactive selections to root agents.
+
+~~~ Clip Assignment ~~~
+
+    Assigns initial clips to the agents, overriding the input agents' clip assignments.
+
+    Number of Assignments:
+        #id: numassignments
+        The number of agent groups with clips assigned to them.
+
+    Group:
+        #id: group#
+        The group of agents to assign a clip to.
+
+    Group Type:
+        #id: grouptype#
+        Specifies whether the __Group__ is a point or primitive group.
+
+    Random Seed:
+        #id: clipnameseed#
+        The seed for randomly selecting clips when there are multiple __Clip Groups__, or when __Clip Names__ is a list of clip names.
+
+    Clip Groups:
+        #id: numclippatterns#
+        A weighted random distribution of clips to assign to the agents in the group.
+
+    Clip Names:
+        #id: clippattern#_#
+        A string pattern that specifies one or more clip names.
+        The pattern follows the same syntax as the [match|Vex:match] VEX function.
+        The __Weight__ value for the group is divided evenly between the matching clips.
+
+    Weight:
+        #id: clipweight#_#
+        Specifies how likely the clips are to be selected.
+
+    Initial Clip Time:
+        #id: initialcliptime#
+        When turned on, sets the initial clip time (in the __Clip Time Units__, relative to the clip's start time) for all agents in the group.
+
+    Clip Time Units:
+        #id: cliptimeunits#
+        This drop-down menu specifies the units of the __Initial Clip Time__ and __Random Clip Offset__.
+
+        Seconds:
+            The clip time is specified in seconds, relative to the clip's start time.
+
+        Phase:
+            The clip time is specified as a normalized phase, where `0` is the beginning of the clip, and `1` is the end of the clip.
+            This can be simpler to use when working with clips of different lengths.
+
+    Random Clip Offset:
+        #id: randomclipoffset#
+        :include /nodes/dop/crowdstate#randomclipoffset/:
+
+    Clip Offset Seed:
+        #id: clipoffsetseed#
+        :include /nodes/dop/crowdstate#randomclipoffsetseed/:
+
+    Clip Speed:
+        #id: clipspeed#
+        :include /nodes/dop/crowdstate#clipspeedmultiplier/:
+
+    Clip Speed Mode:
+        #id: clipspeedmode#
+        This drop-down menu controls whether the clip speed is randomized or overridden by a point attribute on the input agents.
+
+        Set Uniform:
+            Each agent's clip speed is set to the __Clip Speed__.
+
+        Set Varying:
+            Each agent's clip speed is randomized according to the __Variance (%)__ and __Variance Seed__.
+
+        Use Attribute:
+            Each agent's clip speed is set from a point attribute on the input geometry.
+
+    Variance (%):
+        #id: clipspeedvariance#
+        When the __Clip Speed Mode__ is set to __Set Varying__, this is the percentage that the __Clip Speed__ can be randomly increased or decreased by.
+        For example, if the __Clip Speed__ is 0.7 and the __Variance__ is 10%, the agents' clip speeds will be random values between 0.63 and 0.77.
+
+    Variance Seed:
+        #id: clipspeedseed#
+        When the __Clip Speed Mode__ is set to __Set Varying__, this seed is used when randomly varying clip speeds.
+
+    Clip Speed Attribute:
+        #id: clipspeedattrib#
+        When the __Clip Speed Mode__ is set to __Use Attribute__, this is the name of a float point attribute to set the clip speed from.
+
+@attributes
+
+Each motion path is a polyline representing the path of an agent over time, where each point is a time sample.
+
+
+== Motion path attributes == (motionpathattrib)
+
+table>>
+    tr>>
+        th>> Name
+        th>> Class
+        th>> Type
+        th>> Description
+    tr>>
+        td>> `P`
+        td>> point
+        td>> `vector`
+        td>>
+            The agent's overall position at the time sample.
+    tr>>
+        td>> `transform`
+        td>> point
+        td>> `matrix3`
+        td>>
+            The agent's overall transform at the time sample.
+    tr>>
+        td>> `time`
+        td>> point
+        td>> `float`
+        td>>
+            The time (in seconds) that the sample corresponds to.
+    tr>>
+        td>> `custompose`
+        td>> point
+        td>> `group`
+        td>>
+            Indicates that the agent's pose should not be [evaluated|Node:sop/crowdmotionpathevaluate] from the clip-related attributes such as `clipnames`.
+            Instead, the agent's original pose is left unchanged and only the agent's primitive transform is updated.
+
+            This is intended for editing the paths of animated agents (for example, the output of a crowd simulation) while preserving custom poses produced by tools such as inverse kinematics or ragdoll simulation.
+    tr>>
+        td>> `clipnames`
+        td>> point
+        td>> `string[]`
+        td>>
+            The list of animation clips to blend between when evaluating the agent's pose at the time sample.
+    tr>>
+        td>> `cliptimes`
+        td>> point
+        td>> `float[]`
+        td>>
+            The clip time to evaluate each animation clip at.
+            This should match the length of the `clipnames` attribute.
+    tr>>
+        td>> `clipweights`
+        td>> point
+        td>> `float[]`
+        td>>
+            The blend weights to use for the animation clips.
+            This should match the length of the `clipnames` attribute.
+    tr>>
+        td>> `cliploops`
+        td>> point
+        td>> `int[]`
+        td>>
+            Tracks the number of loops that have occurred for each animation clip.
+            This should match the length of the `clipnames` attribute.
+    tr>>
+        td>> `rest_transform`
+        td>> point
+        td>> `matrix`
+        td>>
+            The agent's original overall transform at the time sample.
+            This can be used to, for example, determine how far the agent has been steered from its original path.
+
+=== Layered animation attributes ===
+
+The following attributes extend the basic animation blending model to describe a tree structure for layering and blending animation clips.
+These attributes correspond to the [primitive intrinsics for layered animation clips|/crowds/agents#currentclips].
+
+table>>
+    tr>>
+        th>> Name
+        th>> Class
+        th>> Type
+        th>> Description
+    tr>>
+        td>> `cliptransformgroups`
+        td>> point
+        td>> `string[]`
+        td>>
+            The name of the [transform group|/crowds/agents#xformgroups] to use for each clip.
+            This is used to apply a clip to a subset of the transforms or channels in the skeleton.
+    tr>>
+        td>> `cliplayerids`
+        td>> point
+        td>> `int[]`
+        td>>
+            The layer index (into `cliplayermodes`) that each clip is an input for.
+    tr>>
+        td>> `cliplayermodes`
+        td>> point
+        td>> `int[]`
+        td>>
+            Specifies the blend mode for each layer (the length of this list controls the number of layers in the hierarchy).
+            The valid values are `0` (the default `interpolate` blend mode) and `1` (`additive` blend mode).
+            The additive blend mode applies a percentage of the other clips' translations and rotations (controlled by the blend weight) to the first input clip, rather than interpolating between the inputs.
+    tr>>
+        td>> `cliplayerweights`
+        td>> point
+        td>> `float[]`
+        td>>
+            Specifies the blend weight for each layer.
+            Like `clipweights`, this is used when the layer's output is another layer's input. The weight is unused for the topmost layer.
+    tr>>
+        td>> `cliplayerparents`
+        td>> point
+        td>> `int[]`
+        td>>
+            Similar to `cliplayerids`, specifies the layer index that the layer is an input for. The topmost layer has a parent index of -1.
+
+@inputs
+
+Agents:
+    A crowd of agents whose motion is represented by the Motion Paths.
+
+@outputs
+
+Motion Paths:
+    Polyline curves representing the paths of the agents over a time range.
+
+Agents:
+    A crowd of agents whose motion is represented by the Motion Paths.
+
+@related
+- [SOP motion paths|/crowds/sopcrowds]
+- [Node:sop/crowdmotionpathavoid]
+- [Node:sop/crowdmotionpathedit]
+- [Node:sop/crowdmotionpathevaluate]
+- [Node:sop/crowdmotionpathfollow]
+- [Node:sop/crowdmotionpathlayer]
+- [Node:sop/crowdmotionpathretime]
+- [Node:sop/crowdmotionpathtransition]
+- [Node:sop/crowdmotionpathtrigger]

@@ -1,0 +1,711 @@
+#type:     node
+#context:  sop
+#internal: pyrotrailpath
+#icon:     SOP/pyrotrailpath
+#since: 18.5
+
+= Pyro Trail Path =
+
+"""Generates curves to use as trails for the [Pyro Trail Source|Node:sop/pyrotrailsource] node."""
+
+== Overview ==
+
+This node is a higher level tool to quickly generate pyro trail paths. It takes the incoming points and generates a cloud of points around them using the [Pyro Scatter From Burst|Node:sop/pyroscatterfromburst] node, followed by a [Ballistic Path|Node:sop/ballisticpath] node to generate the paths based on the scattered points, without the need of any particle simulation. If no input is provided, it creates trails shooting out from to the origin.
+
+TIP:
+    If you dive inside this node, some of the attributes can be changed on the generated points before they are used to generate the paths.
+
+== Using the `time` attribute ==(timeattrib)
+
+Each point on the curve stores a `time` attribute, which always starts at `0` on the first point of each curve, and increases with each consecutive point on the curve, indicating the position of the projectile on the path at a given time.
+
+WARNING:
+    This attribute is used by the [Pyro Trail Source|Node:sop/pyrotrailsource] node, so it must be preserved.
+
+If you need to extract the point where the projectile is at a given time, use the [Extract Point From Curve|Node:sop/extractpointfromcurve] node with the __Distance Attribute__ set to `time` and __Cut At__ set to __Current Time__.
+
+Since `time` starts at `0` for each path, you must offset its value if your timeline starts at a frame other than `1`. 
+
+For example, if you want to offset `time` manually to extract the projectile from the path starting from frame `1001`, do the following.
+
+# Append an [Attribute Adjust Float SOP|Node:sop/attribadjustfloat] with the __Attribute Name__ set to `time`.
+
+# Make sure __Operation__ is set to __Add__.
+
+# Set the __Constant Value__ to `1001`.
+
+# Set the __Unit Settings__ to __Time__, which will convert the value of `1001` into units of time. 
+    This will offset `time` attribute values by 41.666 for every point on the trails.
+    
+# Append an [Extract Point From Curve SOP|Node:sop/extractpointfromcurve] with the __Distance Attribute__ set to __time__ and __Cut At__ set to __Current Time__. This will ensure to extract a point based on the `time` attribute using the global time.
+
+TIP:
+    You can manipulate the `time` attribute to slow down or speed up the projectile along its trajectory. For example, multiplying `time` values by 2 will uniformly slow down the flight.
+
+== Using the `startframe` attribute ==(startframeattrib)
+
+This node also creates a float type primitive attribute called `startframe`, which stores the frame number when the projectile is launched on the path. When `startframe` stores values other than 1, it must be combined with the `time` point attribute. [Pyro Trail Source|Node:sop/pyrotrailsource] will automatically do this combination if a primitive `startframe` attribute is found on the curves, making sure the trail source starts at the right time.
+
+To combine the `startframe` attribute with the `time` attribute manually and extract the projectile from the path, do the following.
+
+# Append an [Attribute Promote|Node:sop/attribpromote] node.
+# Set the __Original Name__ to `startframe`.
+# Set the __Original Class__ to __Primitive__.
+# Set the __Promotion Method__ to __First Match__.
+    This will transfer the `startframe` attribute from curve primitives to their
+    points.
+
+# Append an [Attribute Adjust Float|Node:sop/attribadjustfloat] node with the __Attribute Name__ set to `time`.    
+# Set __Adjust With__ to __Attribute__.
+# Make sure __Operation__ is set to __Add__.
+# Set the __Adjustment Attribute__ to `startframe`.
+# Set the __Unit Settings__ to __Time__.
+    For each point, this will convert the value of `startframe` from frames to seconds and add the result to `time`.
+
+# Append an [Extract Point From Curve|Node:sop/extractpointfromcurve] node with its __Distance Attribute__ set to __Time__ and __Cut At__ set to __Current Time__. 
+    This will ensure the extract a point based on `time` attribute using the global time.
+
+== Customizing Trails ==
+
+It is possible to generate trails for multiple bursts with one node. By default, all bursts will have the same properties, as set by the node's parameters (such as __Initial Size__, __Direction__, etc.). To vary these properties for each burst, select the __Set Varying__ option on the menu next to the corresponding parameter. This will use a different random value in the provided range for each input point. These generated random numbers are seeded with point numbers by default. To use a custom integer attribute instead, set __Randomization By__ to __Seed Attribute__. This will ensure that randomized properties will remain the same for an input point even if points are shuffled or removed from the input, provided value of the __Seed Attribute__ stays the same.
+
+You can also manually override parameter values with attributes. For example, if the input geometry has a `pscale` point attribute, its values can be used instead of the global __Initial Size__. This allows you to finely control the size of each burst. To do this, the menu next to the corresponding parameter must also be set to __Use Attribute__.
+
+Parameters that can be controlled by point attributes are listed in the table below.
+
+Parameter Name ||
+    Range || 
+       Attribute Name  || 
+             Attribute Type || 
+Initial Size |   
+    0 to ∞  |      
+        `pscale` |
+            float
+
+Direction |  
+    (-1,-1,-1) to (1,1,1) |
+        `N` |
+            vector
+
+Number of Trails | 
+    0 to ∞ |
+        `copynum` |
+            integer
+
+Spread Start Angle |  
+    0 to 180 |
+        `spread_startangle` |
+            float
+
+Spread Angle |  
+    0 to 180 |
+        `spread_angle` |
+            float
+
+Azimuth Start Angle |  
+    0 to 360 |
+        `azimuth_startangle` |
+            float
+
+Azimuth Angle |  
+    0 to 360 |
+        `azimuth_angle` |
+            float
+
+Line Start |  
+    0 to ∞ |
+        `line_start` |
+            float
+
+Line Length |  
+    0 to ∞ |
+        `line_length` |
+            float
+
+Velocity Scale | 
+    0 to ∞ |
+        `vscale`|
+            float
+
+Drag |
+    0 to ∞ |
+        `drag` |
+            float
+
+Mass |
+    0 to ∞ |
+        `mass` |
+            float
+
+Start Frame | 
+    ∞ to ∞ |
+        `startframe` |
+            float
+
+Trail Duration |
+    0 to ∞ |
+        `life` |
+            float
+
+Speed Scale | 
+    0 to ∞ |
+        `speed` |
+            float
+
+== Collisions ==
+
+This node is not able to handle colliders to the same level as a particle simulation. However, a basic clipping and a collision system has been created to handle simple use-cases. If you need more advanced collision handling, you need to run a particle simulation to obtain ballistic paths.
+
+To make a particle simulation with the generated trail paths, do the following.
+
+# Create [Pyro Scatter From Burst|Node:sop/pyroscatterfromburst] node and change its parameters to match this node.
+
+# Choose the __Simulated Trails__ option from the __Quick Setup__ dropdown menu on the [Pyro Scatter From Burst|Node:sop/pyroscatterfromburst] node. 
+    This will generate a particle simulation setup that is converted into pyro trails.
+
+@parameters
+
+~~ General ~~
+
+Group:
+    #id: group
+    The subset of the input geometry points to use for point cloud generation. Leave this blank to use all points.
+    
+Guide Display:
+    #id: guidedisplay
+    Set this menu to __Distribution Guide__ to visualize where trails can originate. This is determined by __Spread Angle__, __Spread Start Angle__, __Azimuth Angle__ and __Azimuth Start Angle__.
+
+Quick Setups:
+    #id: quicksetups  
+    This menu lets you run some simple scripted setups to help with the most common tasks.
+        
+    Single Input Point:
+        Creates an [Add|Node:sop/add] node with a single point that is ready to be positioned where you need the explosion to happen.
+
+    Color by Start Frame:
+        Creates an [Attribute Wrangle|Node:sop/attribwrangle] node upstream that helps you visualize the `startframe` point attribute over time to see when each input point is triggered. 
+        
+    Pyro Trail Source:
+        Creates a [Pyro Trail Source|Node:sop/pyrotrailsource] node to generate source points from the trails. These points can be rasterized into volumes that can serve as sources for a pyro simulation.
+
+Initialize:
+    #id: initsetup    
+    __Force Uniform__ will set all parameter override menus to __Set Uniform__. This is useful if you want all scatter properties to be controlled by the parameter interface. __Use Attribute__ will look for incoming attributes and corresponding parameters will be set to __Use Attribute__.
+
+Additional Guides:
+    #id: guidepath
+    Bursts usually disappear soon after their creation, which can makes it difficult to visualize them together with the trails. Turn this on to see pyro bursts as guides while displaying this node to help synchronize the animation of different elements. It can accept a white-space separated list of [Pyro Burst Source|Node:sop/pyroburstsource] nodes.
+    
+Fuse Input Points:
+    #id: fuseinput
+    When multiple input points are used for one explosion by the [Pyro Burst Source SOP|Node:sop/pyroburstsource], you usually only need one input point to generate the trails. Enabling this allows you to fuse all incoming points into one or fuse them together by matching attribute values of a custom attribute. When points are fused together, the `startframe` point attribute will be set to the minimum value of all fused point values, while direction (`N`) will be averaged.
+
+    None:
+        No points will be fused together, all points will contribute to generate trails.
+
+    All Into One:
+        All incoming points will be fused to a single point that will be used for trail generation.
+
+    By Attribute:
+        Points that have the same value for __Match Attribute__ will be fused into a single source.
+
+Match Attribute:
+    #id: matchattrib
+    The attribute to control which points will be fused together. To fuse points together, they have to have the same attribute value. This must be an integer attribute.
+    
+Randomization By:
+    #id: randomization
+    Controls how the random selection is seeded for parameters that are using __Set Varying__. Topology changes on the input geometry can shift element numbers, causing a different random selection to be used. __Seed Attribute__ lets you provide an integer attribute to make sure the random value is not dependent on element order. 
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+    
+Seed Attribute:
+    #id: randattrib
+    The integer type attribute to use for random selection for parameters that are using __Set Varying__.
+    
+== Source ==
+
+~~ Shape ~~
+
+Shape:
+    #id: shapetype
+    The trails can be launched in a spherical shape around the incoming points or along the burst's direction (as set by __Direction__) when this is set to __Line__. Use __Sphere__ if you want trails launching from the center of the explosion or __Line__ when you want trails shooting out from the rising mushroom cloud. 
+
+    :col: 
+        __Sphere__
+        
+        [Image:/images/sop/pyro_scatter_from_burst_centric.svg]
+
+    :col:
+        __Line__
+        
+        [Image:/images/sop/pyro_scatter_from_burst_line.svg]
+    
+Initial Size:
+    #id: size
+    The starting size of the burst in which trails will be launched. A value of `1` means the diameter of the burst is roughly 1 unit. 
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+         
+    Size Scale:
+        #id: sizescale
+        Scales the existing `pscale` attribute by this amount when the menu is set to __Scale Attribute__. This allows you to quickly scale your burst without adjusting the attribute values.
+        
+    Variation:
+        #id: size_var
+        Sets the maximum allowed variation. Sizes will be between `Initial Size - Variation` and `Initial Size + Variation`.
+        
+    Seed:
+        #id: size_seed
+        Controls the random selection for variation. Change this value if the current variation is undesirable.
+    
+Direction:
+    #id: dir
+    The direction of the burst. You can change the direction to make the trails come out from the side of a building, for example.
+
+    When __Shape__ is set to __Sphere__, this vector also corresponds to spread angle of `0`. When using __Line__ (__Shape__), the __Direction__ controls the line that shoots out trails.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+        
+    Variation:
+        #id: dir_var
+        Sets the maximum allowed variation in degrees. The varied direction will spread out in a cone shape from __Direction__. 
+        
+    Seed:
+        #id: dir_seed
+        Controls the random selection for variation. Change this value if the current variation is undesirable.
+    
+Shape Offset:
+    #id: shapeoffset
+    Controls the random scattering of starting points for trails. Change this value to obtain different trails for the same set of shape parameters.
+    
+~~Trail Distribution ~~
+
+Number of Trails:
+    #id: copynum
+    The number of trails to generate per input point. Increase this parameter to create more trails.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+     
+    Variation:
+        #id: copynum_var
+        Sets the maximum allowed variation. Trail counts per input point will be between `Number of Trails - Variation` and `Number of Trails + Variation`.
+        
+    Seed:
+        #id: copynum_seed
+        Controls the random selection for variation. Change this value if the current variation is undesirable.
+    
+Spread Start Angle:
+    #id: spreadstartangle 
+    When __Shape__ is set to __Sphere__, it sets the minimum angle the scattered points can spread out from the burst's direction vector (as set by __Direction__). Set __Guide Display__ to __Distribution Guide__ to help visualize the given angle.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+    
+    Variation:
+        #id: spreadstartangle_var
+        Sets the maximum allowed variation in degrees. Start angles will be between `Spread Start Angle - Variation` and `Spread Start Angle + Variation`.
+        
+    Seed:
+        #id: spreadstartangle_seed
+        Controls the random selection for variation. Change this value if the current variation is undesirable.
+    
+Spread Angle:
+    #id: spreadangle
+    When __Shape__ is set to __Sphere__, it sets the angle trails can spread from __Spread Start Angle__ towards the opposite of burst direction (as set by __Direction__). Set this to `180` degrees on a node with default settings to make the trails shoot out in all directions. Set __Guide Display__ to __Distribution Guide__ to help visualize the given angle.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+     
+    Variation:
+        #id: spreadangle_var
+        Sets the maximum allowed variation in degrees. Spread angles will fall between `Spread Angle - Variation` and `Spread Angle + Variation`.
+        
+    Seed:
+        #id: spreadangle_seed
+        Controls the random selection for variation. Change this value if the current variation is undesirable.
+    
+Line Start:
+    #id: linestart
+    When __Shape__ is set to __Line__, the trails are generated around a line representing the burst direction (as set by __Direction__). This parameter sets how far away this line should be created from its input point in world units.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+        
+    Variation:
+        #id: linestart_var
+        Sets the maximum allowed variation for __Line Start__. The generated values will be between `Line Start - Variation` to `Line Start + Variation`.
+
+    Seed:
+        #id: linestart_seed
+        Controls the random selection for variation. Change this value if the current variation is undesirable.
+    
+Line Length:
+    #id: linelen
+    When __Shape__ is set to __Line__, the trails are generated around a line representing the burst direction (as set by __Direction__). This parameter sets the length of the line in world units.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+    
+    Variation:
+        #id: linelen_var
+        Sets the maximum allowed variation for __Line Length__. The generated values will be between `Line Length - Variation` to `Line Length + Variation`.
+        
+    Seed:
+        #id: linelen_seed
+        Controls the random selection for variation. Change this value if the current variation is undesirable.
+    
+Azimuth Start Angle :
+    #id: azimuthstartangle
+    Azimuth controls how trails are generated around the burst direction (as set by __Direction__), therefore you can use it to generate trails only on a desired side of the explosion. By default, the value of `0` will create trails on the +X axis and they are rotated around the burst direction vector counter-clockwise as the value increases.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+       
+    Variation:
+        #id: azimuthstartangle_var
+        Sets the maximum allowed variation in degrees. The variation will be from `Value - Variation` to `Value + Variation`.
+        
+    Seed:
+        #id: azimuthstartangle_seed
+        Controls the random selection for variation. Change this value if the current variation is undesirable.
+    
+Azimuth Angle:
+    #id: azimuthangle
+    Azimuth controls how trails are generated around the burst direction (as set by __Direction__), therefore you can use it to generate trails only on a desired side of the explosion. Increasing this value will spread out the trails from the __Azimuth Start Angle__ around the burst direction both clockwise and counter-clockwise. The value of `360` means that trails will be created all around the burst direction.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+
+    Variation:
+        #id: azimuthangle_var
+        Sets the maximum allowed variation in degrees. The generated values will be between `Azimuth Angle - Variation` and `Azimuth Angle + Variation`.
+
+    Seed:
+        #id: azimuthangle_seed
+        Controls the random selection for variation. Change this value if the current variation is undesirable.
+    
+Prune by Noise:
+    #id: donoiseprune
+    Removes some of the trails based on a noise pattern. Use this to create more interesting trail patterns. When this checkbox is turned on, __Number of Trails__ might need to be increased to compensate for the removed trails. 
+    
+Size:
+    #id: prune_noisesize
+    Controls base feature size of the generated noise. The value applies to each axis.
+    
+Offset:
+    #id: prune_noiseoffset
+    The offset along the Y-axis. Change this value if the current noise pattern is undesirable. 
+    
+Roughness:
+    #id: prune_noiserough
+    The scale increment between iterations of fractal noise. The higher the value, the larger the "jaggedness" added to the output.
+    
+Radius Along Length:
+    #id: radiuslen_ramp
+    When __Shape__ is set to __Line__, this controls the radius in which the points can be scattered along the length of the line. When the ramp's value is `1`, the radius is equal to __Initial Size__.  
+    
+== Trail Generation ==
+
+~~ Velocity ~~
+
+Velocity Scale:
+    #id: vscale
+    Sets the length (magnitude) of the launch velocity for the trails. Increase this to make the trails shoot out faster and cover larger distances during their life time.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+    
+    Variation:
+        #id: vscale_var
+        Sets the maximum allowed variation for velocity scale. The generated values will fall between `Velocity Scale - Variation` and `Velocity Scale + Variation`.
+        
+    Seed:
+        #id: vscale_seed
+        Controls the random selection for variation. Change this value if the current variation is undesirable.
+    
+Top Spread Angle:
+    #id: topspreadangle
+    Controls "verticality" of the paths for points further away from the center, when __Shape__ is set to __Line__. The spread angle refers to the angle between the burst's direction (as set by __Direction__) and a path's starting velocity vector. Therefore, a spread angle of `0` will result in a path that's aimed in the burst's direction, and a spread angle of `90` will result in a path that starts out perpendicular to the burst's direction. In the common case of __Direction__ pointing away from __Gravity__, values near `90` will produce paths that are shooting out horizontally at the top of the emission line. Use the __+/-__ button to quickly randomize the value per trail.
+    The spread angle for the starting point of a path is fully determined by its distance to the burst center along the direction. When this distance is at __Line Start__ or its sum with __Line Length__, spread angle will be set to __Bottom Spread Angle__ and __Top Spread Angle__, respectively. The spread angle is linearly interpolated for distances between them.
+    
+    Variation:
+        #id: topspreadangle_var
+        Sets the maximum allowed variation in degrees. The generated values will be between `Top Spread Angle - Variation` and `Top Spread Angle + Variation`.
+        
+    Seed:
+        #id: topspreadangle_seed
+        Controls the random selection for variation. Change this value if the current variation is undesirable.
+    
+Bottom Spread Angle:
+    #id: bottomspreadangle
+    Controls "verticality" of the paths for points closer to the center, when __Shape__ is set to __Line__. The spread angle refers to the angle between the burst's direction (as set by __Direction__) and a path's starting velocity vector. Therefore, a spread angle of `0` will result in a path that's aimed in the burst's direction, and a spread angle of `90` will result in a path that starts out perpendicular to the burst's direction. In the common case of __Direction__ pointing away from __Gravity__, values near 90 will produce paths that are shooting out horizontally at the bottom of the emission line. Use the __+/-__ button to quickly randomize the value per trail.
+    The spread angle for the starting point of a path is fully determined by its distance to the burst center along the direction. When this distance is at __Line Start__ or its sum with __Line Length__, spread angle will be set to __Bottom Spread Angle__ and __Top Spread Angle__, respectively. The spread angle is linearly interpolated for distances between them.  
+
+    Variation:
+        #id: bottomspreadangle_var
+        Sets the maximum allowed variation in degrees. The generated values will be between `Bottom Spread Angle - Variation` and `Bottom Spread Angle + Variation`.
+        
+    Seed:
+        #id: bottomspreadangle_seed
+        Controls the random selection for variation. Change this value if the current variation is undesirable.
+    
+Enable Direction Noise:
+    #id: dodirnoise
+    When this checkbox is turned on, it changes the direction of the trails based on a noise pattern. Use this to randomize and create more variation in the trail directions.
+    
+Amplitude:
+    #id: dirnoise_amp
+    Sets the strength of the noise. Higher values will create more variation between the trails. 
+    
+Size:
+    #id: dirnoise_size
+    Controls base feature size of the generated noise. The value applies to each axis.
+    
+Offset:
+    #id: dirnoise_offset
+    The offset along the Y-axis. Change this value if the current noise pattern is undesirable.  
+    
+Roughness:
+    #id: dirnoise_rough
+    The scale increment between iterations of fractal noise. The higher the value, the larger the "jaggedness" added to the output.
+    
+Enable Length Noise:
+    #id: dolennoise
+    When this checkbox is turned on, it changes the length (magnitude) of the launch velocity for the trails based on a noise pattern. Increasing launch velocity makes the trails shoot out faster and cover more distance during their lifetime. 
+    
+Scale Min:
+    #id: lennoise_min
+    Sets how much of the launch velocity can be scaled down from its original length. The value of `1` means, that no velocities will be shorter than their original length.
+    
+Scale Max:
+    #id: lennoise_max
+    Sets how much of the launch velocity can be scaled up from it's original length. The value of `1` means, that no velocities will be longer than their original length.
+    
+Size:
+    #id: lennoise_size
+    Controls base feature size of the generated noise. The value applies to each axis.
+    
+Offset:
+    #id: lennoise_offset
+    The offset along the Y-axis. Change this value if the current noise pattern is undesirable. 
+    
+Roughness:
+    #id: lennoise_rough
+    The scale increment between iterations of fractal noise. The higher the value, the larger the "jaggedness" added to the output.
+
+Limit Length:
+    #id: dolenlimit
+    Limits the magnitude of the launch velocity. Use it to limit the minimum or the maximum launch speeds.
+    
+Limit Min:
+    #id: lenmin
+    Limits the minimum launch speed.
+    
+Limit Max:
+    #id: lenmax
+    Limits the maximum launch speed.
+    
+~~ Ballistic Properties ~~
+
+Drag:
+    #id: drag
+    Sets the air resistance for the projectiles. Higher values will result in faster loss of energy and shorter travel distance. A __Drag__ of zero will produce a symmetric arc.
+    
+    :fig:[Image:/images/sop/ballisticpath_drag.jpg]
+        """Pyro Trail Paths with __Drag__ values from left to right : 3, 2, 1, 0.5, 0."""
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+        
+    Variation:
+        #id: drag_var
+        Sets the maximum allowed variation. Drag values will fall between `Drag - Variation` and `Drag + Variation`.
+        
+    Seed:
+        #id: drag_seed
+        Controls the random selection for variation. Change this value if the current variation is undesirable.
+    
+Mass:
+    #id: mass
+    Sets the mass for the projectile. Higher values will cause the projectile to more strongly resist drag and travel a longer distance.
+    
+    :fig:[Image:/images/sop/ballisticpath_mass.jpg]
+        """Pyro Trail Paths with __Mass__ values from left to right : 0, 0.5, 1, 2, 3."""
+
+    :fig:[Image:/images/sop/ballisticpath_dragmass.png]
+        """Combined view of __Drag__ (yellow) and __Mass__ (green) values."""
+        
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+        
+    Variation:
+        #id: mass_var
+        Sets the maximum allowed variation. Projectile masses will be between `Mass - Variation` and `Mass + Variation`.
+        
+    Seed:
+        #id: mass_seed
+        Controls the random selection for variation. Change this value if the current variation is undesirable.
+    
+Gravity:
+    #id: gravity
+    Sets the force that attracts the projectile towards the ground. Set all components to zero if you want straight trails, which are not affected by gravity.
+    
+FPS:
+    #id: fps
+    The number of divisions in the path for every second of time.  Usually
+    one wants a division per frame, thus this is often related to your
+    frames per second.
+
+Substeps:
+    #id: substep
+    Sets how many times to divide the trail into further segments. The larger the number, the more points will be created for each curve to help with post-deformations. You do not need to change this parameter from the default, if you do not intend to apply any post-deformation.
+    
+~~ Start Frame ~~
+
+Start Frame:
+    #id: startframe
+    This node sets the `startframe` primitive attribute on the generated curves to indicate when each trail is to start. This parameter can be used to control timing of the projectiles. The `startframe` attribute gets set on the incoming points before the trails are seeded; therefore, all points created from the same input point will have the same start frame. Use __Offset per Point__ to vary the start frame per scattered point. Use the button to the right of this parameter to visualize start frames for scattered points; grey points haven't triggered at the current frame, while red ones have.
+
+    NOTE:
+        As the float type `time` point attribute is used to tell where the projectile is on the path at a given time, the `startframe` attribute is combined with `time` when using [Pyro Trail Source|Node:sop/pyrotrailsource] following this node. Therefore you must make sure to preserve this attribute. For more information, see [Using  the `time` attribute|#timeattrib] and [Using the `startframe` attribute|#startframeattrib].
+        
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+    
+    Start Frame Visualizer:
+        #id: startframe_visualizer
+        When this is turned on, it colors trails that have not started as grey, and already started trails as red.
+
+    Offset:
+        #id: startframe_offset
+        Offsets the existing `startframe` attribute by this amount when the menu is set to __Shift Forward__ or __Shift Backward__. This allows you to quickly change the `startframe` attribute without needing to adjust the attribute value. This value sets `startframe` on the incoming points before the trails are generated, so all paths created from the same input point will have the same start frame.
+        
+    Variation:
+        #id: startframe_var
+        Sets the maximum allowed variation. The generated values will cover the range from `Start Frame` to `Start Frame + Variation`.
+        
+    Seed:
+        #id: startframe_seed
+        Controls the random selection for variation. Change this value if the current variation is undesirable. 
+
+Offset per Point:
+    #id: sfextent_frame
+    Sets the maximum allowed start frame offset for each trail. You need to turn this on to vary the start frames for trails generated from the same input point. This will set the offset value as unit of frames, when you only need couple of frames as offset. However, if you need an offset longer than a few seconds, using __As Time Duration__ might be a better alternative. __Random Distribution__ will pick `startframe` values between `Start Frame` and `Start Frame + Offset per Point`, which can be useful when __Shape__ is set to __Sphere__. Use __Along Direction__ when __Shape__ is set to __Line__ to start the trails gradually along the burst's direction (as set by __Direction__).
+
+    Offset per Point:
+        #id: sfextent_time
+        Sets the maximum allowed start frame offset extension for each trail as unit of time. It might be easier to provide the offset as unit of time when the trails need to live longer than a few seconds.
+        
+    Seed:
+        #id: sfextent_seed
+        Controls the random selection for variation. Change this value if the current variation is undesirable.
+    
+Start Frame Over Length:
+    #id: sfextent_ramp
+    When __Shape__ is set to __Line__, this ramp allows you to start the trails that are closer to the burst center before ones that are further away. The left side of the ramp applies to trails that are the closest to the burst center, while the right side is for trails that are the furthest. When the ramp's value is set to `0`, it will set `startframe` to the value given by __Start Frame__. When the ramp's value is `1`, it will set `startframe` to `Start Frame + Offset per Point`.
+    
+~~ Timing ~~
+
+Trail Duration:
+    #id: traildurframe
+    Sets the length of the trails in frames. Higher values produce longer trails.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+
+    Trail Duration:
+        #id: traildurtime
+        Sets the length of the trails in seconds. Higher values produce longer trails.
+        
+    Variation:
+        #id: traildurframe_var
+        Sets the maximum allowed variation for __Trail Duration__. The generated
+        values will be between `Trail Duration` and `Trail Duration + Variation`. 
+
+    Seed:
+        #id: traildur_seed
+        Controls the random selection for variation. Change this value if the current variation is undesirable.
+    
+Speed Scale:
+    #id: speedscale
+    Sets how fast the projectile is moving on the trail path. Lowering this value will make the projectiles move slower, while increasing this value will make them move faster.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+ 
+Variation:
+    #id: speedscale_var
+    Sets the maximum allowed variation for __Speed Scale__. The generated scales will be between `Speed Scale` and `Speed Scale + Variation`.
+    
+Seed:
+    #id: speedscale_seed
+    Controls the random selection for variation. Change this value if the current variation is undesirable.
+    
+~~ Basic Collision ~~
+
+Clip Below Height:
+    #id: clip
+    Turning on this checkbox lets you clip projectiles that fall below __Clip Height__ on the Y-axis.
+    
+Clip Height:
+    #id: clipheight
+    The height to use for clipping. Trajectories will terminate once the Y coordinate
+    falls below this value.
+    
+Enable Static Collision:
+    #id: docollision
+    Turns on a basic collision detection system for the path to collide with objects. 
+    
+Collision Geometry Path:
+    #id: collisiongeopath
+    The SOP path to the geometry the projectile paths need to collide with. If the geometry contains a `kill` primitive attribute that is set to `1`, trajectories will terminate when they hit that primitive; otherwise, they will bounce and continue.
+
+Number of Bounces:
+    #id: bouncenum
+    The maximum number of allowed bounces for projectile paths. After this
+    number of bounces, the path will terminate. Set this to `0`, if you want to
+    eliminate all projectiles on the first collision hit.
+    
+Bounce:
+    #id: bounce
+    Specifies what fraction of the original speed is maintained on collision in
+    the direction of the collision normal. A value of `1` will simply reverse this
+    normal component of velocity, whereas smaller values will also reduce it.
+    A value of `0` will kill the projectile upon collision.
+    
+Bounce Forward:
+    #id: bounceforward
+    Specifies what fraction of the original speed is maintained in the tangential plane of the collision. A value of `1` will leave the tangential velocity unaffected; a value of `0` will eliminate the tangential component of velocity after the collision.
+    
+== Output Attributes ==
+
+~~ Generic Attributes ~~
+
+Copy Input Attributes:
+    #id: doattribcopy
+    Copies custom created point attributes from the input points to the generated trails. This will ignore copying all internally used attributes.
+    
+Attributes:
+    #id: copyattribs
+    Only copy attributes whose names match this pattern. The default `*` copies all attributes. This will ignore copying all internally used attributes. 
+    
+Promote Input Attributes:
+    #id: doattribpromote
+    When this checkbox is turned on, attributes will be promoted from input points to curve primitives that they generate.
+
+Trail Id:
+    #id: trailidattrib
+    The primitive attribute storing a unique id attribute for each generated path.
+        
+Trail Index:
+    #id: trailidxattrib
+    The primitive attribute storing the index number of the generated trails. 
+    
+Launch Speed:
+    #id: launchspeedattrib
+    The primitive attribute storing length of the velocity vector at the start of each trail.
+       
+End Time:
+    #id: endtimeattrib
+    The primitive attribute storing the time when the trail ends.
+    
+Randomization Attribute:
+    #id: createrandattrib
+    When this checkbox is turned on, the `trailid` primitive attribute will be created to store the value used by the __Randomization By__ parameter.
+    
+@related
+- [Pyro Trail Source|Node:sop/pyrotrailsource]
+- [Pyro Burst Source|Node:sop/pyroburstsource]
+- [Pyro Scatter From Burst|Node:sop/pyroscatterfromburst]
+- [Ballistic Path|Node:sop/ballisticpath]
+- [Extract Point From Curve|Node:sop/extractpointfromcurve]
+

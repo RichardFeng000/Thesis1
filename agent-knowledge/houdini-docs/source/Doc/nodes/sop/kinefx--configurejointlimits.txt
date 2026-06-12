@@ -1,0 +1,160 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: configurejointlimits
+#icon: SOP/kinefx-configurejoints
+#tags: soprigging, rigging, motion, retargeting
+#since: 20.0
+
+= Configure Joint Limits =
+
+"""Configures joint rotation and translation limits."""
+
+This node provides an interactive way of creating and modifying joint limits for a  KineFX skeleton for various purposes including ragdoll RBD simulations ([Ragdoll Solver SOP|Node:sop/kinefx--ragdollsolver]), full-body inverse kinematics ([Full Body IK SOP|Node:sop/kinefx--fullbodyik]), and posing ([Rig Pose SOP|Node:sop/kinefx--rigpose]). Some of the functionality provided by this node include the ability to set limits for multiple joints at once, options to visualize joints that are outside the configured limits, and copy and paste functionality of limits across multiple joints.
+
+@parameters
+
+Group:
+    #id: group
+
+    Only compute limits for the specified points.
+
+Output Configuration Attribute:
+    #id: outputconfigurationattrib
+
+    Name of the output point attribute that contains the configurations.
+
+Rest Pose Attribute:
+    #id: restposeattrib
+
+    The specified rest transform point attribute is used to set the skeleton to its rest state.
+
+Use Packed Character:
+    #id: usepackedcharacter
+
+    When turned on, the 1st input of this node accepts a [packed character folder structure|/character/kinefx/packedcharacterformat], which is used with the [APEX rigging tools|/character/kinefx/index].
+
+Skeleton Path:
+    #id: skeletonpath
+
+    When __Use Packed Character__ is turned on, this is the path to the skeleton inside the packed character folder structure.
+
+Rig Path:
+    #id: rigpath
+
+    When __Use Packed Character__ is turned on, this is the path to the rig inside the packed character folder structure. This rig is used to initialize the joint limits when __Initialize Limits from Rig__ is turned on.
+
+Clear Overrides:
+    #id: clearoverrides
+
+    Clears all manual overrides added from the node's viewer state.
+
+~~~ Compute Limits ~~~
+    
+    Initialize Limits from Rig:
+        #id: initlimitsfromrig
+
+        When __Use Packed Character__ is turned on, this initializes the joint limits on the skeleton by looking at the rig limits set on the rig specified in the __Rig Path__.
+    
+    Compute Limits for Joints from MotionClip:
+        #id: computelimits
+
+        When turned on, computes the rotation and translation limits for all the points on the input geometry from a MotionClip.
+
+    Group:
+        #id: limitsjointgrp
+
+        When __Compute Limits for Joints from MotionClip__ is turned on, only computes limits for the specified points.
+
+    Rotation Order:
+        #id: rOrd
+
+        When __Compute Limits for Joints from MotionClip__ is turned on, this is the rotation order to use when cracking the Euler angles from the MotionClip input.
+    
+    Clip Range:
+        #id: cliprangemode
+
+        When __Compute Limits for Joints from MotionClip__ is turned on, reads the frame range from the `clipinfo` detail attribute of the MotionClip or sets a custom frame range.
+    
+    Frame Range:
+        #id: framerange
+
+        When __Compute Limits for Joints from MotionClip__ is turned on and __Clip Range__ is set to __Custom Frame Range__, this is the MotionClip frame range to compute limits from.
+
+    Rotation Limits:
+        #id: computerlimits
+
+        When turned on, computes rotation limits from the MotionClip.
+        This parameter is available when __Compute Limits for Joints from MotionClip__ is turned on.
+
+    Translation Limits:
+        #id: computetlimits
+
+        When turned on, computes translation limits from the MotionClip.
+        This parameter is available when __Compute Limits for Joints from MotionClip__ is turned on.
+
+~~~ Guide Geometry ~~~
+
+    Display Guides at Rest Transform:
+        #id: displayguidesatrest
+
+        When turned on, displays the guide geometry at the rest transform.
+    
+    Display Rotation Limits:
+        #id: displayrotationlimits
+
+        When turned on, displays the rotation limit handle for all joints.
+
+    Display Translation Limits:
+        #id: displaytranslationlimits
+
+        When turned on, displays the translation limit handle for all joints.
+
+    Display Joints Outside Their Limits:
+        #id: displayjointsoutsidelimits
+
+        When turned on, shows all joints that are currently outside their configured limits in red.
+    
+    Guide Geometry Scale:
+        #id: guidegeoscale
+
+        Scales the guide geometry in the viewport.
+
+@attributes
+
+The __Output Configuration Attribute__ dictionary point attribute stores the configured limits and any additional data required to apply these limits. The dictionary has the following keys:
+
+* `rest_transform`: The limits are always applied from the same rest pose that they have been configured in.
+
+* `rotation_order`: The rotation order used to crack the transforms and get the limits is stored so that they can in turn be used when applying the limits. 
+
+* `rotation_lower_limits`: The lower rotation limits on the `x`, `y` and `z` axes, in radians.
+
+* `rotation_upper_limits`: The upper rotation limits on the `x`, `y` and `z` axes, in radians.
+
+* `translation_lower_limits`: The lower translation limits on the `x`, `y` and `z` axes.
+
+* `translation_upper_limits`: The upper translation limits on the `x`, `y` and `z` axes.
+
+NOTE:
+    The rotation and translation limits are both in local space.
+
+@inputs
+
+Skeleton:
+    The skeleton to configure the limits for.
+
+MotionClip:
+    When __Compute Limits for Joints from MotionClip__ is turned on, this specifies the MotionClip geometry to use.
+
+@outputs
+
+Skeleton:
+    The skeleton with the limits configured.
+
+@related
+- [Ragdoll simulations for characters|/character/kinefx/ragdoll]
+- [Ragdoll tool in the animate state|/character/kinefx/animatestateragdoll]
+- [Packed character folder structure|/character/kinefx/packedcharacterformat]
+- [Node:sop/kinefx--ragdollsolver]
+- [Node:sop/kinefx--ragdollcollisionshapes]

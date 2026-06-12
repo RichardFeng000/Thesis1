@@ -1,0 +1,135 @@
+= Debris Source =
+
+#type: node
+#context: sop
+#internal: debrissource::2.0
+#icon: SOP/debrissource
+#tags: breaking, rbd, dynamics, source, pyro
+#since: 19.0
+
+"""Generates point emission sources for debris, pyro, or particle sources from separating fractured rigid body objects."""
+
+== Overview ==
+
+This SOP scatters points along the surfaces of fractured geometry to represent debris emission sources. This allows you to detect points near regions where the fractured pieces have recently separated. The points that are separated can be used to emit small debris, particles, or you can rasterize them into a pyro volume source.
+
+:video:
+    #src: /videos/pyro/pyro_ground_explosion.mp4
+
+@parameters
+
+== General ==
+
+Reset Simulation:
+    #id: resimulate
+    Clears the entire simulation cache.   Ctrl-click to also jump to the
+    start frame.
+
+Interior Group:
+    #id: interiorgroup
+    Specifies the primitives to scatter points on. Typically, this group should contain only the interior polygons created by the fracturing process so that the original surface is not affected.
+
+Rest Frame:
+    #id: restframe
+    Frame used when initializing the state of each debris emission point.
+    
+:include /nodes/obj/dopnet#cachemaxsize:
+
+
+== Scatter ==
+
+:include scatter#densityscale:
+
+:include scatter#densityattrib:
+
+:include scatter#emergencylimit:
+
+Seed:
+    #id: seed
+    #contentfrom: scatter#seed
+
+== Release ==
+
+Distance Threshold:
+    #id: distancethreshold
+    The distance points have to separate to be considered released. 
+
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+
+== Attributes ==
+
+Point Number Attribute:
+    #id: pointnumattrib
+    #contentfrom: pointgenerate#spointnum
+
+Released Attribute:
+    #id: released
+    The attribute to store whenever a point is separated beyond the __Distance Threshold__.
+
+Distance Attribute:
+    #id: distattrib
+    The attribute to store the separation distance for each point.
+
+Volume Attribute:
+    #id: volattrib
+    The attribute to store the volume of the fractured pieces the point was scattered on. Use this attribute to make the source points disperse on smaller fractured pieces, or emit less smoke from them.
+
+Depth Attribute:
+    #id: depthattrib
+    Stores how far away each point is from the closest primitive that is not in the __Interior Group__, when an __Interior Group__ is provided.  Using this attribute, you can separate points scattered just around the edge of the __Interior Group__. 
+
+Rest Position:
+    #id: restattrib
+    The attribute to store the position of each point given by __Rest Frame__.
+
+Age Attribute:
+    #id: agenattrib
+    The point attribute storing a value which starts to increase from zero when the point is released. Use this in combination with __Life Span__, __Remove Unreleased__, and __Remove at Life End__ to output only a few selected points to use as the debris source for further rigid body simulation. 
+
+Life Span:
+    #id: lifespan
+    The length of time each point will remain active after release. Enable __Remove at Life End__ to delete points that are released, but not active anymore.
+
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+
+Density Attribute:
+    #id: densityattrib
+    The point attribute storing a value which starts to decrease from 1 to zero when the point is released using __Life Span__. Use this in combination with __Life Span__, __Remove Unreleased__, and __Remove at Life End__ to output only a few selected points to use as a rasterized pyro volume source for debris dust simulation.
+
+Remap Density Over Normalized Age:
+    #id: remapdensity
+    When __Density Attribute__ is enabled, use this to control the density values over the life of the points.
+
+Density Ramp:
+    #id: densityramp
+    Controls how the density values change over the life of each point.
+
+Color Over Normalized Age:
+    #id: docoloroverage
+    When __Age Attribute__ and __Life Span__ both enabled, use this to color points based on their life. Use this for visualization purposes.
+
+Color Ramp:
+    #id: colorageramp
+    Controls the color over the life of each point. 
+
+== Post-Process ==
+
+Speed Threshold:
+    #id: speedthreshold
+    If your incoming geometry or template points have a velocity attribute, use this to keep only a few selected points based on speed. This is useful if you only want to emit from fast moving debris.
+
+Volume Threshold:
+    #id: volthreshold
+    This will remove any point that is scattered on debris, which has less volume than the given threshold. Use this to avoid emitting from very tiny fragments.
+
+Depth Threshold:
+    #id: depththreshold
+    Removes any point that is more than this threshold away from the primitives given by the __Interior Group__. Use this to avoid emitting right from the edge of the debris.
+
+Remove Unreleased:
+    #id: removeunreleased
+    Deletes points that are not yet separated beyond the __Distance Threshold__.
+
+Remove at Life End:
+    #id: removeatlife
+    Deletes points that are separated and points where their `age` attribute value is higher than their `life` attribute.

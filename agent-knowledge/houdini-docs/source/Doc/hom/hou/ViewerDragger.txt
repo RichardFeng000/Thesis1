@@ -1,0 +1,208 @@
+= hou.ViewerDragger =
+#type: homclass
+#cppname: HOM_ViewerDragger
+#group: view
+
+"""A mechanism to support interactive dragging operations."""
+
+The `hou.ViewerDragger` class provides various methods to help implementing mouse dragging functionality 
+without worrying about many details like constraining the mouse movement or making sure drag coordinates 
+are computed relative to a specific origin.
+
+`hou.ViewerDragger` is an abstract base class for [Hom:hou.ViewerHandleDragger] and [Hom:hou.ViewerStateDragger], 
+these are the classes you must use to instantiate a dragger. 
+
+A dragger operation can be divided in three parts: 
+# *start*: This step configures the dragger for a specific drag operation.
+# *drag*: This actually executes the drag operation interactively as configured in step #1. 
+# *end*: Ends the operation and cleanup the dragger.
+
+Drag operations like translating a geometry along a plane, along a line or rotating a geometry around an axis 
+can all be accomplished with a dragger. 
+
+@related 
+    [Hom:hou.ViewerHandleDragger]
+    [Hom:hou.ViewerStateDragger]
+
+@methods
+
+::`startDrag(self, ui_event, start_pos)`
+    #cppname: HOM_ViewerDragger::startDrag
+    Enables the dragger for moving the mouse anywhere in the viewport from a specific position. 
+
+    `NOTE`:
+        When invoking `startDrag` from [onMouseIndirectEvent|/hom/python_handles#init] with ((MMB)), the dragger computes the 
+        handle position relative to the world-space position under the mouse.        
+
+    `ui_event`:
+        A [Hom:hou.ViewerEvent] object holding UI event information. This is typically the object 
+        Houdini passes to a python handle or python state's `onMouseEvent`.
+
+    `start_pos`:
+        A [Hom:hou.Vector3] object describing the start position of the drag operation. For instance, 
+        this could be a python handle pivot.
+
+::`startDragAcrossFloor(self, ui_event, start_pos, mouse_offset)`
+    #cppname: HOM_ViewerDragger::startDragAcrossFloor
+
+    This method enables the dragger to move the mouse along the construction plane or the viewport 
+    reference plane grid. 
+
+    `ui_event`:
+        A [Hom:hou.ViewerEvent] object holding UI event information. This is the object Houdini 
+        passes to the python handle `onMouseEvent` handler.
+
+    `start_pos`:
+        A [Hom:hou.Vector3] object describing the start position of the drag operation. 
+
+::`startDragAlongLine(self, ui_event, line_origin, line_dir)`
+    #cppname: HOM_ViewerDragger::startDragAlongLine
+
+    Configures the dragger to move the mouse along a line defined with a start point and a direction 
+    vector. When the line is picked and the mouse is moving, the dragger will constrain the mouse 
+    movement in the direction of the line.
+
+    `ui_event`:
+        A [Hom:hou.ViewerEvent] object holding UI event information. This is the object Houdini passes 
+        to the python handle `onMouseEvent` handler.
+
+    `line_origin`:
+        A [Hom:hou.Vector3] object to define the start position of the line.
+
+    `line_dir`:
+        A [Hom:hou.Vector3] object to define the direction the line is pointing.
+    
+::`startDragAlongPlane(self, ui_event, plane_point, plane_normal)`
+    #cppname: HOM_ViewerDragger::startDragAlongPlane
+
+    Configures the dragger to move the mouse along a plane defined with an origin point and a normal 
+    vector. When the `LMB` is down and the mouse is moving, the dragger will constrain the mouse 
+    position to the plane.
+
+    `ui_event`:
+        A [Hom:hou.ViewerEvent] object holding UI event information. This is the object Houdini passes 
+        to the python handle `onMouseEvent` handler.
+
+    `plane_point`:
+        A [Hom:hou.Vector3] object defining a point on the plane.
+
+    `plane_normal`:
+        A [Hom:hou.Vector3] object to define the plane normal.
+
+::`startDragRotate(self, ui_event, center_pos, radius, rotate_axis, orient)`
+    #cppname: HOM_ViewerDragger::startDragRotate
+
+    Configures the dragger to drag a "ring" around an axis.
+
+    `ui_event`:
+        A [Hom:hou.ViewerEvent] object holding UI event information. This is the object Houdini 
+        passes to the python handle `onMouseEvent` handler.
+
+    `center_pos`:
+        A [Hom:hou.Vector3] object representing the center of the rotation.
+
+    `radius`:
+        The radius of the rotation ring.
+
+    `rotate_axis`:
+        A [Hom:hou.Vector3] vector representing the axis of rotation. This is typically a normalized 
+        vector used as the rotation plane normal.
+
+    `orient`:
+        A [Hom:hou.Matrix3] object representing the orientation matrix of the axis.
+
+::`drag(self, ui_event)`  -> `(dictionary)`
+    #cppname: HOM_ViewerDragger::drag
+
+    Performs a drag operation based on the `start` method previously called. Raises 
+    [Hom:hou.OperationFailed] if the dragger was not initialized with a `start` method.
+    
+    Call this method when the mouse is being dragged. All dragger operations are done in world space 
+    and can perform snapping (except for `rotation`) if the [Icon:TOOLS/snap] dialog has the option enabled. 
+            
+    The method returns a dictionary containing the resulting values for these operations: [XYZ Drag|Hom:hou.ViewerDragger#startDrag], 
+    [Drag Across Floor|Hom:hou.ViewerDragger#startDragAcrossFloor], [Drag Along Line|Hom:hou.ViewerDragger#startDragAlongLine],
+    [Drag Along Plane|Hom:hou.ViewerDragger#startDragAlongPlane]:
+
+    Value ||
+        Description ||
+
+    `delta_position` |
+        A [Hom:hou.Vector3] vector representing the delta mouse position related to the drag start position.
+
+    `position` |
+        A [Hom:hou.Vector3] vector representing the absolute mouse position in world coordinates.
+
+    
+    This dictionary is returned for the [Drag Rotate|Hom:hou.ViewerDragger#startDragRotate] operation:
+
+    Value ||
+        Description ||
+
+    `delta_angle` |
+        A [Hom:hou.Vector3] vector representing the delta angle in radians related to the rotation start position.
+
+    `angle` |            
+        A [Hom:hou.Vector3] vector representing the total angle in radians related to the rotation start position.
+
+    `rotate_position` |
+        A [Hom:hou.Vector3] vector representing the rotation ring absolute position related to the rotation start position.
+
+    `delta_rotate_matrix` |
+        A [Hom:hou.Matrix3] matrix representing the delta rotation matrix related to the `orient` matrix.
+
+::`endDrag(self)`
+    #cppname: HOM_ViewerDragger::endDrag
+    Ends the current drag operation by releasing any drag cache and other settings performed by the dragger.
+
+::`valid(self)` -> bool
+    #cppname: HOM_ViewerDragger::valid
+
+    Returns True if the dragger is ready to use or False otherwise. One of the dragger `start` methods 
+    must be called first to make a dragger usable.
+
+::`name(self)` -> str
+    #cppname: HOM_ViewerDragger::name
+
+    Returns the name of the dragger.
+
+::`position(self)` -> [Hom:hou.Vector3]
+    #cppname: HOM_ViewerDragger::position 
+    Returns the absolute mouse position of the current drag operation. The returned value is relevant for these operations:
+    [XYZ Drag|Hom:hou.ViewerDragger#startDrag], [Drag Across Floor|Hom:hou.ViewerDragger#startDragAcrossFloor], 
+    [Drag Along Line|Hom:hou.ViewerDragger#startDragAlongLine], [Drag Along Plane|Hom:hou.ViewerDragger#startDragAlongPlane].
+
+::`startPosition(self)` -> [Hom:hou.Vector3]
+    #cppname: HOM_ViewerDragger::startPosition
+
+    Returns the start position used for configuring the current drag operation. For the [Drag Rotate|Hom:hou.ViewerDragger#startDragRotate] 
+    operation, the returned value refers to the center of rotation.
+
+::`startDirection(self)` -> [Hom:hou.Vector3]
+    #cppname: HOM_ViewerDragger::startDirection
+
+    Returns the start direction used for configuring the current drag operation. 
+    
+    For the [Drag Rotate|Hom:hou.ViewerDragger#startDragRotate] operation, the returned value 
+    refers to the direction vector "pointing ray" corresponding to the [Hom:hou.ViewerEvent]'s mouse 
+    coordinates in screen space.
+
+::`startRotatePosition(self)` -> [Hom:hou.Vector3]
+    #cppname: HOM_ViewerDragger::startRotatePosition
+
+    Returns the start position on the rotation ring for the [Drag Rotate|Hom:hou.ViewerDragger#startDragRotate] operation.
+
+::`viewport(self)` -> [Hom:hou.GeometryViewport]
+    #cppname: HOM_ViewerDragger::viewport
+
+    Returns the current viewport.
+
+::`enableModifierKeys(self, enable)`
+    #cppname: HOM_ViewerDragger::enableModifierKeys
+
+    Set whether this dragger uses modifier keys to change the dragging behavior. When enabled, the `Ctrl+Shift` modifier key combo will restrict the XYZ drag to 45 degree axes in screen space, and if a construction plane is active, the `Shift` modifier key is used to change the distance from the dragger to the contruction plane.
+
+::`setSnapToCookSelection(self, enable)`
+    #cppname: HOM_ViewerDragger::setSnapToCookSelection
+
+    Set whether to allow snapping to the cook selection of the current geometry in the viewport. If disabled, the cook selection geometry will be ignored when geometry is snapped to while dragging.

@@ -1,0 +1,113 @@
+= Geometry Sequence =
+#type: node
+#context: lop
+#internal: geometrysequence
+#icon: LOP/geometrysequence
+#group: geometry
+#since: 18.5
+
+"""Imports a sequence of geometry files into LOPs as animated geometry."""
+
+
+== Overview ==
+
+Traditionally, animated Houdini geometry is stored on disk as a series of static geometry files named with the corresponding frame number (for example, `dinosaur_0001.bgeo`, `dinosaur_0002.bgeo`, and so on). You would then load the frames using a [filename expression|/network/expressions] like `dinosaur_$F4.bgeo`.
+
+In LOPs, if you try to use a [Sublayer LOP|Node:lop/sublayer] to load multiple frames with a filename expression like `dinosaur_$F4.bgeo`, it will _seem to have worked at first_ if you play back the animation in the viewer, but it actually loads every frame as a _separate layer_ (so potentially hundreds or thousands of layers), with the geometry in each layer only visible at the corresponding frame. This is not the best way to work with animated geometry in USD.
+
+*This node loads per-frame geometry files as proper USD animated geometry*, by loading the files in SOPs and then importing the animated geometry into USD. Most of the parameters on this node are taken from the [SOP Import LOP|Node:lop/sopimport] to control how to translate the SOP geometry into USD prims.
+
+
+@parameters
+
+Geometry File:
+    #id: file
+
+    A [filename expression|/network/expressions] matching the geometry files to load, for example `dinosaur_$F4.bgeo`.
+
+Reload Geometry:
+    #id: reload
+
+    Click this button to reload the contents of the file(s). This will also clear any cached data for packed disk primitives. See the [Cmd:geocache] command.
+
+Missing Frame:
+    #id: missingframe
+
+    How to deal with a missing file/number in the frame sequence. The default is for the node to error. If you choose __No Geometry__ instead, the animated geometry will be empty during the missing frames.
+
+Cache Frames:
+    #id: cachesize
+
+    The total number of frames to cache in memory.
+
+    The cache is keyed by filename, not time, so if the __Geometry File__ expression somehow generates the same filename for multiple frames, they will overwrite each others' cached geometry.
+
+    Setting this to `1` is almost the same as the default behavior of the [File SOP|Node:sop/file]. However, this node loads new geometry before flushing current geometry from the cache. This avoids possibly flushing shared agent shape caches when loading agent primitives.
+
+Pre-fetch Geometry:
+    #id: prefetch
+
+    Attempts to predict the next needed frame and loads it in the background. This may allow computation and file I/O to run concurrently.
+
+    If you are blending multiple frames, __Cache Frames__ needs to be large enough for the total number of "needed, but currently uncached" (net-new) frames to be loaded each time the node cooks. Otherwise this node's simple predictive model will break down.
+
+Save/Load Retries:
+    #id: retry
+
+    If saving or loading the geometry from disk fails due to a disk error, Houdini will usually error the output node immediately. This is desirable for most cases where a failure to save or load means an illegal path, which is not recoverable. However, sometimes files fail to save or load due to network issues. If the number of __Save/Load Retries__ is non-zero, Houdini will re-attempt to save or load this number of times. Each time will be accompanied with an output to the console of the failure to save or load and a five second wait in the hopes that the network will clear up.
+
+:include sopimport#asreference:
+:include sopimport#copycontents:
+:include sopimport#adjustxformsforinput:
+:include sopimport#refprim:
+:include sopimport#refprimpath:
+:include reference#primpath:
+:include reference#instanceable:
+:include sopimport#parentprimkind:
+:include reference#parentprimtype:
+
+~~~ SOP Import ~~~
+
+:include sopimport#enable_group:
+:include sopimport#group:
+:include sopimport#enable_grouptype:
+:include sopimport#grouptype:
+:include sopimport#enable_pathprefix:
+:include sopimport#pathprefix:
+:include sopimport#enable_savepath:
+:include sopimport#savepath:
+
+~~~ Primitive Definition ~~~
+
+:include _sopimport_shared#enable_packedusdhandling:
+:include _sopimport_shared#packedusdhandling:
+:include _sopimport_shared#enable_otherprimhandling:
+:include _sopimport_shared#otherprimhandling:
+:include _sopimport_shared#enable_defineonlyleafprims:
+:include _sopimport_shared#defineonlyleafprims:
+:include _sopimport_shared#enable_packedhandling:
+:include _sopimport_shared#packedhandling:
+:include _sopimport_shared#enable_nurbscurvehandling:
+:include _sopimport_shared#nurbscurvehandling:
+:include _sopimport_shared#enable_nurbssurfhandling:
+:include _sopimport_shared#nurbssurfhandling:
+:include _sopimport_shared#enable_kindschema:
+:include _sopimport_shared#kindschema:
+:include _sopimport_shared#enable_pathattr:
+:include _sopimport_shared#pathattr:
+:include _sopimport_shared#enable_heightfieldconvert:
+:include _sopimport_shared#heightfieldconvert:
+
+~~~ Geometry Handling ~~~
+
+:include _sopimport_shared#geohandling_block/:
+
+~~~ Import Data ~~~
+
+:include _sopimport_shared#importdata_block/:
+
+
+@related
+
+::[Node:lop/sublayer]
+::[Node:lop/reference]

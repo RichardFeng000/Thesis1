@@ -1,0 +1,1286 @@
+﻿#type:     node
+#context:  sop
+#internal: pyrosolver
+#icon:     DOP/pyrosolver
+#since: 18.0
+
+= Pyro Solver =
+
+"""Runs a dynamic Pyro simulation."""
+
+== Overview ==
+
+The Pyro Solver is a wrapper around a DOP network to simplify the running of Pyro solves.
+
+NOTE:
+    The interface has been redesigned in Houdini 19.0.
+
+@inputs
+
+Volumes for Sourcing:
+    #id: input0
+    Provides the sources for the Pyro simulation. This should be a set of named volumes. The exact names required are determined by the __Sourcing__ tab.   The [Pyro Source SOP|Node:sop/pyrosource] and [Volume Rasterize Attributes SOP|Node:sop/volumerasterizeattributes] are useful tools for creating source volumes.
+
+Volumes or Geometry for Collision:
+    #id: input1
+    The second input provides the collisions for the Pyro simulation. It should be a SDF VDB, such as the second output of the [Collision Source SOP|Node:sop/collisionsource] or the main output of the [VDB From Polygons SOP|Node:sop/vdbfrompolygons].  If the collision is animating, points with a `v` attribute can be used to describe the motion.  The two outputs of the [Collision Source SOP|Node:sop/collisionsource] can be merged and used as the second input to provide this.
+
+@parameters
+
+Reset Simulation:
+    #id: resimulate
+    
+    Clears the entire simulation cache.   Ctrl-click to also jump to the
+    start frame.
+    
+Start Frame:
+    #id: startframe
+    
+    What frame on the Houdini playbar that the simulation should begin at.
+    
+Quick Setups:
+    #id: quicksetups
+    This menu lets you run some simple scripted setups to help with the most common tasks.
+        
+    Initialize Sources:
+        Populates the __Sourcing__ tab based on the incoming volumes.
+
+    Initialize Smoke:
+        Initializes the solver to simulate smoke.
+
+    Initialize Fire:
+        Initializes the solver to simulate fire.
+
+    Initialize Explosion:
+        Initializes the solver to simulate an explosion.
+
+    Add Color Source:
+        Creates an additional source for working with color volumes.
+
+    Reference Bound:
+        Creates a [Box|Node:sop/box] with the same dimensions as current size of the pyro domain. The __Size__ and __Center__ will then reference the parameters from the box.
+
+    Setup SDF Collision:
+        Sets the __Collision Type__ to __SDF + Volume Velocity__ and creates the necessary nodes to convert the geometries on the second input to volumes.
+
+    Create Pyro Look:
+        Creates a [Pyro Bake Volume|Node:sop/pyrobakevolume] that lets you further refine the look of your pyro simulation.
+
+    Create Lights:
+        Creates an Environment and a Directional Light at the object-level with a selected preset. This is useful to quickly create lights to improve the look of the pyro simulation in the viewport.
+
+    Create Lights/Cameras:
+        Creates all necessary nodes to quickly get you started with rendering in Mantra. This includes environment and volume lights, as well as a mantra render node. It also enables motion blur on the render target (__Geometry Velocity Blur__ in the __Render__ -> __Sampling__ tab of the object-level node).
+
+    Create Render Stage:
+        Creates all necessary nodes to quickly get you started with rendering. This includes environment and volume lights in LOPs with Karma. When looking through a camera upon selecting this entry, the selected camera will be imported to LOPs. Otherwise, a new camera will be created based on the viewer's position.
+        
+    Sharpen Volume:
+        Creates a subnetwork that will allow you to spatially sharpen values of a volume.
+
+    Cache Simulation:
+        Creates a [File Cache|Node:sop/filecache] node that is setup to cache a pyro simulation.
+
+== Setup ==
+
+~~ General ~~
+
+Voxel Size:
+    #id: divsize
+
+    The size of a voxel in the Pyro simulation.  Cutting your voxel size in half will require eight times the memory and time, so a careful trade off between detail and pragmatism is required.
+
+:include /nodes/dop/smokeobject_sparse#veldivscale:
+
+:include /nodes/dop/smokesolver_sparse#timescale:
+
+~~ Simulation ~~
+
+Simulation Type:
+    #id: solver
+    By default, this solver operates in sparse mode; that is, the needed calculations are performed only in the areas of interest, as governed by the active field. __Dense__ on the other hand performs a full global solve everywhere within the domain. Change this to __Minimal OpenCL__ to enable a fast, dense solve using your graphics card.
+
+    Sparse: 
+        Calculations are performed only in the areas of interest, as governed by the active field. This region is built by looking at the __Reference Fields__ parameter under the __Bounds__ tab: positive areas of the specified fields are flagged as _active_. This intermediate active region is then dilated to provide a buffer for smoke to expand into. With the __Reference Fields__ set to `density`, for example, the solver will run its operations near areas which have some soot, thereby concentrating the computational effort to the smoke's visible region.
+
+        Inactive areas in sparse mode are treated as vacuum that smoke is free to move into. As such, if there are two puffs of smoke blowing at each other, they will be completely invisible to one another until they come sufficiently close for their disjoint active regions to merge.
+
+        NOTE:
+            You can select __Active Region__ visualization on the __Field Guides__ menu under the __Fields__ tab to see the active simulation areas. This region is built by looking at the Reference Fields parameter under the Resizing subtab of the Advanced tab: positive areas of the specified fields are flagged as active.
+
+    Dense:
+        Performs a full global solve everywhere within the domain. With the previous example involving two puffs of smoke, they will be immediately aware of each other’s presence. However, dense mode can be substantially slower in some cases.
+
+    Minimal OpenCL:       
+        This is useful for very rapid prototyping, and allows for interactive manipulation of parameters during a running simulation, which can give you quick feedback of their effects on the simulation.
+
+        Some features of the solver are turned off to to ensure that all simulation data can stay in video memory, avoiding costly copies that are necessary when only __Use OpenCL__ is turned on, this imposes the following limitations:
+
+        - Simulation caching is disabled. This means that you cannot scrub the timeline to view saved results.
+        - __Advection-Reflection__ is not supported.
+        - Only a dense simulation can be performed.
+        - Dynamic resizing of the container is turned off. A static size needs to be set under the __Bounds__ tab.
+        - The solver will not dynamically substep based on the __CFL Condition__.
+        - Sourcing and collider support are more restricted. A frame range needs to be specified for both, and the solver will loop these input sources throughout the simulation. Additionally, the collider must be converted into a signed distance field (called `collision`) and a velocity field (`v`).
+
+        NOTE:
+            Best performance is achieved when the OpenCL device is set to the GPU that is responsible for rendering the viewport.
+
+        TIP:
+            Turn on __Live Parameter Display during Playback__ in the __Edit__ menu to make sure the solver interface updates as you are tweaking parameters in the midst of a simulation.
+        
+        TIP:
+            You can animate the __Center__ parameter of this node to move the simulation container. For example, this can be useful to track the world-space motion of a moving torch as you are simulating its fire.
+            
+        NOTE:
+            Currently, the minimal pyro solver runs slower in the Vulkan viewport than it does in OpenGL.
+
+Use OpenCL:
+    #id: opencl
+    Use the OpenCL device to accelerate computations. This option is only
+    available when __Simulation Type__ is set to __Dense__.
+
+Global Substeps:
+    #id: substep
+    
+    Controls global substeps at the simulation level, as opposed to
+    the pyro-specific substeps.
+
+    Global substeps are best used when you need to export the substepped geometry.  They will use more memory per frame, however, all the substeps will be kept rather than just the final values each frame.
+
+:include /nodes/dop/smokesolver_sparse#substeps:
+
+:include /nodes/dop/smokesolver_sparse#cflcond:
+
+:include /nodes/dop/smokesolver_sparse#adv_vel_reflect:
+
+:include /nodes/dop/smokesolver_sparse#adv_vel_reflectamount:
+
+Cache Simulation:
+    #id: cacheenabled
+    
+    Controls if the simulation is cached to memory.
+    
+Cache Memory (MB):
+    #id: cachemaxsize
+    
+    Maximum size of the memory cache.
+
+== Bounds ==
+
+~~ Size ~~
+
+Limit Maximum Size:
+    #id: clampsize
+    Limits the simulation domain size based on __Size__ and __Center__. 
+
+Size:
+    #id: maxsize
+
+    The maximum size the pyro sim can reach.  This is measured relative to the center.  This can be useful to avoid unexpectedly running out of memory from bad inputs.
+
+Center:
+    #id: t
+
+    The origin of the pyro simulation. This is used as the center of the maximum size.
+
+~~ Resizing ~~
+
+:include /nodes/dop/smokesolver_sparse#resize_padding:
+
+:include /nodes/dop/smokesolver_sparse#resize_fields:
+
+:include /nodes/dop/smokesolver_sparse#resize_extrafields:
+
+:include /nodes/dop/smokesolver_sparse#resize_fulltiles:
+
+:include /nodes/dop/smokesolver_sparse#sparse_streakvel:
+
+:include /nodes/dop/smokesolver_sparse#sparse_streakfalloff:
+
+:include /nodes/dop/smokesolver_sparse#sparse_streakwidth:
+
+:include /nodes/dop/smokesolver_sparse#sparse_directional:
+
+:include /nodes/dop/smokesolver_sparse#sparse_padding:
+
+:include /nodes/dop/smokesolver_sparse#sparse_maxpadding:
+
+:include /nodes/dop/smokesolver_sparse#sparse_dirrate:
+
+:include /nodes/dop/smokesolver_sparse#sparse_tangrate:
+
+== Collision ==
+
+~~ Limit Collision Range ~~
+
+Limit Collision Range:
+    #id: srclimitframerange
+    Limits the collision input to a single frame or to a sequence of frames.
+
+Range Type:
+    #id: colrangetype
+    Limits the collision input to a single frame or to a sequence of frames.
+
+    Static Frame:
+        Limits the collision input to a single frame (given by __Frame__).
+
+    Frame Range:
+        Limits the collision input to a frame range with the option to cycle the limited range. 
+
+Frame:
+    #id: colframe
+    Sets the frame to which the collision input will be limited.
+
+Collision Frame Range:
+    #id: col_framerange
+
+    Controls animation range of the collider. Frames from the
+    __Collider Frame Range__ will be looped for simulation purposes. For
+    example, if this is set to `1-6`, then simulation frames 4, 5, 6, 7, 8, etc.
+    will use the collider evaluated at frames 4, 5, 6, 1, 2, etc., respectively.
+
+    In case where the __Simulation Type__ is set to __Minimal OpenCL__, the second input is expected to contain `collision` (signed distance field for the collider) and `v` (velocity field) volumes.
+
+Cycle Length:
+    #id: colcyclelength
+    Length of a single collider cycle. If this value is larger than length of the
+    __Collision Frame Range__, then some simulation frames will not have the 
+    collider present. Otherwise, the collider will loop and continuously affect
+    the simulation.
+
+~~ Source Collision ~~
+
+Collision Type:
+    #id: col_type
+
+    Collision Source:
+	The collision will be built using the first volume or VDB in the
+	input, which will be treated as an SDF.   Velocities will be
+	determined by `v` attribute on the points of the input using
+	nearest point.  You can merge the two outputs of the [Collision Source
+	SOP|Node:sop/collisionsource] to feed this.
+
+    SDF + Volume Velocity:
+	The collision will be set to the `collision` named volumes and
+	VDBs in the input which should be SDFs. The velocity will be set to
+	the `v` named volumes and VDBs in the input.  This requires more
+	manual setup, but can provide the fastest and cleanest setting
+	of collisions.
+    
+Collision Voxel Size:
+    #id: col_divsize
+
+    In the end, collisions are always performed at the simulation resolution.
+    However, often a lower fixed resolution can be used for the signed distance
+    field of the object.  This usually should be the same resolution that
+    was used to generate the collision volume upstream.
+    
+Collision Offset:
+    #id: col_offset
+
+    Often if sourcing fire on the surface of an object, you don't want the
+    fire to get stuck in the surface, so it is useful to shrink the object
+    a bit.  This can provide that by offsetting the collision distances.
+
+    Positive values will dilate the collider, while negative values will
+    shrink it.
+
+    NOTE:
+        If the collision volume is a VDB it can only be shrunk so
+        far before it will disappear entirely.  This is usually around three
+        times its voxel size.  Adjust the bandwidth options to allow more extreme
+        offsets or use a VDB Reshape SDF SOP.
+
+Velocity Scale:
+    #id: col_velscale
+    Scales the incoming velocities for the collision. Increase the value to make the fluid more affected by the collision. When __Collision Type__ is set to __Collision Geometry__, ensure you have point velocities set on the collision geometry, while when __SDF + Volume Velocity__ is used a velocity volume is required as given by __Velocity Volume__.
+
+Collision SDF:
+    #id: collisionsdf
+    The name of the volume representing your incoming collision signed distance field. 
+
+Velocity Volume:
+    #id: collisionvel
+    The name of the volume storing the volume velocities for the collision.
+
+Use Deforming Geometry:
+    #id: col_animategeo
+
+    Controls if the collision geometry is rebuilt every frame or the
+    first frame is used.  Not rebuilding can result in faster simulations.
+
+~~ Ground Planes ~~
+
+By default, smoke operates in an open container, which causes the smoke to vanish when maximum bounds are reached. Instead, you can restrict by adding implicit walls past which the smoke cannot move. These form stronger collision boundaries than normal colliders, but are restricted in their shape. The smoke cannot be fully enclosed in a box, so either a floor or ceiling can be specified, but not both.
+
+X Ground Plane:
+    #id: closexstatus
+    #contentfrom: /nodes/dop/smokeobject_sparse#closexstatus
+
+Y Ground Plane:
+    #id: closeystatus
+    #contentfrom: /nodes/dop/smokeobject_sparse#closeystatus
+
+Z Ground Plane:
+    #id: closezstatus
+    #contentfrom: /nodes/dop/smokeobject_sparse#closezstatus
+
+Height Field:
+    #id: hfscollidergeo
+    When on, height field at the specified SOP path will be used as a
+    collider. This is currently not supported when __Simulation Type__ is set to
+    __Minimal OpenCL__.
+    
+    NOTE:
+        Heightfields cull out space below their surface.  Make sure you orient the surface to face the pyro source if you want proper collision behavior.
+
+Use Deforming Geometry:
+    #id: hfcolliderdeforming
+    Controls if the __Height Field__ collider is rebuilt every frame or the
+    first frame is used. Not rebuilding can result in faster simulations.
+
+== Sourcing == (sourcing)
+
+Specify which volumes of the first input should be merged into the pyro simulation each frame, and how to do the merging.  The volumes should have a `name` attribute that is used to tie each input volume to an operation.
+
+~~ Limit Source Range ~~
+
+Limit Source Range:
+    #id: srclimitframerange
+    Limits the source input to a single frame or to a sequence of frames.
+
+Range Type:
+    #id: srcrangetype
+    Limits the source input to a single frame or to a sequence of frames.
+
+    Static Frame:
+        Limits the source input to a single frame (given by __Frame__).
+
+    Frame Range:
+        Limits the source input to a frame range with the option to cycle the limited range. 
+
+Frame:
+    #id: srcframe
+    Sets the frame to which the source input will be limited.
+
+Source Frame Range:
+    #id: srcframerange
+    Controls the input range of frames for sourcing. The first input will be evaluated at integer frames in this range for the purpose of sourcing.
+
+Cycle Length:
+    #id: srccyclelength
+    Length of a single sourcing cycle. If this value is larger than length of the __Source Frame Range__, then some simulation frames will have no sourcing applied. Otherwise, the sources will loop and continuously inject into the simulation.
+
+    As an example, suppose __Source Frame Range__ is set to `1-6` and
+    __Cycle Length__ is `120`. Then source frames `1-6` will be applied to the
+    same-numbered simulation frames, whereas simulation frames `7-120` will get
+    no sourcing applied. As the cycle resets, source frames `1-6` will also be
+    applied to simulation frames `121-126`, etc.
+    
+    These settings can be useful in tuning parameters for a simulation. An
+    explosion, for instance, needs to be sourced only for the first few frames.
+    A larger __Cycle Length__ will let the smoke develop before the sourcing
+    restarts and the explosion loops again. In the meantime, shaping and
+    simulations can be manipulated to see their effect on the simulation.
+
+~~ Source Volumes ~~
+
+Source Instances:
+    #id: srcinstancegeo
+    When on, the sources are copied to the points of the given geometry at
+    each frame. This lets you place the same source volumes in several
+    locations without explicitly merging them ahead of time. This is especially
+    useful when performing a __Minimal OpenCL__ solve, where you can use
+    instancing to apply the same limited set of source frames in different
+    places. `P` (position), `orient` (unit quaternion for orientation), and
+    `pivot` (pivot location for rotations) point attributes on the instance
+    geometry affect the placement of each instance.
+
+Number of Sources:
+    #id: numsources
+    #contentfrom: /nodes/dop/volumesource#numvolumes
+
+Activation:
+    #id: source_activate1#
+    Enables or disables the sourcing of this merging operation. Use this parameter to quickly test the simulation with or without this operation.
+
+Operation:
+    #id: source_voperator#
+    #contentfrom: /nodes/dop/volumesource#voperator#
+
+Source Rank:
+    #id: source_rank#
+    #contentfrom: /nodes/dop/volumesource#rank#
+
+Source Volume:
+    #id: source_voluem#
+    #contentfrom: /nodes/dop/volumesource#volume#
+
+Target Field:
+    #id: source_vfield#
+    #contentfrom: /nodes/dop/volumesource#vfield#
+
+Source Weight:
+    #id: source_weightvolume#
+    #contentfrom: /nodes/dop/volumesource#weightvolume#
+
+Target Weight:
+    #id: source_vweightfield#
+    #contentfrom: /nodes/dop/volumesource#vweightfield#
+
+Source Scale:
+    #id: source_vscale#
+    #contentfrom: /nodes/dop/volumesource#vscale#
+
+Use Timestep:
+    #id: source_vnormalize#
+    #contentfrom: /nodes/dop/volumesource#vnormalize#
+
+Acceleration Strength:
+    #id: source_accguidestr#
+    #contentfrom: /nodes/dop/volumesource#accguidestr#
+
+Deceleration Strength:
+    #id: source_decguidestr#
+    #contentfrom: /nodes/dop/volumesource#decguidestr#
+
+Direction Strength:
+    #id: source_dirguidestr#
+    #contentfrom: /nodes/dop/volumesource#dirguidestr#
+
+Use Vector Length:
+    #id: source_usenorm#
+    #contentfrom: /nodes/dop/volumesource#usenorm#
+
+:include /nodes/dop/volumesource#nonneg#:
+
+== Fields ==
+
+~~ Field Guides ~~
+
+Field Guide:
+    #id: fieldguide
+    Provides a set of fields to viewport visualize next to the pyro simulation. Use this to get a better understanding of different field values in your simulation. 
+
+    No Guide:
+        By default there is no guide visualized. 
+
+    Density:
+        Sets to visualize the density field.
+
+    Temperature:
+        Sets to visualize the temperature field.
+
+    Flame:
+        Sets to visualize the flame field.
+        
+    Velocity:
+        Sets to visualize the velocity field.
+
+    Speed:
+        Sets to visualize the speed field.
+
+    Divergence:
+        Sets to visualize the divergence field.
+
+    Pressure:
+        Sets to visualize the pressure field.
+
+    Collision:
+        Sets to visualize the collision field.
+
+    Voxel Size:
+        Sets to visualize the voxel size.
+
+    Bounding Box:
+        Sets to visualize the bounding box of the simulation domain.
+
+    Active Region:
+        Sets to visualize the active region of a sparse solve.
+
+Visualize As:
+    #id: fieldguide_viztype    
+    Sets the visualization type to 3 dimensional or 2D plane visualization.
+
+    3D:
+        Scalar fields will be visualized as smoke volumes, while vector fields will generate streamers.
+
+    Plane:
+        Uses a two dimensional slice to display the field values.
+
+:include /nodes/dop/scalarfieldvisualization#guideplane:
+
+:include /nodes/dop/scalarfieldvisualization#guideplaneval:
+
+Guide Range:
+    #id: density_guiderange temp_guiderange flame_guiderange divergence_guiderange pressure_guiderange velocity_guiderange speed_guiderange
+    The range controls how the field's values are culled and mapped to the visualization color set by the __Color Mapping__ ramp. Every field value below the given minimum guide range will be culled, which helps to isolate specific ranges, while the maximum guide value will me mapped to the right side of the __Color Mapping__ ramp. 
+
+Compute Range:
+    #id: density_guiderange_computerange
+    Computes the minimum and maximum range values of the selected field on the current frame. Use this to get an idea of your maximum field value.
+
+:include /nodes/dop/vectorfieldvisualization#guidediv:
+
+~~ Density ~~
+
+Dissipation:
+    #id: enable_dissipation
+
+    _Dissipation_ reduces the density of smoke over time, so that it fades and
+    eventually disappears. It is important to set an appropriate value for the
+    __Clamp Below__ parameter when performing a sparse simulation. Otherwise,
+    tiny density values will linger and unnecessarily inflate the active
+    simulation region.
+
+Dissipation:
+    #id: dissipation
+    Causes smoke to disappear over time. Low values cause smoke to disappear
+    more slowly. A value of `0.1`, for example, means that `10%` of the
+    smoke will disappear every twenty-fourth of a second, whereas a value of
+    `1` will make all smoke disappear immediately.
+    
+    :video:
+        #src: /videos/pyro/pyro_dissipation.mp4
+
+:include /nodes/dop/pyrosolver_sparse#dissipation_clampbelow:
+
+Use Control Field:
+    #id: dissipation_usecontrol
+    When on, the amount of dissipation is scaled by the field specified.
+
+Control Field:
+    #id:  dissipation_controlfield
+    The name of the pyro field to use to affect dissipation.
+
+Control Range:
+    #id: dissipation_controlrange
+    Remaps (normalizes) the __Control Field__ values based on the specified minimum and maximum. The output is used for scaling is always in a range of 0 to 1. For example, if your __Dissipation__ is set to 0.1, __Control Field__ is `temperature`, and your minimum and maximum is 2 and 5 respectively, you will have dissipation equivalent of 0.1 where temperature values are 5 or higher, while it will linearly decrease to zero towards regions where your temperature values are 2. You will have no dissipation at all at regions with temperature values less then 2. Use the __Remap Control Field__ to change how the scale value should change between minimum and maximum.
+
+:include #density_guiderange_computerange:
+
+Remap Control Field:
+    #id: dissipation_remapcontrol
+    Enables the __Control Ramp__ to change how the control field should scale dissipation between the minimum and maximum values of __Control Range__.
+    
+    The following video shows the effect of having the __Remap Control Field__ disabled, remap with an increasing control ramp, and remap with a decreasing control ramp.
+    
+    :video:
+        #src: /videos/pyro/pyro_dissipation_control_field_remap_control_field.mp4
+
+Control Ramp:
+    #id: dissipation_controlramp
+    This ramp controls how the dissipation scale values are mapped between the minimum and maximum values of __Control Range__.
+
+Emit Density From Flame:
+    #id: soot_doemit
+    When turned on, density is added to the simulation using the `flame` field.
+
+Operation:
+    #id: soot_mergemethod
+    #contentfrom: /nodes/dop/pyrosolver_sparse#soot_mergemethod
+
+Emission Scale:
+    #id: soot_amount
+    #contentfrom: /nodes/dop/pyrosolver_sparse#soot_amount
+
+Flame Range:
+    #id: soot_controlrange
+    Remaps (normalizes) the `flame` values based on the specified minimum and maximum. The output is always in a range of 0 to 1, which is then multiplied by __Emission Scale__ to give the final output. For example, if your __Emission Scale__ is set to 2, and your minimum and maximum is 0.2 and 0.5 respectively, you will have density output of 2 where flame values are 0.5 or higher, while it will linearly decrease to zero towards regions where your flame values are 0.2. You will have no density output at all at regions with flame values less then 0.2.  Use the __Remap Flame Range__ to change how the output density value should change between minimum and maximum.
+
+:include #density_guiderange_computerange:
+
+Remap Flame Range:
+    #id: soot_remapcontrol
+    Enables the __Flame Ramp__ to change how the flame field should scale density emission between the minimum and maximum values of __Flame Range__.
+
+Flame Ramp:
+    #id: soot_controlramp
+    This ramp controls how the density emission scale values are mapped between the minimum and maximum values of __Flame Range__.   
+
+~~ Temperature ~~
+
+:include /nodes/dop/smokesolver_sparse#tempdiffusion: 
+
+:include /nodes/dop/smokesolver_sparse#tempcooling: 
+
+Emit Temperature From Flame:
+    #id: temperature_doadd
+    When turned on, temperature is added to the simulation using the `flame` field.
+
+Operation:
+    #id: temperature_mergemethod
+    #contentfrom: /nodes/dop/pyrosolver_sparse#temperature_mergemethod
+
+Strength:
+    #id: temperature_pullstrength
+    How strongly the `temperature` field values are pushed towards the hotter
+    `flame` output when __Operation__ is set to __Pull__.
+
+Emission Scale:
+    #id: temperature_amount
+    #contentfrom: /nodes/dop/pyrosolver_sparse#temperature_amount
+    
+Flame Range:
+    #id: temperature_controlrange
+    Remaps (normalizes) the `flame` values based on the specified minimum and maximum. The output is always in a range of 0 to 1, which is then multiplied by __Emission Scale__ to give the final output. For example, if your __Emission Scale__ is set to 2, and your minimum and maximum is 0.2 and 0.5 respectively, you will have temperature output of 2 where flame values are 0.5 or higher, while it will linearly decrease to zero towards regions where your flame values are 0.2. You will have no temperature output at all at regions with flame values less then 0.2.  Use the __Remap Flame Range__ to change how the output temperature value should change between minimum and maximum.
+
+:include #density_guiderange_computerange:
+
+Remap Flame Range:
+    #id: temperature_remapcontrol
+    Enables the __Flame Ramp__ to change how the flame field should scale temperature emission between the minimum and maximum values of __Flame Range__.
+
+Flame Ramp:
+    #id: temperature_controlramp
+    This ramp controls how the temperature emission scale values are mapped between the minimum and maximum values of __Flame Range__.   
+
+~~ Flame ~~
+
+The `flame` field stores the remaining lifetime of reactants (such as fuel) that are transported by the flow. This field is replenished through sourcing, and the solver takes care of reducing its values and generating the desired outputs. Depending on how close reactants are to depletion, they can
+- emit soot (enable __Emit Density from Flame__ on the __Fields__ tab to affect the `density` field),
+- increase temperature (enable __Emit Temperature from Flame__ on the __Fields__ tab to affect the `temperature`
+field),
+- cause expansion (enable __Flame Expansion__ on the __Shape__ tab to affect the `divergence` field).
+
+Additionally, `flame` can be used as the __Emission Field__ for visualization of fire. 
+
+For example, you may want reactants that release a lot of temperature as they
+are "young", then start emitting soot as they are used up. Assuming `flame` is
+being sourced with a value of 1, you can accomplish this by setting the __Flame
+Range__ under __Density__ to `0.5-1`, so that reactants generate a
+temperature output throughout the first half of their life. The __Flame Range__
+under __Temperature__ can be set to `0.1-0.4` and remapped using a hill ramp. Then
+reactants will leave smoke behind during that part of their life; as long as the
+__Flame Ramp__ evaluates to 0 at both of its endpoints, soot will be generated
+only within the specified __Flame Range__.
+
+Create Flame Field:
+    #id: addflamefield
+    When this option is on, `flame` field will be added to the smoke
+    object, containing the remaining lifetime of reactants. You can turn off
+    this toggle as a very minor optimization if the simulation does not require
+    the `flame` field.
+
+:include /nodes/dop/pyrosolver_sparse#flames_lifespan: 
+
+~~ Color ~~
+
+The solver is capable of managing the smoke object's color data. To this end, it takes care of two fields: `Cd`, which stores the color value that can be used as the __Diffuse Field__ for visualization, and `Alpha`, which contains the amount of color at each point in space. The `Alpha` field is important for determining how colors should be mixed. For example, if white and black smoke mix, the resultant gray will be lighter if the white component has a higher `Alpha` value.
+
+Create Cd and Alpha Fields:
+    #id: addcolorfields
+    When this option is on, `Cd` and `Alpha` fields will be added to the
+    smoke object, containing the smoke color and color amount, respectively.
+
+Default Color:
+    #id: defcolor
+    This parameter specifies the default color of smoke and initial state of
+    the `Cd` field.
+
+Default Alpha:
+    #id: defalpha
+    Controls the initial (and minimum) value of the `Alpha` field. Intuitively,
+    the fluid will contain __Default Alpha__ amount of dye of __Default Color__
+    at the beginning of the simulation.
+
+:include /nodes/dop/pyrosolver_sparse#color_dissipation:
+
+:include /nodes/dop/pyrosolver_sparse#color_diss_onlydecayalpha:
+
+:include /nodes/dop/control_settings_no_influence:
+
+:include /nodes/dop/pyrosolver_sparse#color_blur:
+ 
+:include /nodes/dop/pyrosolver_sparse#color_blur_radius:
+
+:include /nodes/dop/pyrosolver_sparse#color_sharpening:
+
+:include /nodes/dop/pyrosolver_sparse#color_sharpen_radius:
+
+:include /nodes/dop/pyrosolver_sparse#color_sharpen_threshold:
+
+~~ Speed ~~
+
+:include /nodes/dop/smokesolver_sparse#calcspeed:
+
+== Shape ==
+
+The shape of the resultant smoke can be greatly changed by tweaking the
+settings that are located in this section. Depending on values of these
+parameters, simulation results may fall anywhere between simple laminar
+smoke flow to small fires to huge explosions.
+
+_Disturbance_ and _shredding_ apply random forces to break up the
+simulation. Former exerts linear accelerations and is useful for breaking up
+smooth smoke caps. The latter rotates velocities to redirect the flow.
+Shredding is effective at adding chaotic motion without speeding up or
+slowing down the flow; it is especially useful for fire simulations, which
+are dominated by vertical licks when no shredding is used.
+
+_Turbulence_ can be used to add powerful large-scale noise to the simulation
+velocities.
+
+~~ Shape Guides ~~
+
+Shape Guide:
+    #id: shapeguide
+    Provides a set of forces to viewport visualize next to the pyro simulation. Use this to get a better understanding the affect of different forces in your simulation. 
+
+    No Guide:
+        By default there is no guide visualized. 
+
+    Disturbance:
+        Sets to visualize the disturbance force.
+
+    Turbulence:
+        Sets to visualize the turbulence force.
+
+    Shredding:
+        Sets to visualize the shredding force.
+        
+    Hourglass Filtering:
+        Sets to visualize the hourglass filtering.
+
+Visualize As:
+    #id: fieldguide_viztype    
+    Sets the visualization type to 3 dimensional or 2D plane visualization.
+
+    3D:
+        The forces will generate streamers.
+
+    Plane:
+        Uses a two dimensional slice to display the force.
+
+:include /nodes/dop/scalarfieldvisualization#guideplane:
+
+:include /nodes/dop/scalarfieldvisualization#guideplaneval:
+
+Guide Range:
+    #id: disturbance_visrange turbulence_guiderange shredding_visrange
+    The range controls how the force values are culled and mapped to the visualization color set by the __Color Mapping__ ramp. Every force value below the given minimum guide range will be culled, which helps to isolate specific ranges, while the maximum guide value will me mapped to the right side of the __Color Mapping__ ramp. 
+
+Compute Range:
+    #id: disturbance_visrange_computerange
+    Computes the minimum and maximum range values of the selected force on the current frame. Use this to get an idea your maximum force value.
+
+:include /nodes/dop/vectorfieldvisualization#guidediv:
+
+~~ Buoyancy ~~
+
+:include /nodes/dop/smokesolver_sparse#buoyancylift:
+
+:include /nodes/dop/smokesolver_sparse#temperature0:
+
+:include /nodes/dop/smokesolver_sparse#temperature1:
+
+:include /nodes/dop/smokesolver_sparse#gravaccel:
+
+:include /nodes/dop/smokesolver_sparse#gravdir:
+
+:include /nodes/dop/pyrosolver_sparse#enable_density_gravity:
+
+:include /nodes/dop/pyrosolver_sparse#density_gravity_scale:
+
+:include /nodes/dop/pyrosolver_sparse#density_field:
+
+:include /nodes/dop/pyrosolver_sparse#density_range:
+
+Compute Range:
+    #id: density_computerange
+    Computes the minimum and maximum range values of the selected
+    __Density Field__ on the current frame. Use this to get an idea of your
+    maximum field value.
+
+:include /nodes/dop/pyrosolver_sparse#density_ramp:
+
+:include /nodes/dop/pyrosolver_sparse#terminal_velocity:
+
+~~ Wind ~~
+
+Wind Speed:
+    #id: wind_strength
+    Sets the speed of the wind.
+    
+    :video:
+        #src: /videos/pyro/pyro_wind.mp4
+
+Wind Direction:
+    #id: win_direction
+    Which direction the wind is blowing in. The actual wind velocity is the
+    product of __Wind Direction__ and __Wind Speed__.
+
+~~ Disturbance ~~
+
+Disturbance:
+    #id: disturbance
+    Introduces random forces to the simulation to add higher frequency
+    details without changing the general motion or the overall shape. This
+    operator is useful for breaking up undesirable smooth features in the
+    smoke.
+    
+    :video:
+        #src: /videos/pyro/pyro_disturbance.mp4
+
+Mode:
+    #id: disturbance_mode
+    #contentfrom: /nodes/dop/gasdisturb#mode
+    
+    :video:
+        #src: /videos/pyro/pyro_disturbance_mode.mp4
+
+:include /nodes/dop/gasdisturb#refscale:
+
+Base Block Size:
+    #id: disturbance_blocksize
+    #contentfrom: /nodes/dop/gasdisturb#blocksize
+
+Roughness:
+    #id: disturbance_rough
+    #contentfrom: /nodes/dop/gasdisturb#rough
+
+Pulse Length:
+    #id: disturbance_pulselength
+    #contentfrom: /nodes/dop/gasdisturb#pulselength
+
+Max Octaves:
+    #id: disturbance_maxoct
+    #contentfrom: /nodes/dop/gasdisturb#maxoct
+
+Lacunarity:
+    #id: disturbance_lacunarity
+    #contentfrom: /nodes/dop/gasdisturb#lacunarity
+
+Threshold Field:
+    #id: disturbance_thresholdfield:
+    The name of the pyro field to use to affect disturbance. 
+
+Threshold Range:
+    #id: disturbance_threshold:
+    Remaps (normalizes) the __Threshold Field__ values based on the specified minimum and maximum. The output is used for scaling is always in a range of 0 to 1. The default `density` __Threshold Field__ with `0.05` to `0` range means that disturbance will be scaled by 1 at regions where density is zero, while regions with density bigger or equal to `0.05` will have no disturbance applied at all. 
+
+Use Control Field:
+    #id: disturbance_usecontrol
+    When on, the amount of disturbance is scaled by the field specified.
+
+Control Field:
+    #id: disturbance_controlfield
+    The name of the pyro field to use to affect disturbance.
+
+Control Range:
+    #id: disturbance_controlrange
+    Remaps (normalizes) the __Control Field__ values based on the specified minimum and maximum. The output is used for scaling is always in a range of 0 to 1. For example, if your __Disturbance__ is set to 0.5, __Control Field__ is `speed`, and your minimum and maximum is 1 and 2 respectively, you will have disturbance equivalent of 0.5 where speed values are 2 or higher, while it will linearly decrease to zero towards regions where your speed values are 1. You will have no disturbance at all at regions with speed values less then 1. Use the __Remap Control Field__ to change how the scale value should change between minimum and maximum.
+
+:include #density_guiderange_computerange:
+
+Remap Control Field:
+    #id: disturbance_remapcontrol
+    Enables the __Control Ramp__ to change how the control field should scale disturbance between the minimum and maximum values of __Control Range__.
+
+~~ Turbulence ~~
+
+Turbulence:
+    #id: turbulence
+    Adds "churning" noise to the velocity field. You should generally use
+    this operator to add powerful large-scale noise, and rely on disturbance
+    and shredding for smaller features.
+    
+    :video:
+        #src: /videos/pyro/pyro_turbulence.mp4
+
+:include /nodes/dop/pyrosolver_sparse#turbulence_swirlsize:
+
+Roughness:
+    #id: turbulence_grain
+    #contentfrom: /nodes/dop/pyrosolver_sparse#turbulence_grain
+
+:include /nodes/dop/pyrosolver_sparse#turbulence_pulselength:
+
+Max Octaves:
+    #id: turbulence_levels
+    #contentfrom: /nodes/dop/pyrosolver_sparse#turbulence_levels
+
+:include /nodes/dop/pyrosolver_sparse#turbulence_seed:
+
+Threshold Field:
+    #id: turbulence_influencefield:
+    The name of the pyro field to use to affect turbulence. 
+
+:include /nodes/dop/pyrosolver_sparse#turbulence_infthreshold:
+
+:include /nodes/dop/pyrosolver_sparse#turbulence_infthreshold_asrange:
+
+Use Control Field:
+    #id: turbulence_usecontrol
+    When turned on, the amount of turbulence is scaled by the field specified.
+
+Control Field:
+    #id: turbulence_controlfield
+    The name of the pyro field to use to affect turbulence.
+
+Control Range:
+    #id: turbulence_controlrange
+    Remaps (normalizes) the __Control Field__ values based on the specified minimum and maximum. The output is used for scaling is always in a range of 0 to 1. For example, if your __Turbulence__ is set to 0.1, __Control Field__ is `density`, and your minimum and maximum is 1 and 2 respectively, you will have turbulence equivalent of 0.1 where density values are 2 or higher, while it will linearly decrease to zero towards regions where your density values are 1. You will have no turbulence at all at regions with density values less then 1. Use the __Remap Control Field__ to change how the scale value should change between minimum and maximum.
+
+:include #density_guiderange_computerange:
+
+Remap Control Field:
+    #id: turbulence_remapcontrol
+    Enables the __Control Ramp__ to change how the control field should scale turbulence between the minimum and maximum values of __Control Range__.
+
+~~ Shredding ~~
+
+Shredding:
+    #id: shredding
+    Introduces random forces to the simulation to add higher frequency details without changing the general motion or the overall shape. This operator is useful for breaking up undesirable smooth features in the smoke. Shredding will cause the values in the velocity field to only rotate towards the randomly generated directions without changing their length. 
+    
+    :video:
+        #src: /videos/pyro/pyro_shredding.mp4
+
+Mode:
+    #id: shredding_mode
+    #contentfrom: /nodes/dop/gasdisturb#mode
+
+Base Block Size:
+    #id: shredding_blocksize
+    #contentfrom: /nodes/dop/gasdisturb#blocksize
+
+Roughness:
+    #id: shredding_rough
+    #contentfrom: /nodes/dop/gasdisturb#rough
+
+Pulse Length:
+    #id: shredding_pulselength
+    #contentfrom: /nodes/dop/gasdisturb#pulselength
+
+Max Octaves:
+    #id: shredding_maxoct
+    #contentfrom: /nodes/dop/gasdisturb#maxoct
+
+Lacunarity:
+    #id: shredding_lacunarity
+    #contentfrom: /nodes/dop/gasdisturb#lacunarity
+
+Threshold Field:
+    #id: shredding_field:
+    The name of the pyro field to use to affect shredding. 
+
+Threshold Range:
+    #id: shredding_range:
+    Remaps (normalizes) the __Threshold Field__ values based on the specified minimum and maximum. The output is used for scaling is always in a range of 0 to 1. The default `flame` Threshold Field with 0.1 to 1 range means that shredding will be scaled by 1 at regions where flame is 1, while regions with flame less or equal to 0.1 will have no shredding applied at all. 
+
+Use Control Field:
+    #id: shredding_usecontrol
+    When enabled, the amount of shredding is scaled by the field specified.
+
+Control Field:
+    #id: shredding_controlfield
+    The name of the pyro field to use to affect shredding.
+
+Control Range:
+    #id: shredding_controlrange
+    Remaps (normalizes) the __Control Field__ values based on the specified minimum and maximum. The output is used for scaling is always in a range of 0 to 1. For example, if your __Shredding__ is set to 0.5, __Control Field__ is `density`, and your minimum and maximum is 1 and 2 respectively, you will have shredding equivalent of 0.5 where density values are 2 or higher, while it will linearly decrease to zero towards regions where your density values are 1. You will have no shredding at all at regions with density values less then 1. Use the __Remap Control Field__ to change how the scale value should change between minimum and maximum.
+
+:include #density_guiderange_computerange:
+
+Remap Control Field:
+    #id: shredding_remapcontrol
+    Enables the __Control Ramp__ to change how the control field should scale shredding between the minimum and maximum values of __Control Range__.
+
+~~ Flame Expansion ~~
+
+:include /nodes/dop/pyrosolver_sparse#div_doadd:
+
+:include /nodes/dop/pyrosolver_sparse#div_amount:
+
+Flame Range:
+    #id: flamerange
+    Remaps (normalizes) the `flame` values based on the specified minimum and maximum. The output is always in a range of 0 to 1, which is then multiplied by __Expansion Rate__ to give the final output. For example, if your __Expansion Rate__ is set to  0.7, and your minimum and maximum is 0.2 and 0.5 respectively, you will have an expansion rate of 0.7 where flame values are 0.5 or higher, while it will linearly decrease to zero towards regions where your flame values are 0.2. You will have no expansion at all at regions with flame values less then 0.2.  Use the __Remap Flame Range__ to change how the output density value should change between minimum and maximum.
+
+Remap Flame Range:
+    #id: div_remapcontrol
+    Enables the __Flame Ramp__ to change how the flame field should scale expansion between the minimum and maximum values of __Flame Range__.
+
+Flame Ramp:
+    #id: div_controlramp
+    This ramp controls how the expansion scale values are mapped between the minimum and maximum values of __Flame Range__.   
+
+~~ Viscosity ~~
+
+:include /nodes/dop/smokesolver_sparse#viscosity:
+
+== Look ==
+
+~~ Smoke ~~
+
+:include /nodes/sop/pyrobakevolume#enablesmoke:
+
+Density Scale:
+    #id: s_densityscale
+    #contentfrom: /nodes/sop/pyrobakevolume#densityscale
+
+Smoke Color:
+    #id: s_color
+    #contentfrom: /nodes/sop/pyrobakevolume#smokecolor
+
+:include /nodes/sop/pyrobakevolume#smokecolorrange:
+
+Compute Range:
+    #id: smokecolorrange_computerange
+    Computes the minimum and maximum range values of the field binded using __Smoke Volume__ on the current frame. Use this to get an idea of your maximum field value.
+
+:include /nodes/sop/pyrobakevolume#smokecolorramp:
+
+:include /nodes/sop/pyrobakevolume#shadowcolor:
+
+Shadow Density:
+    #id: s_shadowint
+    #contentfrom: /nodes/sop/pyrobakevolume#shadowint
+
+:include /nodes/sop/pyrobakevolume#ambientshadows:
+
+~~ Fire ~~
+
+Enable Emission:
+    #id: fi_enable
+    Enables the emission component used for fire and flame type simulations based on flame and temperature fields. Use the __Bindings__ tab to set the field for fire intensity and for fire color. Use the __Scatter__ tab on the [Pyro Bake Volume|Node:sop/pyrobakevolume] following this node to enable emission based on scatter. 
+
+    Fire simulation viewed with and without fire enabled.
+
+    :compare_images:
+        #image1: /images/sop/fire_smoke.jpg
+        #image2: /images/sop/fire_dofire.jpg
+
+Intensity Scale:
+    #id: fi_int
+    Sets the emission intensity for the fire. Increase this value to make the fire brighter. 
+
+Source Range:
+    #id: fi_fitsrc
+    #contentfrom: /nodes/sop/pyrobakevolume#firekrange
+
+Compute Range:
+    #id: fi_fitscr_computerange
+    Computes the minimum and maximum range values of the field binded using __Fire Intensity Volume__ on the current frame. Use this to get an idea of your maximum field value.
+    
+Fire Intensity Ramp:
+    #id: fi_ramp
+    #contentfrom: /nodes/sop/pyrobakevolume#firekramp
+
+:include /nodes/sop/pyrobakevolume#firecolormode:
+
+:include /nodes/sop/pyrobakevolume#firecolorrange:
+
+Compute Range:
+    #id: fc_ramp_computerange
+    Computes the minimum and maximum range values of the field binded using __Fire Color Volume__ on the current frame. Use this to get an idea of your maximum field value.
+
+:include /nodes/sop/pyrobakevolume#firecolorramp:
+
+:include /nodes/sop/pyrobakevolume#firetempscale:
+
+:include /nodes/sop/pyrobakevolume#firedotm:
+
+:include /nodes/sop/pyrobakevolume#fireadapt:
+
+:include /nodes/sop/pyrobakevolume#fireburn:
+
+~~ Assign Material ~~
+
+:include /nodes/sop/pyrobakevolume#shop_materialpath:
+
+~~ Bindings ~~
+
+Smoke Volume:
+    #id: bind_density
+    #contentfrom: /nodes/sop/pyrobakevolume#smoke_volumename
+
+Diffuse Volume:
+    #id: bind_diffuse
+    #contentfrom: /nodes/sop/pyrobakevolume#diffuse_volumename
+
+Fire Intensity Volume:
+    #id: bind_flame
+    #contentfrom: /nodes/sop/pyrobakevolume#firek_volumename
+
+Fire Color Volume:
+    #id: bind_temperature
+    #contentfrom: /nodes/sop/pyrobakevolume#firecolor_volumename
+
+== Advanced ==
+
+~~ Solving ~~
+
+Minimal OpenCL Solve:
+    #id: minimalsolve
+    Turns off certain parts of the evaluation network to facilitate fast OpenCL solving that avoids data copying between main and video memory. This parameter is locked by default, instead change the __Simulation Type__ on the __Setup__ tab to __Minimal OpenCL__.
+
+Enable Sparse Solving:
+    #id: sparse_dosolve
+    Puts the solver in sparse mode, allowing it to perform its computations only in relevant areas. This parameter is locked by default, instead change the __Simulation Type__ on the __Setup__ tab to __Sparse__.
+
+:include /nodes/dop/smokesolver_sparse#quantize:    
+
+:include /nodes/dop/smokesolver_sparse#framesbeforesolve:
+
+:include /nodes/dop/smokesolver_sparse#singlevcycle:
+
+~~ Sparse Solve ~~
+
+:include /nodes/dop/smokesolver_sparse#sparse_resetrule:  
+
+:include /nodes/dop/smokesolver_sparse#sparse_resetfields:  
+
+~~ External Forces ~~
+
+:include /nodes/dop/smokesolver_sparse#forces_scaled:  
+
+:include /nodes/dop/smokesolver_sparse#forces_absolute:  
+
+~~ Advection ~~
+
+~~~ Field Advection ~~~
+
+:include /nodes/dop/smokesolver_sparse#adv_scheme:
+
+:include /nodes/dop/smokesolver_sparse#adv_clampvalues:  
+
+:include /nodes/dop/smokesolver_sparse#adv_blendwidth:  
+
+:include /nodes/dop/smokesolver_sparse#adv_tracemethod:  
+
+:include /nodes/dop/smokesolver_sparse#adv_usecfl:  
+
+:include /nodes/dop/smokesolver_sparse#adv_limitsteps:  
+
+:include /nodes/dop/smokesolver_sparse#adv_limitbatch:  
+
+:include /nodes/dop/smokesolver_sparse#adv_extras:  
+
+~~~ Velocity Advection ~~~
+
+:include /nodes/dop/smokesolver_sparse#adv_vel_usesame:
+
+The remaining settings in this section are the same as the ones listed under
+__Field Advection__.
+
+~~ Collision ~~
+
+~~~ Collision Mask ~~~
+
+:include /nodes/dop/smokesolver_sparse#col_buildmask:  
+
+:include /nodes/dop/smokesolver_sparse#col_bandwidth:  
+
+:include /nodes/dop/smokesolver_sparse#col_usepointvelocity:  
+
+:include /nodes/dop/smokesolver_sparse#col_usevolumevelocity:  
+
+:include /nodes/dop/smokesolver_sparse#col_allownonsdf:  
+
+~~~ Collision Correction ~~~
+
+:include /nodes/dop/smokesolver_sparse#col_correctcollision:  
+
+:include /nodes/dop/smokesolver_sparse#col_correctionfields:  
+
+:include /nodes/dop/smokesolver_sparse#col_feedbackscale:  
+
+:include /nodes/dop/smokesolver_sparse#col_iterations:  
+
+~~~ Hourglass Filtering ~~~
+
+:include /nodes/dop/smokesolver_sparse#chfilt_dofilter:  
+
+:include /nodes/dop/smokesolver_sparse#hfilt_strength:  
+
+:include /nodes/dop/smokesolver_sparse#hfilt_scalebydiv:  
+
+:include /nodes/dop/smokesolver_sparse#hfilt_scalebyreldiv:  
+
+:include /nodes/dop/smokesolver_sparse#hfilt_divscale:  
+
+~~~ Checkpoints ~~~
+
+:include /nodes/sop/mpmsolver#savecheckpoints:
+
+:include /nodes/sop/mpmsolver#checkpoint_basename:
+
+:include /nodes/sop/mpmsolver#checkpoint_basedir:
+
+:include /nodes/sop/mpmsolver#checkpoint_version:
+
+:include /nodes/obj/dopnet#explicitcachensteps:
+
+:include /nodes/obj/dopnet#explicitcachecheckpointspacing:
+
+
+== Output ==
+
+There are many internal fields in a Pyro simulation, not all of which you may need to save out or render.  This controls which fields are brought out of the simulation and into SOPs.
+
+~~ Export Fields ~~
+
+Fields to Export:
+    #id: numfields
+    The number of fields to export from the simulation.
+
+Export:
+    #id: export_enable#
+
+    Toggles whether this specific field should be exported. 
+    
+Field:
+    #id: export_fieldname#
+
+    The scalar or vector field to extract from the simulation.  It
+    will be properly named, ie, the vel field will create `vel.x`,
+    `vel.y`, and `vel.z` named volumes.  It will also be in a group
+    named after the DOP object.
+
+    While this is designed around exporting fields, any geometry
+    can actually be exported here.  
+
+Visualization:
+    #id: export_visible#
+
+    Controls how the volume will appear in the viewport.
+    Ancillary data volumes like velocity and rest fields are often
+    useful to mark as invisible so they are available to mantra but
+    don't get in the way of viewing.
+
+~~ Post-Process ~~
+
+Add Wind to Velocity Field:
+    #id: addwindtovel
+    When this option is turned on, the advection wind vector (specified under
+    __Wind__ subtab of the __Shape__ tab) is added to the exported velocity
+    field. This option is not available in __Minimum OpenCL__ solve mode to
+    avoid slowing down the simulation.
+
+:include /nodes/sop/pyropostprocess#computeminmax: 
+
+:include /nodes/sop/pyropostprocess#conv_vdb:
+
+:include /nodes/sop/pyropostprocess#conv_usefp16:
+
+:include /nodes/sop/pyropostprocess#conv_cullvolumenames:
+
+:include /nodes/sop/pyropostprocess#conv_scalevolumenames:
+
+:include /nodes/sop/pyropostprocess#conv_scale:
+
+:include /nodes/sop/pyropostprocess#flamedensity:
+
+~~ Bindings ~~
+
+:include /nodes/sop/pyropostprocess#conv_vectorvdb:
+
+:include /nodes/sop/pyropostprocess#conv_cullmaskvolumename:
+
+@related
+- [Pyro Effects|/pyro/pyro]
+- [Pyro Solver (Sparse)|Node:dop/pyrosolver_sparse]
+- [Pyro Bake Volume|Node:sop/pyrobakevolume]
+

@@ -1,0 +1,185 @@
+#type: node
+#context: sop
+#namespace: apex
+#internal: configurecharacter
+#icon: SOP/apex-configurecharacter
+#tags: apex
+#since: 20.5
+
+= APEX Configure Character =
+
+"""Configures the character-level properties of an APEX character."""
+
+This node configures the properties of APEX characters. The properties are stored in the detail attribute on the character rig.
+
+@parameters
+
+Rig Path:
+    #id: rigpath
+    The path of the rig to operate on.
+
+Root Control:
+    #id: rootcontrol
+    When turned on, this is an [APEX path pattern|/character/kinefx/apexpathpattern] that specifies the [TransformObject|Node:apex/TransformObject] node to tag as the root control. You should only tag a single TransformObject. This TransformObject node is used by the motion mixer and [dynamic motion tool|/character/kinefx/animatestatedynamicmotion] to define the root of the character. This joint is ignored when doing cycle blending.
+
+~~~ Full Body IK ~~~
+     When __Full Body IK__ is turned on, custom full body IK configuration names are added to the character rig.
+
+     Mapping Property Name:
+        #id: fbikmappingpropertyname
+        The name of the mapping property that maps joints on the skeleton to its driven controls. This property is stored in the [properties dictionary|/character/kinefx/graphmetadata#properties] on the APEX nodes in the __Rig Path__ graph, and can be created by the [APEX Map Character SOP|Node:sop/apex--mapcharacter].
+
+    Joint Configuration Name:
+        #id: fbikjointconfigurationname
+        The name of the joint configuration dictionary attribute used by the full body IK solver. This attribute is stored on the points of the skeleton geometry in __Skeleton Path__, and can be created by the [Configure Joints SOP|Node:sop/kinefx--configurejoints].
+
+    Target Configuration Name:
+        #id: fbiktargetconfigurationname
+        The name of the target configuration dictionary attribute used by the full body IK solver. This attribute is stored on the points of the skeleton geometry in __Skeleton Path__, and can be created by the [FBIK Configure Targets SOP|Node:sop/kinefx--fbikconfiguretargets].
+
+~~~ Mirroring ~~~
+    When __Mirroring__ is turned on, the mirror detail [attributes|#attributes] are added to the character rig. See [mirroring poses in the animate state|/character/kinefx/animatestateposing#mirrorpose] for more information.
+
+    Rig Symmetry Plane:
+        #id: mirroraxis
+        The plane that the rig is mirrored across. The [mirroring|/character/kinefx/animatestateposing#mirrorpose] operation in the animate state uses this to set the default mirror plane and compute the correct flipping of axes when mirroring controls.
+
+    Bind Multiple Configurations:
+        #id: bindmultipleconfigurations
+        When turned on, allows for multiple mirror patterns. When turned off, allows for only one mirror pattern.
+
+    Mirror Configurations:
+        #id: mirrorconfigurations
+        When __Bind Multiple Configurations__ is turned on, this specifies the number of different mirror patterns.
+
+    Token Position:
+        #id: tokenpos
+        When turned on, the position in the control name to look for the patterns specified in __Left Token__ and __Right Token__. The position depends on the naming scheme of the controls. For example:
+
+        * If the control names follow a pattern like `left_upperarm`, set __Token Position__ to __Start__.
+
+        * If the control names follow a patterm like `upperarm_left`, set __Token Position__ to __End__.
+
+    Left Token:
+        #id: lefttoken
+        The token on the left side of the rig that corresponds to the __Right Token__ on the other side of the rig.
+
+    Right Token:
+        #id: righttoken
+        The token on the right side of the rig that corresponds to the __Left Token__ on the other side of the rig.
+
+~~~ Motion Mixer ~~~
+    When __Motion Mixer__ is turned on, [tags|/character/kinefx/graphmetadata#tags] are added to the character rig.
+
+    Controls:
+        #id: motionmixerctrl
+        An APEX path pattern that specifies the TransformObject nodes to add the `motionmixerctrl` tag to. The motion mixer uses these TransformObject nodes for animation blending.
+
+    Cycle Controls:
+        #id: motionmixercycle
+        An APEX path pattern that specifies the TransformObject node to add the `motionmixercycle` tag to. You should only tag a single TransformObject node. The `motionmixercyle` TransformObject node is used by the motion mixer to compute the cycling offset transform.
+
+~~~ Ragdoll ~~~
+    Defines a set of ragdoll configurations for a character. If this node is included in the [animate state ragdoll setup|/character/kinefx/animatestateragdoll], a ragdoll for the character is automatically created in the ragdoll tool.
+
+    Character Name:
+        #id: charactername#
+        The name assigned to the ragdoll character.
+
+    Skeleton Path:
+        #id: skeletonpath#
+        The path to the rest skeleton geometry of the source character.
+
+        If the drop-down menu is set to __Relative__, the __Skeleton Path__ is relative to the character in __Rig Path__. For example, if __Rig Path__ is set to `/mychar.char/Base.rig`,  and __Skeleton Path__ is set to `/Base.skel`, the path to the rest skeleton geometry is `/mychar.char/Base.skel`.
+
+        If the drop-down menu is set to __Absolute__, the 
+        __Skeleton Path__ is relative to the animation scene. In this case, set __Skeleton Path__ to `/mychar.char/Base.skel`.
+
+    Collision Shapes Path:
+        #id: collisionshapespath#
+        The path to the collision shapes geometry of the source character.
+
+        See __Skeleton Path__ for more information about the drop-down menu options.
+
+    Skeleton Rig Output Path:
+        #id: skeletonrigoutputpath#
+        The path to the skeleton output port of the rig graph in __Rig Path__.
+
+        The ragdoll tool in the animate state makes use of the source character's updated skeleton, which is fetched from the character's rig graph. For example, if __Rig Path__ is set to `/mychar.char/Base.rig`, and __Skeleton Rig Output Path__ is set to `/output/Base.skel`, this tells the ragdoll tool to look for the character's updated skeleton geometry on the `Base.skel` port of the graph node named `output` in the `/mychar.char/Base.rig` graph.
+
+    Mapping Property Name:
+        #id: mappingpropertyname#
+        The name of the mapping property, defined at a previous step in the [ragdoll setup|/character/kinefx/animatestateragdoll] using the [APEX Map Character SOP|Node:sop/apex--mapcharacter]. The mapping is stored in the [properties dictionary|/character/kinefx/graphmetadata#properties] on the APEX nodes in the __Rig Path__ graph.
+
+    Limits Configuration Attribute Name:
+        #id: configurationattributename#
+        The name of the configuration point attribute, defined at a previous step in the [ragdoll setup|/character/kinefx/animatestateragdoll] using the [Configure Joint Limits SOP|Node:sop/kinefx--configurejointlimits]. The configuration attribute is stored on the points of the skeleton geometry in __Skeleton Path__.
+
+@attributes
+
+The character properties below are stored in the detail attribute on the character rig:
+
+mirror_axis:
+    A vector that describes the plane that the rig is mirrored across. The vector represents the normal vector of the plane. For example, if the rig is mirrored across the YZ plane, `mirror_axis` is set to `[1,0,0]`. 
+
+    The default axis is `[1,0,0]`:
+
+    {{{
+        "mirror_axis":[1,0,0]
+    }}}
+
+mirror_pattern:
+    A pattern that defines how the control names on the rig are mirrored. The pattern is stored in a dictionary with two keys - `left_pattern` and `right_pattern`. The default mirroring pattern is `*_l` and `*_r`:
+
+    {{{
+        "mirror_pattern":{
+            "left_pattern":"*_l",
+            "right_pattern":"*_r"
+        }
+    }}}
+
+ragdollconfigurations:
+    A dictionary that contains all the necessary data for creating a new ragdoll character in the animate state's ragdoll tool. For example:
+
+    {{{
+        ragdollconfigurations:{
+            "character_name":"Base_Ragdoll",
+            "collisionshapes_path":"/RagdollCollision",
+            "collisionshapes_path_is_relative":1,
+            "configuration_attribute_name":"ragdoll_jointconfig",
+            "mapping_property_name":"mapping",
+            "skeleton_path":"/Base.skel",
+            "skeleton_path_is_relative":1,
+            "skeleton_rig_output_path":"/output/Base.skel"
+        }
+    }}}
+
+fbikconfiguration:
+    A dictionary that contains custom settings for using the animate state's full body IK tool. For example:
+
+    {{{
+        fbikconfiguration:{
+            "mapping_property_name":"mapping",
+            "joint_config_name":"fbik_jointconfig",
+            "target_config_name":"fbik_targetconfig"
+        }
+    }}}
+
+@inputs
+
+Scene/Character:
+    The APEX scene or character geometry.
+
+@outputs
+
+Scene/Character:
+    The APEX scene or character geometry with the updated properties.
+
+@related
+- [APEX graph metadata|/character/kinefx/graphmetadata]
+- [APEX path pattern|/character/kinefx/apexpathpattern]
+- [Graph metadata|/character/kinefx/graphmetadata]
+- [Mirroring poses in the animate state|/character/kinefx/animatestateposing#mirrorpose]
+- [Ragdoll in the animate state|/character/kinefx/animatestateragdoll]
+- [Node:sop/apex--configurecontrols]
+- [Node:sop/apex--mapcharacter]

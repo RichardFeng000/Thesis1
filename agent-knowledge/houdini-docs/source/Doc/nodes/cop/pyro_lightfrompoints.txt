@@ -1,0 +1,105 @@
+#type:     node
+#context:  cop
+#internal: pyro_lightfrompoints
+#icon:     COP/pyro_lightfrompoints
+#since:    21.0
+
+= Pyro Light from Points =
+
+"""Builds a light field of points lighting a VDB."""
+
+This operation constructs a light field that stores the intensity of light that reaches each voxel.  The source of the light is point lights specified as an input or a parameter.
+
+Light operations can be chained together to accumulate multiple light sources and used as an input to the [Rasterize Volume COP|Node:cop/rasterizevolume] to render a VDB as lit smoke.
+
+
+@parameters
+
+== Light Type ==
+
+Directional:
+    #id: directional
+
+    Directional lights are considered at infinity.  All the light rays will be parallel.  When points are used as a source, the direction from the points to the origin is the direction of the light.
+
+    Non-directional lights are point lights emanating from the 3d location.
+    
+Light Position:
+    #id: lightpos
+
+    When no point geometry is provided, this is the center of the light when not directional.
+    
+    
+Light Direction:
+    #id: lightdir
+
+    When no point geometry is provided, this is the direction of the light when directional.
+    
+    
+Light Radius:
+    #id: radius
+
+    Point lights have a singularity at their location, so if a point light is inside a volume it will become infinitely bright at that location.  This regularizes the falloff by treating the light to be approximately a sphere of this radius.
+
+    This will be multiplied by the `pscale` attribute on points.
+    
+    
+== Shading ==
+
+Color:
+    #id: color
+
+    The color of the light.
+    
+    This will be multiplied by the `Cd` attribute on points.
+    
+Intensity:
+    #id: intensity
+    
+    The linear brightness of the light.
+    
+Exposure:
+    #id: exposure
+    
+    An exponential brightness of the light. Each `1` value higher is `2` times the brightness.
+    
+Density Scale:
+    #id: densityscale
+    
+    Scales the density VDB values, causing it to occlude light swifter.
+    
+== Quality ==
+
+Steps Per MipMap:
+    #id: steppermip
+    
+    When tracing the occlusion rays, the MipMap level will be dropped each time this number of steps has been run.  This will turn the rays into cones so result in blurrier shadows farther from the light source.
+    
+    
+Max Steps:
+    #id: maxstep
+    
+    The maximum number of samples that will be done while tracing an occlusion ray. Since higher MipMap levels have larger step sizes, the distance covered will be larger than just the voxelsize times the maxsteps.
+    
+    
+@inputs
+    density:
+        A Float VDB storing the density to occlude light.  This is also the topology used to build a light field. The light field will only be present where density was activated.
+
+    mipmap:
+        An optional Float VDB MipMap from a Packed MipMap COP. If not provided, it will be computed internally.
+
+    light:
+        An optional Vector VDB storing the amount of illumination at each voxel.  The new light will be added to this, allowing lights to be chained.
+
+    points:
+        An optional Geometry whose points will be treated as light sources.  Every point needs to be cast against every voxel, so care should be taken not to use too many points.
+
+@outputs
+    light:
+        The light that reaches each voxel from the ambient sources.
+
+@related
+- [Node:cop/pyro_lightambient]
+- [Node:cop/pyro_lightscatter]
+- [Node:cop/pyro_packedmipmap]

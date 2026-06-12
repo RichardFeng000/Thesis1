@@ -1,0 +1,181 @@
+#type:      node
+#context:   dop
+#icon:      DOP/gasintegrateshallowwaterequations
+#internal:  gasintegrateshallowwaterequations
+#since:     19.5
+
+= Gas Integrate Shallow Water Equations =
+
+""" Integrates the shallow water equations. """
+
+Gas Integrate Shallow Water Equations is a low-level node that integrates the
+shallow water equations, without the velocity transport. This helper DOP is
+utilized by the [Shallow Water Solver SOP|Node:sop/shallowwatersolver], which
+provides an intuitive interface for performing shallow water simulations.
+
+More specifically, this DOP first integrates the equations for the
+__Depth Field__, whose rate of change is the negative divergence of discharge
+(product of depth and velocity). It then integrates the __Velocity Field__
+(without self-advecting it); derivative of velocity is proportional to the
+negative gradient of the surface (sum of floor and depth).
+
+The Gas Integrate Shallow Water Equations DOP only supports two-dimensional
+fields and uses the OpenCL device to do all its work. An explicit numerical
+scheme is used to integrate the equations, which will be unstable with larger
+timesteps. The instability can be mitigated by taking smaller steps; you can do
+this by using the [Gas Substep DOP|Node:dop/gassubstep] or by increasing
+__Substeps__ on the containing [Dop Network|Node:obj/dopnet].
+
+Since this operator does not transport the velocity field along itself, an extra
+advection must be performed to fully evolve the shallow water equations. This
+can be done with the [Gas Advect CL DOP|Node:dop/gasadvectcl], which similarly
+employs OpenCL acceleration.
+
+@parameters
+
+Velocity Field:
+    #id: velocity
+    Name of the vector field that stores the flow velocities. This field will be
+    evolved using the shallow water equations.
+
+    NOTE:
+        This operator does not transport the velocity field along itself. An
+        extra self-advection needs to be performed to fully evolve the shallow
+        water equations.
+
+Depth Field:
+    #id: depth
+    Name of the scalar field that stores the depth of water at each voxel. This
+    field will be evolved using the shallow water equations.
+
+Floor Field:
+    #id: bottom
+    Name of the scalar field that stores the elevation of the sea floor at every
+    voxel.
+
+~~ Velocity Integration ~~
+
+Gravity:
+    #id: gravity
+    Acceleration due to gravity. Larger values of __Gravity__ will more quickly
+    flatten the water surface and also result in faster wave speeds.
+
+Velocity Diffusion:
+    #id: veldiffusion
+    Controls the amount of blurring done to the __Velocity Field__. Larger
+    values will make the liquid more viscous. Small amounts of diffusion can
+    also help to stabilize a simulation.
+
+Max Velocity:
+    #id: maxvel
+    When enabled, each component of velocity will be clamped against this value.
+    This parameter can be used to stabilize the simulation, as well as to
+    prevent unrealistically large velocity values.
+
+~~ Surface Integration ~~
+
+Source Field:
+    #id: source
+    When enabled, the specified __Source Field__ will be used to add new water
+    to the simulation.
+
+Source Scale:
+    #id: sourcescale
+    A multiplier applied to values in the __Source Field__ before using them to
+    inject new water into the simulation.
+
+Additive Source:
+    #id: sourceadd
+    When enabled, scaled values in __Source Field__ will be added to the
+    __Depth Field__. If this toggle is disabled, __Source Field__ instead acts
+    like a minimum water level (that is, __Depth Field__ is not allowed to fall
+    below the prescribed source).
+
+Sink Field:
+    #id: sink
+    When enabled, the specified __Sink Field__ will be used to remove water from
+    the simulation. The removed water amount is relative to its depth. For
+    example, value of `0.1` indicates that the amount of water in that voxel
+    will be reduced by `10%` in one frame at the canonical frame rate of 24 per
+    second.
+
+Depth Diffusion:
+    #id: depthdiffusion
+    Controls the amount of blurring done to __Depth Field__. __Depth Diffusion__
+    is helpful for stabilizing a simulation, but can result in unphysical
+    results.
+
+Max Surface Velocity:
+    #id: maxsurfvel
+    When enabled, the change in water depth is clamped against this value. This
+    parameter can be used to stabilize the simulation, but can give rise to
+    unphysical behavior.
+
+~~ Damping Layer ~~
+
+Waves normally reflect when they hit the field boundaries (or continue moving
+on the other side if __Border Type__ is set to __Repeat__ on the relevant
+fields). A damping layer can be used to slow down waves as they approach the
+boundary, reducing their reflection. Parameters in this section allow you to add
+damping layers on one or more of the sides.
+
+Damp Depths:
+    #id: dampdepth
+    When this toggle is enabled, the __Depth Field__ is also decayed within the
+    damping layers. This prevents accumulation of water in the damping layer and
+    can be used to let water to seamlessly flow out. __Damp Depths__ should be
+    turned off if water is meant to remain in the domain (for example, when 
+    working on a sea patch); otherwise, water will be siphoned off on the damped
+    sides.
+
+Damping Layer Size:
+    #id: dampinglayer
+    Size of damping layers. Damping layer must be large enough to allow for
+    gradual slowing of the waves. If the damping layer is not sufficiently
+    large, waves may still reach the boundary and reflect back into the domain.
+
+Damping Strength:
+    #id: dampingstrength
+    Controls how fast velocities decay inside the damping layers.
+    __Damping Strength__ must be high enough to properly slow down waves that
+    enter the damping layer; but setting this value too high will stop the
+    waves too abruptly, causing them to reflect within the layer.
+
+Negative First Axis:
+    #id: dampaxis1m
+    Toggles the damping layer on the negative side of the first axis. First axis
+    corresponds to `X`, `Y`, `Z` when the two-dimensional plane of the fields is
+    `XY`, `YZ`, `ZX`, respectively.
+
+Positive First Axis:
+    #id: dampaxis1p
+    Toggles the damping layer on the positive side of the first axis. First axis
+    corresponds to `X`, `Y`, `Z` when the two-dimensional plane of the fields is
+    `XY`, `YZ`, `ZX`, respectively.
+
+Negative Second Axis:
+    #id: dampaxis2m
+    Toggles the damping layer on the negative side of the second axis. Second
+    axis corresponds to `Y`, `Z`, `X` when the two-dimensional plane of the
+    fields is `XY`, `YZ`, `ZX`, respectively.
+
+Positive Second Axis:
+    #id: dampaxis2p
+    Toggles the damping layer on the positive side of the second axis. Second
+    axis corresponds to `Y`, `Z`, `X` when the two-dimensional plane of the
+    fields is `XY`, `YZ`, `ZX`, respectively.
+
+~~ ~~
+
+:include standard_gas_timestep:
+
+@locals
+
+:include standard_data_locals:
+
+:include standard_locals:
+
+@related
+
+- [Shallow Water Solver|Node:sop/shallowwatersolver]
+

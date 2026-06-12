@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -u
+
+BRIDGE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CONFIG_FILE="${BRIDGE_CONFIG:-$BRIDGE_DIR/config/bridge.env}"
+
+if [ -f "$CONFIG_FILE" ]; then
+  # shellcheck disable=SC1090
+  . "$CONFIG_FILE"
+fi
+
+PROVIDER="${BRIDGE_MCP_PROVIDER:-fxhoudinimcp}"
+
+case "$PROVIDER" in
+  fxhoudinimcp)
+    exec "$BRIDGE_DIR/scripts/start-fxhoudinimcp" "$@"
+    ;;
+  *)
+    printf 'unsupported MCP provider: %s\n' "$PROVIDER" >&2
+    printf 'edit %s and set BRIDGE_MCP_PROVIDER=fxhoudinimcp\n' "$CONFIG_FILE" >&2
+    exit 2
+    ;;
+esac

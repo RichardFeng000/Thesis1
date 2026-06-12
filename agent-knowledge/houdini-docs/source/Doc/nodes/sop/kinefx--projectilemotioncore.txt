@@ -1,0 +1,602 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: projectilemotioncore
+#icon: SOP/kinefx-projectilemotioncore
+#tags: animation
+#since: 20.0
+
+= Projectile Motion Core =
+
+"""Shifts a collection of projectiles along physically accurate projectile paths."""
+
+This SOP takes as input a geometry which is a collection of projectiles to be launch, a motion path to edit/extend, the position of the projectiles at the start of their paths, and the position of the projectiles at the end of their paths. It then uses these start and end positions, along with its parameters, to construct trajectories along which to launch the projectiles.
+
+If the __Projectiles__ parameter is set to __Single Projectile__ and the __Motion Path__ input is a valid motion path, then the projectile motion will be inserted into this path with a smoothed region at the beginning and end of the projectile motion. A valid motion path is a collection of points with `P` and `time` attributes, such as those that can be outputted by the [MotionClip Extract|kinefx--motionclipextract] node. Additionally, if a `v` attribute is provided, it will be interpretted as the instantaneous velocity at each point on the path.
+
+The parameters for this node provide controls for how to define the paths including specifying the period over which the projectiles should fly and the maximum height that the projectiles should reach.
+
+The output of the node can either be the paths along which the projectiles will fly or the projectiles having been shifted so that their centers of mass follow their paths.
+
+@parameters
+
+Group:
+    #id: group
+
+    The points from the __Projectiles__ geometry that are partitioned into projectiles to be launched.
+
+Projectiles:
+    #id: projectiles
+
+    Whether the __Projectiles__ geometry will be launched as a single projectile or partitioned into many projectiles based upon a __Piece Attribute__.
+    
+    Single Projectile:
+        The entire __Projectiles__ geometry will be treated as a single projectile and only one path will be created.
+        The __Motion Path__ input is only used while in this mode.
+
+        NOTE:
+            When __Output__ is also set to __Trajectories__, the __Projectiles__ input does not need to be set to create the path.
+    
+    Per Piece Or Point:
+        One trajecory will be created for each piece of the __Projectiles__ geometry.
+
+Piece Attribute:
+    #id: pieceattrib
+
+    When on, specifies the name of the partition point or primitive attribute that defines the pieces, where each point or primitive with the same attribute value is considered part of the same piece. Partition attributes can only be integers or strings. If a __Piece Attribute__ is not provided, then each point will be considered as its own piece.
+    Each piece of the __Projectiles__ geometry repesents a separate projectile to launch. When attributes are used to declare the properties of the trajectory, they will be obtained from the first point of each piece.
+    
+    If the geometry contains both point and primitive piece attributes, then point attribute will be chosen.
+    
+    When using a primitive attribute, if a point is assinged to multiple pieces and __Output__ is set to __Projectiles__, the point will move with the first of the projectiles that it is assigned to.
+
+    This parameter is only available when __Projectiles__ is set to __Per Piece Or Point__.
+
+Use Motion Path:
+    #id: usemotionpath
+
+    Whether to use the input __Motion Path__ to inform the path of the projectile before and after its trajectory.
+
+    This parameter is only available when __Projectiles__ is equal to __Single Projectile__.
+
+Start Frame:
+    #id: startframe
+
+    The frame at which the projectile motion begins.
+    When __Use Motion Path__ is on, the parameters in the __Motion Path__ folder will define the start frame.
+    
+    This parameter is only available when __Projectiles__ is equal to __Per Piece or Point__ or __Use Motion Path__ is set to false.
+
+Output:
+    #id: output
+
+    The format of the output geometry.
+    
+    Projectiles:
+        The output will be a copy of the __Projectiles__ input with the projectiles shifted to their trajectories at __Frame__.
+
+    Trajectories:
+        The output will be the projectiles' trajectories.
+
+Frame:
+    #id: frame
+
+    The frame along each projectile's trajectory at which the shift the geometry.
+
+    This parameter is only available when the __Output__ parameter is set to __Projectiles__.
+
+Pre Behavior:
+    #id: prebehavior
+
+    If __Frame__ is before the __Start Frame__ of the path, this determines where the projectiles should be shifted.
+
+    This parameter is only available when the __Output__ parameter is set to __Projectiles__.
+
+    Free:
+        The projectiles will not be shifted to their paths.
+
+    Hold:
+        The projectiles will be held at the start of their paths.
+
+Post Behavior:
+    #id: postbehavior
+
+    If __Frame__ is after the end frame of a projectile's path, this determines where the projectile should be shifted.
+
+    This parameter is only available when the __Output__ parameter is set to __Projectiles__.
+
+    Free:
+        The projectile will not be shifted to its path.
+    
+    Hold:
+        The projectile will be held at the end of its path.
+    
+    Extend:
+        The projectile will continue to follow its trajectory past its target.
+
+Sample Rate:
+    #id: samplerate
+
+    The rate at which to generate point samples along the trajectories.
+
+    This parameter is only available when the __Output__ parameter is set to __Trajectories__.
+
+Substeps:
+    #id: substeps
+
+    Steps how many times to divide the trajectories into further segments.
+    Higher values will generate more points along the curve. A value of 1 should
+    be sufficient to resolve the curve. If you want to apply post-deformation,
+    increase the __Divisions__ to ensure there are enough points to properly
+    capture the deformation.
+
+=== Motion Path ===
+    
+    These parameters are used to define how the trajectory should be layered onto the input __Motion Path__.
+
+    These parameters are only available when __Projectiles__ is equal to __Single Projectile__ and when __Use Motion Path__ is toggled on.
+
+    Motion Path Mode:
+        Method used to layer the trajectory onto the input __Motion Path__.
+
+        #id: motionpathmode
+
+        Replace Range:
+            The __Range to Replace__ will be removed from the input __Motion Path__ and the trajectory will replace that range.
+
+            If __Start Source__ is set to __Motion Path__, the trajectory will start at the point on the input __Motion Path__ at the beginning of the __Range to Replace__.
+
+            If __Target Source__ is set to __Motion Path__, the target for the trajectory will be at the point on the input __Motion Path__ at the end of the __Range to Replace__.
+
+        Add to End:
+            The trajectory will be appended to the end of the __Motion Path__.
+
+            If the __Start Source__ or __Target Source__ parameters are set to __Motion Path__, the trajectory will start at/target the point at the end of the input __Motion Path__.
+            If __Frames After End__ is negative, it will instead start at/target the point that many frames before the end of the input __Motion Path__.
+
+    Range to Replace:
+        #id: rangetoreplace
+    
+        The range of the input __Motion Path__ that is replaced by the trajectory.
+
+        This parameter is only available when __Motion Path Mode__ is set to __Replace Range__.
+
+    Define Range to Source Frames:
+        #id: usesourceframes
+
+        If on and the __Source Time__ parameter under the __Output Attributes__ tab is toggled on, the __Source Time__ attribute will be used instead of time for defining the __Range to Replace__ on the input __Motion Path__.
+        If __Source Time__ is not sorted in ascending order, this will fail to work properly and time will be used instead.
+
+        This parameter is only available when __Motion Path Mode__ is set to __Replace Range__.
+
+    Frames After End:
+        #id: framesafterend
+
+        Frames after the end of the input __Motion Path__ at which to start the trajectory.
+        If this is negative, the trajectory will start before the end of the input __Motion Path__.
+
+        This parameter is only available when the __Motion Path Mode__ is set to __Add to End__.
+
+    Shift Animation After Projectile Motion:
+        #id: shiftanimafter
+
+        If on, any portion of the input __Motion Path__ after the end of the projectile motion will be shifted in world space to follow from its end.
+
+    Shift Animation Before Projectile Motion:
+        #id: shiftanimbefore
+
+        If on, any portion of the input __Motion Path__ before the beginning of the projectile motion will be shifted in world space so that it ends at the start of the trajectory.
+
+    Input Interpolation:
+        #id: inputinterp
+
+        Whether to use linear, constant, or hermite interpolation when interpolating between points on the input __Motion Path__.
+
+    Transition Interpolation:
+        #id: transitioninterp
+
+        Whether to use linear, constant, or hermite interpolation when interpolating between the trajectory and the input __Motion Path__.
+
+    Transition In:
+        #id: transitionin
+    
+        Number of frames before/after the start of the projectile motion to remove before creating a smooth transition region.
+    
+    Transition Out:
+        #id: transitionout
+    
+        Number of frames before/after the end of the projectile motion to remove before creating a smooth transition region.
+
+== Physical Properties ==
+
+    These parameters manage the physical properties of the projectiles such as mass, drag, and gravity.
+
+    Configuration Attribute:
+        #id: configattrib
+
+        The dictionary or float point attribute on the input geometries which defines the mass on each point.
+        If it is a dictionary attribute, the `mass` key will define the mass. Additionally, the `localcom` key can be used to define a local center of mass for each point.
+
+    Piece Mass:
+        #id: mass
+
+        The total mass of each projectile. This reduces the effect __Drag__ has upon the projectiles' motion.
+        If the __Configuration Attribute__ defines the mass of the points, it will be used instead of this parameter.
+        Otherwise, if the __Projectiles__ geometry has a `mass` point attribute, its values will be used for the mass of the points instead of this parameter.
+
+    Drag:
+        #id: drag
+
+        Sets the air resistance for the projectiles. Higher values will result in a faster loss of energy and a shorter travel distance. A drag of zero will produce a symmetric arc.
+        If the __Projectiles__ geometry has a `drag` point attribute, its value will be used instead of this parameter.
+
+    Gravity:
+        #id: gravity
+
+        Sets the force that attracts the projectiles towards the ground. Set all components to zero if you want straight paths that are not affected by gravity.
+
+== Projectile ==
+    
+    Start Source:
+        #id: startsource
+
+        The source used to define the start positions of the projectiles.
+
+        Input:
+            The center of mass of the projectiles on the __Start Positions__ input will be used as their start positions.
+
+        Motion Path:
+            The start position of the projectile will be equal to the position on the __Motion Path__ at the projectile's __Start Frame__ plus the __Start Position__ parameter.
+        
+        Attribute:
+            A point attribute on the __Projectiles__ geometry will be used to define the start positions of the projectiles.
+
+        Custom:
+            A parameter will be used to define the start position of all projectiles.
+
+    Start Position:
+        #id: startpos
+
+        The vector parameter or point attribute that defines the start positions of the projectiles.
+        When using an attribute, the attribute value is taken from the first point on each projectile on the __Projectiles__ input.
+
+    Start Group:
+        #id: startgroup
+
+        The start position of all projectiles will be set to the center of mass of a group of points on the __Start Positions__ input.
+
+        This parameter is only available when __Start Source__ is set to __Input__.
+
+        This parameter is only available when the __Start Source__ parameter is set to __Attribute__ or __Custom__.
+
+    Launch Method:
+        #id: launchmethod
+
+        Controls the nature of the generated trajectory.
+
+        Free:
+            The projectiles will be launched at specific velocities.
+
+        Targeted:
+            The projectiles will be launched so that they hit target positions.
+
+== Free Launch ==
+
+    These parameters define the path when the __Launch Method__ is set to __Free__.
+
+    Velocity Source:
+        #id: velocitysource
+
+        The source used to define the initial velocities of the projectiles.
+
+        Motion Path:
+            The initial velocity of the projectile will be equal to the velocity on the __Motion Path__ at the projectile's __Start Frame__ plus the __Initial Velocity__ parameter.
+
+        Attribute:
+            A point attribute on the __Projectiles__ geometry will be used to define their initial velocities.
+
+        Custom:
+            A parameter will be used to define the initial velocity of each projectile.
+
+    Initial Velocity:
+        #id: velocity
+
+        The vector parameter or point attribute that defines the intial velocity of each projectile.
+        When using an attribute, the attribute value is taken from the first point on each projectile on the __Projectiles__ input.
+
+== Targeted Launch ==
+
+    These parameters define the path when the __Launch Method__ is set to __Targeted__.
+
+    Target Source:
+        #id: targetsource
+
+        The source used to define the target positions of the projectiles.
+
+        Input:
+            The center of mass of the projectiles on the __Target Positions__ input will be used as their target positions.
+
+        Motion Path:
+            The target position of the projectile will be equal to the position on the __Motion Path__ at the projectile's __Start Frame__ plus the __Target Position__ parameter.
+        
+        Attribute:
+            A point attribute on the __Projectiles__ geometry will be used to define the target positions of the projectiles.
+
+        Custom:
+            A parameter will be used to define the target position of all projectiles.
+
+    Target Position:
+        #id: targetpos
+
+        The vector parameter or point attribute that defines the target positions of the projectiles.
+        When using an attribute, the attribute value is taken from the first point on each projectile on the __Projectiles__ input.
+
+        This parameter is only available when the __Target Source__ parameter is set to __Attribute__ or __Custom__.
+
+    Target Group:
+        #id: targetgroup
+
+        The target position of all projectiles will be set to the center of mass of a group of points on the __Target Positions__ input.
+
+        This parameter is only available when __Start Source__ is set to __Input__.
+
+    Targeting Method:
+        #id: targetingmethod
+
+        Specifies the targeting mode. In all cases, the each projectile will start at its start position and pass through its target position.
+
+        Life:
+            Each projectile will take a specific amount of time to hit its target.
+
+        Height:
+            Y-coordinate of each trajectory peaks at __Height__.
+
+        Height Plane:
+            Each trajectory will be tangent to the plane specified by __Plane Position__ and __Plane Normal__.
+
+        Initial Angle:
+            Each trajectory will start by making the desired __Initial Angle__ with the horizontal plane.
+
+        Target Angle:
+            Each trajectory will make the __Target Angle__ with the horizontal plane as it reaches its target.
+
+        Minimal Energy:
+            Each trajecory will hit its target with the least possible speed.
+
+        Initial Speed:
+            The trajectory will hit its target with an initial speed.
+
+    Compute Life from Frame Range:
+        #id: usetargetframe
+
+        When toggled on, the life of each projectile will be determined by the __Start Frame__ and __Target Frame__ parameters.
+
+    Target Frame:
+        The frame at which all projectiles reach their target positions.
+
+        This parameter is only available when __Compute Life from Frame Range__ is on.
+
+    Life:
+        #id: lifetarget
+
+        Amount of time (in seconds) each projectile needs to reach its target (specified by the __Target Position__ parameter). Increase this value to make the projectiles reach their targets later.
+        If the __Projectiles__ geometry has a `life` point attribute, its value will be used instead of this parameter.
+
+        This parameter is only available when __Compute Life from Frame Range__ is off.
+    
+    Height:
+        #id: heighttarget
+
+        The highest point on the Y-axis that each projectile will reach.
+        If the __Projectiles__ geometry has a `height` point attribute, its value will be used instead of this parameter.
+    
+    Plane Position:
+        #id: heightplanepos
+
+        A position on the plane that each projectile will touch.
+        If the __Projectiles__ geometry has an `hplaneP` point attribute, its value will be used instead of this parameter.
+
+    Plane Normal:
+        #id: heightplanenormal
+
+        The normal vector of the plane that each projectile will touch.
+        If the __Projectiles__ geometry has an `hplaneN` point attribute, its value will be used instead of this parameter.
+
+    Initial Angle:
+        #id: initialangle
+
+        The angle from the horizontal plane that each trajectory will make at its start position.
+        If the __Projectiles__ geometry has an `angle` point attribute, its value will be used instead of this parameter.
+
+    Target Angle:
+        #id: targetangle
+
+        The angle from the horizontal plane each trajectory will make at its target poisition.
+        If the __Projectiles__ geometry has an `angle` point attribute, its value will be used instead of this parameter.
+
+    Speed Source:
+        #id: speedsource
+
+        The source used to define the initial speed of the projectile.
+
+        Motion Path:
+            The initial speed of the projectile will be equal to the speed of the __Motion Path__ at the projectile's __Start Frame__.
+        
+        Attribute:
+            A point attribute on the __Projectiles__ geometry will be used to define each projectile's initial speed.
+
+        Custom:
+            A parameter will be used to define each projectile's initial speed.
+
+    Scale Path Speed:
+        #id: speedscale
+
+        A multiple applied to the inital speed of the projectile given by the speed from the __Motion Path__.
+        In the case that the __Motion Path__ geometry is invalid, this will be the initial speed of the projectile.
+
+        This parameter is only available when the __Scale Path Speed__ parameter is set to __Motion Path__.
+
+    Initial Speed:
+        #id: speed
+
+        The float parameter or point attribute that defines each projectile's initial speed.
+        When using an attribute, the attribute value is taken from the first point on each projectile on the __Projectiles__ input.
+
+        This parameter is only available when the __Speed Source__ parameter is set to __Attribute__ or __Custom__.
+
+    Prefer Short Path:
+        #id: prefershortpath
+
+        If this is enable and there are 2 solutions, the trajectory which reaches the target in the least time will be chosen.
+
+    End at Taget:
+        #id: endattarget
+
+        Whether to end the trajectories when the projectiles reach their targets or to use the __End Condition__ to define when they should end.
+
+== End Condition ==
+
+    These parameters control the end condition for the projectile's trajectories.
+    When __Launch Method__ is set to __Targeted__, these are only available when __End at Taget__ is toggled off.
+
+    End Condition:
+        #id: endcondition
+
+        Specifies the condition which triggers an end to the projectile motion.
+
+        Life:
+            All projectiles will stop after a specific amount of time.
+
+        Height:
+            Each projectile will stop when it reaches a specific height on the y-axis.
+
+        End Plane:
+            Each projectile will stop when it collides with a specific plane.
+
+    Compute Life from Frame Range:
+        #id: useendframevel
+
+        When toggled on, the life of all projectiles will be determined by the __Start Frame__ and __End Frame__ parameters.
+
+    End Frame:
+        #id: endframe
+
+        The final frame of all trajectories.
+
+        This parameter is only available when __Compute Life from Frame Range__ is on.
+
+    Life:
+        #id: life
+
+        Amount of time (in seconds) all projectiles will be in flight.
+        If the __Projectiles__ geometry has an `endlife` or `life` point attribute, its value will be used instead of this parameter. If both attributes are present, the `endlife` attribute will be used.
+
+        This parameter is only available when __Compute Life from Frame Range__ is off.
+
+    Height:
+        #id: endheight
+
+        The point on the Y-axis at which each trajectory will end.
+        If the __Projectiles__ geometry has an `endheight` or `height` point attribute, its value will be used instead of this parameter. If both attributes are present, the `endheight` attribute will be used.
+
+    Plane Position:
+        #id: endplanepos
+
+        A position on the plane on which each trajectory will end.
+        If the __Projectiles__ geometry has an `endplaneP` or `hplaneP` point attribute, its value will be used instead of this parameter. If both attributes are present, the `endplaneP` attribute will be used.
+
+    Plane Normal:
+        #id: endplanenormal
+
+        The normal vector of the plane on which each trajectory will end.
+        If the __Projectiles__ has an `endplaneN` or 'hplaneN' point attribute, its value will be used instead of this parameter. If both attributes are present, the `endplaneN` attribute will be used.
+
+    Prefer First Pass:
+        #id: preferfirst
+
+        When on, each projectile motion will end the first time it collides with the end plane.
+        Otherwise, if a projectile would collide with the end plane twice, it will end the second time it collides with the plane.
+
+        This parameter is only used when the projectile would cross the target plane twice.
+
+== Output Attributes ==
+
+    These parameters manage what attributes exist on the output geometry.
+
+    Velocity:
+        #id: vscale
+
+        Multiplier applied to the exported velocity point attribute (`v`).
+
+    Path Number:
+        #id: pathnumberattrib
+
+        Creates a point attribute storing the path number of each projectile, starting at 0. This can serve as an ID attribute in case points are subsequently shuffled or removed.
+
+    Number of Points:
+        #id: pathpointsnumattrib
+
+        Creates a point attribute storing the number of points for each curve.
+
+        This parameter is only available when the __Output__ parameter is set to __Trajectories__.
+
+    Path Point Index:
+        #id: pathpointidxattrib
+
+        Creates a point attribute storing the point number index with respect to its path. The first point on each path will have a value of 0.
+
+        This parameter is only available when the __Output__ parameter is set to __Trajectories__.
+
+    Launch Speed:
+        #id: launchspeedattrib
+
+        Creates a point attribute storing the speed at the start of the projectile's trajectory.
+
+    End Time:
+        #id: endtimeattrib
+
+        Creates a point attribute storing the end time of the projectile's trajectory.
+
+    Relative Position:
+        #id: relposattrib
+
+        Creates a point attribute storing the relative time of the projectile along its trajectory where the start of the trajectory is 0 and the end of the trajectory is 1.
+
+    Source Time:
+        #id: sourcetime
+
+        When using the __Motion Path__ input in the __Replace Range__ motion path mode, this creates a point attribute that stores the time at which to evaluate the __Projectiles__ input to ensure that the animation before and after the __Range to Replace__ occurs before and after the projectile motion.
+        If the __Motion Path__ input also contains this input, that timeline will be warped instead of the deafult timeline to ensure that the animation remains accurate when chaining through multiple Projectile Motion Core SOPs.
+
+        This parameter is only available when __Projectiles__ is equal to __Single Projectile__ and __Use Motion Path__ is toggled on.
+
+@inputs
+
+    Projectiles:
+        The projectiles to be launched.
+
+    Motion Path:
+        The path that the projectile follows before/after the projectile motion.
+        When __Projectiles__ is set to __Single Projectile__. the projectile motion will be layered on top of this motion.
+
+    Start Positions:
+        The projectiles at their initial positions.
+        This input is only used when the __Start Position__ parameter is set to __Input__.
+
+    Target Positions:
+        The projectiles at their target positions.
+        This input is only used when the __Target Position__ parameter is set to __Input__.
+
+@outputs
+
+    Output1:
+        When __Output__ is set to __Projectiles__, this is a copy of the __Projectiles__ input with the projectiles shifted to follow their trajectories.
+        When __Output__ is set to __Trajectories__, this is the collection of the projectiles' trajectories.
+
+@related
+    - [Node:sop/kinefx--projectilemotion]
+    - [Node:sop/kinefx--pendulummotion]
+    - [Node:sop/kinefx--pendulummotioncore]
+    - [Node:sop/kinefx--motionclipextract]
+    - [Node:sop/ballisticpath]
+

@@ -1,0 +1,236 @@
+#type:     node
+#context:  cop
+#internal: raytrace
+#icon:     COP/raytrace
+#since:    21.0
+
+= Ray Trace =
+
+"""Performs ray tracing on an input mesh based on an origins and directions map."""
+
+This node intersects rays against the incoming geometry, outputting information about the first intersection. In addition to the location of the intersection and the geometric normal at that point, this node can compute several built-in maps (such as occlusion and curvature) by tracing secondary rays. This node can also read a geometry's attribute values at the ray intersection and write them to an output layer. 
+
+The rays to shoot are read from the `origins` and `directions` input layers. Every pixel from `origins` that has a non-zero value in `directions` casts a corresponding ray. Optionally, you can tag the rays with a trace set to isolate parts of interest for each ray. The `tracesets` ID layer contains the value each ray must use, and a ray only sees parts of the geometry that have this same ID value in the __Trace Set Attribute__. This allows you to cast rays that only intersect against specific (but varying) subsets of the input geometry.
+
+@parameters
+
+Tracer:
+    #id: tracer
+    The tracer to use. This is an automatic menu that shows only available options based on your hardware.
+    
+    NOTE:
+        Optix is available on only NVidia hardware.
+
+Ray Bias:
+    #id: raybias
+    The amount to offset a ray's origin from the `origins` map along the `directions`.
+
+    You can use this parameter to arbitrarily offset the tracing mesh along its normal.
+
+Cull Backface Mode:
+    #id: visibilityculling
+    The method used to handle secondary rays that interact with the geometry.
+
+    No Culling:
+        Don't ignore any secondary rays.
+
+    Back-faces:
+        Ignore any secondary rays that hit the back-faces of the geometry.
+
+    Front-faces:
+        Ignore any secondary rays that hit the front-faces of the geometry.
+    
+Trace Direction:
+    #id: tracedirection
+    The direction that the rays travel relative to its origin and direction.
+
+    Bidirectional:
+        Two way, fire rays both forward and backward.
+
+    Forward:
+        Fire rays the same direction as `directions`.
+
+    Reverse:
+        Fire rays the inverse of the `directions`.
+
+Trace Set Attribute:
+    #id: usetraceset, tracesetattrib
+    The attribute on the `geometry` to look for to match trace sets with the `tracesets` input. If one part of a mesh on the `tracesets` ID layer is `1` and the __Trace Set Attribute__ on the geometry has a section with a value of `1`, these two pieces are traced only to each other and ignore all other geometry.
+    
+== Occlusion ==
+
+Occlusion:
+    #id: doocclusion
+    Bakes the __Occlusion__ map, which bakes the effect of indirect lighting and shadows from the `geometry`. When off, the `occlusion` output is a [Null|Node:cop/null] layer.
+
+    Use ambient occlusion to fake shadows, particularly in areas where objects are close together.
+    
+Occlusion Samples:
+    #id: occlusionsamples
+    The number of indirect rays to use when computing __Occlusion__. Increase this value if the resulting AOV is noisy.
+    
+Max Distance:
+    #id: useocclusionmaxdist, occlusionmaxdist
+    The maximum distance to consider when computing __Occlusion__. A small distance can speed up occlusion shading at the cost of accuracy.
+
+== Cavity ==
+
+Cavity:
+    #id: docavity
+    Bakes the __Cavity__ map, which computes the concave details of the `geometry`. When off, the `cavity` output is a [Null|Node:cop/null] layer.
+
+    Use this for masking indents or cracks in the geometry.
+    
+Cavity Samples:
+    #id: cavitysamples
+    The number of indirect rays to use when computing __Cavity__. Increase this value if the resulting AOV is noisy.
+    
+Max Distance:
+    #id: usecavitymaxdist, cavitymaxdist
+    The maximum distance to consider when computing __Cavity__. A small distance can speed up cavity shading at the cost of accuracy.
+ 
+Bias:
+    #id: cavitybias
+    The ray bias when computing __Cavity__.
+
+== Curvature ==
+
+Curvature:
+    #id: docurvature
+    Bakes the __Curvature__ map, which bakes concavity and convexity. Concave details are brighter while convex details are darker. When off, the `curvature` output is a [Null|Node:cop/null] layer.
+    
+Curvature Samples:
+    #id: curvaturesamples
+    The number of indirect rays to use when computing __Curvature__. Increase this value if the resulting AOV is noisy.
+    
+Curvature Scale:
+    #id: curvaturescale
+    The overall curvature strength.
+    
+Max Distance:
+    #id: curvaturemaxdist
+    The maximum distance to consider when computing __Curvature__. A small distance can speed up curvature shading at the cost of accuracy.
+    
+Bias:
+    #id: curvaturebias
+    The amount to shift the contrast to emphasize convexity (`0.0`) or concavity (`1.0`).
+ 
+== Thickness ==
+
+Thickness:
+    #id: dothickness
+    Bakes the __Thickness__ map, which generates a map based on the thickness of the `geometry`. Thicker areas create darker values and thinner areas create brighter values. When off, the `thickness` output is a [Null|Node:cop/null] layer.
+    
+Thickness Samples:
+    #id: thicknesssamples
+    The number of indirect rays to use when computing __Thickness__. Increase this value if the resulting AOV is noisy.
+    
+== Edge ==
+
+Edge:
+    #id: doedge
+    Bakes the __Edge__ map, which creates a map of the edges on the mesh. When off, the `edge` output is a [Null|Node:cop/null] layer.
+
+    Use this to fake beveled edges on hard surfaces.
+    
+Edge Samples:
+    #id: edgesamples
+    The number of indirect rays to use when computing __Edge__. Increase this value if the resulting AOV is noisy.
+    
+Mode:
+    #id: edgemode
+    The types of edges (concave or convex) to smooth.
+        
+Radius:
+    #id: edgeradius
+    The radius when computing __Edge__.
+    
+Cusp Angle:
+    #id: edgecuspangle
+    The cusp angle when computing __Edge__.
+    
+== Rounded Normal ==
+
+Rounded Normal:
+    #id: doroundednormal
+    Bakes the __Rounded Normal__ map, which creates a normal map from the edges on the mesh. When off, the `roundednormal` output is a [Null|Node:cop/null] layer.
+
+    Use this to fake beveled edges on hard surfaces.
+    
+Rounded Normal Samples:
+    #id: roundednormalsamples
+    The number of indirect rays to use when computing __Rounded Normal__. Increase this value if the resulting AOV is noisy.
+    
+Mode:
+    #id: roundednormalmode
+    The types of edges (concave or convex) to smooth.
+
+Radius:
+    #id: roundednormalradius
+    The radius when computing __Rounded Normal__.
+
+Cusp Angle:
+    #id: roundednormalcuspangle
+    The cusp angle when computing __Rounded Normal__.
+    
+== Custom Attributes ==
+
+Custom Attributes:
+    #id: attribs
+    The number of custom attributes to rasterize.
+    
+Attribute Name:
+    #id: doattrib#, attrib#
+    The name of the attribute to rasterize. This must match the attribute present on the `geometry` input. This can be Point, Vertex, or Primitive.
+    
+Type:
+    #id: type#
+    The output type for the rasterized attribute. To be rasterized, an attribute must be either an integer or a float of four or less components.
+
+    See [Data types|/copernicus/glossary#data_type] for more information.
+    
+@inputs
+    geometry:
+        The geometry to ray trace against.
+
+    origins:
+        The RGB map of the positions from which to fire rays.
+
+    directions:
+        The RGB map of the orientations along which to fire rays.
+
+    tracesets:
+        The ID layer of the sets to evaluate on each hit of the `geometry`.
+
+@outputs
+    intersections:
+        The intersection data of the rays fired against the `geometry`.
+
+    normals:
+        The geometric normal of the intersection point of the rays fired against the `geometry`.
+
+    occlusion:
+        The map of the effect of indirect lighting and shadows from the `geometry`.
+
+    cavity:
+        The map of the concave details of the `geometry`.
+
+    curvature:
+       The map of the concavity and convexity of the `geometry`. Concave details are brighter while convex details are darker.
+
+    thickness:
+        The map based on the thickness of the `geometry`. Thicker areas create darker values and thinner areas create brighter values.
+
+    edge:
+        The map of the edge details of the `geometry`.
+
+    roundednormal:
+        The map of the rounded edge normal of the `geometry`.
+
+    output#:
+        The rasterized custom attribute. The amount of attribute outputs and their details are based on the __Custom Attributes__ information.
+
+@related
+- [Node:cop/bakegeometrytextures]
+- [Node:lop/karmatexturebaker]
+- [Node:sop/ray]

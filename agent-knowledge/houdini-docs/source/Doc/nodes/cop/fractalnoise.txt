@@ -1,0 +1,201 @@
+#type:     node
+#context:  cop
+#internal: fractalnoise
+#icon:     COP/fractalnoise
+
+= Fractal Noise =
+
+"""Generates fractal noise."""
+
+This node generates a noise pattern using a fractal approach. The same underlying noise is sampled at increasing frequencies and mixed together. Use the [Fractal Noise 3D COP|Node:/cop/fractalnoise3d] if you want the source location to be the pixel's world coordinates instead of its image coordinates.
+
+:video:
+    #src: /videos/cop/fractal_noise.mp4
+
+For example, use this node to create cloudy, smoky, or TV static patterns.
+
+@parameters
+
+Signature:
+    #id: signature
+    
+    The layer type that the source accepts.
+
+    See [Signatures|/copernicus/glossary#signatures] for more information.
+    
+== Range ==
+
+Amplitude:
+    #id: amp
+
+    The amount by which to multiply the noise, which the node applies before the __Center__ adjustment.
+
+    For example, a value of `0.5` makes a pixel value of `0.5` become `0.25`.
+
+    NOTE:
+        Layers can store negative numbers and values above `1`, so this may result in out-of-bounds values. Use the Post Processing options to clamp the output.
+
+Center:
+    #id: center
+
+    The center of the output noise range, which offsets the pixel values.
+
+    For example, a value of `0.5` makes a pixel value of `0.5` become `1`.
+    
+Noise Contrast:
+    #id: contrast
+
+    The amount of contrast to apply to the noise before the __Amplitude__ and __Center__ parameters. You can use this parameter to make the noise more extreme without exceeding the `0` to `1` range.
+    
+== Pattern ==
+
+Noise Type:
+    #id: noisetype
+
+    The underlying noise function that's iteratively sampled to generate the fractal noise.
+    
+    Torus:
+        Create 4D [simplex noise|Wp:Simplex_noise] evaluated on a flat torus. This generates noise that's periodic by construction, which means it doesn't clamp or round settings to enforce periodic behavior (unlike other noise types).
+
+    Perlin:
+        Create [Perlin noise|Wp:Perlin_noise] on a regular grid. This type of noise generates more natural results.
+        
+    Worley Cellular F1:
+        Create [Worley noise|Wp:Worley_noise] using its primary distance value, which is the distance to the closest worley point. This generates a cell-like noise.
+        
+    Worley Cellular F2-F1:
+        Create Worley noise using the difference between its second closest and closest points. This generates a cell border-like noise.
+        
+    White (Random):
+        Create [white noise|Wp:White_noise] where each noise element is given a constant but random value.
+    
+    Alligator:
+        Create alligator noise to produce a bumpy output. This pattern resembles alligator skin.
+    
+Per Component:
+    #id: percomp
+
+    Computes a separate noise for each channel of the output. If off, the output is grayscale for mono and non-mono layers.
+    
+Metric:
+    #id: metric
+
+    When __Noise Type__ is `Worley Cellular F1` or `Worley Cellular F2-F1`, this is how to define different metrics for computing the distance to a point.
+    
+    Euclidean:
+        Use the length of the line segment between the two axial points to define the distance between the two points. This can result in circular shapes. See [Euclidean distance|Wp:Euclidean_distance] for more information.
+        
+    Manhattan:
+        Use the sum of the differences between the two axial points to define the distance between the two points. This can result in diamond shapes. See [Taxicab geometry|Wp:Taxicab_geometry] for more information.
+
+    Chebyshev:
+        Use the maximum difference between the two axial points to define the distance between the two points. This can result in square shapes. See [Chebyshev distance|Wp:Chebyshev_distance] for more information.
+
+Jitter:
+    #id: jitter
+    
+    When __Noise Type__ is `Worley Cellular F1` or `Worley Cellular F2-F1`, this is the amount of random noise to add to each point's position on a grid. The random noise is added before the Worley noise measures the distance to the points.
+    
+    NOTE:
+        Values greater than `1` may produce artifacts because they jitter past the search radius.
+
+Element Size:
+    #id: elementsize
+
+    The size (in [image coordinates|/copernicus/spaces]) of the basic element of the noise. You can turn on the [Smallicon:BUTTONS/decompose_transforms] __Per-Component Controls__ button to adjust this further using the __Element Scale__ parameter.
+    
+Element Scale:
+    #id: elementscale
+
+    When the [Smallicon:BUTTONS/decompose_transforms] __Per-Component Controls__ button is on, this is the per-axis scaling of the element size for anistropic noise.
+    
+Offset:
+    #id: off
+
+    The amount to offset the entire noise function in image coordinates.
+    
+Tile Size:
+    #id: tilesize
+
+    The size of a single tile of noise. The noise periodically repeats in this size. The size is in image coordinates, so the default is for the entire default canoncial image. If you have a non-square image, this should match the aspect ratio.
+
+    NOTE:
+        If on, values for parameters like __Element Size__ and __Lacunarity__ are rounded or clamped to make them valid. This is because these types of parameters must meet certain conditions for the noise to be tileable.
+    
+== 3D Noise ==
+
+3D Noise:
+    #id: use3d
+
+    Evaluates the noise in a 3D space. Use these parameters to control the third dimension, while the first two dimensions are the location in the image.
+
+Animate:
+    #id: animate
+
+    Implicitly adds time to the third coordinate.
+    
+Pulse Length:
+    #id: pulselength
+
+    The interval length (in seconds) of the noise's pulse in the third dimension. Lower values increase the rate at which the noise switches its appearance, while higher values decrease this rate.
+    
+Time Offset:
+    #id: timeoffset
+
+    The amount of time (in seconds) that's added to the start frame.
+
+Time Scale:
+    #id: timescale
+
+    The amount of time (in seconds) by which to multiply the start frame. Higher values increase the rate at which the noise switches its appearance, while lower values decrease this rate.
+    
+Loop Length (sec):
+    #id: looplen
+
+    This is the time (in seconds) at which to repeat the noise. This clamps other options to enforce periodic behavior. Turn this on to generate animations that seamlessly loop.
+
+    When off, the animation generally doesn't repeat after any amount of time.
+    
+== Fractal ==
+
+Max Octaves:
+    #id: oct
+
+    The amount of times to scale add together the noise.
+    
+Lacunarity:
+    #id: lac
+
+    The amount to scale the noise for each iteration, which is rounded to an integer value for periodic noise.
+    
+Roughness:
+    #id: rough
+
+    The amount to scale the amplitude of each successive noise.
+
+== Post Processing ==
+:include /nodes/cop/_parameter_descriptions#post_processing/:  
+
+@inputs
+    :include /nodes/cop/_input_descriptions#size_ref/:
+
+    pos:
+        An optional UV layer with a value that's used instead of the pixel's image coordinates for the noise.
+
+    time:
+        Each pixel uses this layer's value for the time.
+
+    octaves:
+        An optional octave amount that's multiplied by the __Max Octaves__ parameter.
+    
+    roughness:
+        An optional roughness amount that's multiplied by the __Roughness__ parameter.
+
+@outputs
+    noise:
+        The computed noise.
+
+@related
+- [Node:cop/worleynoise]
+- [Node:cop/randomrgb]
+- [Node:cop/randommono]

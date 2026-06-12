@@ -1,0 +1,115 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: fbikconfiguretargets
+#icon: SOP/kinefx-fbikconfiguretargets
+#tags: soprigging, rigging, motion, retargeting
+#since: 18.5
+
+= FBIK Configure Targets =
+
+"""Configures joint properties used by full-body inverse kinematics solvers."""
+
+This SOP generates point attributes (`fbik_targetconfig`) that specify the target skeleton's behavior when a full-body inverse kinematics solver is applied (for example, with the [Full Body IK SOP|Node:sop/kinefx--fullbodyik]).
+
+@attributes
+
+:include _kinefx_common#fbik_targetconfig:
+
+@parameters
+
+Offets:
+    Compute Offsets:
+        #id: computeoffsets
+        Set whether this node should be used to compute the offsets between the two input skeletons.
+
+    Use Rest Pose:
+        #id: userestpose
+        Use the pose stored in the specified __Rest Pose Attribute__ to compute the offsets. This is useful if either of the inputs have already been animated.
+
+    Rest Pose Attribute:
+        #id: restposeattrib
+        The matrix point attribute to use for computing the offsets between mapped points.
+
+    Source Rest Frame:
+        #id: srcrestframe
+        When __Use Rest Pose__ is disabled the node will use this frame as the reference pose on the __Source Skeleton__ when computing offsets. Typically this would be the frame containing the t-pose of the animation.
+
+    :include _kinefx_common#mapusing:
+    :include _kinefx_common#mappingattribname:
+    :include _kinefx_common#attribtomatch:
+
+Center Of Mass:
+    Add Center Of Mass Target:
+        #id: addcomtarget
+        Enable center of mass computations on the Physical Full-Body IK solver.
+
+        NOTE:
+            This will only affect the result when using the __Physical Full Body IK solver__. It will have no effect when using __FABRIK__.
+
+    Point Name:
+        #id: comtargetname
+        The name of the point on the __Source Skeleton__ to use as the COM target.
+
+    Weight:
+        #id: comweight
+        The importance of the COM target in the solve.
+        When multiple targets have the same priority level, targets with a higher relative weight are more likely to be reached.
+
+    Priority:
+        #id: compriority
+        Specify the COM Target's priority.
+        Targets from a lower priority level cannot interfere with targets from a higher priority level.
+
+Configurations:
+    The number of joint groups to configure.
+
+Group:
+    Specifies which points will be configured.
+
+=== Target Configuration ===
+
+Configures how the solver will attempt to reach the joint's target.
+These controls only take effect when the joint has a goal transform (for example, if the joint is [mapped|Node:sop/kinefx--mappoints] to a joint on the source skeleton).
+
+Weight:
+    Specifies the importance of the target.
+    When multiple targets have the same priority level, targets with a higher relative weight are more likely to be reached.
+
+Priority:
+    Specifies the target’s priority level.
+    Targets from a lower priority level cannot interfere with targets from a higher priority level.
+    For example, priority levels can be used to ensure that the feet remain planted when manipulating the upper body of a skeleton.
+
+Type:
+    Specifies whether the solver will attempt to match the target transform's position, orientation, or both.
+
+Set Depth:
+    Limits the number of parent joints that can be adjusted to achieve the goal transform, instead of affecting the entire chain above the joint.
+
+Depth:
+    The number of parent joints that can be adjusted to achieve the goal transform.
+
+Blend Offset Translates:
+    This parameter controls how much of the translation portion of the computed offsets to include in the solve. Setting this to `0` will cause the translations found in the offsets to be completely ignored.
+    This is useful when you want the target points to adhere closely to the position of their corresponding drivers on the __Source Skeleton__.
+
+@inputs
+
+Target Skeleton:
+    The target skeleton for the full body IK solve.
+
+Source Skeleton:
+    The source skeleton for the full body IK solve.
+    This input is optional and is passed through unmodified, but allows related nodes with two outputs (e.g. [Map Points|Node:sop/kinefx--mappoints]) to be easily chained together.
+
+@outputs
+
+Target Skeleton:
+    The target skeleton geometry with the `fbik_targetconfig` attribute added.
+
+Source Skeleton:
+    The source skeleton for the full body IK solve.
+
+@related
+- [Node:sop/kinefx--fullbodyik]

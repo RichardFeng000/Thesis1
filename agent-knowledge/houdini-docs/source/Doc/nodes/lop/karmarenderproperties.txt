@@ -1,0 +1,1135 @@
+#type: node
+#context: lop
+#internal: karmarenderproperties
+#icon: LOP/karmarenderproperties
+#since: 18.0
+
+#tags: rendering,karma
+
+= Karma Render Properties =
+
+"""Configure Render Settings for Karma."""
+
+The Karma Render Settings LOP creates [render vars|Node:lop/rendervar], a [render product|Node:lop/renderproduct] and a [render settings|Node:lop/rendersettings] primitive, configured for Karma.
+
+@parameters
+
+<!---
+    Parameter references are taken from 
+    lop/rendersettings.txt
+    lop/rendervar.txt
+    lop/renderproduct.txt
+    lop/karmastandardrendervars
+ --->
+
+Render Settings Primitive Path:
+    #id: primpath
+
+    This node creates a `RenderSettings` prim with the configuration you set up using the parameters. This is the scene tree path where this node will create the `RenderSettings` prim.
+
+Output Picture:
+    #id: picture
+
+    An output image filename (usually an `.EXR` file), or `ip` which renders the image in MPlay.
+    
+    Include `$F` in the file name to insert the frame number. This is necessary when rendering animation. See [expressions in file names|/render/expressions] for more information.
+
+:include rendersettings#camera:
+
+:include rendersettings#res_mode:
+
+:include rendersettings#resolution:
+
+Rendering Engine:
+    #id: engine
+
+    Select the rendering engine.
+
+    CPU:
+        Runs entirely on the CPU. Since this engine is entirely in software, it will _generally_ have more features and more correct output, however it is much slower than the [XPU engine|/solaris/karma_xpu].
+
+    XPU:
+        The [XPU engine|/solaris/karma_xpu] uses available CPU and GPU (graphics card hardware) resources. Since this engine inherits the limits of what can be done on a GPU, it will _generally_ lag behind the CPU engine in features, however it is much faster than the CPU engine.
+
+Simplified Shading:
+    #id: force_headlight
+
+    Disable all shading and lighting (render with one headlight on the camera). This might be useful for preview purposes if a shaded view is too slow to render.
+
+Primary Samples:
+    #id: samplesperpixel
+
+    The number of ray-samples sent through each pixel. More samples will result in a less noisy image. __Pixel Samples__ and __Primary Samples__ are the same.
+
+Path Traced Samples:
+    #id: pathtracedsamples
+
+    The number of ray-samples sent through each pixel when using the path
+    traced convergence mode.  More samples will result in a less noisy image.
+
+== Rendering == (rendering_tab)
+
+    === Sampling ===
+
+    ~~~ Secondary ~~~
+
+    Min Secondary Samples:
+        #id: varianceaa_minsamples
+
+        Minimum number of rays to cast in per-component variance anti-aliasing.
+
+    Max Secondary Samples:
+        #id: varianceaa_maxsamples
+
+        Maximum number of rays to cast in per-component variance anti-aliasing.
+
+    ~~~ Indirect Samples Quality ~~~
+
+    Diffuse Quality:
+        #id: diffusequality
+
+        This parameter acts as a multiplier on __Min Secondary Samples__ and __Max Secondary Samples__ for indirect diffuse component.
+
+    Reflection Quality:
+        #id: reflectquality
+
+        This parameter acts as a multiplier on __Min Secondary Samples__ and __Max Secondary Samples__ for indirect reflect component.
+
+    Refraction Quality:
+        #id: refractquality
+
+        This parameter acts as a multiplier on __Min Secondary Samples__ and __Max Secondary Samples__ for indirect refract component.
+
+    Volume Quality:
+        #id: volumequality
+
+        This parameter acts as a multiplier on __Min Secondary Samples__ and __Max Secondary Samples__ for indirect volume component.
+
+    SSS Quality:
+        #id: sssquality
+
+        This parameter acts as a multiplier on __Min Secondary Samples__ and __Max Secondary Samples__ for the SSS component.
+    
+    ~~~ Lights Quality ~~~
+
+    Light Sampling Mode:
+        #id: light_sampling_mode
+
+        Whether Karma should perform uniform sampling of lights or whether rendering should use the light tree. The light tree can be significantly
+        faster for scenes that have large numbers of lights.
+
+        Some lights cannot be added to the light tree, and will all be sampled by Karma:
+
+        * Dome Lights
+        * Distant Lights
+        * Point Lights
+        * Lights with Light Filters
+        * Lights with shaping controls (i.e. spot lights)
+
+    Light Sampling Quality:
+        #id: light_sampling_quality
+
+        This is a global control to improve sampling quality for all lights. This acts as a multiplier on the individual light quality controls.  Increasing the quality will improve direct light sampling as well as shadows/occlusion.
+
+    ~~~ Volumes and Opacity ~~~
+
+    Screendoor Samples:
+        #id: screendoorlimit
+
+        :fig:[Image:/images/render/mug/sampling/VolumeSamplingStochastic.jpg]
+
+        The number of transparent samples to be shaded as a ray travels through partially opaque objects. Increasing this value will result in less noise in partially opaque objects and is generally less costly than increasing Pixel samples, Volume Step Rate, or Min and Max ray samples. This parameter will not have any effect on noise from Indirect Sources however.
+
+    Volume Step Rate:
+        #id: volumesteprate
+
+        :fig:[Image:/images/render/mug/sampling_tab/VolumeQuality.jpg]
+
+        How finely or coarsely a volume is sampled as a ray travels through it. Volumetric objects are made up of 3-dimensional structures called Voxels, the value of this parameter represents the number of voxels a ray will travel through before performing another sample.
+
+        The default value is `0.25`, which means that every one of every four voxels will be sampled. A value of `1` means that all voxels are sampled and a value of `2` means that all voxels are sampled twice. Thi means that the volume step rate value behaves in a similar way to pixel samples, acting as a multiplier on the total number of samples for volumetric objects.
+
+        Keep in mind that increasing the volume step rate can dramatically increase render times, so it should only be adjusted when necessary. Also, while increasing the default from `0.25` can reduce volumetric noise, increasing the value beyond `1` will rarely see similar results.
+
+    === Limits === (limits_tab)
+
+    Diffuse Limit:
+        #id: diffuselimit
+
+        The number of times diffuse rays can propagate through your scene.
+
+        :fig:[Image:/images/render/mug/limits_tab/DiffuseLimit.jpg]
+
+        Unlike __Reflect Limit__ and __Refract Limit__, this parameter will increase the overall amount of light in your scene and contribute to the majority of global illumination. With this parameter set to values greater than `0`, diffuse surfaces will accumulate light from other objects in addition to direct light sources.
+
+        :fig:[Image:/images/render/mug/limits_tab/DiffuseLimitCompare.jpg]
+
+        In this example, increasing the __Diffuse Limit__ has a dramatic effect on the appearance of the final image. To replicate realistic lighting conditions, it is often necessary to increase the __Diffuse Limit__. However, since the amount of light contribution usually decreases with each diffuse bounce, increasing the __Diffuse Limit__ beyond `4` hardly improves the visual fidelity of a scene. Additionally, increasing the __Diffuse Limit__ can dramatically increase noise levels and render times.
+
+        :fig:[Image:/images/render/mug/limits_tab/DiffuseSubtleCompare.jpg]
+
+        :box:
+            #id: stochastic_limits
+
+            This is a float because all limits are stochastically picked per-sample, so for example you can set the diffuse limit to `3.25` and have 25% of the rays with a diffuse limit of `4` and 75% of rays with a diffuse limit of `3`.
+
+    Reflection Limit:
+        #id: reflectlimit
+
+        :fig:[Image:/images/render/mug/limits_tab/ReflectLimit.jpg]
+            The number of times a ray can be reflected in your scene.
+
+        :fig:[Image:/images/render/mug/limits_tab/ReflectSceneSetup.png]
+
+            This example shows a classic "Hall of Mirrors" scenario with the subject placed between two mirrors.
+
+        :fig:[Image:/images/render/mug/limits_tab/ReflectLimitCompare.jpg]
+
+            This effectively creates an infinite series of reflections.
+
+        :fig:[Image:/images/render/mug/limits_tab/ReflectSubtleCompare.jpg]
+
+            From this camera angle the reflection limits are very obvious and have a large impact on the accuracy of the final image. However, in most cases the reflection limit will be more subtle, allowing you to reduce the number of reflections in your scene and optimize the time it takes to render them.
+
+        Remember that the first time a light source is reflected in an object, it is considered a direct reflection. Therefore, even with __Reflect Limit__ set to `0`, you will still see specular reflections of light sources.
+
+        :include #stochastic_limits:
+
+    Refraction Limit:
+        #id: refractlimit
+
+        :fig:[Image:/images/render/mug/limits_tab/RefractLimit.jpg]
+
+            This parameter control the number of times a ray be refracted in your scene.
+
+        :fig:[Image:/images/render/mug/limits_tab/RefractSceneSetup.png]
+
+            This example shows a simple scene with ten grids all in a row.
+
+        :fig:[Image:/images/render/mug/limits_tab/RefractLimitCompare.jpg]
+
+            By applying a refractive shader, we will be able see through the grids to an image of a sunset in the background.
+
+        :fig:[Image:/images/render/mug/limits_tab/RefractSubtleCompare.jpg]
+
+            From this camera angle, in order for the image to be accurate, the refraction limit must match the number of grids that that are in the scene. However, most scenes will not have this number of refractive objects all in a row and so it is possible to reduce the refract limit without affecting the final image while also reducing the time it takes to render them.
+
+        :fig:[Image:/images/render/mug/limits_tab/RefractLimitSurfaces.jpg]
+
+            Keep in mind that this __Refract Limit__ refers to the number of surfaces that the ray must travel through, not the number of objects.
+
+        Remember that the first time a light source is refracted through a surface, it is considered a direct refraction. Therefore, even with __Refract Limit__ set to `0`, you will see refraction of light sources. However, since most objects in your scene will have at least two surfaces between it and the light source, direct refraction is often not evident in your final render.
+
+        :include #stochastic_limits:
+
+    Volume Limit:
+        #id: volumelimit
+
+        The number of times a volumetric ray can propagate through a scene. It functions in a similar fashion to the __Diffuse Limit__ parameter.
+
+        :fig:[Image:/images/render/mug/limits_tab/VolumeLimit.jpg]
+
+        Increasing the __Volume Limit__ parameter will result in much more realistic volumetric effects. This is especially noticeable in situations where only part of a volume is receiving direct lighting. Also, in order for a volumetric object to receive indirect light from other objects, the __Volume Limit__ parameter must be set above `0`.
+
+        :fig:[Image:/images/render/mug/limits_tab/VolumeLimitCompare.jpg]
+
+        With the __Volume Limit__ set to values greater than `0`, the fog volume takes on the characteristic light scattering you would expect from light traveling through a volume. However, as with the __Diffuse Limit__, the light contribution generally decreases with each bounced ray and therefore using values above `4` does not necessarily result in a noticeably more realistic image.
+
+        Also, increasing the value of this parameter can dramatically increase the amount of time spent rendering volumetric images.
+
+        :include #stochastic_limits:
+
+    SSS Limit:
+        #id: ssslimit
+
+        The number of times a SSS ray can propagate through a scene. It functions
+        in a similar fashion to the __Diffuse Limit__ parameter.
+
+        :include #stochastic_limits:
+
+    Color Limit:
+        #id: colorlimit
+
+        The maximum value a shading sample is allowed to contribute to an LPE image plane to reduce appearance of "fireflies" caused by undersampling of extremely bright light sources. Note that reducing this value can result in an overall reduction in the amount of light in your scene.
+
+    Shared Color Limit:
+        #id: colorlimitindlinked
+
+        When turned on, indirect bounces use __Color Limit__ value and __Indirect Color Limit__ parameter is ignored.
+
+    Indirect Color Limit:
+        #id: colorlimitindirect
+
+        Color limit applied to indirect bounce only. Note that this parameter is ignored unless __Shared Color Limit__ is turned off.
+
+    Russian Roulette Cutoff Depth:
+        #id: russianroulette_cutoff
+
+        Depth at which indirect rays start to get stochastically pruned based on ray throughput.
+
+    === Camera Effects ===
+
+    Enable Depth of Field:
+        #id: enable_dof
+
+        Turn on the depth of field rendering.
+
+    Enable Motion Blur:
+        #id: enablemblur
+
+        Whether to turn on motion blur. Changing this in the display options will require a restart of the render.
+
+    Per-object Motion Blur:
+        #id: mblur
+
+        Whether motion blur should be on or off for objects that don't explicitly have an opinion. If this is __On by default__, the parameters below let you set the defaults.
+
+    Transform Time Samples:
+        #id: xformsamples
+
+        The number of samples to compute when rendering _transformation_ motion blur over the shutter open time.  The default is 2 samples (at the start and end of the shutter time), giving one blurred segment.
+
+        :fig:[Image:/images/render/mug/blur/XFormSampleSimple.jpg]
+
+        If you have object moving and changing direction extremely quickly, you might want to increase the number of samples to capture the sub-frame direction changes.
+
+        :fig:[Image:/images/render/mug/blur/XFormSampleComplex.jpg]
+
+        In the above example, it requires 40 transformation samples to correctly render the complex motion that occurs within one frame. (This amount of change within a single frame is very unusual and only used as a demonstration.)
+
+        Transformation blur simulates blur by interpolating each object's transformation between frames, so it's cheap to compute but does not capture surface deformation. To enable blurring deforming geometry, increase [Karma:karma:object:geosamples].
+
+    Geometry Time Samples:
+        #id: geosamples
+
+        The number of sub-frame samples to compute when rendering _deformation_ motion blur over the shutter open time. The default is 1 (sample only at the start of the shutter time), giving *no* deformation blur by default. If you want rapidly deforming geometry to blur properly, you must increase this value to 2 or more. Note that this value is limited by the number of sub-samples available in the USD file being rendered.  An exception to this is the USD Skel deformer which allows.
+
+        "Deformation" may refer to simple transformations at the Geometry (SOP) level, or actual surface deformation, such as a character or object which changes shape rapidly over the course of a frame.
+
+        :fig:[Image:/images/render/mug/blur/GeoTimeSamplesSimple.jpg]
+
+        Objects whose deformations are quite complex within a single frame will require a higher number of Geo Time Samples.
+
+        :fig:[Image:/images/render/mug/blur/GeoTimeSamples.jpg]
+
+        Deformation blur also lets you blur _attribute change_ over the shutter time. For example, if point colors are changing rapidly as the object moves, you can blur the `Cd` attribute.
+
+        Increasing the number of Geo Time Samples *can have an impact* on the amount of memory Karma uses.  For each additional Sample, Karma must retain a copy of the geometry in memory while it samples across the shutter time. When optimizing your renders, it is a good idea to find the minimum number of Geo Time Samples necessary to create a smooth motion trail.
+
+        Deformation blur is ignored for objects that have [Velocity motion blur|/render/blur#velocity] turned on.
+
+    Velocity Blur:
+        #id: vblur
+
+        This parameter lets you choose what type of _geometry velocity blur_ to do on an object, if any. Separate from _transform blur_ and _deformation blur_, you can render motion blur based on point movement, using attributes stored on the points that record change over time. You should use this type of blur if the number points in the geometry changes over time (for example, a particle simulation where points are born and die).
+
+        If your geometry changes topology frame-to-frame, Karma will not be able to interpolate the geometry to correctly calculate Motion Blur. In these cases, motion blur can use a `velocities` and/or `accelerations` attribute which is consistent even while the underlying geometry is changing. The surface of a fluid simulation is a good example of this. In this case, and other types of simulation data, the solvers will automatically create the velocity attribute.
+
+        NOTE: 
+            In Solaris, `velocities`, `accelerations`, and `angularVelocities` attributes are equivalent to `v`, `accel`, and `w` in SOPs, respectively.
+
+        No Velocity Blur:
+            Do not render motion blur on this object, even if the renderer is set to allow motion blur.
+
+        Velocity Blur:
+            To use velocity blur, you must compute and store point velocities in a point attribute `velocities`. The renderer uses this attribute, if it exists, to render velocity motion blur (assuming the renderer is set to allow motion blur). The `velocities` attribute may be created automatically by simulation nodes (such as particle DOPs), or you can compute and add it using the [Point velocity SOP|Node:sop/pointvelocity].
+
+            The `velocities` attribute value is measured in Houdini units per second.
+
+        Acceleration Blur:
+            To use acceleration blur, you must compute and store point acceleration in a point attribute `accelerations`. The renderer uses this attribute, if it exists, to render multi-segment acceleration motion blur (assuming the renderer is set to allow motion blur). The `accel` attribute may be created automatically by simulation nodes, or you can compute and add it using the [Point velocity SOP|Node:sop/pointvelocity].
+
+            When Acceleration Blur is on, if the geometry has a _angular velocity_ attribute (`w`), rapid rotation will also be blurred. This should be a vector attribute, where the components represent rotation speeds in radians per second around X, Y, and Z.
+
+        When this is set to "Velocity Blur" or "Acceleration Blur", deformation blur is not applied to the object. When this is set to "Acceleration Blur", use the [Karma:karma:object:geosamples] property to set the number of acceleration samples.
+
+        :col:
+            :fig:[Image:/images/render/motionblur_velocity.jpg]
+                """Velocity motion blur used the velocity attribute (`velocities`) to do linear motion blur."""
+        :col:
+            :fig:[Image:/images/render/motionblur_acceleration.jpg]
+                """Acceleration motion blur uses the change in velocity to more accurately blur objects turning at high speed."""
+        :col:
+            :fig:[Image:/images/render/motionblur_angular_acceleration.jpg]
+                """Angular acceleration blur works with object spin, such as these fast-spinning cubes."""
+
+    Instance Velocity Blur:
+        #id: instance_vblur
+
+        When defining motion blur on instances, the transform of each instance can be blurred in addition to any motion blur occurring on the prototype.  This option controls how the instance will compute the motion blur of the transform on each instance.  For example, when instancing prototypes to a particle system, you'd likely want to use velocity blur to compute motion blur (the transform on the prototype would be blurred by the velocity on the particles).
+
+        No Velocity Blur:
+            Use deformation blur of the instance to compute the blur on the transform.
+
+        Velocity Blur:
+            To use velocity blur, the instance must be a point instancer with velocity attributes on the points.
+
+            The `velocities` attribute value is measured in Houdini units per second.
+
+        Acceleration Blur:
+            To use acceleration blur, the instance must be a point instancer with point velocities and acceleration values.  The renderer uses this attribute, if it exists, to render multi-segment acceleration motion blur (assuming the renderer is set to allow motion blur). The `accel` attribute may be created automatically by simulation nodes, or you can compute and add it using the [Point velocity SOP|Node:sop/pointvelocity]; this will be converted to `accelerations` when the SOP geometry is converted to USD.
+
+    Instance Motion Samples:
+        #id: instance_samples
+
+        When motion blur on instances is computed using __Acceleration Blur__ or __Deformation Blur__, this parameter specifies the number of motion segments used for motion blur.
+
+    Motion Blur Style:
+        #id: blurstyle
+
+        Defines the type of motion blur. The default __Rotation Blur__ is suited for most applications, esp. spinning wheels or rotor blades, but also almost any other type of motion. __Linear Blur__ is only required in very rare cases.
+
+    Instance Velocity Blur Scale:
+        #id: volumevblurscale
+
+        Velocity multiplier used to reduce or exaggerate amount of motion blur on volumes.
+
+    Disable Image Blur:
+        #id: image_blur
+
+        If you turn this off, Karma still calculates velocities (and the velocities can be stored in an AOV), but it sends all camera rays at shutter open, so the image will not have any apparent motion blur. This may be useful if you simply don't want any motion blur to create a certain visual effect.
+
+    === Geometry and Shading ===
+
+    Render Points as:
+        #id: point_style
+
+        When rendering point clouds, they can be rendered as camera oriented discs, spheres or discs oriented to the normal attribute.
+
+    Render Curves as:
+        #id: curve_style
+        
+        When rendering curves, they can be rendered as ribbons oriented to face the camera, rounded tubes or ribbons oriented to the normal attribute attached to the points.
+
+    Override Curve Basis:
+        #id: curve_basis
+
+        USD supports __Curve Basis__ types that may not be supported directly in Houdini.  In some cases, you may want to override the Houdini curve basis. For example, if you have linear curves in Houdini, you may want to render them with a Bezier, B-Spline or Catmull-Rom basis.  This menu will force Karma to override the basis that's tied to the USD primitives.
+
+        Note that the topology of the curves must match the target basis.  For example, when selecting any cubic curve basis, every curves must have at least 4 vertices.  For the Bezier basis, curves must have `4+3*N` vertices.
+
+    Cull Backfaces:
+        #id: cull_backface
+
+        If enabled, geometry that are facing away from the camera are not rendered.
+
+    Enable Caustics:
+        #id: causticsenable
+
+        Allows evaluation of glossy BSDF that's seen by indirect diffuse bounce. This is a brute-force solution which may require significant number of diffuse rays to resolve, especially if __Caustics Roughness Clamp__ parameter is set to very small value or Indirect Guiding feature is disabled.
+
+    Caustics Roughness Clamp:
+        #id: causticsroughnessclamp
+
+        Increasing this value can make caustics less noisy at the cost of accuracy.
+
+        NOTE:
+            Roughness clamp only works with GGX BSDF and may not have any effect with Phong, cone, or specular BSDFs.
+
+    ~~~ Shading ~~~
+
+    Ray Bias:
+        #id: raybias
+
+        The minimum distance used when testing if _secondary rays_ from a surface intersect with other objects in the scene. The distance is measure from surface along the direction of the ray. Objects within the ray bias distance are ignored.
+
+    Automatic Ray Bias:
+        #contentfrom: /nodes/lop/rendersettings#id=karma:global:autoraybias
+
+    Constrain by Maximum Roughness:
+        #id: constrainmaxrough
+
+        Roughness parameter in GGX BSDFs are clamped by the maximum roughness value propagated down the ray chain in pathtracing. Enabling this option can cut out a lot of noise in indirect specular (in particular, cases where glossy surface is reflected by a rough specular surface) at the cost of a bit of accuracy.
+
+    Automatic Headlight Creation:
+        #id: autoheadlight
+
+        If there are no lights in the scene, a headlight is created by default. To disable, turn off this checkbox.
+
+    ~~~ Dicing ~~~
+
+    Dicing Camera:
+        #id: dicingcamera
+
+        Specifies a camera that is used for dicing complicated surfaces.  This can provide consistent dicing of surfaces when the viewing camera is moving.
+
+    Offscreen Quality:
+        #id: offscreenquality
+
+        This parameter controls the shading quality scale factor for geometry that is not directly visible to the camera. For geometry that is outside the field of view (i.e. visible only to secondary rays), karma will smoothly reduce the shading quality based on the angle between the geometry and the edge of the viewing frustum.  Smaller values can increase performance particularly in scenes where the camera is within the displacement bound of nearby geometry, where it permits the hidden primitives to be diced more coarsely than those that are directly visible.
+
+    Dicing Quality Scale:
+        #id: dicingqualityscale
+
+        This parameter is a global multiplier for dicing quality of all objects.
+
+
+== Image Output == (image_output_tab)
+
+    === AOVs (Render Vars) ===
+
+        In USD, a `RenderVar` prim (for example, `/Render/Products/Vars/diffuse`) configures an AOV (arbitrary output variable) to generate during rendering. AOVs are extra "channels" of per-pixel data you can add to the image output (for image formats that support multiple channels per pixel, such as `.exr`).
+
+        By default, this node generates `beauty`, `diffuse`, `glossy reflection`, `volume`, `depth`, `UV` and `normal` AOVs.
+
+        The checkboxes in this section represent commonly used AOVs. You can also create custom AOVs (in the __Extra Render Vars__ section) from [light path expressions|/render/lpe], material outputs, geometry primvars, and other sources.
+
+        Import Render Vars from Second Input:
+            #id: importsecondaryinputvars
+
+            Finds `RenderVar` prims in this node's second input and adds them to this stage, so they add to the list of render vars to generate. This allows other LOP nodes (such as [Background Plate|Node:lop/backgroundplate]) to "offer" render vars related to that node to be generated.
+
+        Import Render Products from Second Input:
+            #id: importsecondaryproducts
+
+            Finds RenderProduct prims in this node's second input and adds them to this stage, so they add to the list of products to generate. This allows other LOP nodes to "offer" products related to that node to be generated.
+
+        Pixel Filter:
+            #id: pixelfilter
+
+            Specifies the distribution of samples over pixels.  A box filter will distribute samples randomly over the interior of each individual pixel.  A Gaussian filter will distribute samples in a disk around the pixel center, but with a Gaussian distribution (instead of a uniform distribution).
+
+        Pixel Filter Size:
+            #id: pixelfiltersize
+
+            This is the size of the Pixel Filter.  A Gaussian filter with a filter size of `1.8` will be slightly less blurry than a Gaussian filter with a filter size of `2.0`.
+
+        The following checkbox is available next to each common render var:
+
+        <!-- Explain this parameter once here, and allow all the copies of it below
+             to pick up this definition by label (DO NOT give this an ID) -->
+
+        Split Per LPE Tag:
+            When this is on, the renderer creates additional AOVs specific to each tagged light. To manage LPE Tags for lights, use the [LPE Tag LOP|Node:lop/lpetag].
+
+        ==== Component Level Output ====
+
+            :include karmastandardrendervars#lpeaovlimit:
+
+            :include karmastandardrendervars#omitlpes:
+
+            Output Colorspace:
+                #id: outputcs
+
+                Specify the [OCIO|/solaris/ocio] color output space for the component.
+
+            ~~~ Beauty ~~~
+
+                :include karmastandardrendervars#beauty:
+
+                Pixel Filter:
+                    #id: beautyfilter
+
+                    You can use [Solaris filter syntax|/solaris/support/filters] in this parameter to filter the sample values. The default `["ubox", {}]` simply averages all the sample values within each pixel.
+
+                :include karmarenderproperties#outputcs:
+
+                :include karmastandardrendervars#beautyunshadowed:
+
+            ~~~ Diffuse ~~~
+
+                :include karmastandardrendervars#combineddiffuse:
+
+                :include karmastandardrendervars#directdiffuse:
+
+                :include karmastandardrendervars#indirectdiffuse:
+
+                :include karmastandardrendervars#combineddiffuseunshadowed:
+
+                :include karmastandardrendervars#directdiffuseunshadowed:
+
+                :include karmastandardrendervars#indirectdiffuseunshadowed:
+
+            ~~~ Reflections and Refractions ~~~
+
+                :include karmastandardrendervars#combinedglossyreflection:
+
+                :include karmastandardrendervars#directglossyreflection:
+
+                :include karmastandardrendervars#indirectglossyreflection:
+
+                :include karmastandardrendervars#glossytransmission:
+
+                :include karmastandardrendervars#coat:
+
+            ~~~ Lights and Emission ~~~
+
+                :include karmastandardrendervars#combinedemission:
+
+                :include karmastandardrendervars#directemission:
+
+                :include karmastandardrendervars#indirectemission:
+
+                :include karmastandardrendervars#visiblelights:
+
+            ~~~ Volume ~~~
+
+                :include karmastandardrendervars#combinedvolume:
+
+                :include karmastandardrendervars#directvolume:
+
+                :include karmastandardrendervars#indirectvolume:
+
+            ~~~ SSS ~~~
+
+                :include karmastandardrendervars#sss:
+
+            ~~~ Albedo ~~~
+
+                :include karmastandardrendervars#albedo:
+
+            ~~~ Ambient Occlusion ~~~
+
+                :include karmastandardrendervars#ambientocclusion:
+
+
+        ==== Ray Level Output ====
+
+            <!---
+
+            :include karmastandardrendervars#rayorigin:
+
+            :include karmastandardrendervars#raydirection:
+
+            :include karmastandardrendervars#shuttertime:
+
+            :include karmastandardrendervars#near:
+
+            :include karmastandardrendervars#far:
+
+            :include karmastandardrendervars#mask:
+
+            :include karmastandardrendervars#contribution:
+
+            :include karmastandardrendervars#hitstack:
+
+            :include karmastandardrendervars#flags:
+
+
+            :include karmastandardrendervars#hitdist:
+
+            --->
+            :include karmastandardrendervars#position:
+
+            :include karmastandardrendervars#hitP_camera:
+
+            :include karmastandardrendervars#depth:
+
+            :include karmastandardrendervars#element:
+
+            :include karmastandardrendervars#primid:
+
+            :include karmastandardrendervars#uv:
+
+            :include karmastandardrendervars#dPdz:
+
+            :include karmastandardrendervars#hitN:
+
+            :include karmastandardrendervars#hitN_camera:
+
+            :include karmastandardrendervars#hitN_facing:
+
+            :include karmastandardrendervars#hitN_facingratio:
+
+            :include karmastandardrendervars#hitNg:
+
+            :include karmastandardrendervars#hitNg_camera:
+
+            :include karmastandardrendervars#hitNg_facing:
+
+            :include karmastandardrendervars#hitNg_facingratio:
+
+            :include karmastandardrendervars#motionvectors:
+
+            :include karmastandardrendervars#velocity:
+
+
+        ==== Extra Render Vars ====
+
+            Render Vars:
+                #id: extrarendervars
+
+                Use this multiparm to add custom AOVs (render vars) to the image output.
+
+            :include rendervar#enable:
+
+            ~~~ Render Vars ~~~
+
+            :include rendervar#name:
+
+            :include rendervar#format:
+
+            :include rendervar#multiSampled:
+
+            :include rendervar#clearValue:
+
+            :include rendervar#dataType:
+
+            :include rendervar#sourceName:
+
+            :include rendervar#sourceType:
+
+            ~~~ Karma ~~~
+
+            :include karmarenderproperties#beautyfilter:
+
+            Cryptomatte:
+                #id: cryptomatte
+
+                Enable this to turn this image plane into Cryptomatte layer. See [Cryptomatte|/solaris/support/cryptomatte] for more info.  
+
+            Overlap Limit:
+                #id: cryptomatterank
+
+                Maximum number of IDs that can be stored in a single pixel. A value of 6 is recommended.
+
+            Manifest File:
+                #id: cryptomattesidecar
+
+                Optional external manifest file. It will be saved into same directory as the render product. If this path is unspecified, the manifest will be embedded into render product as metadata.
+
+            :include karmarenderproperties#outputcs:
+
+    === Filters === (filters)
+
+        ~~~ Image Filters ~~~
+
+        Denoiser:
+            #id: denoise
+            
+            Choose a denoiser to run on the finished image output, or __No Denoiser__. This utility currently supports [Intel Open Image Denoise|https://openimagedenoise.github.io] (included with Houdini) and the [NVIDIA OptiX Denoiser|https://developer.nvidia.com/optix-denoiser] (must be installed separately). You must be on a supported platform and have the chosen denoising library installed for this to work.
+
+            TIP:
+                You can also run the Intel OIDN exclusively on the CPU using the `idnoise` tool's `--oidn-cpu` option, for example `idenoise --oidn-cpu input.exr output.exr`. This will prevent OIDN from failing when it's running out of VRAM.
+
+            The NVIDIA OptiX Denoiser only works with NVIDIA cards. It is now included with the NVIDIA driver (version 435 or later).
+
+            Karma uses a blue noise distribution. This noise type works better with denoisers, because it has randomization only in high frequencies, while some other noise have randomization in all frequencies. When blue noise is blurred, the high frequency noise is removed and leaves the lower frequencies of the image intact.
+
+        Use Albedo:
+            #id: usealbedo
+
+            Some denoising libraries can use albedo to get a better sense of the image, guiding how and where it reduces noise.
+
+        Use N Input:
+            #id: useninput
+
+            Some denoising libraries can use normals to get a better sense of the image, guiding how and where it reduces noise.
+        <!---
+        Use Gl Input:
+            #id: useglinput
+        --->
+
+        AOVS:
+            Space-separated list of AOVs to run the denoiser on.
+
+        Tone Map:
+            #id: tonemap
+
+            The basic idea behind tone mapping is the conversion from HDR real world luminances to LDR display values, i.e. for making images displayable on monitors. Another aspect is to simulate a particular film look. Film material is designed to have a certain "response" to light to enhance contrast and colors, represented as a characteristic curve. A filmic tone mapping curve is subdivided into toe, shoulder and linear sections for an image's dark, bright, and mid tones. Houdini provides several common operators for filmic tone mapping and each operator applies a specific S-shaped tone mapping curve.
+
+            * __Reinhard__, __Ward__ and __Aces__ don't provide any further parameters to adjust the toe, shoulder and linear sections.
+            * __Hable__, __Hable2__ and __Unreal__, however, have specific parameters for customizing the curve.
+
+            TIP:
+                The external links below provide more information about tone mapping
+
+                * [Unreal|https://docs.unrealengine.com/4.26/en-US/RenderingAndGraphics/PostProcessEffects/ColorGrading/]
+                * [Hable2|https://docs.arnoldrenderer.com/display/A5AFHUG/Imager+Tonemap?desktop=true&amp&macroName=multiexcerpthttp://filmicworlds.com/blog/filmic-tonemapping-with-piecewise-power-curves/]
+                * [ACES|https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/]
+
+        Tonemap Curve:
+            #id: tonemapcurve
+
+            Tone map curves apply to the __Reinhard__, __Unreal__, __Aces__ and __Hable__ operators. The curve is a visual representation of the mathematical model of each operator. You can fine-tune tone mapping through the curve's control points. 
+
+        AOVs:
+            #id: tonemap_aovs
+
+            Space-separated list of AOVs that will be affected by the chosen __Tone Map__ operator.
+
+        Toe:
+            #id: tonemap_toe
+
+            This parameter applies to the __Hable__, __Hable2__ and __Unreal__ operators and ranges between `0` and `1`. The default values for __Hable__ and __Hable2__ is `0.5`. For __Unreal__, the default value is `0.55`. The value controls the strength (curvature) of the toe segment in dark areas. Higher values create a darker image, smaller values brighten the dark tones.
+
+        Shoulder:
+            #id: tonemap_shoulder
+
+            This parameter applies to the __Hable__, __Hable2__ and __Unreal__ operators and ranges between `0`and `1`. The default values for __Hable__ and __Hable2__ is `0.5`. For __Unreal__, the default value is `0.26`. __Shoulder__ controls to curve's amount of curvature for bright tone values. The value affects where the shoulder curve starts in the graph: a value of `1` means that the shoulder starts exactly where the toe ends.
+
+        Slope:
+            #id: tonemap_slope
+
+            This parameter applies to the __Unreal__ operator and ranges between `0` and `1`. The default value is `0.88`. Controls the tone mapping curve's steepness, where higher settings (steeper curve) make the image darker and increase contrast; smaller values brighten the image and make it pale.
+
+        Linear:
+            #id: tonemap_linear
+
+            This parameter applies to the __Hable__ operator and ranges between `0` and `2`. The default value is `0.3`. Tones in the linear section should not (or hardly) change during the tone mapping process and represent the image's original tones. The __Linear__ value describes the distance between toe and shoulder. Higher values mean that the tow and shoulder sections become smaller, while more tones remain unchanged: the overall curve becomes more linear.
+
+        Linear Angle:
+            #id: tonemap_linearangle
+
+            This parameter applies to the __Hable__ operator and ranges between `0` and `1`. The default value is `0.1`. Here you control the slope of the linear part of the tone mapping curve.
+
+        Toe Length:
+            #id: tonemap_toelength
+
+            This parameter applies to the __Hable2__ operator and ranges between `0` and `1`.  The default value is `0.5`. A small value creates a short toe section that quickly transitions into the linear section. A value of `0` eliminates the toe, and value of `1` means the toe takes up half the curve. Note that there are two ways to disable the toe: you can either set __Toe Length__ or __Toe__ to `0`.
+
+        Shoulder Length:
+            #id: tonemap_shoulderlength
+
+            This parameter applies to the __Hable2__ operator and ranges between `0` and `1`.  The default value is `0.5`. __Shoulder Length__ describes how many F stops you want to add to the dynamic range of the curve. Here you control the transition point from the linear section to the shoulder section.
+
+        Shoulder Angle:
+            #id: tonemap_shoulderangle
+
+            This parameter applies to the __Hable2__ operator and ranges between `0` and `1`.  The default value is `1`. Here you control how much overshoot you want to add the curve's shoulder.
+
+        OCIO:
+            #id: ocio
+
+            [OCIO|/solaris/ocio] image filters can be added to various render vars/image planes. 
+
+        Enable:
+            #id: enableocio
+
+            Enables the OCIO image filter defined below.
+
+        Planes:
+            #id: ocioplanes
+
+            The render var names to which the OCIO image filter will be applied.
+
+        Output Space:
+            #id: ociooutputspace
+
+            Specify the OCIO color output space the image filter will apply.
+
+        Input Space:
+            #id: ocioinputspace
+            
+            In most cases this should be left at `data`. There may be some strange case where the source of the AOV is already in a defined color space, in which case you can specify the source space here.
+
+        Looks:
+            #id: ociolooks
+
+            Space-separated list of looks to apply to the finished image. A "look" is a named OCIO color transform, usually intended to achieve an artistic effect. See the OCIO documentation for more information.
+
+
+        ~~~ Sample Filters ~~~
+
+        Color Limits:
+            #id: colorlimits
+
+            A color limit clamps the value a shading sample is allowed to contribute to an LPE image plane, to reduce appearance of "fireflies" caused by undersampling of extremely bright light sources. This multiparm lets you apply separate limits to different sets of render vars.
+
+        Enable:
+            #id: enablecolorlimits
+
+            Enables the color limit sample filter defined below.
+
+        Planes:
+            #id: colorlimitplanes
+
+            A space-separated list of AOV names to which this color limit will be applied.
+
+        Limit:
+            #id: colorlimitlimit
+
+            The maximum value a shading sample is allowed to contribute to these AOVs.
+
+
+    === Aspect Ratio ===
+
+        :include rendersettings#aspectRatioConformPolicy:
+
+        :include rendersettings#dataWindowNDC:
+
+        :include rendersettings#pixelAspectRatio:
+
+
+    === Meta Data ===
+
+        Artist:
+            #contentfrom: renderproduct#driver:parameters:husk:artist
+        Comment:
+            #contentfrom: renderproduct#driver:parameters:husk:comment
+
+        Hostname:
+            #contentfrom: renderproduct#driver:parameters:husk:hostname
+
+        EXR Compression:
+            #contentfrom: renderproduct#driver:parameters:husk:OpenEXR:compression
+
+
+== Deep Output == (deep_output_tab)
+
+Deep Camera Map:
+    #id: dcm
+
+    Generate a deep camera map image recording depth.
+
+    Deep camera maps are rendered images, where semi-transparent areas (such as volumes) between the camera and the nearest opaque surface are stored with depth information. Each pixel in the image is represented as a curve describing how the transparency value changes across the depth of the scene. This allows you to composite rendered images and have the semi-transparent areas blend correctly according to their depth.
+
+DCM Filename:
+    #id: dcmfilename
+
+    The filename to save the deep camera map image to (this should be an `.exr` file).
+
+    Include `$F` in the file name to insert the frame number. This is necessary when rendering animation. See [expressions in file names|/render/expressions] for more information.
+
+DCM Render Vars:
+    #id: dcmvars
+
+    Space separated list of RenderVar _prim paths_ (_not_ a list of AOV names). These must be the fully qualified path to the RenderVar prim and the render var name. You can use patterns to match multiple prims. The default is `/Render/Products/Vars/*`, which matches all prims in the branch where Houdini usually creates RenderVar prims. You can also leave this field empty to omit all RenderVars and only include alpha and depth planes (like a Deep Shadow Map).
+
+DCM Compression:
+    #contentfrom: renderproduct#karma:product:dcmcompression
+
+DCM Of Size:
+    #contentfrom: renderproduct#karma:product:dcmofsize
+
+DCM Z-Bias:
+    #contentfrom: renderproduct#karma:product:dcmzbias
+
+
+== Advanced == (advanced_tab)
+
+    Set as Default Render Settings Prim:
+        #id: setlayerrendersettings
+
+        A layer in USD can define a default render settings primitive for `husk` or other tools to use when rendering.
+
+    === Sampling === (advanced_sampling_tab)
+
+    Convergence Mode:
+        #id: convergence_mode
+
+        When set to Path Traced, maximum of 1 indirect ray is generated per bounce. When set to __Automatic__, the number of indirect rays is calculated based on initial noise estimate, target noise threshold, and the maximum number of camera rays. Also note that under __Automatic__ mode, number ofsamples for direct lighting is adjusted based on noise estimate as well.
+
+    ~~~ Primary Samples ~~~
+
+    Pixel Oracle:
+        #id: pixeloracle
+
+        When rendering, a Pixel Oracle tells karma which pixels need additional sampling and which pixels are converged. This parameter tells karma which oracle to use.
+
+        `uniform`:
+            Uniformly distribute rays to each pixel.  Each pixel will always get the same number of ray-samples.
+
+        `variance`:
+            Distribute rays based on variance in the rendered image.
+
+    Minimum Samples:
+        #id: oracle_minsamples
+
+        The minimum number of camera rays (primary samples) for each pixel.
+
+    Plane:
+        #id: oracle_plane
+
+        The AOV to use to measure variance.
+
+    Variance Threshold:
+        #id: oracle_variance
+
+        The amount of variance that triggers more rays.
+
+    Random Seed:
+        #id: randomseed
+
+        Variance sampling involves some randomness. You can change this number to get slightly different results.
+
+    OCIO Transform:
+        #id: oracle_ociomode
+
+        Whether to apply an OCIO transform to the pixels before measuring variance.
+
+        Disabled:
+            Do not apply an OCIO transform.
+
+        Display View:
+            Transform to the color space of a display.
+
+        Explicit:
+            Transform to a named color space.
+
+    ~~~ Secondary Samples ~~~
+
+    Noise Level:
+        #id: varianceaa_thresh
+        
+        Noise threshold to determine the number of indirect rays cast for indirect bounce when the __Convergence Mode__ is set to __Automatic__. Decreasing this threshold (for example, to `0.001`) will theoretically send more indirect rays and decrease noise, however the "extra" rays will likely be cancelled out by the __Max Ray Samples__ parameter. The correct way to decrease noise is to increase the number of samples per pixel, rather than change this threshold.
+
+        If you are using __Variance Pixel Oracle__, you should set the same value for both threshold parameters. Setting the oracle's threshold lower may make the indirect component reach its threshold sooner and cast fewer indirect rays, but the oracle decides to cast more expensive camera rays because the amount of final noise in the beauty pass is higher than the oracle's threshold.
+
+    Enable Indirect Guiding:
+        #id: guiding_enable
+        
+        When turned on, Karma does a pre-render to roughly estimate of the light in the scene, and uses that to guide indirect diffuse rays, rather than just relying on the BSDF sampling distribution. This can improve "difficult" lighting (for example, caustics, and mostly indirect lighting), but can make "easy" lighting noisier. Before using this, you can try rendering direct and indirect AOVs to see where the noise is. If the noise is mostly caused by the direct lighting, there's no point in turning on path guiding.
+
+    <!---
+    Display:
+        #id: oracle_ociodisplay
+
+        When __OCIO Transform__ is __Display View__, the display to transform to before measuring variance.
+
+    View:
+        #id: oracle_ocioview
+
+        When __OCIO Transform__ is __Display View__, the view to transform to before measuring variance.
+
+    Color Space:
+        #id: oracle_ociocolorspace
+
+        When __OCIO Transform__ is __Explicit__, the color space to transform to before measuring variance.
+    --->
+
+    === Checkpointing === (checkpointing_tab)
+
+    Output Checkpoint Files:
+        #id: outputcheckpoint
+
+        When this is on, Karma will periodically write out image tile data to a checkpoint file.  If the process is terminated before completing the render, you can resume it by turning on __Resume from Checkpoint__ and restarting.
+
+    Checkpoint File:
+        #id: productName
+
+        When __Output checkpoint files__ is on, the name of the checkpoint file to write to. The default (`$HIP/render/$HIPNAME.$OS.$F4.checkpoint`) puts the checkpoint file inside a `render` directory next to the current scene file, and includes the base name of the current scene file (`$HIPNAME`), this node's name (`$OS`), and the render frame (`$F`) in the filename to help avoid two processes trying to use the same checkpoint file at the same time.
+
+    Save Frequency:
+        #id: savefrequency
+
+        When __Output checkpoint files__ is on, Karma waits this number of seconds between writing out a checkpoint file. The default is `60`.
+
+    Resume From Checkpoint:
+        #id: resume
+
+        If this is on and you start a render and the renderer notices there is a valid checkpoint file, it will try to resume rendering from that checkpoint. If you want to restart the render from the beginning, you can turn this off or just delete the checkpoint file(s).
+
+
+    === Buckets and Caching === (tiles_and_caching_tab)
+
+    Image Mode:
+        #id: imagemode
+
+        Determines how the image will be rendered.
+
+        Progressive:
+            The entire image will be progressively rendered, so the whole image resolves at the same time.  This mode gives you a sense of what the whole image will look like without waiting for the render to complete.
+
+        Bucket:
+            Each bucket renders to completion before advancing to the next bucket.  This mode  lets you see what the final quality will be like without waiting for the whole image to render. This mode isn't available with __Enable Indirect Guiding__ turned on.
+
+    Progressive Passes:
+        #id: progressivepasses
+
+        When rendering in bucket mode (see `imagemode`), this is the number of progressive passes over the image to perform before switching to bucket mode.
+
+    Bucket Size:
+        #id: bucketsize
+
+        Karma breaks down an image into multiple buckets for rendering. This is the side length (in pixels) of the square bucket. The default is 32, specifying a 32 pixel x 32 pixel bucket. Threads operate at the bucket level, so it might be useful to lower the bucket size if there are only a few buckets that are particularly expensive. That way the expensive areas can be divided across more threads.
+
+        For example, if the image is mostly empty, but there's a distant object that fits within single 32 x 32 bucket, then that object will only be rendered using 1 thread. If you switch to a 16 x 16 bucket, then the object might be split across 4 buckets and have 4 threads working on it.
+
+        Ideally changing the bucket size doesn't change the results, but Karma measures variance across pixels within the current bucket, so if you set it to a low value, for example 4, Karma only has `4 x 4 = 16` pixels to look at, so Karma will tend to make very poor variance estimates. This can show up as black pixels, where pixel rendering terminated prematurely due to a bad variance estimate.
+
+    Bucket Order:
+        #id: bucketorder
+
+        Specifies which buckets are rendered first. Values can be:
+
+        Middle:
+            Buckets start from the middle of the image.
+        Top:
+            Buckets at the top of the image are rendered first.
+        Bottom:
+            Buckets at the bottom of the image are rendered first.
+        Left:
+            Buckets at the left side of the image are rendered first.
+        Right:
+            Buckets at the right side of the image are rendered first.
+
+        NOTE:
+            When rendering to [Mplay|/mplay/], the user can click to focus on an area to render. Click to focus is not available with __Enable Indirect Guiding__ turned on.
+
+    Cache Limit:
+        #id: :usecacheratio
+
+        Whether to use a fixed size cache (`karma:global:cachesize`) or whether to use a proportion of physical memory (`karma:global:cacheratio`).
+
+    Cache Memory Ratio:
+        #id: cacheratio
+
+        The proportion of physical memory Karma will use for its unified cache.
+
+        For example, with the default `vm_cacheratio` of `0.25` and 16 Gb of
+        physical memory, Karma will use 4 Gb for its unified cache.
+
+        The unified cache stores dynamic, unloadable data used by the render
+        including the following:
+
+        * 2D `.rat` texture tiles
+        * 3D `.i3d` texture tiles
+        * 3D `.pc` point cloud pages (when not preloaded into memory)
+
+        Note: This value is only used for off-line rendering, not IPR.
+
+
+    === Driver === (driver_tab)
+
+    Cancel Render if Missing Texture is Discovered:
+        #id: abortmissingtexture
+
+        Turning on this option will cause Karma to stop the render with an error if it encounters a missing texture map
+
+    Cancel Render if No Working GPU Devices are Discovered:
+        #id: abortnogpudevice
+
+        Turning on this option will cause Karma to stop the render with an error if no working GPU devices are discovered.
+
+    === Component Labels === (component_labels_tab)
+
+    Export Componetents:
+        #id: exportcomponents
+
+        A space-separated list of shading component names that will be computed for export. If you have defined new component labels in your materials, these can be added to the list so that they are exported for per-component export planes. If you are not using some components, remove them from the list to improve render efficiency.
+
+        PBR light exports assume that this list is complete - that is, all components created by shaders are listed. If there are unlisted components, light exports may be missing illumination from these components.
+
+    Diffuse Components:
+        #id: diffusecomponents
+
+        A space-separated list of component types that will behave like diffuse bounces. This will affect which reflection scope is used based on the ray type and also which bounce limit to use.  Uncategorized component types are assumed to be reflections.
+
+    Refract Components:
+        #id: refractcomponents
+
+        A space-separated list of component types that will behave like refract bounces.  This will affect which reflection scope is used based on the ray type and also which bounce limit to use.  Uncategorized component types are assumed to be reflections.
+
+    Volume Components:
+        #id: volumecomponents
+
+        A space-separated list of component types that will behave like volume bounces.  This will affect which reflection scope is used based on the ray type and also which bounce limit to use.  Uncategorized component types are assumed to be reflections.
+
+    SSS Components:
+        #id: ssscomponents
+
+        A space-separated list of component types that will behave like subsurface scatter bounces.  This will affect which reflection scope is used based on the ray type and also which bounce limit to use.  Uncategorized component types are assumed to be reflections.
+
+
+@related
+
+- [Node:lop/additionalrendervars]
+- [Node:lop/karma]
+- [Node:lop/karmastandardrendervars]
+- [Node:lop/renderproduct]
+- [Node:lop/rendersettings]
+- [Node:lop/rendervar]
+- [Light Path Expressions|/render/lpe]
+- [OCIO|/solaris/ocio]
+

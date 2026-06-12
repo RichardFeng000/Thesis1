@@ -1,0 +1,169 @@
+= Karma Background Plate =
+#type: node
+#context: lop
+#internal: backgroundplate
+#icon: LOP/backgroundplate
+#since: 19.0
+
+"""Sets up "hold-out" or "matte" objects that leave "holes" in the scene through which the background is visible. These prims still take shadows and contribute to reflections as if they were the background."""
+
+
+== Overview ==
+
+This node sets up various render settings needed to render holdout (also known as "matte") objects, as well as to render with a background image. 
+
+NOTE:
+    The Background Plate LOP assumes that the elements will be rendered separately for tweaking them in compositing. To include the background image to the final render, follow the steps from [Add background plate to the final render|#include] below.
+
+:col:
+    :fig: [Image:/images/nodes/lop/backgroundplate_before.jpg]
+        """The plane, the model is sitting on, is set as a matte."""
+:col:
+    :fig: [Image:/images/nodes/lop/backgroundplate_after.jpg]
+        """The plane is not visible in the render, though it does catch shadows."""
+
+Behind the scenes, this node sets the matte object's [Render Geometry Settings LOP's|Node:lop/rendergeometrysettings] __Holdout Mode__ to __Background__. It also sets the matte objects for phantom shadow capture, and sets a render background image.
+
+
+== How to ==
+
+# Create the model(s) you want to be holdouts.
+
+# Create a Background Plate LOP node in your LOP network.
+
+# In the Background Plate LOP node's parameters:
+
+    * Set the __Primitives__ to a space separated list of prim paths of the objects you want to be hold-outs.
+
+    * Set __Plate__ to the file path of the background image to use. (You can use the __Scale__ and __Translate__ parameters to position the background image relative to the camera view.)
+
+    If you're using frame-by-frame background images in an animation, you can use a [filename expression|/render/expressions] for the plate path, for example `$HIP/Footage/Images/Frame_$F.exr`.
+
+# After the Background Plate, add a [Karma Render Settings|Node:lop/karmarendersettings] node if your network doesn't already have one.
+
+# Wire the Background Plate's _second_ output (which contains AOV settings) to the Karma Render Properties node's _second_ input (which accepts extra AOV settings).
+
+# On the Karma Render Properties node's parameters, click the __Image Output__ tab, then click the __AOVs (Render Vars)__ sub-tab, then turn on __Import Render Vars From Second Input__.
+
+[Image:/images/nodes/lop/backgroundplate.jpg]
+
+TIP:
+    By default, the node creates AOVs for diffuse bounces on holdout objects. You can use these in compositing to better integrate the CG elements with the background.
+
+NOTE:
+    In order to match the viewport render, the compositing should be done such as "Beauty" over `(Plate * invert("Holdout Shadows" + "Holdout Reflection Occlusion") + "Holdout Diffuse" + "Holdout Emission" + "Holdout Glossy Reflection")`
+
+[Image:/images/nodes/lop/backgroundplate_comp.jpg]
+
+== Add background plate to the final render == (include)
+
+The background plate is only displayed in IPR (= Interactive Photorealistic Rendering) for preview purposes, but not included to the final render. We assume that you want to have the plate as a separate compositing layer. However, you can render image and background together.
+
+# After the Karma Render Settings LOP, add a [Karma Render Settings Edit LOP|Node:lop/rendersettings] and connect it.
+# Open the __Karma__ tab's __Global__ section and scroll down to __Image__.
+# Click the ring-shaped button next to __Use Background__ and choose __Set or Create__ to make the parameter accessible.
+# From the dropdown menu, choose __On__.
+
+@outputs
+
+Output stage:
+    Contains the USD stage, modified by this node. This is the standard output of a LOP node.
+
+Output render vars:
+    Contains the AOV (render var) settings specified in this node. If you are using the Karma node for rendering, you should connect this output to the [Karma node's|Node:lop/karma] second input to have them override the Karma node's default settings.
+
+
+@parameters
+
+Primitives:
+    #id: primpattern
+
+    A space-separated list of prim paths for the objects you want to act as hold-outs.
+
+Quick Setups:
+    #id: quicksetup
+
+    Add example COP graph to composite output AOVs. 
+
+~~~~ Background ~~~~
+
+Rendersettings Primitive Path:
+    #id: primpath
+
+    The prim path of a USD Render Settings prim to use to set up the background and matte settings. The default is `/Render/rendersettings`, which is the default for where the Karma render node looks for render settings. If this prim doesn't already exist in the incoming stage, this node will create it.
+
+:include /nodes/lop/materiallibrary#allowparmanim:
+
+Plate:
+    #id: plate
+
+    The file path of the background image to use.
+
+Scale:
+    #id: s
+
+    Horizontal and vertical scaling factors for the background image. These are normalized relative to the rendered image size, so for example a horizontal scale of `1` is the width of the rendered image.
+
+Translate:
+    #id: t
+
+    Horizontal and vertical offsets for the background image. These are normalized relative to the rendered images size, so for example a horizontal offset of `0.25` moves the background image to the right 1/4 of the width of the rendered image.
+
+Use Offscreen Texture:
+    #id: useoffscreentex
+
+    If the background plate does not perfectly cover the camera view, the "real" background (empty space) will show through. Use this to replace empty space with a texture. If you leave this off, the node will fill empty space with the __Offscreen Color__ instead.
+
+Offscreen Texture:
+    #id: offscreentex
+
+    When __Use Offscreen Texture__ is on, the file path of the texture image to use to cover empty space.
+
+Offscreen Color:
+    #id: offscreencol
+
+    When __Use Offscreen Texture__ is off, the color to use for any "empty space" if the background plate does not fully cover the camera view.
+
+Rotate:
+    #id: offscreentex_roate
+
+    When __Use Offscreen Texture__ is on, this sets the rotation of the offscreen texture in 3D space.
+
+~~~ Shader Parameters ~~~
+
+    Metallic:
+        :include /nodes/vop/principledshader#metallic/:
+
+    Reflectivity:
+        :include /nodes/vop/principledshader#reflect/:
+
+    Roughness:
+        :include /nodes/vop/principledshader#rough/:
+
+    IOR:
+        :include /nodes/vop/principledshader#ior/:
+
+~~~ Holdout AOVs ~~~
+
+Shadows:
+    Whether to record all holdout shadows in a single AOV, or generate a separate AOV for each light LPE tag.
+
+Diffuse:
+    Generate an AOV for diffuse bounces on holdout objects.
+
+Emission:
+    Generate an AOV for light emissions on holdout objects.
+
+Glossy Reflection:
+    Generate an AOV for glossy reflections on holdout objects. When disabled, the background shader will become diffuse only, reflectivity and metallic shader parameters will be set to 0.
+
+Reflection Occlusion:
+    When __Glossy Reflection__ is enabled, whether to record all holdout reflection occlusion in a single AOV, or generate a separate AOV for each light LPE tag.
+
+@related
+    - [Node:lop/lpetag]
+    - [Node:lop/karma]
+    - [Node:lop/karmarendersettings]
+
+
+

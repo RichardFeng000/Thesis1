@@ -1,0 +1,111 @@
+#type: node
+#context: sop
+#internal: musclepaint
+#icon: SOP/musclepaint
+#tags: character, rigging, muscles, paint, vellum
+#since: 19.0
+
+= Muscle Paint =
+
+"""A stroke-based paint tool for modifying muscle attributes."""
+
+This node creates painted mask regions for various muscle constraint attributes. It's a specialized version of the [Icon:/icons/SOP/attribpaint.svg][Attribute Paint SOP|Node:sop/attribpaint] for painting muscle attributes.
+
+The Muscle Paint node requires specific placement in your node network to function properly. You must position it after both the [Icon:/icons/SOP/muscleproperties.svg][Muscle Properties SOP|Node:sop/muscleproperties] and [Icon:/icons/SOP/muscleconstraintpropertiesvellum.svg][Muscle Constraint Properties SOP|Node:sop/muscleconstraintpropertiesvellum]. These two nodes placed before helps initialize attributes with proper values that Muscle Paint will later modify. If you place the Muscle Paint node incorrectly, attributes will be initialized to zero leading to unexpected behavior downstream and require additional manual work to set proper values. 
+
+When working with the Muscle Paint node, you may want to delay painting until most of the other parameters in your system are refined. You should view Muscle Paint as a way to help refine regions once the bulk of the settings have been set and tested with a simulation instead of your primary method for setting muscle properties.
+
+== Use visibility for precise control ==
+
+You can have more precise control over your painting by using a [Icon:/icons/SOP/visibility.svg] [Muscle Properties SOP|Node:sop/visibility] before your Muscle Paint SOP. Configure the node to handle non-selected primitives and utilize Group selection with muscle ID. Once configured, turn on the `Connected Only` parameter in your Muscle Paint SOP to ensure paint affects only the intended areas.
+
+== Recaching system ==
+
+The recaching system becomes useful when: 
+* Making upstream changes that affect point count. ex. Modifying Muscle Solidify settings
+After model shape changes to muscle surface geometry.
+
+The recaching system may encounter failures in several scenarios. These include working between different Houdini versions, and changing the position the muscles are painted in, such as between exploded and non-exploded views. Understanding these limitations helps you plan your workflow accordingly. You may find it easier to paint with an exploded view node placed before your paint. If you do, don’t bypass it when you’re done painting or your recaching will not work. Instead, place an `Extract T-Pose` SOP after your Muscle Paint to restore the point positions afterwards.
+
+
+When recaching fails, you can preserve your work through several methods. Consider using stash nodes or file caches to save current states. You may need to implement setups for attribute transfer, use ray-based transfers for resolution mismatches, or combine transform pieces and centroid extraction for accurate mapping.
+
+
+@parameters
+
+Group:
+    #id: stroke_group
+    
+    Specifies the geometry group to paint on.
+    
+Display Group:
+    #id: displaygroup
+    
+    Visualizes the unpaintable regions of the muscles in the viewport as red muscle regions.
+
+Attribute:
+    #id: attribute
+
+    Selects which muscle attribute values to paint. 
+
+    Muscle End Mask:
+
+        Paints values for the [Muscle End|Node:sop/muscleconstraintpropertiesvellum#muscleends] constraint.
+
+    Muscle to Bone Mask:
+
+        Paints values for the [Muscle to Bone|Node:sop/muscleconstraintpropertiesvellum#muscletobone] constraint.
+
+    Tendon Mask:
+        #id: tendonmask
+
+        Paints values for the [Tendon Mask Radius|Node:sop/muscleproperties#tendonrangehead] constraint.
+
+    Muscle Glue:
+        #id: muscleglue
+      
+        Paints muscle glue constraint properties. You can use this parameter (`muscletomuscleglue` attribute) to create a glue constraint between neighboring muscles that is more rigid than the regular __Muscle to Muscle__ constraint. While the regular __Muscle to Muscle__ constraint behaves more like a spring, the __Muscle Glue__ constraint has a much higher stiffness connection. If you want a selection of neighboring muscles to never be able to separate, then use the __Muscle Glue__ constraint to attach those muscles to each other.
+
+    Muscle to Muscle Slide Rate:
+
+        Paints the values for the Muscle to Muscle [Slide Rate|Node:sop/muscleconstraintpropertiesvellum#muscletomuscleliderate] constraint.
+
+    Muscle to Bone Slide Rate:
+
+        Paints the values for the Muscle to Bone [Slide Rate|Node:sop/muscleconstraintpropertiesvellum#muscletobonesliderate] constraint.
+
+    Reset All Changes:
+        #id: reset
+
+        Removes any muscle attributes values you painted with the current node.
+    
+== Brush ==
+
+See the [Icon:/icons/SOP/attribpaint.svg] [Attrib Paint SOP|Node:sop/attribpaint] node's documentation.
+    
+== Stroke ==
+
+See the [Icon:/icons/SOP/attribpaint.svg] [Attrib Paint SOP|Node:sop/attribpaint] node's documentation.
+    
+== Symmetry ==
+
+See the [Icon:/icons/SOP/attribpaint.svg] [Attrib Paint SOP|Node:sop/attribpaint] node's documentation.
+
+== Recache ==
+
+See the [Icon:/icons/SOP/attribpaint.svg] [Attrib Paint SOP|Node:sop/attribpaint] node's documentation.
+    
+@inputs
+
+Input 1:
+    Solid muscle geometry.
+
+@outputs
+
+Output:
+    Attribute value masks.
+    
+@related
+- [Node:sop/attribpaint]
+- [Node:sop/muscleproperties]
+- [Node:sop/muscleconstraintpropertiesvellum]

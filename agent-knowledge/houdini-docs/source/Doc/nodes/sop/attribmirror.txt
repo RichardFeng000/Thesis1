@@ -1,0 +1,217 @@
+= Attribute Mirror =
+
+#type: node
+#context: sop
+#internal: attribmirror
+#icon: SOP/attribmirror
+#tags: attrs, flip
+
+"""Copies and flips attributes from one side of a mirror to the other
+side."""
+
+This node copies and flips attributes from one side of the geometry
+to another. There are different options in the __Mirroring Method__ menu to mirror using a _Plane_, _Topology_, or an existing mirror _Mapping_.
+
+== Example ==
+    Use the texturing tools to texture one side of a symmetric model
+    (such as a human-like character) and then use `AttribMirror` to
+    automatically mirror the UV texture coordinates to the opposite side
+    of the model.
+
+@parameters
+
+~~~ General ~~~
+
+Group:
+    #id: group
+    A subset of the geometry to use as a source or destination
+    for the mirror.
+
+Group Type:
+    #id: grouptype
+    The type of elements referenced in the Group field.
+
+Use Group As:
+    #id: usegroupas
+    As a source, the elements of the group are mirrored onto the
+    rest of the geometry across the mirror. As a destination, the elements
+    of the rest of the geometry are mirrored onto elements of the
+    group across the mirror.
+
+Attribute:
+    #id: attrib
+    Attribute to mirror. `Color` and `Texture UV` are provided. Other attributes can be specified by
+    selecting `Other Attribute`.
+
+Attribute Names:
+    #id: attribname
+    When `Other Attribute` is selected, these are the names of
+    the attributes to mirror. Use a space to separate attributes. Each of the attributes must exist on the
+    geometry elements specified by the Group Type parameter. If
+    no attributes are specified, all attributes are copied.
+    
+~~~ Mirror ~~~
+
+Mirroring Method:
+    #id: mirroringmethod
+    This determines the method for establishing a mirror between two sides of the geometry.
+
+    Plane:
+        A geometry on the model's source side of the model and the closest mirrored geometry on
+        the destination side.
+
+        The closeness of geometry is defined by position. A
+        primitive's position is the center of its
+        bounding box. Vertex attributes are mirrored by first
+        finding a mirror primitive, and then finding a mirror
+        point within that primitive.
+
+        This mirror plane is on the
+        destination side. To mirror two
+        geometry elements, one must be on the source side and
+        the other on the destination side.
+    
+    Topology:
+        A geometry's vertices outwards from the
+        mirroring edges in opposite directions. A vertex on one side mirrors the vertex on the other side. You can also mirror the points being shared by this vertex pair and between the primitives of each vertex. 
+
+        Points that lie on the mirror edge are not considered
+        to be on either side of the mirror.
+
+    Use Mapping:
+        The mirror is recreated from the pairs
+        read from the __Element Mapping Name__ attribute, and
+        the destination side of the mirror is marked by the
+        elements included in the __Destination Group__.    
+
+Tolerance:
+    #id: tolerance
+    Create a mirrored geometry only if
+    the mirrored distance lies within this tolerance.
+
+Origin:
+    #id: origin
+    #channels: /origin{xyz}
+    The origin of the reflection plane.
+
+Distance:
+    #id: dist
+    #channels: /dist
+    Distance to move the reflection plane.
+
+Direction:
+    #id: dir
+    #channels: /dir{xyz}
+    Direction of the reflection plane's normal.
+
+Mirroring Edge:
+    #id: mirroringedge
+    This specifies the group of edges to use as the mirror
+    when the __Mirroring Method__ is `Topology`. You can specify multiple
+    disjoint sets of mirroring edges.
+
+Source Side Hint:
+    #id: sourcehint
+    Specifies the group of primitives
+    on the source side of the geometry when the __Mirroring Method__ is
+    _Topology_. If no hints are provided, or if there are contradicting
+    hints, then the lowest primitive number is used to mark the source side.
+
+Connectivity Attribute:
+    #id: connectivityattrib
+    When the __Mirroring Method__ is _Topology_, this
+    specifies a list of attributes whose values must be equal
+    between an element and its neighboring element.
+
+Element Mapping Name:
+    #id: elementmapname
+    When the __Mirroring Method__ is _Use Mapping_, this
+    specifies an attribute where the mirroring mapping
+    can be read. For each destination element, the attribute's value should equal the source element. Attribute must be an integer.
+
+Destination Group:
+    #id: destgroupname
+    When the __Mirroring Method__ is _Use Mapping_, this
+    specifies a group of all elements included in the
+    destination side. The source element is from the __Element Mapping Name__ attribute. Some elements may not be included if there's
+    an invalid source element or if the mirror pair is not in __Group__.
+
+~~~ Output Mapping ~~~
+
+Element Mapping:
+    #id: mirrorelemattrib
+    Specifies the attribute of the element mapping For every mirror pair, this attribute will match the source element and destination element's values.  
+
+    NOTE: 
+    If the specified attribute
+    exists already, it must be an integer. Existing
+    attributes will be cleared before the mapping is created.
+    Elements not included in the mirroring will have a value
+    of `-1`.
+
+Source Group:
+    #id: mirrorsrcgroup
+    Specifies the name of a group to create which
+    includes every element on the source side of the mirror.
+
+Destination Group:
+    #id: mirrordestgroup
+    Specifies the name of a group to create which
+    includes every element on the destination side of the
+    mirror.
+        
+~~~ Copy Options ~~~
+
+Transform:
+    #id: attribmirror
+    Transforms the attribute. This only affects floating point attributes.
+
+    No Transformation:
+        The attribute is copied with no change.
+
+    UVs:
+        The attribute is mirrored using the specified UV
+        mirror line. This is useful for texture attributes.
+
+    Vectors:
+        When the __Mirroring Method__ is _Plane_, the
+        attribute is mirrored using the mirror plane.
+
+        When the __Mirroring Method__ is _Topology_, vector
+        attributes are mirrored by transforming using a local
+        coordinate system. This is useful for Normal attributes.
+
+    Points:
+        The attribute is mirrored using the mirror plane.
+        This will include the translate components and
+        is useful for attributes such as rest position.
+
+String Replace:
+    #id: stringreplace
+    When on, performs search and replace on mirrored
+    string values.
+
+Search For:
+    #id: search
+    When `String Replace` is on, the string to rename in
+    mirrored string values.
+
+    Pattern matching rules are the same as the examples in
+    [Attrib String Edit|Node:sop/attribstringedit].
+
+Replace With:
+    #id: replace 
+    When `String Replace` is on, mirrored strings that
+    match the `Search For` pattern are replaced with this
+    value.
+
+    Pattern matching rules are the same as the examples in
+    [Attrib String Edit|Node:sop/attribstringedit].
+
+@related
+- [Node:sop/attribute]
+- [Node:sop/attribcopy]
+- [Node:sop/attribcreate]
+- [Node:sop/point]
+- [Node:sop/primitive]
+- [Node:sop/vertex]

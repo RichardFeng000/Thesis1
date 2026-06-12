@@ -1,0 +1,126 @@
+= FLIP Volume Combine =
+
+#type:     node
+#context:  sop
+#internal: flipvolumecombine
+#icon:     SOP/flipvolumecombine
+
+"""Combine FLIP fields of different resolutions."""
+
+This node allows you to blend the fields (`surface`, `vel`, and `pressure`) resulting from two FLIP simulations of different resolutions into a single set of fields. This is particularly useful when using the FLIP up-res workflow, where a subdomain of the low-resolution simulation is re-simulated at a higher resolution. The node requires the fields of both simulations as well as the container of the high-resolution simulation to use as a mask with a smooth transition between the two sets of fields.
+
+NOTE:
+    Not all fields are required. You could optionally use this node to blend just the surface field. 
+    
+@inputs
+
+    Low-Resolution Fields:
+        The FLIP fields of the low-resolution simulation (`surface`, `vel`, and `pressure`).
+
+    High-Resolution Fields:
+        The FLIP fields of the high-resolution simulation (`surface`, `vel`, and `pressure`).
+
+    High-Resolution Container:
+        A surface field or geometry hull of the high-resolution simulation container.
+
+    Clipping Bounding Box:
+        Optional geometry to use as a bounding box to limit computation to a specific region.
+
+@outputs
+    Combined Fields:
+        The resulting fields from the merge.
+
+@parameters
+
+Surface Resolution:
+    #id: field_surfaceres
+    The resolution to use for the combined surface field.
+    
+    Low Resolution:
+        Use the resolution of the low-resolution surface field.
+        
+    High Resolution:
+        Use the resolution of the high-resolution surface field.
+        
+    
+Activate to Low-Resolution Half Width:
+    #id: field_surfacelrhw
+    Low-resolution fields will likely have a wider narrow band in world space than high-resolution fields. This option will extend the narrow band of the high-resolution fields to avoid artifacts during blending.
+    
+Velocity Resolution:
+    #id: field_velres
+    The resolution to use for the combined velocity field.
+    
+    Low Resolution:
+        Use the resolution of the low-resolution velocity field.    
+    High Resolution:
+        Use the resolution of the high-resolution velocity field.    
+    
+Pressure Resolution:
+    #id: field_presres
+    The resolution to use for the combined pressure field.
+
+    Low Resolution:
+        Use the resolution of the low-resolution pressure field.
+
+    High Resolution:
+        Use the resolution of the high-resolution pressure field.    
+    
+== Blending ==
+
+Blend Range:
+    #id: field_blendrange
+    The range of distances to the high-resolution container that will be used as the blending region to combine the two sets of fields. Negative values are inside the container, while a value of `0` corresponds to the container's boundary.
+    
+Blend Ramp:
+    #id: field_blendramp
+    By default, blending is mapped linearly to a `(0, 1)` range. This behavior can be changed by specifying a custom mapping.
+
+== Extrapolate Surfaces ==
+
+Enable Extrapolate Surfaces:
+    #id: extrapolate_enable
+    In cases where the low and high-resolution simulations present important differences in the blending region, you might have to fully activate the gaps between the two surface fields. This option can be expensive, but should be used when visual artifacts are present in the blending region of the combined fields.
+
+Mode:
+    #id: extrapolate_mode
+    Define the method used to extrapolate the surfaces.
+
+    Manual (fast):
+        Increase the narrow band of both surfaces to twice the __World Space Distance__. This method is faster but might require more memory and adjustments.
+
+    Automatic (slow):
+        Construct a mask representing the gap between the two surfaces before extrapolating them into it. This method is slower because of the mask building, but it only activates the minimum amount of voxels and does not require any parameter tuning.
+
+World Space Distance:
+    #id: extrapolate_halfwidthworld
+    The world space distance to extrapolate both surfaces in __Manual Mode__.
+
+== Smooth Inner Seams ==
+
+Smooth Inner Seams:
+    #id: field_surfblur
+    Enable a band in the blending region to blur the combined surface field.
+    
+Smoothing Band:
+    #id: field_surfmaskwidth
+    Half width of the mask to perform the smoothing operation. The mask starts at the surface of the high-resolution container and goes inside the container.
+    
+Filter Radius:
+    #id: field_surfblursize
+    The size of the smoothing stencil in world space.
+    
+Iterations:
+    #id: field_surfbluriter
+    Number of times to repeat the smoothing operation.
+
+
+:task: Smooth out artifacts in the interpolation between high and low res sims:
+    There are two ways to do this. The first is to turn on the __Extrapolate Surfaces__ checkbox and manually increase the __World Space Distance__. Alternatively, you can change the __Mode__ to __Automatic__. This approach is more reliable, but slower.
+    
+:task: Speed up the preview in the viewport:
+    Use the 4th input to isolate the region you are working on.
+    
+@related
+    - [FLIP Solver|Node:sop/flipsolver]
+

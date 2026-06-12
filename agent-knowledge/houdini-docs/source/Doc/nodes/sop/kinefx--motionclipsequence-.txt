@@ -1,0 +1,286 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: motionclipsequence
+#icon: SOP/kinefx-motionclipsequence
+#tags: animation
+#since: 18.5
+
+= MotionClip Sequence =
+
+"""Concatenates two MotionClips"""
+
+
+This will append the second MotionClip input to the first, with blending to create
+a smooth transition.
+
+@parameters
+
+Group:
+    #id: joints
+
+    Only these joints in this group of the second animation will be sequenced. The rest of the joints will remain in their final positions from the end of the first MotionClip.
+
+== Locomotion ==
+
+    Locomotion:
+        #id: locomotion
+        
+        The method used to determine the locomotion of the MotionClips and sequence them.
+
+        None:
+            The Locomotion of the MotionClips will not be computed and the MotionClips will be sequenced without translating or rotating the second clip.
+        
+        Existing Locomotion:
+            The locomotion will be obtained from the `__locomotion__` point of the MotionClips. This point should be created by the [Extract Locomotion|kinefx--extractlocomotion] node and should be present in both MotionClips.
+
+        Compute Locomotion:
+            The locomotion of the MotionClips will be computed by this node.
+
+    Locomotion Joint:
+        #id: locomotionjoint
+
+        The name of the joint in the input MotionClips which will be used for translating and rotating the second clip to the end of the first clip.
+
+        This parameter is only available when *Locomotion* is set to 'Compute Locomotion'.
+
+    Blend Locomotion:
+        #id: blendlocomotion
+
+        The locomotion of the animations will undergo the same blending as the poses.
+
+    Apply Locomotion:
+        #id: applylocomotion
+
+        The output animation will be shifted by its locomotion.
+
+        This parameter is only available when *Locomotion* is set to 'Existing Locomotion'.
+
+    Match Translation:
+        #id: matchtranslation
+
+        The method of choosing the joint which will begin at the translation where the previous clip left off.
+
+        This parameter is only available when *Locomotion* is set to 'Compute Locomotion'.
+
+        None:
+            Do not match translations.
+
+        Locomotion Joint:
+            The joint provided in the *Locomotion Joint* parameter will be chosen.
+
+        Custom Joint:
+            The joint provided in the *Translation Joint* parameter will be chosen.
+
+    Translation Joint:
+        #id: relativejointtranslations
+
+        This joint will begin at the translation where the previous clip left off.
+
+        This parameter is only available when *Locomotion* is set to 'Compute Locomotion'.
+
+    Shift Axes:
+        #id: shiftaxes
+
+        Choose on which axes to translate the second clip.
+
+        This parameter is only available when *Locomotion* is set to 'Compute Locomotion'.
+
+    Method:
+        #id: orientationmethod
+
+        Specify around which axes to match the orientation. See below for details on the parameters for each of these options.
+
+        This parameter is only available when *Locomotion* is set to 'Compute Locomotion'.
+
+        None:
+            Do not match orientations.
+
+        Around Up Axis:
+            Match the orientation around the Up axis of the character. The Up axis will be deduced from the *Ground Plane* parameter.
+
+            Up Axis:
+                Specify which method to use when extracting the orientation around the Up axis. See below for details on the parameters for each of these options.
+            
+            Gound Plane:
+                #id: groundplane
+                This plane will be treated as the ground for the purpose of determining the Up axis.
+
+                Use Joint Orientation:
+                    Extract the orientation by pulling out the Euler angles from the joint specified in *Match Orientation* and using those to extract orientation data around the chosen axis.
+
+                Direction Between Joints:
+                    Extract the orientation by specifying an extra joint and drawing a direction vector between the joint specified in *Match Orientation* and the *Look At Joint*. This direction vector will be projected on the relevant plane and used to determine the orientation around the chosen axis.
+
+                    Look At Joint:
+                        #id: updirvector
+
+                        Specify an extra joint that will act as the tip of the direction vector.
+
+        Around All Axes:
+            Match the orientation around all axes of the character.
+
+        Custom:
+            Customize which axis and which method you want to use for extracting the orientation of the character.
+
+            Rotation Order:
+                Specify which rotation order to use when extracting the orientation from the character animation.
+
+            X Axis:
+                #id: xorientationmethod
+                Specify which method to use when extracting the orientation around the X axis. See the *Up Axis* above for details on the parameters for each of these options.
+
+            Y Axis:
+                #id: yorientationmethod
+                Specify which method to use when extracting the orientation around the Y axis. See the *Up Axis* above for details on the parameters for each of these options.
+
+            Z Axis:
+                #id: zorientationmethod
+                Specify which method to use when extracting the orientation around the Z axis. See the *Up Axis* above for details on the parameters for each of these options.
+
+== Blend ==
+
+    Method:
+        #id: method
+
+        The method of blending.
+
+        Preserve Length:
+            Keeps the total length of each cycle the same as the length of the input CHOP.
+        
+        Overlap Sequences:
+            Overlaps each cycle with with the previous cycle.
+
+        Insert Blend Region:
+            Inserts a region between the cycles where blending is done.
+
+    Blend Frames:
+        #id: region
+
+        The number of frames over which the blending is applied.
+
+    Sample Increment:
+        #id: inc
+
+        Defines the distance between each sample in the blended region.
+
+    Point Attributes:
+        #id: ptblend
+
+        The point attributes of the joints which will be blended in addition to the 'P', 'transform', and 'localtransform' attributes.
+
+    Blend Mode:
+        #id: blendmode
+
+        The mode used to determine how each joint is blended.
+
+        All Joints:
+            All joints are blended using the same parameters.
+
+        By Joint Group:
+            A set of blending parameters can be defined for any number of joint groups.
+
+        By Attribute:
+            The blend shape and bias will be determined from point attributes in the rest frame of one of the two clips.
+
+    ~~~ All Joints ~~~
+
+        These parameters are visible when __Blend Mode__ is set to __All Joints__.
+
+        Blend Type:
+            #id: shape
+
+            The type of the blending function.
+
+            Linear:
+                Linear shape.
+            Ease in:
+                Smooth on entry.
+            Ease out:
+                Smooth on exit.
+            Ease in Ease out:
+                Smooth on entry and exit.
+
+        Bias:
+            #id: bias
+
+            The bias of the blend. 0 biases toward the base and +1 biases towards the layer.
+    
+    ~~~ By Joint Group ~~~
+    
+        These parameters are visible when __Blend Mode__ is set to __By Joint Group__.
+ 
+        Number Joint Groups:
+            #id: numgroups
+
+            The number of joint groups to be blended between the clips. If a joint belongs to multiple groups, it will be blended based upon the parameters for the first group to which it belongs.
+
+        Joint Group:
+            #id: jointgroup0
+
+            A group of the topology skeleton's joints to be blended between the two clips.
+
+        Blend Type:
+            #id: blendtype0
+
+            The type of the blending function for this joint group.
+
+            Linear:
+                Linear shape.
+            
+            Ease in:
+                Smooth on entry.
+            
+            Ease out:
+                Smooth on exit.
+            
+            Ease in Ease out:
+                Smooth on entry and exit.
+
+        Bias:
+            #id: bias0
+
+            The bias of the blend for this joint group. 0 biases toward the beginning and +1 biases towards the end.
+    
+    ~~~ By Attribute ~~~
+
+        These parameters are visible when __Blend Mode__ is set to __By Attribute__.
+
+        Attribute Source:
+            #id: attribsource
+
+            The MotionClip from which the attributes will be taken.
+
+            First Clip:
+                The attributes will be taken from the rest frame of the first clip.
+
+            Second Clip:
+                The attributes will be taken from the rest frame of the second clip.
+        
+        Blend Type Attribute:
+            #id: blendtypeattrib
+
+            The name of the attribute which determines the blend type.
+        
+        Bias Attribute:
+            #id: biasattrib
+
+            The name of the attribute which determines the bias.
+
+
+@inputs
+
+    First MotionClip:
+        The first MotionClip.
+    
+    Second MotionClip:
+        The second MotionClip.
+
+@outputs
+
+    MotionClip
+        A MotionClip that is made up of the MotionClip on the first input followed by the MotionClip on the second input.
+
+@related
+    - [Node:sop/kinefx--motionclip]
+

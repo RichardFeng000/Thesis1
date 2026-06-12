@@ -1,0 +1,145 @@
+= hou.TextDrawable =
+#type: homclass
+#cppname: HOM_TextDrawable
+#superclass: hou.AdvancedDrawable
+#group: view
+
+"""A drawable object to render text in the viewport."""
+
+== Overview ==
+
+A text drawable is designed for [custom Python states|/hom/python_states] and is used for drawing text 
+elements in the viewport in viewport coordinates. For instance, you can use a text drawable to display 
+directives for guiding the user or for displaying technical information.
+
+`hou.TextDrawable` lets you translate, rotate and scale the text in 2D space with viewport coordinates. 
+The lower left corner of the viewport is the base point coordinate (0,0). 
+
+Here's an example for displaying text in the upper left corner of the viewport.
+{{{
+#!python
+import hou
+
+class State(object):       
+    def __init__(self, state_name, scene_viewer):
+        self.state_name = state_name
+        self.scene_viewer = scene_viewer
+        
+        # Create an empty text drawable
+        self.text_drawable = hou.TextDrawable(self.scene_viewer, 'text_drawable_name')
+
+        # Display the text on the next viewport redraw
+        self.text_drawable.show(True)
+
+    def onDraw( self, kwargs ):
+        # draw the text in the viewport upper left
+        handle = kwargs['draw_handle']
+
+        (x,y,width,height) = self.scene_viewer.curViewport().size()
+        margin = 10
+        params = { 
+            'text': 'First line<br>Second line<br>Third line',
+            'multi_line' : True,
+            'color1' : hou.Color(1.0,0.0,0.0),
+            'translate' : hou.Vector3(0, height, 0),
+            'origin' : hou.drawableTextOrigin.UpperLeft,
+            'margins': hou.Vector2(margin, -margin) }
+
+        self.text_drawable.draw( handle, params )
+}}}
+
+An example to display text at the cursor position.
+{{{
+#!python
+import hou
+
+class State(object):       
+    def __init__(self, state_name, scene_viewer):
+        self.state_name = state_name
+        self.scene_viewer = scene_viewer
+        
+        # Create the text drawable 
+        self.text_cursor = hou.TextDrawable(self.scene_viewer, 'text_cursor')
+
+        # Display the text on the next viewport redraw
+        self.text_cursor.show(True)
+
+    def onMouseEvent(self, kwargs):
+        # Compute the mouse position in screen coordinates
+        ui_event = kwargs["ui_event"]
+        (origin, dir) = ui_event.ray()
+        self.mouse_screen = self.scene_viewer.curViewport().mapToScreen(origin)   
+
+    def onDraw( self, kwargs ):
+        # draw the text in the viewport upper left
+        handle = kwargs['draw_handle']
+
+        params = {
+            'text': '<font color="yellow">x=%.2f, y=%.2f</font>' % (self.mouse_screen[0], self.mouse_screen[1]),
+            'translate' : hou.Vector3(self.mouse_screen[0],self.mouse_screen[1], 0.0) }
+
+        self.text_cursor.draw( handle, params )
+}}}
+
+@related
+    - [Hom:hou.GeometryDrawable]
+    - [Hom:hou.GeometryDrawableGroup]
+    - [Hom:hou.SimpleDrawable]
+
+@methods
+::`__init__(self, scene_viewer, name, label=None, params=None)`:
+    #cppname: HOM_TextDrawable::HOM_TextDrawable
+
+    Creates a text drawable object. The new drawable is hidden by default.
+
+    `scene_viewer`:
+        A [Hom:hou.SceneViewer] reference to the viewer the text will appear in.
+
+    `name`:
+        A string to identify this drawable object.
+
+    `label`:
+        An optional string for the drawable label. Defaults to empty.
+
+    `params`:
+        An optional parameter dictionary for setting the drawable parameters. These parameters are 
+        also be used with [Hom:hou.AdvancedDrawable#draw] or [Hom:hou.AdvancedDrawable#setParams]. 
+
+        Other drawable common parameters are documented [here|Hom:hou.AdvancedDrawable#setParams].
+
+        Parameter ||
+            Type ||
+                Description ||
+
+        `color1` |
+            [Hom:hou.Color] |
+                Default foreground color for drawing the text. This value can be overridden with the text `<font>` token. Defaults to hou.Color(1, 1, 1).
+
+        `multi_line` |
+            Bool |
+                Draws the text on multiple lines if formatted with line breaks `<br>`. Defaults to False.
+
+        `origin` |
+            [Hom:hou.drawableTextOrigin] |
+                Origin point for placing the text within its bounding box. Defaults to [Hom:hou.drawableTextOrigin#BottomLeft].
+
+        `text` |
+            String |
+                The text to draw. A small subset of HTML 4.0 tokens is available for formatting the text:
+                * <b> : Bold
+                * <i> : Italic
+                * <font `[size]` `[color]`> : Font change
+                * <br> : Line break (equivalent to \n)
+                * <sub> : Subscript
+                * <sup> : Superscript
+
+        `margins` |
+            [Hom:hou.Vector2] or sequence of 2 double values|
+                Specifies the x and y margins of the text 2D bounding box, in viewport coordinates. Defaults to 0.0.
+
+::`size(self, text)` -> `tuple of` double
+    #cppname: HOM_TextDrawable::size
+
+    Computes the width and height of a `text` string for the drawable font and returns the values in a tuple:
+    # `Width` (dimension in pixels).
+    # `Height` (dimension in pixels).

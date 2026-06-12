@@ -1,0 +1,162 @@
+= Simulation Proxy =
+#type:     node
+#context:  lop
+#internal: simulationproxy
+#icon:     LOP/simulationproxy
+#since: 18.0
+
+"""Generates low-poly collison geometry suitable for physical simulation and creates a proxy relationship to the original model."""
+
+
+== Overview ==
+
+Often, doing physics simulation (such as the [Edit LOP's|Node:lop/edit] __Use Physics__ mode, or the [Drop LOP|Node:lop/drop]) with highly-detailed models is slow. To make simulations faster, you can simulate a lower-resolution proxy of the original model, which has the same basic shape but eliminates unnecessary detail.
+
+There are two basic ways of using this node to create proxy geometry:
+
+* This node can automatically generate proxy geometry from an original model. The node has multiple methods for simplifying geometry, and you can use multiple methods at the same time.
+
+* You can dive inside this node and use the SOP subnet inside to simply build the proxy geometry manually.
+
+    The input to the subnet is the result of any automated simplifications you applied on the node above, so you can combine automatic reduction and hand-editing.
+
+When you create the proxy geometry, the node automatically sets up a USD proxy relationship between the proxy and the original model. When USD-aware tools such as Edit and Drop see this relationship, they know to simulate the proxy geometry.
+
+
+== Tips == (tips)
+
+* While you can make the proxy geometry visible, it overlaps with the original model. Unfortunately, you can't hide the original without also hiding the proxy because of how USD visibility is inherited.
+
+    It's inconvenient, but you can see the collision proxy alone by first hiding the original in the USD scene graph tree, and then diving into the node. While you're in the SOP network, the SOP viewer shows the output of the SOP network, no matter what's visible in USD.
+
+* In general, you want to reduce to a proxy that reasonably matches the shape of the original, with the fewest polygons possible. For simulation purposes, the "quality" of the polygons doesn't really matter (for example, it's fine if the proxy has long skinny polygons).
+
+* If you enable multiple simplification methods, they are applied in the order they appear in the parameters.
+
+* The [VDB Resurface SOP|Node:sop/vdbresurface] is excellent at simplifying models that are bumpy or full of holes (it's a way of "blurring" out fine detail in the original model).
+
+* If you are using the __Convex Hull__ method with __Decomposition__, it can produce extraneous polygons. You can use the __Final Polygon Reduction__ step to clean them up, however don't set the __Percent to Keep__ too low. Poly reduction can change the shape enough that it destroys the convexity, or introduces other problems such as zero-volume enclosures. 
+
+* If you use the SOP network inside this node to generate polygonal proxy geometry, all faces must have a SOP primitive string attribute named `usdprimpath` where the value is the prim path of the original model's polygon mesh (for example, `/Geometry/basket/mesh_0`).
+
+
+@parameters
+
+:include _primpattern:
+
+Traversal:
+    #id: importtraversal
+
+    TBD
+
+Exclude Primitives with Existing Proxy:
+    #id: excludeexisting
+
+    If a prim selected in __Primitives__ already has proxy geometry, ignore it.
+
+Display Proxy:
+    #id: displayproxy
+
+    Display the generated proxy geometry in the viewport. See [Tips|#tips] above.
+
+
+~~~~ File Cache ~~~~
+
+These parameters set up a proxy geometry cache on disk. This makes cooking the node faster, since it doesn't have to recompute the proxy unless the input geometry changes. (Note that once you write the scene to USD and use it in a Houdini scene, the USD file itself is a file cache containing the proxy geometry.)
+
+Load from Disk:
+    #id: loadfromdisk
+
+    Load the proxy geometry from the file specified below.
+
+Geometry File:
+    #id: file
+
+    File path to save the generated geometry to. Use `.bgeo.sc` as the file extension.
+
+Save to Disk:
+    #id: execute
+
+    Click to regenerate the proxy geometry and save it to the file path above.
+
+
+~~~~ Polygon Reduction ~~~~
+
+Enable:
+    #id: polyreduce
+
+    Uses [PolyReduce|Node:sop/polyreduce] to produce a proxy with fewer polygons while keeping the same general shape.
+
+Percent to Keep:
+    #id: percenttokeep
+
+    The percentage of polygons to keep. For example, if the original model has 1000 polygons, setting this to `10` will generate a proxy with 100 polygons.
+
+
+~~~~ VDB Resurface ~~~~
+
+Enable:
+    #id: vdbresurface
+
+    Converts geometry to a VDB surface volume and then back to polygons. This is a good method for getting clean/simple surfaces out of very complex/bumpy geometries like woven fabrics or baskets (it essentially "blurs" out small details).
+
+Voxel Size:
+    #id: voxelsize
+
+    The voxel size of the VDB surface, in world units. The larger the voxel size, the chunkier the proxy will be.
+
+Dilation:
+    #id: dilation
+
+    The distance in voxels to dilate & erode the VDB surface by. You can use this to close any gaps and small holes in the geometry for a cleaner, smoother surface.
+
+Post Percent to Keep:
+    #id: vdbpercenttokeep
+
+    This node automatically uses [PolyReduce SOP|Node:sop/polyreduce] on the surface generated from the VDB volume, since it tends to have many polygons, even though the overall shape is simpler. This is the percentage of polygons to keep. For example, if the surface has 10000 polygons, setting this to `5` will generate a proxy with 500 polygons.
+
+
+~~~~ Convex Hull ~~~~
+
+Enable:
+    #id: convex
+
+    Turn meshes into convex hulls, which are ideally suited for physics simulation.
+
+Granularity:
+    #id: convexgranularity
+
+    The Bullet RBB solver is much more efficient with purely convex collision geometry than with complex/concave geometry. If the model can be well represented by a "skin" stretched around its outside, choose __Convex Hull Per Primitive__. If the original model has space between disconnected pieces, choose __Convex Hull per Connected Piece__. If your model is concave, you can try using __Decompose Each Connected Piece__ to see if the computer can approximate the original shape using multiple convex shapes (this can benefit from using a [VDB Resample SOP|Node:sop/vdbresample] to blur out details first).
+
+    Convex Hull Per Primitive:
+	   Create a single convex hull for each mesh primitive. Use this for primitives that only need to be represented roughly by their outer shape. This is great for creating simulation friendly geometry from even very complex primitives. For example turning a detailed flower pot into a single convex hull will remove all the flower & leaf details while still keeping an accurate representation of the bottom of the pot, which might be all you're interested in when putting it on a table or shelf.
+
+    Convex Hull Per Connected Piece:
+	   Generates individual convex hulls for each connected piece of geometry within each prim, potentially resulting in a much more detailed representation.
+
+    Decompose Each Connected Piece:
+	   Decompose each connected piece into approximate convex segments. Lowering the value of the __Max Concavity__ parameter will create more segments and have a better fit to the original geometry.
+
+Max Concavity:
+    #id: maxconcavity
+
+    When __Granularity__ is __Decompose Each Connected Piece__, the maximum distance from a point on the geometry to its closest convex hull edge (in world units). Lowering this may give you a better approximation of a concave original, but increases complexity of the proxy.
+
+
+~~~~ Final Polygon Reduction ~~~~
+
+Enable:
+    #id: finalpolyreduce
+
+    Uses a [PolyReduce SOP|Node:sop/polyreduce] on the results any enabled steps above. This can be useful for a final cleanup for __Convex Hull__, which can sometimes leave behind useless co-planar polygons.
+
+Post Percent to Keep:
+    #id: finalpercenttokeep
+
+    The percentage of polygons to keep.
+
+
+@related
+
+- [Node:lop/edit]
+- [Node:lop/drop]

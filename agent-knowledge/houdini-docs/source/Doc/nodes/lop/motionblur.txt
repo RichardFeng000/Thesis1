@@ -1,0 +1,109 @@
+= Motion Blur =
+#type: node
+#context: lop
+#internal: motionblur
+#icon: LOP/motionblur
+#tags: rendering,karma
+#since: 19.5
+
+"""Adds time samples to allow motion blur when rendering."""
+
+== Overview == (overview)
+
+This node simplifies caching sufficient data to render with motion blur. It caches subframe samples across the shutter frame. The shutter frame can be automatically detected from a camera, or manually defined. This node can be used with any render delegate available in Solaris, though each renderer may require additional properties to be added or setup via [Render Geometry Settings LOP|Node:lop/rendergeometrysettings] or [Render Settings LOP|Node:lop/rendersettings] nodes.
+
+== Tips == (tips)
+
+* Interpolate Fast Transforms is useful for getting better motion blur from objects in motion, especially with very fast rotation. See [Resample Transforms LOP|Node:lop/resampletransforms] for more details.
+
+* Turning on __Velocity Blur__  will also add Karma's velocity blur render property.
+
+* Append a [Cache LOP|Node:lop/cache] after this node, to cache data for multiple frames and remove the Houdini time dependency.
+
+@parameters
+
+Shutter:
+    #id: sample_shuttermode
+
+    Mode for determining the time samples to be authored.
+    
+    Use Camera Prim:
+        
+        Detect the shutter open and close automatically from a camera prim.
+        
+    Specify Manually:
+    
+        Set the open and close time, relative to the current frame.
+        
+Shutter Open/Close:
+    #id: sample_shutterrange1
+    
+    The open and close times when time samples are authored, relative to the current frame. Only available with __Shutter__ set __Specify Manually__.
+    
+Camera Prim:
+    #id: sample_cameraprim
+    
+    Path of the camera prim whose shutter open and close are used to cache time samples. Only available with __Shutter__ set to __Use Camera Prim__.
+
+Subframe Samples:
+    #id: sample_count
+    
+    The number of time samples authored within the shutter open and close times, inclusive.
+    
+Always Include Frame Sample:
+    #id: sample_includeframe
+    
+    Whether to also include the original frame's sample data or only the subframe samples.
+    
+~~~ Computed Motion ~~~
+
+Computed Motion:
+    #id: computemotion
+
+    Compute and author additional values related to motion blur.
+
+Primitives:
+    #id: primpattern
+    
+    The primitives for which additional motion blur data will be computed.
+
+~~~   
+
+Velocity Blur:
+    #id: computevelocity
+    
+    Generate the `velocities` attribute on points-based primitives, such as Meshes, Points, or BasisCurves.
+    
+Velocity Approximation:
+    #id: velapproximation
+    
+    Method used to compute the generated velocities from point positions. Emulates the same behavior as the [Trail SOP|Node:sop/trail]. You can choose between __Backward Difference__, __Central Difference__ and __Forward Difference__. Generally, __Central Difference__ gives more accurate results.
+
+Scale:
+    #id: scale_velocity
+    
+    Multiplier on the final velocity magnitude.
+
+~~~
+        
+Interpolate Fast Transforms:
+    #id: resampletransforms
+    
+    Uses Python code to re-author time samples to capture very fast transforms, especially rotations like helicopter blades.
+    
+    See [Resample Transforms LOP|Node:lop/resampletransforms] for details.
+    
+Time Sample Spacing:
+    #id: dt
+    
+    The spacing in time for the resampled data.
+    
+Include Original Samples:
+    #id: includeoriginal
+    
+    Whether to also include the original sample data or only the resampled data.   
+
+@related
+
+- [Node:lop/cache]
+- [Node:lop/resampletransforms]

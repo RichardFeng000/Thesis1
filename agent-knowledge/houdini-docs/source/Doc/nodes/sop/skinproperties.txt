@@ -1,0 +1,474 @@
+#type: node
+#context: sop
+#internal: skinproperties
+#icon: SOP/skinproperties
+#tags: character, rigging, skin, vellum
+#since: 19.0
+
+= Skin Properties =
+
+"""Creates and modifies skin attributes in preparation for the skin solver."""
+
+This node activates and assigns the physical properties and constraint attributes that govern the behavior of the skin's simulation.
+
+The Skin pass is comprised of two structures: the Skin Solid Layer (the interior tetrahedral mesh that gives the skin its thickness) and the Skin Surface Layer (the exterior triangulated polygonal shell). As a result, there are also _two sets_ of constraints operating on the skin and connecting it to the underlying tissue.
+
+<!--
+@attributes
+
+<!-- 
+::`attrib name`:
+    #type: 
+
+    * Set by [parm name].
+    * Stores the X for [parm]. 
+-->
+
+@parameters
+
+Group:
+    #id: group
+    
+    Specifies the geometry group to which to apply the skin properties. If no groups are specified, then the skin properties are applied to all the geometry groups on the skin surface and skin solid geometries supplied on Input 1.
+    
+Group Type:
+    #id: grouptype
+
+    Sets the component type for the geometry group that is specified in the __Group__ field.
+    
+    Guess from Group:
+
+        Node guesses the geometry group component type.
+        
+    Vertices:
+
+        __Group__  contains vertices.
+        
+    Edges:
+        
+        __Group__  contains edges.
+
+    Points:
+
+        __Group__  contains points.
+        
+    Primitives:
+        
+        __Group__  contains primitives.
+
+Mode:
+    #id: mode
+
+    Determines how the skin properties are applied to the skin.
+
+    Assign Values:
+        #id: assignvalues
+
+        Apply the skin properties to all areas of the skin.
+
+    Blend with Mask:
+        #id: blendwithmask
+        
+        Apply the skin properties to only the regions of the skin that have been painted with the attribute specified by [Mask Attribute|#mask].
+    
+Mask Attribute:
+    #id: mask
+
+    Identifies the mask attribute that is used by the [Icon:/icons/SOP/attribpaint.svg] [Attribute Paint SOP|Node:sop/attribpaint] node to paint this set of skin properties on the skin.
+    
+Invert Mask:
+    #id: invertmask
+
+    Inverts how the skin properties are applied to the __Mask Attribute__ regions of the skin.
+    
+Mask Blend:
+    #id: maskblend
+    
+    Determines what percentage of the skin properties are applied to the __Mask Attribute__ region of the skin. A __Mask Blend__ of 0.5 provides a blend of 50%. Also, you can animate this parameter.
+        
+
+== Surface Layer == (skinsurface)
+
+These parameters affect the physical properties of the skin surface's polygons and how the skin surface attaches to the tissue. You can adjust the __Attach Stiffness__, __Damping__, and __Rest Scale__ parameters for the skin surface to determine how tightly the outer surface layer will press on the underlying tissue.
+
+Shape Stiffness:
+    #id: surfacestiffness
+
+    :changed:Override:
+
+    When on, determines how strongly the skin surface is held to the tissue surface. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+    WARNING:
+        For __Muscle & Tissue__ set-ups and their `.hip` files that were created in Houdini v19.0.496 or earlier, please increase the __Shape Stiffness__/__Relative Shape Stiffness__ parameter values by 10-100 times as the recently introduced Scale-Invariant ARAP method will apply stiffness values more accurately with respect to the area of triangles and the volume of tetrahedra.
+
+Relative Shape Stiffness:
+    #id: surfacestiffnessrel
+
+    :improved:Multiplier:
+        
+    See the __Shape Stiffness__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+Damping Ratio:
+    #id: surfacedamping
+
+    :changed:Override:
+
+    When on, determines how freely the skin surface is held to the tissue. A low damping like 0.01 will give no resistance and it will attach directly. A high damping like 0.75 makes it so that the skin surface has little energy to hold itself to the tissue surface and it will only give you a partial pull because it has a sluggish attraction force. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Damping Ratio:
+    #id: surfacedampingrel
+
+    :improved:Multiplier:
+        
+    See the __Damping Ratio__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+Bend Stiffness:
+    #id: surfacebendstiffness
+
+    :changed:Override:
+        
+    When on, specifies the stiffness of the skin surface's bend constraint. The bend constraint affects the skin's surface polygons and limits how freely forces can change the relative angles between their adjacent triangles.
+
+Relative Bend Stiffness:
+    #id: surfacebendstiffnessrel
+
+    :improved:Multiplier:
+        
+    See the __Bend Stiffness__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+Bend Damping Ratio:
+    #id: surfacebenddamping
+
+    :changed:Override:
+
+    When on, determines how much energy is lost when applying the bend constraint to the skin surface. 
+
+    :tip:Tip:
+
+        You can use __Bend Stiffness__ and __Bend Damping Ratio__ to control the crinkliness of your skin or smooth out any pock-marked skin.
+
+Relative Bend Damping Ratio:
+    #id: surfacebenddampingrel
+
+    :improved:Multiplier:
+        
+    See the __Bend Damping Ratio__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to __Relative__.
+
+Mass Density:
+    #id: surfacemassdensity
+
+    :changed:Override:
+
+    When on, sets the mass per point for the skin surface's polygons. Formulating mass as density like this keeps the behavior resolution of the skin surface independent. And the [Surface Shape Stiffness|#surfaceshapestiffness] and [Damping Ratio|#surfacedamping] parameter values also help to keep the skin's behavior _predicable_ over varying resolutions. This means that when you use __Mass Density__ with your skin surface, changing the number of polygons the surface has will _not_ affect its mass or how they appear in the simulation. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Mass Density:
+    #id: surfacemassdensityrel
+
+    :improved:Multiplier:
+        
+    See the __Mass Density__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+Attach Stiffness:
+    #id: surfaceattachstiffness
+
+    :changed:Override:
+    
+    When on, controls how tightly or loosely the skin surface attaches to the tissue surface. This constraint is affected by the [Sliding|#sliding] parameters. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Attach Stiffness:
+    #id: surfaceattachstiffnessrel
+
+    :improved:Multiplier:
+    
+    See the __Attach Stiffness__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+Attach Compression Stiffness:
+    #id: surfaceattachcompressstiffness
+
+    :changed:Override:
+    
+    When on, affects the compression stiffness of the surface attachment. High compression stiffness will resist any shortening of the rest length distance.  Low compression stiffness will allow the skin surface to press into the tissue surface with less resistance. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Attach Compression Stiffness:
+    #id: surfaceattachcompressstiffnessrel
+
+    :improved:Multiplier:
+        
+    See the __Attach Compression Stiffness__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+
+
+
+Attach Damping:
+    #id: surfaceattachdamping
+
+    :changed:Override:
+
+    When on, determines how freely the skin surface attaches to the tissue surface. With a low damping like 0.01, the skin surface will give no resistance (it will attach directly). With a high damping like 0.75, the skin surface will not have the energy to attach, and it will only provide a partial pull because of its sluggish attraction force. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Attach Damping:
+    #id: surfaceattachdampingrel
+
+    :improved:Multiplier:
+        
+    See the __Attach Damping__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+Attach Rest Scale:
+    #id: surfaceattachrestscale
+
+    :changed:Override:
+
+    When on, specifies how far the skin surface can move. This value scales the distance between the skin surface and the tissue surface. A value of 1.0 maintains their distance, but a value of 0.5 would put the rest scale halfway across the gap between the skin surface and the tissue surface. By default, this value is so small so that the skin magnetizes to the tissue. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+    
+Relative Attach Rest Scale:
+    #id: surfaceattachrestscalerel
+
+    :improved:Multiplier:
+        
+    See the __Attach Rest Scale__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+Collision Scale:
+    #id: collisionscale
+
+    :changed:Override:
+
+    When on, specifies a scale multiplier for the air bubble or air bag between the tissue and skin. Acts like a bumper guard. This is similar to the __Collision Radius Scale__ on the [Skin Solver Vellum SOP|Node:sop/skinsolvervellum]. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Collision Scale:
+    #id: collisionscalerel
+
+    :improved:Multiplier:
+        
+    See the __Collision Scale__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+== Solid Layer == (skinsolid)
+
+These parameters control the physical properties and constraints on the skin solid's tetrahedrons. You can adjust the __Attach Stiffness__, __Damping__, and __Rest Scale__ parameters for the skin solid to determine the degree to which the solid mesh _sticks to_ or _detaches from_ the underlying tissue.
+
+Shape Stiffness:
+    #id: solidshapestiffness
+
+    :changed:Override:
+        
+    When on, determines how much the skin solid wants to preserve its shape. With a high __Shape Stiffness__, the skin solid will not want to change its shape and it will remain quite rigid. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+    WARNING:
+        For __Muscle & Tissue__ set-ups and their `.hip` files that were created in Houdini v19.0.496 or earlier, please increase the __Shape Stiffness__/__Relative Shape Stiffness__ parameter values by 10-100 times as the recently introduced Scale-Invariant ARAP method will apply stiffness values more accurately with respect to the area of triangles and the volume of tetrahedra.
+
+Relative Shape Stiffness:
+    #id: solidshapestiffnessrel
+
+    :improved:Multiplier:
+        
+    See the __Shape Stiffness__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+Volume Stiffness:
+    #id: solidvolumestiffness
+
+    :changed:Override:
+
+    When on, determines how much the skin solid wants to preserve its volume. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+
+Relative Volume Stiffness:
+    #id: relativevolumestiffnessrel
+
+    :improved:Multiplier:
+        
+    See the __Volume Stiffness__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+
+Damping Ratio:
+    #id: soliddampingratio
+
+    :changed:Override:
+
+    When on, determines how quickly the skin solid is allowed to change its shape. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+
+Relative Damping Ratio:
+    #id: soliddampingratiorel
+
+    :improved:Multiplier:
+        
+    See the __Damping Ratio__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+Mass Density:
+    #id: solidmassdensity
+
+    :changed:Override:
+
+    When on, sets the mass per volume for the tissue solid's tetrahedrons and controls how mass is computed per point. Formulating mass as density like this keeps the behavior resolution of the skin solid independent. And the [Shape Stiffness|#solidshapestiffness] and [Damping Ratio|#soliddampingratio] parameter values also help to keep the muscles' behavior _predicable_ over varying resolutions. This means that when you use __Mass Density__ with your skin solid, changing the number of tetrahedra the skin solid has will _not_ affect their mass or how they appear in the simulation. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Mass Density:
+    #id: solidmassdensityrel
+
+    :improved:Multiplier:
+        
+    See the __Mass Density__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to __Relative__.
+
+Attach Stiffness:
+    #id: solidattachstiffness
+
+    :changed:Override:
+
+    When on, this parameter controls the attachment of the innermost boundary of points on the skin solid's tetrahedra to the tissue surface. This attachment constraint does _not_ slide, but you can weaken it as much as desired to detach the skin from the tissue surface completely or make sure it remains adherent. This constraint does not support [Sliding|#sliding]. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Attach Stiffness:
+    #id: solidattachstiffnessrel
+
+    :improved:Multiplier:
+        
+    See the __Attach Stiffness__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+Attach Damping:
+    #id: solidattachdamping
+
+    :changed:Override:
+
+    When on, determines how quickly the skin solid will snap to the tissue surface. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Attach Damping:
+    #id: solidattachdampingrel
+
+    :improved:Multiplier:
+        
+    See the __Attach Damping__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+Attach Rest Scale:
+    #id: solidattachrestscale
+
+    :changed:Override:
+
+    When on, sets the rest scale for the skin solid's attachment constraint. This is the scale the attachment constraint wants to maintain or go back to. When the __Attachment Rest Scale__'s value is set to less than 1.0, the attach constraint pulls the skin solid in towards the tissue surface. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Attach Rest Scale:
+    #id: solidattachrestscalerel
+
+    :improved:Multiplier:
+        
+    See the __Attach Rest Scale__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+    
+== Sliding == (sliding)
+
+These parameters determine the sliding behavior for all the Skin Layers' components.
+
+Sliding Rate:
+    #id: slidingrate
+
+    :changed:Override:
+    
+    When on, controls how rapidly the skin geometry will find a new target on the tissue surface. A low value makes it so that attachment is reluctant to allow the skin to move further than the __Distance Limit__. A higher value makes it so that when the skin's tetrahedral mesh moves, it changes what it is attaching to fairly easily. This parameter is related to _friction_. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Sliding Rate:
+    #id: slidingraterel
+
+    :improved:Multiplier:
+        
+    See the __Sliding Rate__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+    
+Distance Limit:
+    #id: slidinglimit
+
+    :changed:Override:
+
+    When on, specifies an additional constraint that prevents a point on the skin from sliding farther away than the rest distance. When a skin point hits the distance limit, it will spring back (not just stop). This allows regions of skin to slide while limiting other regions. Buckling and wrinkling effects will occur in skin regions that oppose each other. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Distance Limit:
+    #id: slidinglimitrel
+
+    :improved:Multiplier:
+        
+    See the __Distance Limit__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+Limit Stiffness:
+    #id: slidinglimitstiffness
+
+    :changed:Override:
+
+    When on, specifies the strength of the __Distance Limit__ constraint and determines the elasticity of that connection. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Limit Stiffness:
+    #id: slidinglimitstiffnessrel
+
+    :improved:Multiplier:
+        
+    See the __Limit Stiffness__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+ 
+Damping Ratio:
+    #id: slidingdampingratio
+
+    :changed:Override:
+
+    When on, this parameter controls how sluggish vs. how springy the [Distance Limit|#slidinglimit] constraint is. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+
+Relative Damping Ratio:
+    #id: slidingdampingratiorel
+    
+    :improved:Multiplier:
+        
+    See the __Damping Ratio__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+== Shrinkage == (shrinkage)
+
+These parameters define the _rest scale_ for the skin. A value of 1 is the default rest state. Smaller values will cause the skin to shrink as it simulates, and larger values will cause the skin to expand.
+
+You can affect the __Rest Scale__ for each of the Skin Layers' components (triangles and tetrahedra) with these parameters. During the skin simulation, the skin's components will attempt to achieve this scale (relative to the t-pose rest position state) and shrink or expand accordingly.
+
+In their rest positions (`tpose` attribute), the Tissue Layers, Core Layer, and Skin Layers record rest volumes and rest shapes for each primitive in their geometries. Over the course of a simulation, the rest configuration can be modified relative to its initial state.
+
+You can use the scale values for the rest shape and volume to adjust this rest configuration and create a shrink-wrapping effect that causes the tissue and skin to pull inward and tighten against the internal muscle and bone geometry. By balancing the interplay between core, tissue solid, tissue surface, skin solid, and skin surface rest scales, you can achieve a variety of different tissue looks for your __Muscles & Tissue__ simulation. For example, shrinking tissue tetrahedrons while expanding surface triangles can contribute to additional buckling over a tissue’s surface.
+
+:tip:
+    Shrinkage allows you to produce spandex-type effects and fine wrinkling (when the skin solid layer is tighter than the skin surface).
+
+    
+Surface Rest Scale:
+    #id: surfacerestscale
+
+    :changed:Override:
+        
+    When on, specifies the scale (relative to the t-pose state) that the skin surface will try to achieve during the simulation (shrinking and expanding accordingly). This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+    
+Relative Surface Rest Scale:
+    #id: surfacerestscalerel
+
+    :improved:Multiplier:
+        
+    See the __Surface Rest Scale__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+    
+Solid Rest Scale:
+    #id: surfacerestscale
+
+    :changed:Override:
+
+    When on, specifies the scale (relative to the t-pose state) that the skin solid will try to achieve during the simulation (shrinking and expanding accordingly). This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_. This parameter is only available when the __Absolute/Relative__ selector is set to _Absolute_.
+    
+Relative Solid Rest Scale:
+    #id: surfacerestscalerel
+
+    :improved:Multiplier:
+        
+    See the __Solid Rest Scale__ parameter description. This parameter is only available when the __Absolute/Relative__ selector is set to _Relative_.
+
+@inputs
+
+Input 1:
+    Skin surface geometry.
+
+Input 2:
+    When [Mode|#mode] > __Blend with Mask__ is selected, then this input allows you to input two skin property nodes into one to create a stream blend. 
+
+    A [Mask Blend|#maskblend] value of 0 = 100% of Input 1's value, and a [Mask Blend|#maskblend] value of 1 = 100% of Input 2's value. 
+
+    However, if you also specify a [Mask Attribute|#maskattribute], then the connected [Icon:/icons/SOP/attribpaint.svg] [Attrib Paint SOP|Node:sop/attribpaint] node will drive the blend.
+
+@outputs
+
+Output 1:
+    Skin surface (polygonal surface) and skin solid (tetrahedral mesh) with constraint and material attributes.
+   
+@related
+- [Node:sop/skinsolvervellum]
+- [Node:sop/tissueproperties]

@@ -1,0 +1,287 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: ragdollconstraints
+#icon: SOP/kinefx-ragdollconstraints
+#tags: animation, character, kinefx, ragdoll, rbd, bullet
+#since: 19.0
+
+= Ragdoll Constraints =
+
+"""Builds a constraint network to hold a KineFX skeleton together during a ragdoll RBD simulation."""
+
+This node creates a constraint for each point in the skeleton that has a collision shape attached to it. The rotation limits created by the [Icon:/icons/SOP/kinefx-configurejoints.svg] [Configure Joints SOP|Node:sop/kinefx--configurejoints] node are used to set up the cone twist constraints in this node. For any points where the rotation limits were _not_ set, you can create pin or cone constraints to prevent the ragdoll from immediately separating.
+
+@parameters
+
+Use Rest Pose Attribute:
+    #id: userestposeattrib
+    When on, uses a point rest transform attribute to set the skeleton to its rest state before creating the constraints.
+
+Rest Pose Attribute:
+    #id: restposeattrib
+    The name of the rest transform point attribute. By default, `rest_transform`.
+
+    This parameter is only available when __Use Rest Pose Attribute__ is _on_.
+
+Use Configuration Attribute:
+    #id: useconfigurationattrib
+    When on, uses a point configuration attribute to apply rotation limits as defined by the [Icon:/icons/SOP/kinefx-configurejoints.svg] [Configure Joints SOP|Node:sop/kinefx--configurejoints] node (for example).
+
+Configuration Attribute:
+    #id: configurationattrib
+    The name of the configuration point attribute.
+
+    This parameter is only available when __Use Configuration Attribute__ is _on_.
+
+Missing Rotation Limits:
+    #id: missingrotlimits
+    When __Use Configuration Attribute__ is on, and if there is a collision shape whose point does _not_ have a rotation limit set, determines what constraint to apply to it.
+
+    None:
+        No constraint is created.
+
+    Constrain Position and Rotation:
+        A pin constraint is created to attach the point to its parent.
+
+    Constrain Position:
+        A cone twist constraint is created to attach the point to its parent but allow it to rotate freely.
+
+== Guide Geometry == (guidegeometry)
+
+Display Collision Shapes:
+    #id: showcollisionshapes
+    When on, the guide geometry for the collision shapes appears in the viewport.
+
+Display Constraint Geometry:
+    #id: showconstraintgeo
+    When on, the guide geometry for the constraints appears in the viewport.
+
+Guide Size:
+    #id: guidesize
+    Sets the size of the constraint guide geometry in the viewport..
+
+Display Collision Geometry:
+    #id: showcollisiongeo
+    When on, the guide geometry for the collision geometry appears in the viewport.
+
+== Internal Constraints == (internalconstraints)
+
+Lists the settings for the pin and/or cone constraints holding the __Target Skeleton__ together.
+
+Random Seed:
+    #id: seed
+    Sets the seed used when adding random variation to the cone twist constraints' parameters.
+
+Softness:
+    #id: softness
+    Sets the __Softness__ threshold. Once an angle is greater than __Softness__ times the maximum angle, the constraint begins to take effect. Lowering the value of __Softness__ softens the constraint boundaries. However, values that are too small can cause a popping effect at the start of the simulation for points that are near their rotation limits and are past the __Softness__ threshold.
+
+Randomness:
+    #id: softnessrandomness
+    Sets how much by which the __Softness__ is randomly varied.
+
+Constraint Force Mixing:
+    #id: constraintforcemixing
+    Increasing this makes the constraint spongier, and potentially increase the stability of the simulation. The constraint can be violated by an amount proportional to the force required to re-establish the constraint times the __Constraint Force Mixing__.
+
+Randomness:
+    #id: constraintforcemixingrandomness
+    Sets how much by which the __Constraint Force Mixing__ can be randomly varied.
+
+Bias Factor:
+    #id: biasfactor
+    The rate at which the constraint corrects errors in position or orientation. A value of 1 ensures that the constraint is always obeyed. We recommended that you keep the __Bias Factor__ between 0.2 and 0.5.
+
+Randomness:
+    #id: biasfactorrandomness
+    Sets how much by which the __Bias Factor__ is randomly varied.
+
+Relaxation Factor:
+    #id: relaxationfactor
+    Sets the rate at which the angular velocity is changed by the constraint. A low value means the constraint modifies the velocities slowly, leaving the boundaries to appear softer.
+
+Randomness:
+    #id: relaxationfactorrandomness
+    Sets how much by which the __Relaxation Factor__ is randomly varied.
+
+Position CFM:
+    #id: positioncfm
+    Increasing this makes the constraint spongier, and potentially increases the stability of the simulation. The position component of the constraint can be violated by an amount proportional to the force required to re-establish the constraint times __Position CFM__.
+
+Randomness:
+    #id: positioncfmrandomness
+    Sets how much by which the __Position CFM__ is randomly varied.
+
+Position ERP:
+    #id: positionerp
+    Specifies what proportion of the position error is fixed during the next simulation step. We recommend a value between 0.1 and 0.8 is recommended for most simulations.
+
+Randomness:
+    #id: positionerprandomness
+    Sets how much by which the __Position CFM__ is randomly varied.
+
+== External Constraints == (externalconstraints)
+
+List the settings for any custom constraints between the __Target Skeleton__ and __Collision Geometry__.
+
+Constraints:
+    #id: constraintsexternal
+
+    Adds or removes __Constraints__ mutliparms.
+
+Tag Index:
+    #id: tagidx1
+    When on, creates a unique identifier that will be added to each external constraint primitive. The tag index is added to the `@constraint_tag` primitive attribute that is created inside this node. The format of the attribute for the external constraints is `@constraint_tag="external"+tagidx`.
+
+    TIP:
+        Use this index to create custom groups of external constraints. For example, like giving all __Hard__ constraints the same index to make configuring them further easier, like with a [Icon:/icons/SOP/rbdconstraintproperties.svg] [RBD Constraint Properties|Node:sop/rbdconstraintproperties].
+
+Joint Group:
+    #id: jointgroup1
+    Specifies the joints to create the external constraints for.
+
+Target:
+    #id: target1
+    Specifies what to attach the external constraint to.
+
+    Collision Geometry:
+        Attach the constraint to the __Collision Geometry__ from the Input 3.
+
+    Skeleton:
+        Attach the constraint to another joint.
+
+Constrain To:
+    #id: constrainto
+    Specifies which component of the __Collision Geometry__ to attach the constraint to.
+
+    Closest Location on Primitive:
+        Attach the constraint to the closest primitive on the __Collision Geometry__.
+
+    Closest Point:
+        Attach the constraint to the closest point on the __Collision Geometry__.
+
+Target Primitives Group:
+    #id: geo_prim_targetgroup1
+    Specifies the __Collision Geometry__ primitive group in which to look for the __Closest Location on Primitive__.
+
+    This parameter is only available when __Constrain To__ is set to __Closest Location on Primitive__.
+
+Target Points Group:
+    #id: geo_pt_targetgroup1
+    Specifies the __Collision Geometry__ point group in which to look for the __Closest Point__.
+
+    This parameter is only available when __Constrain To__ is set to __Closest Point__.
+
+Target Group:
+    #id: skeleton_targetgroup1
+    Specifies the target joint to attach the constraint to.
+
+    The parameter is only available when __Target__ is set to __Skeleton__.
+
+Use Target Transform:
+    #id: usetargettransform1
+    When on, orient the attached constraint point to match the target's `transform` attribute.
+
+    NOTE:
+        When __Degrees of Freedom__ is set to include rotation, this option will force the constrained __Joint Group__ to match the orientation of the target.
+
+Enable Max Distance:
+    #id: enablemaxdist3
+
+    When on, the [Max Distance|#maxdist3] value is used by the external constraint.
+
+    The parameter is only available when __Target__ is set to __Collision Geometry__.
+
+Max Distance:
+    #id: maxdist3
+
+    Determines the maximum distance from the [Joint Group|#jointgroup1] to look for the points or primitives to constraint to.
+
+    The parameter is only available when __Enable Max Distance__ is on.
+
+Constraint Type:
+    #id: constrainttype1
+    Specifies the type for the external constraint.
+
+    Hard:
+        Strongly constrains position and/or rotation with no allowable movement. Joint acts like it is parent constrained to the external collision object. For more information, see the [Hard Constraint Relationship DOP|Node:dop/hardconrel] node documentation.
+
+    Soft:
+        Constrains position and/or rotation, but with a small amount of allowable movement. Joint acts like it is parent constrained to the external collision object, but it is allowed to transform by the amount set by [Stiffness|#stiffness1]. The lower the __Stiffness__, the more the constrained joint is allowed to jiggle or move around. For more information, see the [Bullet Soft Constraint Relationship DOP|Node:dop/bulletsoftconrel] node documentation.
+
+    Glue:
+        Strongly constrains the joint to the external collision object until the force (generated by the physics solver) applied to it is greater than the specified [Strength|#strength1], and then the bond breaks. The strength of the glue bond is determined by the __Strength__ parameter. For more information, see the [Glue Constraint Relationship DOP|Node:dop/glueconrel] node documentation.
+
+Degrees of Freedom:
+    #id: constraintdof1
+    Specifies whether the constraint affects position, orientation, or both. This does _not_ apply to __Glue__ constraints, which work by simulating glued chunks together as a single object with a compound collision shape.
+
+Strength:
+    #id: strength1
+    Specifies the strength of the glue bond. If the value is -1, then the connection will never break.
+
+    The parameter is only available when __Constraint Type__ is set to __Glue__.
+
+Rest Length:
+    #id: restlength1
+    Manipulates the `rest_length` constraint attribute. A value of 1 sets the `rest_length` to be equal to the distance between the __Joint Group__ and the target position. 
+
+    The parameter is only available when __Constraint Type__ is set to __Hard__ or __Soft__.
+
+Constraint Force Mixing:
+    #id: cfm1
+    Increasing this value makes the constraint spongier, and may increase the stability of the simulation. The constraint can be violated by an amount proportional to __Constraint Force Mixing__ times the force that is needed to enforce the constraint.
+
+    The parameter is only available when __Constraint Type__ is set to __Hard__.
+
+Error Reduction Parameter:
+    #id: erp1
+    Specifies what proportion of the constraint error will be fixed during the next simulation step. If ERP is set to 0, then constrained objects will drift apart as the simulation proceeds. If ERP is set to 1, then the solver will attempt to fix all constraint errors during the next simulation step (however, this may result in instability in some situations). We recommend a value between 0.1 and 0.8 for most simulations.
+
+    The parameter is only available when __Constraint Type__ is set to __Hard__.
+
+Stiffness:
+    #id: stiffness1
+    Specifies the strength of the force that attempts to match the transforms of the two anchors.
+
+    The parameter is only available when __Constraint Type__ is set to __Soft__.
+
+Damping Ratio:
+    #id: damping1
+    Specifies how much damping is applied to the motion. A value of 0 specifies no damping, and a value of 1 provides just enough damping to prevent oscillation. Values between 0 and 1 allow oscillation (with some damping), and values greater than 1 provide increasingly damped motion that has no oscillation.
+
+    The parameter is only available when __Constraint Type__ is set to __Soft__.
+
+@inputs
+
+Input 1:
+    Target Skeleton. The input skeleton to build constraints for.
+
+Input 2:
+    Collision Shapes. The collision shapes belonging to the __Target Skeleton__.
+
+Input 3:
+    Collision Geometry. Geometry to use as a target to attach the external constraints to. This input must be in the form of packed geometry or RBD packed geometry, as 
+    set up by [Icon:/icons/SOP/rbdpack.svg] [RBD Pack SOP|Node:sop/rbdpack] node.
+
+@outputs
+
+Output 1:
+    Target Skeleton. The input skeleton.
+
+Output 2:
+    Constraint Geometry. The constraint geometry created by this node. 
+
+Output 3:
+    Collision Shapes. The collision shapes belonging to the __Target Skeleton__.
+
+Output 4:
+    Collision Geometry. Geometry to use as a target to attach the external constraints to. The output is in the form of RBD packed geometry, as set up by [Icon:/icons/SOP/rbdpack.svg] [RBD Pack SOP|Node:sop/rbdpack] node (for example).
+
+@related
+
+- [Setting up ragdoll simulations for characters|/character/kinefx/ragdoll]
+- [Node:sop/kinefx--ragdollcollisionshapes]
+- [Node:sop/kinefx--ragdollsolver]
+- [Node:sop/kinefx--configurejoints]

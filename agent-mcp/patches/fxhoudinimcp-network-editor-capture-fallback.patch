@@ -1,0 +1,42 @@
+From 449ddbfcc88bbd4145a306e40ec11a206734193a Mon Sep 17 00:00:00 2001
+From: RichardFeng000 <1976311597@qq.com>
+Date: Fri, 29 May 2026 21:26:35 +0800
+Subject: [PATCH] Add network editor capture fallback
+
+---
+ .../handlers/viewport_handlers.py                    | 20 ++++++++++++++++++++
+ 1 file changed, 20 insertions(+)
+
+diff --git a/houdini/scripts/python/fxhoudinimcp_server/handlers/viewport_handlers.py b/houdini/scripts/python/fxhoudinimcp_server/handlers/viewport_handlers.py
+index 1d62dd8..b93e044 100644
+--- a/houdini/scripts/python/fxhoudinimcp_server/handlers/viewport_handlers.py
++++ b/houdini/scripts/python/fxhoudinimcp_server/handlers/viewport_handlers.py
+@@ -112,6 +112,26 @@ def _capture_pane_tab_qt(pane_tab, output_path: str) -> None:
+     except AttributeError:
+         widget = None
+ 
++    if widget is None:
++        # Houdini 21 can expose pane tabs without qtParentWidget().  Fall back
++        # to a screen grab so viewport/network screenshot tools still produce a
++        # usable artifact instead of failing outright.
++        try:
++            from PySide2.QtWidgets import QApplication
++        except ImportError:
++            try:
++                from PySide6.QtWidgets import QApplication
++            except ImportError:
++                QApplication = None
++
++        if QApplication is not None:
++            app = QApplication.instance()
++            screen = app.primaryScreen() if app is not None else None
++            if screen is not None:
++                pixmap = screen.grabWindow(0)
++                if pixmap.save(output_path):
++                    return
++
+     if widget is None:
+         raise RuntimeError(
+             f"Cannot capture pane '{pane_tab.name()}': "
+-- 
+2.39.5

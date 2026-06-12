@@ -1,0 +1,214 @@
+= Stage Manager =
+#type: node
+#context: lop
+#internal: stagemanager
+#icon: LOP/stagemanager
+#since: 17.5
+
+"""Provides a convenient interface to reference in many files at once and place them in the scene graph tree."""
+
+
+== Overview ==
+
+This node [references in|/solaris/glossary#sublayers] prims from disk and attaches them to prims in the scene graph tree. This is the same function as the [Reference LOP|Node:lop/reference], however this node provides a custom interface to make it easy to reference in many files and interactively place them in the tree.
+
+Referencing in many files at a time is often part of a layout workflow, where you start to build a scene by importing available assets and organizing them into a meaningful hierarchy.
+
+
+== Working in a single layer ==
+
+Because of the way that USD stages are composed, it is not generally possible to perform arbitrary rearrangement of a scene graph hierarchy. However a _single layer_ can be modified in this way, copying, moving, and deleting primitives.
+
+* You are always looking at and manipulating a single USD layer, not a composed stage. (This is why the contents of the referenced files do not appear in the stage manager tree. Only primitives that exist in the active layer are represented in the tree and can be manipulated by this node.)
+
+* You can only freely rearrange prims that you created in this node.
+
+
+== Flattening an input stage ==
+
+In addition to creating new primitives, the Stage Manager *can* manipulate preexisting primitives. But because it only works on a single layer, it must *flatten all incoming layers* into a single layer before you can edit incoming hierarchy. This can be very destructive to a standard layer structure. Be careful if you decide to feed an input stage into this node.
+
+It's probably better (or at least, less prone to mess up layers) if you use this node without an input, to build up a layer that references in the files you want with the hierarchy you want, and then [Merge|Node:lop/merge] the output of this node into the layer stack of your stage.
+
+
+== How to ==
+
+Stage Manager has a custom Qt-based user interface that takes over the parameter editor when this node is selected. You can switch between the custom interface and the regular parameters by clicking the [Icon:BUTTONS/show_parms] Show/hide parameters button in the Parameter Editor's toolbar.
+
+The following instructions describe how to use the custom interface.
+
+:task: Create a new `Xform` prim:
+    * Click the [Smallicon:BUTTONS/list_add] __Add__ button for the `parent` prim you want the new `Xform` prim to be under.
+
+        _or_
+
+    * Right click the `parent` prim and choose __New Folder__.
+
+    You can use this create new levels of hierarchy to organize the assets you reference in.
+
+:task: Reference in a file:
+    * Click the [Icon:BUTTONS/chooser_folder] button at the top to show/hide the file browser sub-pane on the right.
+
+    * Set the parent directory of the file browser in the text box at the top of the file browser.
+
+    * Drag a file from the file browser into the scene graph tree on the left.
+
+:task: Delete a prim/reference:
+    * Right-click the row in the tree and choose __Delete__
+
+        _or_
+
+    * Select the row and press ((Del)).
+
+:task: Explicitly specify which root prim to reference:
+    Usually a file specifies a "default" prim to reference. If the file doesn't have a default prim, or if you want to reference a different root prim, find the row that references in the file, and double-click in the __Reference Primitive__ column. Type the name of the root prim to reference.
+
+
+== Tips ==
+
+* You can choose variants on top level referenced primitives, and apply transforms.
+
+* In some cases, the stage manager can be very useful for performing manipulations on the active layer in a procedural manner using expressions in the actual parameters, rather than using the custom panel interface. For example, [Edit Target Layer LOP|Node:lop/edittargetlayer] uses a Stage Manager node to move a primitive known to exist in the active layer to a different location in that layer.
+
+* You can use a Stage Manager node to rename prims in a USD layer on disk.
+
+    # [Reference in|Node:lop/sublayer] the layer you want to edit.
+
+    # Wire the output into a Stage Manager node. In the stage manager, use the parameter UI to rename prims in the layer.
+
+    # Wire the Stage Manager output into a [USD ROP|Node:out/usd] and use it to write out the results.
+
+
+@parameters
+
+You can switch between the custom interface and the regular parameters by clicking the [Smallicon:PANETYPES/parameters] __Show/Hide Parameters__ button in the Parameter editor's toolbar.
+
+Flatten Input Layers:
+
+    When this is on (the default), Stage Manager will flatten any incoming layers into a single layer so that it can edit the entire scene graph hierarchy. When this is off, the incoming layers are passed through, but are not editable or visible in the custom interface.
+
+Reload Files:
+
+    Click to reload the contents of all files imported by this node.
+
+New Primitive Type:
+
+    Specifies the USD Primitive type of any new primitives created by this node. Choices are __Xform__, __Scope__, and __None__. 
+
+    * __Xform__ and __Scope__ can both create a valid USD model hierarchy, and the choice between them will depend on your preferred conventions. 
+    * __None__ allows the USD primitive type to be defined by the type of the primitive being referenced in from an external file.
+
+~~~ Number of Changes ~~~
+
+Number of Changes:
+
+    Each edit performed by this node is recorded as an instance of this multi-parm. The node usually these out automatically as you work in the custom interface, but you can also create them manually.
+
+Change Type:
+
+    There are five different operations that can be performed by this node. Each one acts on a single primitive, but many of them will implicitly affect all descendants of that primitive.
+
+    Create Primitive:
+        Creates a new primitive at a particular location. Ancestor primitives will be created automatically if they don't already exist. Standard edit operations such as setting a transform or choosing variants can be applied in the same operation.
+
+    Copy Primitive:
+        Copies a primitive from one location to another. The original primitive is unaffected. Ancestors of the destination location will be created automatically if necessary. Standard edit operations can be applied to the destination primitive in the same operation.
+
+    Edit Primitive:
+        Modifies an existing primitive. Any or all of the supported modifications can be applied in a single operation.
+
+    Move Primitive:
+        Similar to Copy, but deletes the primitive in the original location. Ancestors of the destination location will be created automatically if necessary. Standard edit operations can be applied to the destination primitive in the same operation.
+
+    Delete Primitive:
+        Deletes the primitive at a particular location (along with all its descendants).
+
+Kind:
+
+    TBD
+
+Primitive Path:
+
+    The scene graph path of the USD primitive that will be affected by this operation. Depending on the __Change Type__, this primitive may or may not need to exist prior to the operation being applied. If an operation requires a primitive to exist, but it isn't found, a warning appears on the node. Only a single primitive path can be entered in this parameter (patterns are not supported).
+
+Destination Primitive:
+
+    For the __Copy Primitive__ and __Move Primitive__ operations, the destination scene graph path.
+
+Reference File:
+
+    File path to a USD layer on disk which will be added as a reference on the specified USD primitive.
+
+Reference Primitive Path:
+
+    The name of the root primitive to import. If this is blank, the node uses the file's [default primitive|/solaris/glossary#default_prim]. If the file has no default prim, it uses the first prim with a transform. If that doesn't work, it takes the first root prim. If the file has no root prim (that is, it's empty), this node doesn't reference in the file at all.
+
+Visible:
+
+    TBD
+
+Active:
+
+    TBD
+
+Instanceable:
+
+    TBD
+
+:include _simple_prims#xOrd:
+
+:include _simple_prims#t:
+
+:include _simple_prims#r:
+
+:include _simple_prims#s:
+
+:include _simple_prims#shear:
+
+:include _simple_prims#scale:
+
+~~~ Pivot Transform ~~~
+
+    :include _simple_prims#xform_pivot_block/:
+
+~~~ Number of Variants ~~~
+
+Number of Variants:
+    You can choose which variant of the root primitive is selected when the prim is referenced in. Since primitives can have multiple variant sets, this node allows you to make multiple variant choices.
+
+Variant Set:
+    The name of the variant set to choose a variant from.
+
+Variant Name:
+    The name of the variant to select.
+
+~~~ Transforms ~~~
+
+Primitives:
+    TBD
+
+Physics Primitives:
+    TBD
+
+Transform Description (x):
+    TBD
+
+:include _simple_prims#xform_block/:
+
+~~~ Pivot Transform ~~~
+
+:include _simple_prims#xform_pivot_block/:
+
+~~~
+
+Apply:
+
+    TBD
+
+Reset:
+
+    TBD
+
+Remove Unused Transforms:
+
+    TBD

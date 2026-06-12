@@ -1,0 +1,267 @@
+= Assign Material =
+#type: node
+#context: lop
+#internal: assignmaterial
+#icon: LOP/assignmaterial
+#group: materials
+#since: 18.0
+
+"""Assigns a material to one or more USD primitives. You can use also programmatically assign materials using VEX, programmatically override material settings for each assignment, and programmatically assign materials to geometry subsets."""
+
+
+== How to == (howto)
+
+:task: Assign a material to one or more primitives:
+
+    # In the __Primitives__ parameter, specify the primitive(s) you want to assign the material to. You can click the select button beside the text box to choose the primitives from the scene graph tree.
+
+        You can also use [primitive patterns|/solaris/pattern] for advanced matching.
+        This includes selecting all primitives in a collection, for example all prims in the `donuts` collection on `/table` using `/table.collections:donuts`
+
+        TIP:
+            If you assign a material to all prims in a collection, you probably also want to set the __Method__ (under __Material Binding__) to __Collection Based__, so the node assigns the material to the collection itself, rather than individually to each prim currently in the collection.
+
+    # Set __Specify Material Using__ to __Explicit Path__.
+
+    # Set __Material Path__ to the path of the USD material you want to assign. You can click the select button beside the text box to choose the material from the scene graph tree.
+
+:task: Assign computed materials using VEX (advanced):
+    
+    # In the __Primitives__ parameter, specify the primitive(s) you want to assign the material to. You can click the select button beside the text box to choose the primitives from the scene graph tree. You can also use [primitive patterns|/solaris/pattern] for advanced matching.
+
+    # Set __Specify Material Using__ to __VEXpression__.
+
+    # In the __VEXpression__ box, enter a [VEX snippet|/vex/snippets] to compute the material to assign to each primitive.
+
+        The snippet is run once for each selected primitive. The path of the current primitive is available as `@primpath`. The index of the current primitive is available as `@elemnum`, the total number of selected primitives is available as `@numelem`.
+
+        Under __CVEX Bindings__, when __Autobind by Name__ is on (the default), each attribute on the current primitive is available as a VEX variable of the same name. This allows you to assign different materials based on a primitive's attribute values. (If you don't want to or can't use autobinding, you can manually set up individual mappings between parameter names and VEX variable names using the multiparm under __CVEX Bindings__.)
+
+        The snippet must `return` a string containing the material path to assign to the current primitive.
+
+        For example, this snippet alternates between assigning `rough_red` and `rough_blue` based on whether a primitive is at an odd or even position in the list of selected primitives:
+
+        {{{
+        #!vex
+        return (@elemnum % 2) ? "/materials/rough_red" : "/materials/rough_blue";
+        }}}
+
+:task: Override material parameters using VEX (advanced):
+
+    This lets you compute different values for material parameters for each assignment.
+
+    # Set __Parameter Override__ to __VEXpression__.
+
+    # In the __Override VEXpression__ box, enter a [VEX snippet|/vex/snippets] to override parameters on the assigned material.
+
+        The snippet is run once for each selected primitive. The path of the current primitive is available as `@primpath`. The index of the current primitive is available as `@elemnum`, the total number of selected primitives is available as `@numelem`.
+
+        Under __CVEX Bindings__, when __Autobind by Name__ is on (the default), each parameter on the material is available as a VEX variable of the same name. For example, if the material has a parameter named `roughness`, you can override it by setting the corresponding variable in the VEX snippet:
+
+        {{{
+        #!vex
+        @roughness = (@elemnum % 3) ? 0.25 : 0.5;
+        }}}
+
+        If you don't want to or can't use autobinding, you can manually set up individual mappings between parameter names and VEX variable names using the multiparm under __CVEX Bindings__.
+
+
+:task: Assign materials to individual elements in geometry using VEX (advanced):
+    # Set the __Primitives__ to the path of the geometry primitive (for example, a Mesh prim).
+
+    # Set __Specify Material Using__ to __VEXpression__.
+
+    # Under __Material Binding__, turn on __Create and Bind Geometry Subsets__.
+
+    # In the VEX snippet, `@elemnum` contains the index of the current _element_ in the selected geometry (for example, polygon face), and `@numelem` contains the total number of elements in the geometry.
+
+        The snippet must `return` a string containing the material path to assign to the current element.
+
+    The node will automatically create geometry subsets for each set of elements with the same material path.
+
+
+== Using CVEX VOP networks (not recommended) == (cvex)
+
+NOTE:
+    We strongly encourage you to *use VEXpressions instead of CVEX VOP networks*. As detailed below, CVEX networks require multiple steps to set up. Unless you need a very elaborate VOP network to do the computation, or want to re-use some existing VOPs, writing a VEX snippet is _much_ easier.
+
+# Set either __Specify Material Using__ or __Parameters Override__ to __CVEX__.
+
+# The most convenient place to create the CVEX VOP network is inside the Assign Material node itself (it contains a VEX Builder network). Dive inside, press ((Tab)) and create a [CVEX Shader Builder VOP|Node:vop/cvexbuilder] network node.
+
+# Rename the CVEX Builder with a memorable name based on what the network will do (for example, `material_assignment`). If you are doing multiple assignments in the Assign Material node, using multiple CVEX networks, they must each have unique names.
+
+# Dive inside the CVEX Builder node and put down a [USD Global Parameters VOP|Node:vop/usdglobal] node. This provides the basic inputs (`primpath`, `elemnum`, and `numelem`).
+
+# If the Assign Material node is creating bindings, you can add corresponding [Parameter VOPs|Node:vop/parameter] in this network to represent the bound VEX variables.
+
+    If you are assigning to parameters to override material attributes, remember to set the Parameter VOP's __Export__ parameter to __Always__ or __When Input is Connected__.
+
+# If you are using the network to compute material assignments, create a single [Parameter VOP|Node:vop/parameter] at the end of the network to represent the "return" value. Set its __Name__ to `matname`, set its __Export__ parameter to __Always__, and connect the rest of the network to its input.
+
+# Fill in the VOP network to do the computation you want.
+
+# Go back up to the Assign Material node's parameters. In the __CVEX Node__ or __Override CVEX Node__ parameter, enter the path to the CVEX network you just created.
+
+    If you created the network inside this Assign Material node, you can simply enter the network's name, for example `material_assignment`.
+
+    If you created the network elsewhere, you must enter a path to the network node, for example `/mat/material_assignment`.
+
+
+== Tips ==
+
+:include _snippet_token:
+
+
+@parameters
+
+Number of Materials:
+    You can perform multiple assignments within one node. Set this to the number of assignments you want to perform, or use the plus and minus button to add or remove assignments.
+
+Primitives:
+    The primitive(s) you want to assign the material to. You can click the [Smallicon:BUTTONS/reselect] __Select__ button beside the text box to select the primitives from the scene graph tree. You can also use [primitive patterns|/solaris/pattern] for advanced matching.
+
+Pattern Is USD Path Expression:
+    Authors the collection as a USD path expression instead of a hard coded list of includes and excludes. USD path expressions are evaluated as needed by comparing the expression to the prims on the composed stage. This approach is slower than an explicit list of includes and excludes, but allows for more dynamic collection contents. For example, the path expression `//chair` will find all prims named `chair` in the composed stage, even if the prims didn't exist when the collection was authored.
+
+    There are several modes of this LOP that do not support USD path expressions. If you are doing direct bindings, or using VEXpressions or CVEX to calculate material assignments or material property overrides per-primitive, path expressions are not supported. In these cases, the path expression will be evaluated for the current stage, and replaced with a hard coded list. If this occurs, a warning will appear on this node to indicate that the path expression will not be saved to the USD stage.
+
+Specify Material Using:
+    How to specify the material to assign.
+
+    Explicit path:
+        Assign a material at a certain path in the scene graph tree.
+
+    VEXpression:
+        Assign a material to each selected primitive based on the results of computing a VEX snippet.
+
+    CVEX Script:
+        Run a VEX program, provided by a CVEX node, to compute override values for materials.
+
+Material Path:
+    When __Specify Material Using__ is __Explicit path__, the USD path to the material primitive to use for binding.
+
+VEXpression:
+    When __Specify Material Using__ is __VEXpression__, this [VEX snippet|/vex/snippets] is computed for each selected primitive. You can use `@primpath` (the path of the current primitive), `@elemnum` (the index of the current prim in the list of selected prims), and `@numelem` (the total number of selected prims). Must return a string containing a path to the material to assign to the current prim.
+
+    For example, this snippet alternates between assigning `rough_red` and `rough_blue` based on whether a primitive is at an odd or even position in the list of selected primitives:
+
+    {{{
+    #!vex
+    return (@elemnum % 2) ? "/materials/rough_red" : "/materials/rough_blue";
+    }}}
+
+CVEX Node:
+    When __Specify Material Using__ is __CVEX__, the path to a CVEX VOP network. See [CVEX VOP networks|#cvex] above.
+
+Parameters Override:
+    Whether and how to override individual material parameters for each assignment.
+
+    None:
+        Do not override material parameters.
+
+    VEXpression:
+        Run a VEX snippet for each assignment that can compute new parameter values.
+
+    CVEX Script:
+        Run a VEX program, provided by a CVEX node, to compute override values for material parameters.
+
+Override VEXpression:
+    When __Parameter Override__ is __VEXpression__, this [VEX snippet|/vex/snippets] is run for each selected primitive. The settings under __CVEX Bindings__ control how material parameters are mapped to VEX variables. You override a material parameter by assigning to the corresponding variable. You can also use `@primpath` (the path of the current primitive), `@elemnum` (the index of the current prim in the list of selected prims), and `@numelem` (the total number of selected prims).
+
+    For example, if the material has a parameter named `roughness` (and __Autobind by Name__ is on, the default), you can override it by setting the corresponding variable in the VEX snippet:
+
+    {{{
+    #!vex
+    @roughness = (@elemnum % 3) ? 0.25 : 0.5;
+    }}}
+
+Override CVEX Node:
+    When __Parameters override__ is __CVEX__, the path to a CVEX VOP network. See [CVEX VOP networks|#cvex] above.
+
+VEX Bindings to Export:
+    A pattern that selects VEXpression parameters that should be exported from the final VEX program.  I.e., these are the output parameters that will be used for material parameter override.  
+
+Materials Parent Path:
+    Specifies the USD path to the parent primitive inside which the LOP should author any automatically created materials with overrides.
+
+Materials Parent Type:
+    Specifies the primitive type of any ancestors that needs to be authored in order to automatically create materials with overrides.
+
+~~~~~ CVEX Bindings ~~~~
+
+    Autobind by Name:
+        When this is on, attributes on the current primitive (when computing assignment) or on the material (when computing overrides) are automatically made available as VEX variables with the same name in the relevant VEXpression (or CVEX network). You can turn this off and map attribute names to VEX variable names manually using the multiparm below.
+
+    Number of Bindings:
+        The number of manual attributes to VEX variable bindings to create.
+
+    Attribute Name:
+        In a binding pair, the name of the USD attribute to convert to a VEX variable.
+
+    VEX Parameter:
+        In a binding pair, the name of the VEX variable to create to mirror the USD attribute.
+
+
+~~~~~ Material Binding ~~~~~
+
+    Create and Bind Geometry Subsets:
+        When this is on, the __Primitives__ parameter should point to a geometry or geometry subset primitive, and the node runs the VEX snippet for each _geometry element_ (for example, polygon face) in the geometry, instead of for each selected primitive. In the snippet, `@elemnum` is the index of the current element, and `@numelem` is the total number of elements in the geometry.
+
+        The node will automatically create geometry subsets for each set of elements with the same material path.
+
+    Purpose:
+        Sets the __Purpose__ method for the assignments. This controls what types of renders the assignment applies to.
+
+        All:
+            The assignments apply to all rendering.
+
+        Full Render:
+            The assignments only apply in full/final renders.
+
+        Preview Render:
+            The assignments only apply in preview renders.
+
+    Strength:
+        Controls the strength of the assignment "opinion" relative to any conflicting assignments on descendant prims under the assigned primitives in the tree. For example, if this node assigns `/materials/zerbra` to `/a`, but `/a/b/c` already is assigned `/materials/tiger`.
+
+        Default:
+            Use normal rules for opinion strengths (assignments on descendants override assignments on ancestors).
+
+        Stronger than Descendants:
+            This assignment always overrides assignments on primitives lower in the tree.
+
+            This is useful if you want collection-based binding to override child primitives that already have a material binding. This option ensures the collection-based binding on the ancestor takes effect despite the general rule that descendant opinions are stronger than ancestors.
+
+        Weaker than Descendants:
+            This assignment is always overridden by assignments on primitives lower in the tree. This is the same as __Default__.
+
+    Method:
+        How to express the material assignment in USD.
+
+        Direct:
+            Assign the material by authoring a `material:binding` relationship on each individual primitive.
+
+        Collection based:
+            Assign each material to a collection of primitives on a common ancestor using the `material:binding:collection` relationship. If you specified the primitives using a collection in the __Primitives__ parameter, this will re-use that collection. Otherwise, you can specify the path to the a prim using the __Path__ parameter below and the node will create a new collection on that prim.
+
+            NOTE: 
+                The USD specification for the collection-based material binding says that the material is assigned only to primitives that are descendants of the primitive on which the binding relationship is defined (see __Path__ parameter). That is, the binding does not affect any primitives in the collection that are not descendants of that primitive.
+
+    Include Descendant Primitives in Collection:
+        When __Method__ is __Collection Based__, turn on this option to have the collection authored for the collection-based binding be marked to expand all descendants of the target primitives. This will cause the material assignment to be applied to the entire scene graph tree branch. The equivalent of this behavior always occurs when using __Direct__ binding, which always inherits down the scene graph tree.
+
+    Path:
+        When __Method__ is __Collection Based__, the collection-based binding will be defined on a primitive at this path.
+
+        Also, if this LOP node needs to create a new collection, it will create it on a this primitive as well.
+
+        If the path is empty, the LOP node tries to use the deepest ancestor common to all primitives given in the __Primitives__ parameter.
+
+    Name:
+        Specifies the collection-based material binding name. If empty, the name of the material will be used.
+
+@related
+
+:: [Node:lop/materiallibrary]
+:: [Node:lop/unassignmaterial]

@@ -1,0 +1,115 @@
+= Texture Feature =
+
+"""Uses computer vision to identify feature points in an image."""
+
+#type: node
+#context: sop
+#internal: texturefeature
+#icon: SOP/texturefeature
+#tags: textures, volumes
+
+
+== Overview ==
+
+This node finds "prominent" (contrasty) features (such as corners) in an image, where the image is represented as a 2D volume, where voxel values are scalar (brightness) or vector (color).
+
+You can restrict the search area by wiring into the mask input. The volume(s) in the mask input must be the exact same size as the volume(s) in the first input.
+
+
+== How to ==
+
+:task: Convert an image file to a 2D volume:
+
+    If you have an image file and need to convert it into a 2D volume for use with this node, use the [File node|Node:sop/file]. Wire the output of the File node into this node.
+
+    If you import a multi-image format such as OpenEXR, the File node will convert each subimage/AOV into a separate volume. You can use the __Group__ field of the Texture Feature node to operate on one specific volume (for example, `@name=C`).
+
+:task: Identify features in an image:
+
+    # Set the __Maximum Feature Count__ to the number of features you want to identify in the image.
+
+    # If the node identifies too many features, you can limit the feature count, or lower the __Quality Tolerance__. If the node does not identify enough features, you can increase the __Quality Tolerance__.
+
+    # To prevent dense clustering of features, increase the __Minimum Spacing__.
+
+    [Image:/images/nodes/sop/texture_feature.jpg]
+
+:task: Turn off feature labels in the viewport:
+
+    When this node is selected and you choose the Handles tool (((Enter))) in the viewport, the operation toolbar has a __Label features__ menu to control whether to draw labels on the identified features.
+
+
+@parameters
+
+Group:
+    A list of volume primitives to use from the first input. If this is 
+    blank, the node uses all volumes in the input.
+
+Maximum Feature Count:
+    #id: maxfeaturesize
+
+    The maximum number of feature points to find.
+
+Minimum Spacing:
+    #id: minimumspacing
+
+    The minimum distance to maintain between feature points, in voxels.
+
+Quality Tolerance:
+    #id: qualitytolerance
+
+    Controls how "prominent" (contrasty) features must be to appear in the output. Lower this number to get fewer, more prominent features. Increase this to get more, less prominent features.
+
+Blur Radius:
+    #id: blurringwindowradius
+
+    Increasing this blurs the input image more before looking for features. Increasing this may help reduce "false positives" in noisy images. Decreasing it may help identify features in overly blurry images.
+
+Gradient Radius:
+    #id: gradientwindowradius
+
+    Increasing this increases the number of neighboring pixels the node looks at to compute changes in value in the input image. Increasing this may help reduce "false positives" in noisy images. Decreasing it may help identify features in overly blurry images.
+
+Method:
+    #id: method
+
+    The evaluation method used to score features.
+
+    Corner Detection:
+        Uses the Harris detection algorithm to find corner points.
+
+    Minimum Eigen Value:
+        Uses Eigen Values from a local covariance matrix to find corner points.
+
+Corner Weight:
+    #id: cornerweight
+
+    When __Method__ is __Corner Detection__, this controls how much weight to give to apparent corners (points where areas of different values meet).
+
+Output:
+    #id: output
+
+    Whether to output the "features" as voxels in a sparse volume, or 3D points.
+
+Output Name:
+    #id: outputname
+
+    When __Output__ is __Volume__, use this as the volume name.
+
+
+@inputs
+
+Volume Image:
+    #id: volumeimage
+    
+    A two-dimensional volume to analyze for features. 
+
+Volume Mask:
+    #id: volumemask
+
+    Optional. Only look for features in the firs input volume in voxels that have a corresponding non-zero value in this volume. The two volumes must be the same size.
+    
+
+@related
+
+- [Node:sop/textureopticalflow]

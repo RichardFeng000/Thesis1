@@ -1,0 +1,280 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: rop_fbxcharacteroutput
+#icon: SOP/kinefx-rop_fbxcharacteroutput
+#tags: character, export, rigging, animation
+#since: 18.5
+
+= ROP FBX Character Output =
+
+"""Export a skinned character with geometry-based skeleton to an FBX file."""
+
+@parameters
+
+Save to Disk:
+    #id: execute
+
+    Exports the character with the current parameter settings.
+
+Controls:
+    #id: renderdialog
+
+    Opens the [Render Control window|/ref/windows/rendercontrol], which allows you to launch a one-off export with different frame range and dependency settings.
+
+Clip Range:
+    #id: cliprangemode
+
+    Use clipinfo Detail Attribute:
+        Use the input's `clipinfo` detail attribute to obtain the frame range to export.
+
+    Render Current Frame:
+        Export only the current frame.
+
+    Render Frame Range:
+        Export the frames in the __Start/End/Inc__ frame range, 
+        but also allow exporting of frames referenced by in-range frames.
+
+    Render Frame Range Only (Strict):
+        Only export the frames in the __Start/End/Inc__ frame range. 
+        Do not allow exporting of other frames, including frames referenced by
+        in-range frames.
+
+:include /nodes/out/standard#f:
+
+:include /nodes/out/standard#take:
+
+Input FBX File:
+    #id: inputfilepath
+
+    When specified, this FBX file is imported. The output file is
+    a copy of this input file using the input geometry's animation.
+
+Output FBX File:
+    #id: outputfilepath
+
+    File path to export to. This should be different from __Input FBX File__.
+
+Skinning Method:
+    #id: skinmethod
+
+    The deformation method used for the export. This should match the __Skinning Method__
+    in [Joint Deform|Node:sop/kinefx--jointdeform], which is used for visualizing the
+    deformation.
+
+Blend Attribute:
+    #id: dqblendattrib
+
+    The attribute for blending between the linear and dual quaternion
+    skinning methods. Only used when __Skinning Method__ is set to
+    __Blend Dual Quaternion and Linear__.
+
+Clip Name:
+    #id: clipname
+
+    The clip name within the FBX file for storing the animation data.
+    Animation writes to this clip, creating it if needed. 
+    
+    When __Clip Name__ is blank, the animation is written to the active clip from
+    the input FBX file, if the file exists. Otherwise, a clip named `clip0` 
+    is created.
+
+Rest Pose Attribute:
+    #id: restposeattrib
+
+    Name of a 4x4 matrix point attribute to use as the rest pose for the
+    joints. The values in this attribute are defined in world space and is used
+    for the joint's transform before attaching animation.
+
+Create Intermediate Directories:
+    #id: mkpath
+
+    When turned on, creates intermediate parent directories for the output files as
+    needed.
+
+== FBX ==
+
+Shift Range to Source:
+    #id: shiftrangetosource
+
+    When you export, shifts the animation so that it begins at the `clipinfo`
+    attribute's source start time.
+
+    This parameter is only available when __Clip Range__ is set to __Use clipinfo Detail Attribute__ or __Render Current Frame__.
+
+Override Scene Rate:
+    #id: overriderate
+
+    When turned on, uses the `clipinfo` attribute's sample rate (if available) as the exported animation frame rate. When turned off, uses the global FPS as the exported animation frame rate.
+
+Save as Binary:
+    #id: saveasbinary
+
+    When turned on, saves the FBX file as binary instead of text.
+
+Embed Media:
+    #id: embedmedia
+
+    Embed material textures with the exported FBX file.
+
+Export User-Defined Attributes:
+    #id: exportuserdefattrib
+   
+    When turned on, the values in the `fbx_custom_attributes` point attribute are stored as user-defined FBX properties.
+
+Remove Constant Animation Curves:
+    #id: removeconstantanimcurves
+
+    By default, all user-created properties are exported with their FBX animation curves for their given channels.
+    When this parameter is turned on, this node cycles through all the FBX animation curves created for the user-defined FBX properties that are being exported, and deletes any constant curves (curves with no change in key values).
+
+== Compatibility ==
+
+Export Preset:
+    #id: exportpreset
+
+    A list of presets that set the parameters under the Compatibility tab to the ideal values for exporting to the target DCC.
+
+Axis System:
+    #id: axissystem
+
+    Determines the axis system convention.
+
+    Y Up (Right-handed):
+        Right-handed Y Up convention (default): Up = +Y, Front = +Z, Cross = +X. Use this for Houdini, Maya Y-Up, MotionBuilder, and OpenGL.
+
+    Y Up (Left-handed):
+        Left-handed Y Up convention: Up = +Y, Front = +Z, Cross = -X. Use this for LightWave and DirectX.
+
+    Z Up (Right-handed):
+        Right-handed Z Up convention: Up = +Z, Front = -Y, Cross = +X. Use this for Maya Z-Up and 3ds Max.
+
+    Z Up (Left-handed):
+        Left-handed Z Up convention: Up = +Z, Front = -Y, Cross = -X. Use this for Unreal Engine.
+
+    Current (Y Up or Z Up Right-handed):
+        Export using the current scene orientation preference set in the [Houdini Preferences|/ref/windows/mainprefs#3dview] (__Edit > Preferences > 3D Viewports > Orientation__).
+
+:include /nodes/out/standard#convertaxis:
+
+Output Unit:
+    #id: outputunit
+
+    The FBX scene's unit of measurement.
+
+    Centimeters:
+        Predefined system unit for centimeters (and the default measurement unit for FBX).
+
+    Meters:
+        Predefined system unit for meters.
+
+Convert to Specified Unit System:
+    #id: convertunits
+
+    When turned on, converts the FBX scene from the Houdini scene’s measurement
+    unit (specified in the Houdini preferences __Edit > Preferences > Hip File Options__, which defaults to meters) to the one specified in __Output Unit__.
+
+:include /nodes/out/standard#computesmoothinggroups:
+
+Joint Display Scale:
+    #id: jointdisplayscale
+
+    Scales the display size of a skeleton's joints relative to FBX's default value of 100. 
+    This is useful in external DCCs like Autodesk Maya to make their joints and bones easier to view and select. 
+
+Remove Scaling from Joint Transforms:
+    #id: removejointscaling
+
+    When turned on, removes scaling from the global transforms of skeleton joints while preserving rotation and translation.
+    This ensures a joint scale of 1 for physics calculations when importing the FBX into Unreal Engine. 
+
+== Scripts ==
+
+Pre-Render Script:
+    #id: prerenderscript
+
+    Run this script before saving starts.
+
+Pre-Frame Script:
+    #id: preframescript
+
+    Run this script before each frame.
+
+Post-Frame Script:
+    #id: postframescript
+
+    Run this script after each frame.
+
+Post-Render Script:
+    #id: postrenderscript
+
+    Run this script after done saving.
+
+@attributes
+
+boneCapture:
+    Point attribute on the skin geometry that defines the capture weights.
+
+:include _kinefx_common#clipinfo:
+
+fbx_material_name:
+    Primitive attribute on the skin geometry that holds the name of the material in the FBX file.
+
+fbx_skin:
+    #id: fbxskin
+
+    String array point attribute on the Capture Pose input denoting the skinned shape (primitive `name` attribute value) that the capture joint is attached to. Any unused capture joints are bound to the first capture shape if `fbx_skin` is not present.
+
+material_override:
+    #id: materialoverride
+    
+    Primitive attribute on the skin geometry that holds the material property values.
+
+name:
+    #id: name
+
+    Point attribute containing the unique name across all points used for identification. This is only used if the `path` point attribute is missing.
+
+path:
+    #id: path
+
+    Point attribute containing the hierarchical path of the FBX node that 
+    corresponds to the point. It is created when FBX files are imported by the
+    [FBX Animation Import SOP|Node:sop/kinefx--fbxanimimport] or 
+    [FBX Character Import SOP|Node:sop/kinefx--fbxcharacterimport].
+    This path specifies where to export the point transforms.
+
+    If the first input contains a _primitive_ `path` attribute, it is also
+    used similarly for creating the corresponding FBX node hierarchy.
+    Furthermore, any intermediate nodes that start with `LODGroup` are 
+    created as an LODGroup FBX node instead of as a Null. This allows the meshes
+    to be interpreted as LOD meshes by supporting applications like Unreal.
+
+:include _kinefx_common#fbx_custom_attrib:
+
+:include _kinefx_common#scaleinheritance_attrib:
+
+shop_materialpath:
+    This primitive attribute specifies the path to a shader node used for rendering. Currently, it only recognizes material parameters that belong to the [Principled Shader|Node:shop/principledshader] for export.
+
+:include _kinefx_common#transform_attrib:
+
+@inputs
+
+Rest Geometry:
+    The character's rest geometry. It must have at least a `name` or `path`
+    primitive attribute for the shape name to save to the primitives. 
+    A `boneCapture` point attribute is also required for skin deformation.
+
+    Packed geometry primitives with single skin deformation weights are
+    translated as rigid shapes on export.
+
+:include standard_kinefx_importoutputs#capturepose:
+
+:include standard_kinefx_importoutputs#animatedpose:
+
+@related
+- [Node:sop/kinefx--rop_fbxanimoutput]
+- [Node:sop/kinefx--fbxcharacterimport]
+- [Node:sop/kinefx--fbxskinimport]
+- [Node:sop/kinefx--fbxanimimport]

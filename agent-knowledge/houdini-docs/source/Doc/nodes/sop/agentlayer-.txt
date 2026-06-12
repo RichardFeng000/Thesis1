@@ -1,0 +1,127 @@
+#type: node
+#context: sop
+#internal: agentlayer
+#icon: CROWDS/agentlayer
+#since: 14.5
+
+= Agent Layer =
+
+"""Adds a new layer to agent primitives."""
+
+This node creates custom agent layers which can be used to add variations to the look of the agent.
+A layer specifies an assignment of shapes from the agent's shape library to transforms in its rig.
+New geometry shapes can be added to the shape library and then attached to specific transforms.
+
+@parameters
+
+Group:
+    The agents to add the new layer to.
+
+Layer Name:
+    The name of the new layer.
+
+:include /nodes/sop/agentlayer#keepexternalref:
+
+Set as Current Layer:
+    Sets the current layer of each agent to the new layer.
+
+Set as Collision Layer:
+    Sets the collision layer of each agent to the new layer.
+
+Copy Source Layer:
+    Specifies whether to use an existing layer as the starting point for the new layer. All of the shape bindings from the __Source Layer__ will be copied.
+
+Source Layer:
+    If __Copy Source Layer__ is enabled, specifies the name of an existing layer to copy shape bindings from.
+
+Source Layer Bindings:
+    Specifies a pattern of transform names.
+    Shape bindings that are attached to these transforms will be copied from the __Source Layer__.
+    The pattern follows the same syntax as the [match|Vex:match] VEX function.
+
+Source Layer Shapes:
+    Specifies a pattern of shape names.
+    Shape bindings that use these shapes (and also match the __Source Layer Bindings__ pattern) will be copied from the __Source Layer__.
+    The pattern follows the same syntax as the [match|Vex:match] VEX function.
+
+Add Shapes by Name:
+    For every unique value of the __Name Attribute__ in the input shape geometry, a shape will be added to the shape library using the primitives that have that attribute value.
+    If the second input is not connected, the __Shape Geometry Path__ specifies the SOP to read the geometry from.
+
+Shape Geometry Path:
+    Specifies the geometry to use when __Add Shapes by Name__ is enabled and the second input is not connected.
+
+Name Attribute:
+    Specifies the primitive string attribute used to identify primitives belonging to each shape in the __Shape Geometry Path__.
+
+Use Name As:
+    Specifies how the __Name Attribute__ values are interpreted.
+
+    Shape Name:
+        The attribute value is used as the shape name, and a shape binding is added to the layer for each shape.
+        If the `boneCapture` point attribute is present, the shape binding will use the `linearskinning` deformer by default.
+        However, if the shape geometry consists of a single packed primitive and its point is weighted to a single joint (i.e. describing a rigid deformation), this will be translated into a static shape binding.
+        This mode can be used to import shapes from SOPs such as [USD Skin Import|Node:sop/kinefx--usdskinimport] and [Agent Character Unpack|Node:sop/kinefx--agentcharacterunpack], and gives more control over how the shapes are named.
+    Transform Name:
+        The attribute value specifies which transform in the agent's rig that the shape should be attached to.
+        If the transform exists, a shape binding is added to the layer.
+        The shape is named as `{layer}.{transform}`.
+
+Layer Bindings:
+    Specifies the number of shape bindings that should be added.
+
+Enable:
+    Toggles whether the shape binding is added to the layer.
+
+Transform Name:
+    Specifies which transform in the rig the shape should be attached to.
+
+Shape:
+    The name of an existing shape from the agent's shape library that should be attached to the __Transform Name__.
+
+Add Shape:
+    If enabled, adds a new shape to the agent's shape library and attaches it to the __Transform Name__.
+
+SOP Path:
+    The SOP geometry for the new shape.
+
+Shape Name:
+    A unique identifier for the new shape.
+
+:include /nodes/sop/agentlayer#boundsscale:
+
+Shape Deformer:
+    Specifies the name of the [deformer|/crowds/agents#deformer] to use for the shape binding.
+
+    If the deformer is not explicitly specified, it will be automatically set to `linearskinning` if the `boneCapture` attribute exists on the shape's geometry.
+    Additionally, if a new shape is being added and the __SOP Path__ points to a [Bone Deform SOP|Node:sop/bonedeform], the deformer will be determined based on its __Skinning Method__ parameter.
+
+Keep Position When Attaching:
+    Specifies that the new shape should be transformed before being added to the shape library so that its current world position will be maintained after being attached to the __Transform Name__.
+
+Translate:
+    Specifies the translation component of a transform to be applied to the shape before adding it to the shape library.
+
+Rotate:
+    Specifies the rotation component (in degrees) of a transform to be applied to the shape before adding it to the shape library.
+
+Scale:
+    Specifies the scale component of a transform to be applied to the shape before adding it to the shape library.
+
+Shear:
+    Specifies the shear component of a transform to be applied to the shape before adding it to the shape library.
+
+@inputs
+    Agents:
+        Agent primitives to be used in crowd simulation.
+
+    Shape Geometry:
+        Optional input providing shapes to be imported when __Add Shapes by Name__ is enabled.
+
+@outputs
+    Agents:
+        Agent primitives to be used in crowd simulation with additional layer and shape information.
+
+@related
+- [Node:sop/agent]
+- [Node:dop/crowdsolver]

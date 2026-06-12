@@ -1,0 +1,108 @@
+#type:     node
+#context:  cop
+#internal: flow_block_begin
+#icon:     COP/flow_block_begin
+#since:    21.0
+
+= Flow Block Begin =
+
+"""Start of a Flow simulation block."""
+
+This node marks the beginning of a Flow simulation block.
+
+Flow simulations are simple 2d simulations of incompressible flowing
+liquid.
+
+Operations that are indepdent of previous frames should occur before
+the block so they only get cooked once.   Likewise, post processing
+operations that are not needed to feedback should occur after the
+block end.
+
+The `passthrough` input can be used to bring additional inputs inside
+the block, and the `feedback` to add additional values that need to be
+updated every frame.
+
+@parameters
+
+Block Path:
+    #id: blockpath
+    The path to the [Flow Block End COP|Node:cop/flow_block_end] that's the final and closing node of this block. The Block End node must be at the same network level as this Block Begin node.
+    
+    
+Buoyancy:
+    #id: buoyancy
+
+    The strength of the internal buoyancy force.  The `temperature`
+    field will be scaled by this to add a force to the velocity.
+    
+    
+Buoyancy Direction:
+    #id: buoyancydir
+
+    The direction that higher temperatures will move in.
+    
+    
+Correct Initial Velocity:
+    #id: correctvel
+
+    The incoming velocities will be pressure-projected to ensure they
+    are valid velocities for fluid motion.
+    
+    
+Layers to Advect:
+    #id: advectlist
+
+    The wire-names of the layers to advect by the velocity layer.  
+
+    Note that the velocity layer `v` is always advected.
+    
+@inputs
+    color:
+        An RGBA layer for the initial colors of the fluid.
+
+        This is only read on the initial frame.
+
+    v:
+        A UV layer providing the initial directions of the flow.
+
+        This is only read on the initial frame.
+
+    temperature:
+        A optional Mono layer providing the iniital temperatures of
+        the fluid.
+
+        This is only read on the initial frame.
+
+    feedback:
+        A Cable providing wires that will be fedback to the next
+        iteration of the solve.  It is important the input's cable
+        structure exactly matches the Flow Block End's input.
+
+        This is only read on the initial frame.
+
+    passthrough:
+        Optional Cable providing layers that should be
+        computed outside of the simulation.  They will be read each
+        frame, so can be used to inject animated sources; but cannot
+        depend on the results of the simulation.
+
+@outputs
+    color:
+        An RGBA layer of the color that has been fedback to this frame.
+
+    v:
+        An UV layer of the velocity that has been fedback to this frame.
+
+    temperature:
+        An Mono layer of the temperature that has been fedback to this frame.
+
+    feedback:
+        A Cable of the extra data that has been fedback to this frame.
+
+    passthrough:
+        A Cable passing through the input, so updating every frame
+        from the input.
+
+@related
+- [Node:cop/flow_block_end]
+

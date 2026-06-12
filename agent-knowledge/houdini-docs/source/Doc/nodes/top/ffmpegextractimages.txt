@@ -1,0 +1,163 @@
+#type:	    node
+#context:   top
+#internal:  ffmpegextractimages
+#icon:	    TOP/ffmpeg
+#tags: ffmpeg, video, extract
+#since: 17.5
+
+= FFmpeg Extract Images =
+
+"""Extracts a sequence of still images from a video file."""
+
+NOTE:
+     For information about the opposite operation of compiling frame images into a video, see the [FFmpeg Encode Video|Node:top/ffmpegencodevideo] node documentation.
+
+== Overview ==
+
+You can use this node in two ways:
+* If the node has no inputs, you can specify a video file from which to extract images.
+* If the node has incoming work items with a video file `output`, you can extract frames for each incoming work item.
+
+    This node generates _one_ work item to extract all images from the input video. It does _not_ generate separate work items for each frame.
+
+    The `output` of the work item is an array of output file names. If you want to wire the output to nodes that expect separate work items per file, use the [Icon:TOP/workitemexpand.svg] [Work Item Expand|Node:top/workitemexpand] node to split out the output files in the work item(s).
+
+== Installation ==
+
+:include ffmpegencodevideo#install/:
+
+@top_attributes
+
+::`height`
+    #type: integer
+
+    The height of the outputted images.
+
+::`width`:
+    #type: integer
+
+    The width of the outputted images.
+
+::`fps`:
+    #type: float
+
+    The frames per second.
+
+@parameters
+
+== Node ==
+
+:include processor_common#pdg_workitemgeneration:
+
+:include processor_common#pdg_cooktype:
+
+:include processor_common#pdg_useserviceblock:
+
+:include processor_common#pdg_servicename:
+
+~~~~ Source ~~~~
+
+    Input Source:
+        #id: inputsource
+
+        Specifies the input source.
+
+        Upstream Output File:
+            Sets the input as the first output file from the upstream work item with the tag specified by the __File Tag__ parameter.
+
+        Custom File Path:
+            Sets the input as the video specified by the __File Path__ parameter. 
+
+    File Tag:
+        #id: inputfiletag
+
+        Specifies the file tag of the input source.
+
+    File Path:
+        #id: inputfilepath
+
+        Specifies the file path of the input source.
+
+~~~~ Controls ~~~~
+
+    Frames per Second:
+        #id: fps
+
+        Sets the number of images to extract per second.
+
+    Output File Pattern:
+        #id: outputfilepattern
+
+        Specifies the output pattern of the extracted images.
+
+    File Tag:
+        #id: outputfiletag
+
+        Specifies the file tag of the outputted images.
+
+~~~~ Options ~~~~
+
+    Width:
+        #id: width
+
+        When on, specifies the width of the output images.
+
+    Height:
+        #id: height
+
+        When on, specifies the height of the output images.
+
+~~~~ FFmpeg ~~~~
+
+    FFmpeg Binary:
+        #id: ffmpegbinary
+
+        Specifies how FFmpeg is called.
+
+        System Path:
+            Calls FFmpeg from the system path (if available).
+
+        $PDG_FFMPEG:
+            Calls FFmpeg using the path stored in the `PDG_FFMPEG` environment variable. This environment variable _must_ be user-created.
+
+        Custom Path:
+            Calls the FFmpeg binary using the path specified by the __FFmpeg Binary Path__ parameter.
+
+	Houdini FFmpeg:
+	    Uses the copy of FFmpeg that ships with Houdini, i.e. `$HFS/bin/hffmpeg`.
+
+    FFmpeg Binary Path:
+        #id: ffmpegbinarypath
+
+        Specifies the path to the FFmpeg binary.
+
+        This parameter is only available when __FFmpeg Binary__ is set to __Custom Path__.
+
+    FFmpeg Command:
+        #id: ffmpegcommand
+
+        When on, specifies the FFmpeg command that is called when the work item cooks. You can modify this command, but it will _not_ automatically update if the other parameters change.
+
+== Schedulers ==
+
+    :include processor_common#topscheduler:
+
+    :include processor_common#pdg_schedulewhen:
+
+    :include processor_common#addjobparms:
+
+    :include processor_common#pdg_workitemlabel:
+
+    :include processor_common#pdg_workitemlabelexpr:
+
+    :include processor_common#pdg_workitempriority:
+
+    :include processor_common#pdg_workitempriorityexpr:
+
+    :include processor_common#pdg_commandtype:
+
+    :include processor_common#pdg_command:
+
+@related
+
+- [Node:top/ffmpegencodevideo]

@@ -1,0 +1,62 @@
+#type: node
+#context: apex
+#namespace: apex
+#internal: geo::AttribIntersectPoints
+#icon: APEX/geo-AttribIntersectPoints
+#tags: apex
+#since: 20.0
+
+= geo::AttribIntersectPoints =
+
+"""Performs ray intersection with a geometry and computes weights for nearby points, outputting the weights as geometry attributes."""
+
+This is the same as [geo::IntersectPoints|Node:apex/geo--IntersectPoints], except that the results are returned in updated geometry attributes instead of arrays.
+
+The __geo__ ports of this node are in-place ports, which means that the geometry is updated without creating a copy.
+
+@inputs
+
+::`*`geo: 
+    #type: Geometry
+    #required: true
+    The geometry to perform the intersection against.
+
+::intersect_cache: 
+    #type: geo::IntersectCache
+    The intersection cache produced by [geo::InitIntersectCache|Node:apex/geo--InitIntersectCache].
+
+::origin: 
+    #type: Vector3
+    The origin position of the casted ray.
+
+::dir: 
+    #type: Vector3
+    The direction vector of the casted ray.
+
+::radius: 
+    #type: Float
+    The distance around the intersection point to calculate weights for. Points within the radius that are closest to the intersection point have a weight of 1, with the weight values falling off to 0 at the radius distance.
+
+::focal: 
+    #type: Float
+    An optional value that is added to the weight of the points within __radius__. Note that the resulting weight is first clamped to the 0-1 range before it is smoothed.
+
+::connected: 
+    #type: Bool
+    If set to True, __radius__ is interpreted as the distance from the intersection point following a path along the surface of the geometry.
+
+@outputs
+
+::`*`geo: 
+    #type: Geometry
+    The input __geo__ with its attributes updated to reflect the intersection. The modified attributes are:
+    
+    - `weight`: Floating point attribute containing the distance to the intersection point weighted within the radius. The weight values are smoothed so that there are no discontinuities as they reach the 0 and 1 values. The points that are closest to the intersection position have a value of 1.
+    
+    - `hitpos`: Float3 detail attribute containing the position where the ray intersects with the geometry.
+    
+    - `hitml`: Float3 detail attribute containing the surface normal at the intersection point.
+
+@related
+- [Node:apex/geo--InitIntersectCache]
+- [Node:apex/geo--IntersectPoints]

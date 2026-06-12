@@ -1,0 +1,135 @@
+= HeightField Terrace =
+#type: node
+#context: sop
+#internal: heightfield_terrace
+#icon: SOP/heightfield_terrace
+#version: 2.0
+#since: 18.0
+
+"""Creates stepped plains from slopes in the terrain."""
+
+
+== Overview ==
+
+    [Image:/images/nodes/sop/heightfield_terrace_breakdown.jpg]
+
+    This node was completely re-written for Houdini 18.0. Terrace 1.0 only allowed for a single terrace step size with no controls for how much the mesa should cut into the mountain. This version allows for variable terrace step sizes plus additional controls to fade the original terrain into the terrace.
+
+:include heightfield_clip#masks:
+
+
+@parameters
+
+:include _heightfield_common#heightlayer:
+    
+:include _heightfield_common#masklayer:
+
+Compute Range:
+    #id: computerange
+    
+    Click to fill in the __Min height__ and __Max height__ parameters with the current minimum and maximum height of the input.
+    
+Min Height:
+    #id: minheight
+    
+    Don't modify areas below this elevation (in meters).
+    
+Max Height:
+    #id: maxheight
+    
+    Don't modify areas above this elevation (in meters).
+
+Fade:
+    #id: terrace_fade
+
+    Global fade: how much the original terrain shape shows through the terracing. `0` shows only terracing, `1` shows no terracing, values in between blend the terraced terrain with the original terrain.
+
+Max Step Size:
+    #id: terrace_max_step_size
+
+    The maximum height of an individual terrace step (in meters). Higher values give a smaller number of tall levels. Lower values a greater number of shorter levels.
+
+Step Offset:
+    #id: terraceoffset
+
+    The height of each level (in meters). Higher values give a smaller number of tall levels. Lower values a greater number of shorter levels.
+
+Smooth Edges:
+    #id: smoothedges
+
+    Smoothness of the transition between terrace steps. Higher values give a gentler slope between levels. Lower values give a sharper vertical drop between levels.
+
+
+~~~ Terracing ~~~
+
+Fade Ramp:
+    #id: fade_ramp
+
+    This is like the global __Fade__ parameter, but based on terrace height. The ramp's horizontal axis represents the range in the __Min/Max height__ parameters. The vertical axis represents the amount of fade at the specific elevation (_on top_ of the global __Fade__ parameter). This allows for terraced areas to be overrun by the mountain at specific heights.
+
+Step Ramp:
+    #id: terrace_step
+
+    The ramp's horizontal axis represents the range in the __Min/Max height__ parameters. This multiplies the __Max Step Size__ parameter by a percentage represented by the vertical axis.  This lets you create terraces with multiple step sizes.
+
+
+~~~ Undulations ~~~
+
+Type:
+    #id: undulation_type
+
+    A random wave-like pattern added to surfaces, controlled by the noise parameters below.
+
+    None:
+        Do not add undulations.
+
+    Standard:
+        Creates undulations with a maximum height taken from the __Amplitude__ parameter below. This creates bigger undulations where the step size is large, and smaller undulations when the step size is small.
+
+    Custom:
+        Creates undulations with a maximum height controlled by the __Undulation ramp__.
+
+:include heightfield_noise#amp:
+
+:include heightfield_noise#elementsize:
+
+:include heightfield_noise#offset:
+
+:include heightfield_noise#basis:
+
+:include heightfield_noise#fractal:
+
+:include heightfield_noise#fold:
+
+Undulation Ramp:
+    #id: custom_noise_step
+
+    If __Undulation type__ is "Custom", this ramp scales undulation based on height. The horizontal axis represents the range in the __Min/Max height__ parameters. The vertical axis controls the undulation noise amplitude at each height.
+
+
+~~~ Output layers ~~~
+
+Output Mesa Layer:
+    #id: mesalayer
+    #contentfrom: _heightfield_common#cliplayer
+
+Output Cliff Layer:
+    #id: clifflayer
+    #contentfrom: _heightfield_common#edgelayer
+
+Slope Mask Smoothing:
+    #id: slopesmoothradius
+
+    Blur radius applied to the generated mask layers representing the "clipped" areas (`mesa`) and the clipped edges (`cliffs`).
+
+Mesa Max Slope:
+    #id: mesa_maxslope
+
+    Smooths the generated mask layer representing the clipped areas (`mesa`).
+
+Cliff Min Slope:
+    #id: cliff_minslope
+
+    Smooths the generated mask layer representing the edges of the clipped areas (`cliffs`).
+
+

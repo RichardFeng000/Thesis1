@@ -1,0 +1,239 @@
+=Karma Physical Lens Core =
+
+#type: node
+#context: vop
+#internal: kma_physicallenscore
+#icon: VOP/kma_physicallenscore
+#since: 19.0
+
+"""The stripped down version of the physical lens."""
+
+
+== Overview ==
+
+This is the core version of the [Icon:VOP/kma_physicallens][Karma Physical Lens|Node:vop/kma_physicallens] node, which allows for powerful control over the core functionality of the full physical lens. It also provides an easier way to [implement your own lens shader|/solaris/karma_lens_shader].
+
+
+== Intended usage ==
+
+The physical lens core cannot act as a lens shader as is since it isn't a CVEX shader. It's intended usage is as a building block in a [CVEX Shader Builder|Node:vop/cvexbuilder].
+
+For an example of it's usage simply place down a [Icon:VOP/kma_physicallens][Karma Physical Lens|Node:vop/kma_physicallens] node and set the "Allow Editing of Contents" option in the drop down menu. This will make it possible to see the insides of the node and see the Physical Lens Core in use.
+
+== About time offset and time scale == (time_offset)
+
+The __Time offset__ and __Time scale__ parameters may be hard to understand.
+
+* In a lens shader, "time" is a value representing the current point in the shutter time (from `0.0`, shutter opening, to `1.0`, shutter closed).
+
+* __Time offset__ is the base time, so if you have a time offset value of 0.5 and a time scale of 0, the image will have no motion blur as it will just display the state of all objects half way through the shutter period.
+
+* __Time scale__ is how much randomness (blurriness) is added to the __Time offset__. In camera terms, time scale is how long the sensor is exposed to light.
+
+* You can use time offset to determine when in the shutter period the virtual camera sensor starts imaging, and time scale to determine how long it images for.
+
+@parameters
+
+== Forwarded Coordinates ==
+
+Use Forwarded Coords:
+    #id: useforwardedcoords
+
+    A toggle to determine whether to use the forwarded coordinates `forwarded_x` and `forwarded_y` or to calculate them using the __Karma inputs__.
+
+== Tint and Exposure ==
+
+Tint:
+    #id: add_tint
+    #contentfrom: /nodes/vop/kma_physicallens#add_tint
+
+Tint Texture Map:
+    #id: tint_map
+    #contentfrom: /nodes/vop/kma_physicallens#tint_map
+
+Exposure:
+    #id: stop
+    #contentfrom: /nodes/vop/kma_physicallens#stop
+
+
+    #id: lin_scale
+    #contentfrom: /nodes/vop/kma_physicallens#lin_scale
+
+Vignetting:
+    #id: vignetting
+    #contentfrom: /nodes/vop/kma_physicallens#vignetting
+
+Tilt X:
+    #id: tiltx
+    #contentfrom: /nodes/vop/kma_physicallens#tiltx
+
+Tilt Y:
+    #id: tilty
+    #contentfrom: /nodes/vop/kma_physicallens#tilty
+
+== Tilt and Shift ==
+
+Shift X:
+    #id: shiftx
+    #contentfrom: /nodes/vop/kma_physicallens#shiftx
+
+Shift Y:
+    #id: shifty
+    #contentfrom: /nodes/vop/kma_physicallens#shifty
+
+@inputs
+
+== Karma Lens Shader Inputs  ==
+
+ix:
+    #id: ix
+    #contentfrom: /solaris/karma_lens_shader#ix
+
+iy:
+    #id: iy
+    #contentfrom: /solaris/karma_lens_shader#iy
+
+seed:
+    #id: seed
+    #contentfrom: /solaris/karma_lens_shader#seed
+
+sampleindex:
+    #id: sampleindex
+    #contentfrom: /solaris/karma_lens_shader#sampleindex
+
+datawindow:
+    #id: datawindow
+    #contentfrom: /solaris/karma_lens_shader#datawindow
+
+viewport:
+    #id: viewport
+    #contentfrom: /solaris/karma_lens_shader#viewport
+
+xres:
+    #id: xres
+    #contentfrom: /solaris/karma_lens_shader#xres
+
+yres:
+    #id: yres
+    #contentfrom: /solaris/karma_lens_shader#yres
+
+filter_style:
+    #id: filter_style
+    #contentfrom: /solaris/karma_lens_shader#filter_style
+
+filter_width:
+    #id: filter_width
+    #contentfrom: /solaris/karma_lens_shader#filter_width
+
+focal:
+    #id: focal
+    #contentfrom: /solaris/karma_lens_shader#focal
+
+focus:
+    #id: focus
+    #contentfrom: /solaris/karma_lens_shader#focus
+
+fstop:
+    #id: fstop
+    #contentfrom: /solaris/karma_lens_shader#fstop
+
+aspect:
+    #id: aspect
+    #contentfrom: /solaris/karma_lens_shader#aspect
+
+aperture:
+    #id: aperture
+    #contentfrom: /solaris/karma_lens_shader#aperture
+
+Time:
+    #id: Time
+    #contentfrom: /solaris/karma_lens_shader#Time
+
+clippingrange:
+    #id: clippingrange
+    #contentfrom: /solaris/karma_lens_shader#clippingrange
+
+isRHS:
+    #id: isRHS
+    #contentfrom: /solaris/karma_lens_shader#isRHS
+
+lambda:
+    #id: clippingrange
+    #contentfrom: /solaris/karma_lens_shader#lambda
+
+== Bokeh and Distortion ==
+
+bokeh_offset:
+    #id: bokeh_offset
+
+    The offset, or jitter, for the ray's origin. When this is set to be samples from a 2D distribution, the bokeh will match the shape of the distribution.
+
+curv_offset:
+    #id: curv_offset
+
+    An offset for the ray direction's Z value. This can be used to manipulate the curvature of the lens as it changes the direction of the ray. A value of `1.0` results in the ray being shot horizontally from the camera, and a value of `0.0` results in no change. Negative values can be also be input and they will point rays closer to the center of the lens.
+
+curv_normal:
+    #id: curv_normal
+
+    The normal of the curvature, this is an optional input when using the __Curvature Offset__ parameter. Some curvature distortions may have an easily calculated normal which can be used to better estimate chromatic aberration through the distorted lens.
+
+    NOTE: This is only used when refracting rays in chromatic aberration, it can be ignored if chromatic aberration is not in use.
+
+eta:
+    #id: eta
+
+    The index of refraction, `eta`, for the lens and given ray. This is used for chromatic aberration by refracting the given ray by the __Curvature Normal__ and the __Index of Refraction__.
+
+== Shutter ==
+
+toffset:
+    # id: toffset
+
+    The time offset of the shutter time. This determines when in the shutter time the ray will be sent, see [understanding time offset and scale|#time_offset] above for more information.
+
+tscale:
+    #id: tscale
+
+    A base scale on the shutter time. Basically, this affects how blurry the image is, however see [understanding time offset and scale|#time_offset] above for more information. For rolling shutter effects time scale must be quite small, otherwise the rolling shutter will not be visible.
+
+@outputs
+
+jitter:
+    #id: jitter
+    #contentsfrom: /solaris/karma_lens_shader#jitter
+
+Time:
+    #id: Time
+    #contentsfrom: /solaris/karma_lens_shader#Time
+
+P:
+    #id: P
+    #contentsfrom: /solaris/karma_lens_shader#P
+
+I:
+    #id: I
+    #contentsfrom: /solaris/karma_lens_shader#I
+
+tint:
+    #id: tint
+    #contentsfrom: /solaris/karma_lens_shader#tint
+
+valid:
+    #id: valid
+    #contentsfrom: /solaris/karma_lens_shader#valid
+
+lambda:
+    #id: clippingrange
+    #contentfrom: /solaris/karma_lens_shader#lambda
+
+@related
+    - [Node:vop/kma_physicallens]
+    - [Node:vop/lens_parameters]
+    - [Node:vop/lens_coordinates]
+    - [Node:vop/lens_bokeh]
+    - [Node:vop/lens_distort]
+    - [Node:vop/lens_chromaticabberation]
+    - [Node:vop/lens_rollingshutter]
+    - [Node:vop/lens_shuttercurve]
+    - [Node:vop/lens_opencv_distort]

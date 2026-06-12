@@ -1,0 +1,132 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: motionclipevaluate
+#icon: SOP/kinefx-motionclipevaluate
+#tags: animation
+#since: 18.5
+
+= MotionClip Evaluate =
+
+"""Evaluates a single frame of a MotionClip."""
+
+This SOP takes as input a MotionClip (for example, from the [MotionClip SOP|Node:sop/kinefx--motionclip]) and evaluates it at a single frame. This can be used to play back a MotionClip.
+
+The output geometry contains the requested joints from the given frames, assigning
+each point a time attribute that describes where it originated from.
+
+@parameters
+
+~~~ Evaluation ~~~
+
+    These parameters determine how the MotionClip is evaluated.
+
+    Mode:
+        #id: mode
+
+        Specifies whether to output the current frame or a specified frame.
+
+    Frame:
+        #id: frame
+
+        The frame to evaluate.
+
+        This parameter is available when __Mode__ is set to __Custom__.
+
+    Interpolation:
+        #id: interp
+
+        The method used to interpolate between the poses of the MotionClip.
+
+        Linear:
+            The MotionClip is evaluated by linearly interpolating between
+            the pose at or immediately before the requested frame, and the
+            pose immediately after the requested frame.
+
+        Constant:
+            The MotionClip is evaluated at the frame of the pose at or immediately
+            before the requested frame.
+
+    End Behavior:
+        #id: endbehavior
+
+        Describes the behavior of the animation when it is evaluated outside the bounds of the MotionClip. When turned off, the left and right end behaviors are determined from the `clipinfo` detail attribute.
+
+        Clamp:
+            The first and last poses are extended out indefinitely.
+
+        Loop:
+            The animation repeats from the beginning.
+
+        Mirrored Loop:
+            The animation repeats in reverse.
+
+~~~ Center of Mass ~~~
+
+    These parameters determine the center of mass of the skeleton and define how it is used.
+
+    Output Center of Mass:
+        #id: outputcom
+
+        When turned on, creates a point at the skeleton's center of mass with a name defined by __Point Name__.
+        The unpacked attributes for this point are taken from the first point of the skeleton.
+
+    Isolate Center of Mass:
+        #id: isolatecom
+
+        When turned on, deletes all the skeleton points so that only the point at the center of mass remains.
+
+    Point Name:
+        #id: comname
+
+        The name of the point at the center of mass.
+
+    Configuration Attribute:
+        #id: configattrib
+
+        The name of the dictionary point attribute on the rest pose of the MotionClip that defines the mass and local center of mass for each joint of the skeleton.
+        This attribute can be created using the [Configure Joints SOP|kinefx--configurejoints].
+
+~~~ Attributes ~~~
+
+    These parameters determine the extra attributes that are unpacked from the MotionClip.
+
+    Unpack Attributes:
+        #id: useattribs
+
+        When turned on, any attributes other than `P`, `transform`, `name`, `path`, and
+        `clipinfo` are preset on the output geometry.
+
+        Turn off this parameter for maximum performance.
+
+    Rest Attributes:
+        #id: restattribs
+
+        The attributes that should be unpacked from the rest pose of the MotionClip.
+        
+        All groups, primitive attributes, and vertex attributes in the MotionClip are unpacked exclusively from the rest pose of the MotionClip.
+        
+        Additionally, all animation attributes that are not matched by the __Attributes to Store__ parameter on the [MotionClip|kinefx--motionclip] SOP can be unpacked from the rest pose of the MotionClip.
+
+    Animated Attributes:
+        #id: attribs
+
+        The attributes that should be evaluated from the animated poses of the MotionClip. These are the attributes that are matched by the __Attributes to Store__ parameter on the [MotionClip|kinefx--motionclip] SOP.
+
+        If an attribute is unpacked from the rest pose, and evaluated from the animated poses, the animated attribute takes priority.
+
+@inputs
+
+    MotionClip:
+        The MotionClip to evaluate.
+
+@outputs
+
+    Skeleton:
+        The skeleton in the pose from the MotionClip evaluated at the specified frame. If a joint does not exist at that frame, data is interpolated from the surrounding frames.
+
+@related
+    - [Node:sop/kinefx--motionclip]
+    - [Node:sop/kinefx--motionclipextract]
+    - [Node:sop/kinefx--configurejoints]
+

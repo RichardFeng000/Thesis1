@@ -1,0 +1,61 @@
+#type:     node
+#context:  cop
+#internal: matchudim
+#icon:     COP/matchudim
+#since:    21.0
+
+= Match UDIM =
+
+"""Reframes pixels of a layer to match a particular UDIM tile."""
+
+UDIMs provide a way of extending texture space beyond the usual unit square. This is done by breaking up the space into tiles and treating each tile as its own texture. A [simple method|/solaris/udim#address] is used to enumerate the tiles, and the image below shows how they are laid out relative to one another.
+
+[Image:/images/uv/udim.svg]
+
+This node reframes the pixels of a layer to match a particular UDIM tile. The node virtually moves the image from the starting tile to the destination tile, in the camera's space. This node is useful for rasterization, where it can help you isolate a specific tile.
+
+== How to ==
+
+For example, use the following steps to bake down attributes on a model to UDIM textures, one tile at a time.
+
+# Use the [Layer COP|Node:cop/layer] to create a new canvas for rasterization.
+# Wire the Layer COP's output into the Match UDIM COP.
+# Bring your geometry into the Copernicus context. You can do this with the
+[SOP Import COP|Node:cop/sopimport].
+# Wire this geometry into the [Rasterize Setup COP|Node:cop/rasterizesetup].
+# In the Rasterize Setup COP, set __Space__ to `UVs`. You can now rasterize the target attribute.
+# Create a [Rasterize Geometry COP|Node:cop/rasterizegeo].
+# Wire your canvas (the Match UDIM COP's output) into the rasterizer's `camera_ref` input and your flattened model (the Rasterize Setup COP's output) into the `geometry` input.
+# The Rasterize Geometry COP's output is a single tile that contains the desired rasterized attribute. To change the current tile, use the Match UDIM COP's __UDIM__ parameter or set the appropriate context option.
+
+@parameters
+
+UDIM:
+    #id: udim
+    The tile at which to relocate the input image (assuming its starting position corresponds to tile 1001).
+    
+Invert Transformation:
+    #id: invertxform
+    Inverts the transformation. This relocates the input image from the __UDIM__ value to tile 1001.
+    
+Method:
+    #id: method
+    The method used to move the image.
+
+    Move Camera:
+        Reposition the camera so it's looking at the desired tile.
+    
+    Adjust Data Window:
+        Don't move the camera, but instead change the layer's data window to move its pixels outside of the display window.
+    
+@inputs
+    source:
+        The input image to reframe.
+
+@outputs
+    result:
+        The reframed image that has the same pixel data as `source`.
+
+@related
+- [Node:cop/rasterizegeo]
+- [Node:cop/rasterizesetup]

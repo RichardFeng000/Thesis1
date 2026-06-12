@@ -1,0 +1,83 @@
+#type:     node
+#context:  cop
+#internal: reactiondiffusion_block_begin
+#icon:     COP/reactiondiffusion_block_begin
+#since:    21.0
+
+= Reaction-Diffusion Block Begin =
+
+"""Start of a Reaction-Diffusion simulation block."""
+
+This node is the beginning of a Reaction-Diffusion simulation block. Reaction-Diffusion simulations are complex 2D simulations of chemicals reacting and diffusing.
+
+NOTE:
+    Operations that're independent of previous frames should occur before this Reaction-Diffusion Block Begin so that they only get cooked once. Post-processing operations that aren't needed to feedback should occur after the Reaction-Diffusion Block End.
+
+Use the `passthrough` input to bring additional inputs inside the block. Use the `feedback` input to add additional values that must be updated every frame.
+
+@parameters
+
+Signature:
+    #id: signature
+    The signature mode to evaluate the `activation` input as. This also controls how the reaction initiates using the activation pattern.
+    
+    Activation (Mono):
+        Use a mono input pattern to initiate the reaction with. In this mode, it's best to provide high contrast noise patterns to help the reaction start.
+
+    Chemical (UV):
+        Use a UV input, which causes the reaction to continue using the raw chemical values. Use this to stack multiple Reaction-Diffusion blocks.
+
+    See [Signatures|/copernicus/glossary#signatures] for more information.
+
+Block Path:
+    #id: blockpath
+    The path to the [Reaction-Diffusion Block End COP|Node:cop/reactiondiffusion_block_end] that's the final and closing node of this block. The Reaction-Diffusion Block End node must be at the same network level as this Reaction-Diffusion Block Begin node.
+    
+Continuous Activation:
+    #id: continuousactivation
+    Makes the simulation evaluate the activation pattern as if it were a constant source. When off, the simulation evaluates the activation pattern on only the first frame.
+    
+@inputs
+    activation:
+        The activation pattern with which the reaction initiates.
+
+        NOTE:
+            Unless __Continuous Activation__ is on, this is read on only the initial frame.
+
+    alpha:
+        An input to control the Alpha coefficient in the reaction. This is read on only the initial frame.
+
+    beta:
+        An input to control the Beta coefficient in the reaction. This is read on only the initial frame.
+
+    gamma:
+        An input to control the Gamma coefficient in the reaction. This is read on only the initial frame.
+
+    scale:
+        An input to control the reaction scale. This is read on only the initial frame.
+
+    coefficient:
+        An input to control the Diffusion Coefficients in the reaction. This is read on only the initial frame.
+
+    boundary:
+        An input to control the boundary of the reaction. This causes the reaction to grow organically into the SDF shape. This is read on only the initial frame.
+
+    feedback:
+        A cable with wires that are fedback to the next iteration of the solve. The input's cable structure must exactly match the Reaction-Diffusion Block End's input. This is read on only the initial frame.
+
+    passthrough:
+        An optional cable with layers and VDBs that should be computed outside of the simulation. These are read each frame, so they can't depend on the results of the simulation, but you can use them to inject animated sources.
+@outputs
+    chemical:
+        The raw chemical reaction.
+
+    feedback:
+        A cable of the extra data that's been fedback to this frame.
+
+    passthrough:
+        A cable that passes through the input, updating every frame from the input.
+        
+@related
+- [Node:cop/reactiondiffusion_block_end]
+- [Node:cop/block_begin]
+- [Node:cop/block_end]

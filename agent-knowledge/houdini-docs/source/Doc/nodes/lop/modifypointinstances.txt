@@ -1,0 +1,224 @@
+= Modify Point Instances =
+
+#type: node
+#context: lop
+#internal: modifypointinstances
+#icon: LOP/modifypointinstances
+#tags: instancing
+#since: 18.0
+
+"""Modifies point transforms and property values for individual point instances."""
+
+
+== Overview ==
+
+This node can modify point instance transforms and properties in a few ways:
+
+* Set transform and property values using parameters and expressions.
+
+* Set property values using VEX snippets.
+
+* Create a SOP network inside this node (or elsewhere in the node hierarchy) that generates points where each point corresponds to an instance and SOP attributes on the points correspond to properties. See [Point cloud editing|#pc] below.
+
+This node is useful, for example, if you want to transform instances from the results of an RBD simulation. At the same time, you could use property editing to update the `velocities` and `angularVelocities` attributes.
+
+
+== Point cloud editing == (pc)
+
+This node lets you build a SOP network to modify instance transforms and properties by processing geometry that represents the instances. Points in the geometry correspond to instances, and the SOP attributes on the points correspond to instance properties.
+
+You can set the node to get transforms and/or individual properties by processing a SOP network.
+
+* If you choose __Internal SOP__, the node uses the nodes you build in the SOP subnet inside this node.
+
+    In this mode, the points are created for you and fed through the network (connect the output of `Sub-Network Input #1` to the first node in your processing network).
+
+    Each point has a `path` SOP attribute set to the scene graph path of the instancer.
+
+* If you choose __External SOP__, you can specify a SOP network anywhere in the Houdini node hierarchy. However, the network must generate the points with the proper attributes somehow.
+
+    * The points must have a `path` SOP attribute set to the scene graph path of the instancer.
+
+    * By default, the node will try to match points up with instances by matching point numbers to instance indices. This will probably only work you are processing every instance in a single instancer. Otherwise, you should turn on __Match by ID__ and set the `id` SOP attribute on each point to the index of the corresponding instance.
+
+* SOP attribute names and types must match the corresponding property names set up on this node (although some names can be remapped automatically, see [Tips|tips] below).
+
+* Beside the point position (`P`), SOP point instancing attributes, such as `scale`, `pscale`, `orient`, `N`, and `up`, are translated back into the instance transform. See [instancing attributes|/copy/instanceattrs] for more information.
+
+
+== Tips and notes == (tips)
+
+* When the using the __Internal SOP__ option to modify properties, in order to have access to various instance attributes, these need to be added to the __Properties__ multi-parm.
+
+* If you try to edit the USD `velocities`, `angularVelocities`, and/or `acceleration` attributes, the node will show an option to remap from the corresponding SOP attributes (`v`, `w`, and `accel`).
+
+:include _snippet_token:
+
+@parameters
+
+Point Instances:
+    #id: pointinstances
+    #contentfrom: _instances#instances
+
+Modify Using (Global):
+    Set the global __Modify Using__ option to affect the node's default modification source. 
+
+    Internal SOP:
+        Use the embedded editable subnet to process points representing the instances.
+
+    External SOP:
+        Use an external SOP network that must generate points representing the instances from scratch. (See [point cloud editing|#pc] above.)
+
+    Uniform Values:
+        Use the node's parameters to modify instance attributes.
+
+SOP Path:
+    #id: soppath
+
+    When __Modify Using__ is __External SOP__, the node path to the geometry node to cook to get the generated points. Each point in the output should correspond to one of the selected instances.
+
+Group:
+    #id: group
+
+    When __Modify Using__ is __External SOP__, if this is not blank, only consider points in this point group.
+
+
+Import Frame:
+    Specify the frame at which the instancer is evaluated.
+
+== Transform ==
+
+Enable Transform:
+    Author new transforms on the selected instances. If this is off, the node will not override the existing transforms.
+
+Modify Using:
+    #id: sourcemode
+
+    How to compute the transform for each selected instance.
+    
+    Global Setting:
+        Use the setting specified by the __Modify Using (Global)__ parameter.
+    
+    Internal SOP:
+        Use the SOP subnet inside this node to process points representing the instances. 
+    
+    External SOP:
+        Use an external SOP network that must generate points representing the instances from scratch. (See [point cloud editing|#pc] above.)
+
+    Uniform Values:
+        Use the transform parameters (which can be driven by expressions).
+
+Match By ID:
+    #id: matchbyid
+
+    When __Modify Using__ is __External SOP__ and this is on, the node looks for `id` SOP attributes on the generated points. The `id` should be the index of the corresponding instance. (When this is off, the node matches point numbers to instance indices, which only works if you process every instance in a single instancer.)
+
+SOP Path:
+    #id: soppath
+
+    When __Modify Using__ is __External SOP__, the node path to the geometry node to cook to get the generated points. Each point in the output should correspond to one of the selected instances.
+
+Group:
+    #id: group
+
+    When __Modify Using__ is __External SOP__, if this is not blank, only consider points in this point group from the geometry node's output.
+
+:include _simple_prims#xOrd:
+
+:include _simple_prims#t:
+
+:include _simple_prims#r:
+
+:include _simple_prims#s:
+
+:include _simple_prims#shear:
+
+:include _simple_prims#scale:
+
+~~~ Pivot Transform ~~~
+
+    :include _simple_prims#xform_pivot_block/:
+
+    Move Centroid to Origin:
+        Click to snap the pivot to the centroid of all selected instances and move to the world origin.
+
+    Move Pivot to Centroid:
+        Click to move the pivot to the centroid of all selected instances.
+
+    Match Pivot to Instance:
+        Click to snap the pivot to the first instance.
+
+== Properties ==
+
+Get Properties:
+    Click to automatically fill in the __Properties__ multi-parm. (The node assumes any array attribute on the instancer with an array length the same as the number of instances contains per-instance values.) If you want to re-do this, click __Clear__ in the multi-parm, then click this button again.
+
+Get Properties from SOPs:
+    Click to automatically fill in the __Properties__ multi-parm from attributes on the __Internal SOP__ or __External SOP__ geometry.
+
+Properties:
+    Set the number of properties of you want to define.
+
+~~~
+
+Enable:
+    For each property, the node only computes a new value if this is checked.
+
+Name:
+    The name of the property to edit or create. You can choose an existing attribute from the pop-up menu to the right of this field. (The node assumes any array attribute on the instancer with an array length the same as the number of instances contains per-instance values.)
+
+Type:
+    The USD type of the attribute to create/edit. If you chose the __Name__ from the pop-up list, this is automatically set to the correct type.
+
+Modify Using:
+    How to compute the attribute value for each selected instance. 
+
+    Global Setting:
+        Use the setting specified by the __Modify Using (Global)__ parameter.
+    
+    Internal SOP:
+        Use the SOP subnet inside this node to process points representing the instances. 
+    
+    External SOP:
+        Use an external SOP network that must generate points representing the instances from scratch. (See [point cloud editing|#pc] above.)
+
+    Uniform Values:
+        Use the parameters (which can be driven by expressions).
+
+Use Snippet:
+    When __Modify Using__ is __Uniform Values__, get the value for each instance by evaluating a VEX snippet. The snippet should write the value to the `value` variable. You can use the variables typically available to an [Attribute Wrangle SOP|Node:sop/attribwrangle]. `index` is the index of the current instance. You can use `@Frame` and `@Time` to make the snippet time-dependent.
+
+Value:
+    When __Modify Using__ is __Uniform Values__, the value to set the attribute to for each instance. This can be driven by an expression.
+
+~~~ Prune ~~~
+
+Method:
+    Do Nothing:
+        Skip pruning/hiding instances.
+
+    Hide:
+        Hide selected instances.
+
+    Delete:
+        Remove selected instances.
+
+    Internal SOP:
+        Use __Internal SOP__ to delete or hide instances using a SOP workflow.
+        Deleted USD primitive instances from the embedded SOP network will delete the corresponding instances, while using a [Visibility SOP|Node:sop/visibility] to hide instances will hide the corresponding instances.
+
+Prune:
+    Set this parameter to a non-zero value to prune instances, or zero to unhide instances when __Method__ is  set to __Hide__ and not delete instances When __Method__ is set to __Delete__. This parameter exists to provide an easy way to animate the visibility of instances by authoring an opinion at each time sample. 
+
+Add Duplicates:
+    When __Modify Using (Global)__ is __Internal SOP__, internally duplicated instance prims will be added to the instancer.
+
+Skip Validation:
+    By default a validation check is performed on the input selection to warn when nested instances are selected, as these will be ignored. 
+    This validation can be bypassed for performance reasons when dealing with large numbers of instances.
+
+
+@related
+
+- [Node:lop/editproperties]
+- [Node:lop/materialvariation]

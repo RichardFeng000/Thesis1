@@ -1,0 +1,125 @@
+= Bone Capture Lines =
+
+#type: node
+#context: sop
+#internal: bonecapturelines
+#icon: SOP/bonecapturelines
+#tags: capture, character
+#since: 16.0
+
+"""Utility node that supports Bone Capture Biharmonic by creating lines from bones with suitable attributes."""
+
+This node is used to create line geometry with suitable capture attributes that
+are used for setups when using the [Node:sop/bonecapturebiharmonic] SOP. It
+generates the lines by looking at [Capture Region|Node:sop/cregion] primitives
+that can be specified from either the geometry of the (optional) first input
+and/or from parameter values.
+
+This node merges overlapping line segments into polygonal curves, and creates attributes understood by the [Node:sop/deform] and [Node:sop/bonecapturebiharmonic] SOPs: `pCaptFrame`, `pCaptSkelRoot`, and `boneCapture`.
+
+This node is typically the second input of the [Node:sop/tetconform] SOP to create a tetrahedral mesh that can be used with [Node:sop/bonecapturebiharmonic].
+
+For its input, it can either be an a set of [Capture Region|Node:sop/cregion]
+primitives or alternatively, a set of polygonal lines to be treated as a
+skeleton. If given a set of polygonal lines, then the input also requires a
+`name` string attribute as well as a matrix3 `transform` attribute to specify
+the capture pose. In the latter case, the Capture parameter options will be
+ignored.
+
+* The points of the lines do not include the end caps of the capture region
+    primitives.
+
+* Clicking __Force cook__ has no effect if the targeted objects are [Bones|Node:obj/bone].
+
+* The capture pose data is stored in parameters on the [Bone object|Node:obj/bone] on the __Capture >Capture Region__ sub-tab under __Bone Capture Pose__.
+
+
+@parameters
+
+Group:
+    When an input is given, this specifies a point group to use from it. All
+    points from the input is used when blank (default).
+
+Bone Object Hierarchy Root:
+    Top of the object hierarchy traversed for the Capture Region operations.
+
+Extra Bone Objects:
+    The list of paths to extra bone objects or capture regions to be used
+    separated by spaces. This list is appended to what the Hierarchy parameter
+    specifies.
+
+Resample Segments:
+    #id: resample
+    Specifies how the lines should be resampled.
+
+    Off: 
+	    No resampling.
+
+    By Max Axis Fraction:
+	    Resample using a maximum segment length derived from __Max Axis Fraction__ multiplied by the largest axis of the lines' bounding box.
+
+    By Max Segment Length:
+	    Resample using the __Max Segment Length__ value.
+
+Max Axis Fraction:
+    #id: maxaxisfraction
+    The fraction of the largest axis of the lines' bounding box side to use for resampling. This is only used when __Resample Segments__ is set to __Max Axis Fraction__.
+
+Max Segment Length:
+    #id: maxlength
+    When when __Resample Segments__ is set to __Max Segment Length__, this specifies the maximum line segment length to resample with.
+
+Exclude Short Bones:
+    #id: excludeshortbones
+    When enabled, bones whose lengths are equal or less than __Exclude Threshold__ will be ignored.
+
+Exclude Threshold:
+    #id: excludethreshold
+    When __Exclude Short Bones__ is enabled, bones whose lengths are equal or less than this value are ignored.
+
+Fuse Threshold:
+    #id: fusethreshold
+    The threshold at which points will be fused in the output. A tolerance is
+    computed from this value by multiplying it with the maximum bounding box
+    axis size. Points whose positions are equal or less than the tolerance will
+    be fused into a single point.
+
+Use Bone Link:
+    Generate segments using the center line of the bone link instead of its capture region.
+
+
+== Bone Object Capture Options ==
+
+Use Capture Pose:
+    If turned on, the capture parameters of bones and capture regions are used.
+    This means that the output will be capture frame independent. The capture
+    pose can be viewed by choosing
+    __Edit > Objects > Bone Kinematic Override: Capture Pose__
+    from the main menu.
+
+Cook at:
+    Specify when this node is allowed to cook.
+
+Capture Frame:
+    Frame number at which to get evaluate the capture parameters.
+
+Force Cook:
+    Forces the operation to recook immediately.
+
+
+== Bone Object Hierarchy Options ==
+
+Region SOP:
+    Specifies the geometry in which to find the Capture Regions.
+
+Traverse into subnets:
+    If turned on, when traversing the hierarchy for capture regions, also traverse inside object subnets.
+
+Create Relative Skeleton Root Path:
+    If on, the internal cregion paths are generated with a skeleton path prefix (`pCaptSkelRoot` attribute value) that is relative to this SOP. If off, the prefix is determined by the longest common object path prefix out of all the capture region paths.
+
+
+@related
+
+- [Node:sop/bonecapturebiharmonic]
+- [Node:sop/captureattribpack]

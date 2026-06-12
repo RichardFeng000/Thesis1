@@ -1,0 +1,57 @@
+= hou.NodeError =
+#type: homclass
+#cppname: HOM_NodeError
+#superclass: hou.Error
+#group: exceptions
+
+"""Raise this exception in a Python node to signal that the node is in error."""
+
+
+== Overview ==
+
+This is different from other exceptions that are typically raised by the system when something goes wrong, such as invalid inputs to a method call. This is an exception you, the author of a Python SOP, or Python Object, or Python LOP, etc., raise in the node's implementation script to set messages/warnings/errors on the node.
+
+Errors, warnings, and messages are part of a node's user interface. They show up in the network editor, parameter editor, and info window.
+
+* Errors signal to the node's user that the node has encountered an error. For example, invalid inputs or parameter values.
+
+* Warnings signal that the node was able to cook, but there was a problem the user might want to check. For example, a missing texture.
+
+See [Writing Python SOPs|/hom/pythonsop] for more information.
+
+TIP:
+    To mark the node with a _warning_ instead of an _error_, raise [Hom:hou.NodeWarning] instead.
+
+== Example ==
+
+If you're writing a Python SOP, you might depend on information in an external file, specified by a parameter on the node:
+
+{{{
+#!python
+thisnode = hou.pwd()
+filepath = thisnode.parm("file").evalAsString()
+content = hou.readFile(filepath)
+# ...
+}}}
+
+If the file doesn't exist, you should raise this exception to signal to Houdini that the node could not cook, and specify an error message to help the user correct the problem:
+
+{{{
+#!python
+import os.path
+
+thisnode = hou.pwd()
+filepath = thisnode.parm("file").evalAsString()
+
+if not os.path.exists(filepath):
+    raise hou.NodeError("File {} does not exist".format(filepath))
+
+content = hou.readFile()
+# ...
+}}}
+
+
+@related
+
+- [Hom:hou.NodeWarning]
+

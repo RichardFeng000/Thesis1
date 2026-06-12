@@ -1,0 +1,601 @@
+#type: node
+#context: sop
+#internal: particletrail
+#icon: SOP/particletrail
+#since: 19.0
+
+= Particle Trail =
+
+"""Generates trails from the incoming particles that can be used to render sparks, fireworks, and rain."""
+
+:video:
+    #src: /videos/pyro/sparkler.mp4
+
+== Overview == (overview)
+
+    The [Particle Trail SOP|Node:sop/particletrail] takes an animated particle system and generates motion trails from its particles. These trails can be used for various effects such as sparks, fireworks, and rain. This node also allows you to control the look of the trails. This enables you to fine-tune their look in the SOP context, without the need to render the points with large amount of motion blur.
+    
+    Particles from simulation and the generated particle trails.
+    :compare_images:
+        #image1: /images/sop/particletrail.png
+        #image2: /images/sop/particles.png
+    
+    In addition, the Particle Trail node can generate split trails to mimic the look of bursting sparks or splashing rain. The generated splits are only approximations of the real physical behavior you could achieve with a particle simulation. Using this node has the benefit of providing faster iteration times without the need of complex particle simulation setups, while giving you more directable controls over the splits.
+    
+    Particle trails with and without splitting enabled.
+    :compare_images:
+        #image1: /images/sop/particletrail_split.png
+        #image2: /images/sop/particletrail_nosplit.png
+    
+    NOTE:
+        This node uses in-between frames to sample the motion trails, but does not perform any interpolation between integer frames. Therefore, you have to make sure its inputs can evaluate on fractional frames. DOP networks do not use the `id` attribute to match particles from different frames, so it will produce incorrect interpolation when particles die out. 
+        
+        You can use the __Quick Setups__ menu to append a [Time Blend SOP|Node:sop/retime] before the Particle Trail SOP to properly interpolate based on the `id` attribute. This will wire in a Time Blend node before the Particle Trail node with all the required settings. Alternatively, both nodes are created for you automatically in the network editor if you press ((Tab)) and type __Sparks__.
+    
+    TIP:
+        As the generated trails are built from the motion of the particles, you must disable motion blur in your render. To capture camera motion blur, enable __Bake Camera Motion__ on the __Motion__ tab of this node. 
+    
+    When the input comes from a particle simulation, it must contain the following attributes:
+    * `life` point attribute, storing the prescribed lifetime of the particle.
+    * `age` point attribute, storing the current age of the particle.
+    * The integer __Seed Attribute__ (`id` by default), storing the unique identifier for each particle.
+    
+    When the input to this node comes from the [Ballistic Path SOP|Node:sop/ballisticpath], it must contain the following attributes:
+    * `time` point attribute, storing the time when the particle is at a given position on the ballistic path. 
+    * The integer __Seed Attribute__ (`id` by default) on the primitives, storing the unique identifier for each ballistic path.
+    
+For more information on [changing the look of sparks|/pyro/sparks#look], see the Sparks page in the Pyro chapter.
+
+== Customizing trails ==(customize)
+
+    By default, all trails will have the same properties, as set by the node's parameters (such as __Color__, __Alpha__, etc.). To vary these properties for each trail, select the __Set Varying__ option on the menu next to the corresponding parameter. This will use a different random value in the provided range for each input point. These generated random numbers are seeded with a custom integer attribute set by __Seed Attribute__ (`id` by default). This will ensure that randomized properties will remain the same for an input point even if points are shuffled or removed from the input, provided the value of the __Seed Attribute__ stays the same.
+    
+    You can also manually override parameter values with attributes. For example, if the input geometry has a `Cd` point attribute, its values can be used instead of the global __Color__. This allows you to finely control the color of each spark. To this end, the menu next to the corresponding parameter must also be set to __Use Attribute__.
+    
+    Parameters that can be controlled by point attributes are listed in the table below.
+    
+    Parameter Name ||
+        Range || 
+           Attribute Name  || 
+                 Attribute Type || 
+    Intensity |   
+        0 to ∞  |      
+            `value` |
+                float
+    
+    Color |  
+        (0,0,0) to (∞,∞,∞) |
+            `Cd` |
+                vector
+    
+    Alpha |  
+        0 to 1 |
+            `Alpha` |
+                float
+    
+    Length Start | 
+        0 to 1 |
+            `lenstart` |
+                float
+    
+    Length End | 
+        0 to 1 |
+            `lenend` |
+                float
+    
+    Tail Width | 
+        0 to ∞ |
+            `tailwidth` |
+                float
+    
+    Head Width | 
+        0 to ∞ |
+            `headwidth` |
+                float
+    
+    Split| 
+        0 to 1 |
+            `split` |
+                integer
+    
+    Splits per Point | 
+        0 to ∞ |
+            `splitnum` |
+                integer
+    
+    Split Start Angle | 
+        0 to 180 |
+            `split_startangle` |
+                float
+    
+    Split End Angle | 
+        0 to 180 |
+            `split_endangle` |
+                float
+    
+    Split Velocity Scale | 
+        0 to ∞ |
+            `split_vscale` |
+                float
+    
+    Split Duration | 
+        0 to ∞ |
+            `splitdur` |
+                float
+
+@parameters
+
+~~ General ~~
+    #id: linkgeneral
+
+Quick Setups:
+    #id: quicksetup
+    This menu lets you run some simple scripted setups to help with the most common tasks.
+
+    Time Blend Input:
+        Creates a [Time Blend|Node:sop/retime] node to interpolate in-between frame position. 
+        
+    Create Material:
+        Creates and assigns a [Principled Shader|Node:vop/principledshader] material to the generated trails.
+
+    Vary Split Color:
+        Creates an [Attribute Adjust Color|Node:sop/attribadjustcolor] node downstream that modifies the color attribute for the split particles.
+
+Group:
+    #id: group
+    The subset of the input geometry that will be used to generate trails. Leave this blank to affect all elements.
+
+Substeps:
+    #id: substep
+    The number of samples to take between __Shutter Open__ and __Shutter Close__. This will increase the number of points in each trail and allows you to create curved trails.
+    
+Seed Attribute:
+    #id: randattrib
+    Topology changes on the input geometry can shift element numbers, causing a different random selection to be used. __Seed Attribute__ lets you provide an integer attribute to make sure the random value is not dependent on element order.
+
+== Look ==
+
+~~ Alpha ~~
+
+Alpha:
+    #id: alpha
+    Controls the overall opacity of the trail. Lower this value to make the trails more transparent.
+
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+
+Variation:
+    #id: alpha_var
+    Sets the maximum allowed variation. Opacity will be between `Alpha - Variation` and `Alpha + Variation`.
+    
+Seed:
+    #id: alpha_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+
+Scale Along Length:
+    #id: enablealphalenscale
+    Provides a ramp to control the opacity values over the length of the trails. 
+
+Alpha Along Length Ramp:
+    #id: alphalenscaleramp
+    Controls how the opacity values change across the length of the trail. The left side is the tail of the trail, while the right side of the ramp represents the head of the trail.
+
+Scale Over Normalized Age:
+    #id: enablealphaagescale
+    Provides a ramp to control the opacity values over the lifetime of the trails. 
+
+Alpha Over Normalized Age Ramp:
+    #id: alphaagescaleramp
+    Controls how the opacity values change over the lifetime of the trail. The left side is the birth of the particle, while the right side represents its end.
+
+~~ Intensity ~~
+
+Scale:
+    #id: kcolor
+    Sets the emission intensity for the trail. Increase this value to make the trails brighter. This value acts as a multiplier on the color of the trail.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+    
+Variation:
+    #id: kcolor_var
+    Sets the maximum allowed variation. Intensity will be between `Scale - Variation` and `Scale + Variation`.
+    
+Seed:
+    #id: kcolor_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+    
+Scale Along Length:
+    #id: enableklenscale
+    Provides a ramp to control the intensity values over the length of the trails. 
+
+Intensity Along Length Ramp:
+    #id: klenscaleramp
+    Controls how the intensity values change across the length of the trail. The left side is the tail of the trail, while the right side of the ramp represents the head of the trail.
+
+Scale Over Normalized Age:
+    #id: enablekagescale
+    Provides a ramp to control the intensity values over the lifetime of the trails. 
+
+Intensity Over Normalized Age Ramp:
+    #id: kagescaleramp
+    Controls how the intensity values change over the lifetime of the trail. The left side is the birth of the particle, while the right side of the ramp represents its end.
+
+~~ Color ~~
+
+Color:
+    #id: color
+    Controls the overall color of the trail. To get more natural looking trails/sparks change the menu on the right side of this parameter from __Constant__ to __Use Ramp__  or __Specific Values__. When the menu is set to __Sample Ramp__ or __Specific Values__, the value will act as a multiplier on the color values. 
+
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+
+Hue Shift Variation:
+    #id: hueshift_var
+    This value is the angle along the color wheel to shift the input color. The starting color is given by the __Color__ parameter.
+
+Saturation Variation:
+    #id: sat_var
+    This value acts as a multiplier on the saturation of the input color. The starting color is given by the __Color__ parameter.
+
+Value Variation:
+    #id: val_var
+    This value acts as a multiplier on the brightness of the input color. The starting color is given by the __Color__ parameter.
+
+Color Ramp:
+    #id: colorramp
+    Controls how the color is mapped to the trails. Every trail samples a random position on this ramp.
+
+Seed:
+    #id: color_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+
+Color Palette:
+    #id: colorpalette
+    This menu contains a set of pre-defined color palettes. Selecting one of these options will populate the list of specific values with four preset colors.
+
+Number of Colors:
+    #id: nvalues
+    Controls the number of sets of possible colors. Each set can be a single color or consist of multiple related colors (when the menu to the right of the parameter is not set to __Constant__ or __Complementary__).
+
+Color Along Length:
+    #id: enablecolorlenscale
+    Provides a ramp to control the color values over the length of the trails. 
+
+Color Along Length Ramp:
+    #id: colorlenscaleramp
+    Controls how the color values change across the length of the trail. The left side is the tail of the trail, while the right side of the ramp represents the head of the trail.
+
+Color Over Normalized Age:
+    #id: enablecoloragescale
+    Provides a ramp to control the color values over the lifetime of the trails. 
+
+Color Over Normalized Age Ramp:
+    #id: coloragescaleramp
+    Controls how the particle trail colors change over their lifetime. The left side is the birth of the particle, while the right side represents its end.
+
+
+== Split ==
+
+~~ Split ~~
+
+Enable Split:
+    #id: enablesplit
+    Enables the splitting of the trails to mimic the look of bursting sparks or splashing rain. The generated splits are only approximations of the real physical behavior you could achieve with a particle simulation. However, using the Particle Trail node has the benefit of providing faster iteration times without the need for complex particle simulation setups. It also gives you more directable controls over the splits, which happen near the end of the particle's lifetime. __Split Duration__ is the number of frames between the split and the particle's death.
+
+Percent to Split:
+    #id: splitpercent
+    Controls the number of input particles to use for splitting. The value of `100` means all particles will split, while the value of `0` means no splitting. 
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+
+Seed:
+    #id: splitpercent_seed
+    When __Percent to Split__ is less than `100`, controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+
+Delete Source Trails after Splitting:
+    #id: deletesource
+    Keeps the trails from the splits, but removes the trail for the input particles after the split.
+
+~~ Shape ~~
+
+Splits per Point:
+    #id: copynum
+    The number of splits to generate per input point. Increase this parameter to generate more splits. 
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+
+Variation:
+    #id: copynum_var
+    Sets the maximum allowed variation. The number of copied points will be between `Splits per Point - Variation` and `Splits per Point + Variation`.
+    
+Seed:
+    #id: copynum_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+
+Split Start Angle:
+    #id: spreadmin
+    Sets the minimum angle the generated splits can spread out from the velocity direction of the particle.
+
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+
+Variation:
+    #id: spreadmin_var
+    Sets the maximum allowed variation. The angle will be between `Split Start Angle - Variation` and `Split Start Angle + Variation`.
+    
+Seed:
+    #id: spreadmin_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+
+Split End Angle:
+    #id: spreadmax
+    Sets the maximum angle the generated splits can spread out from the velocity direction of the particle.
+
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+
+Variation:
+    #id: spreadmin_var
+    Sets the maximum allowed variation. The angle will be between `Split End Angle - Variation` and `Split End Angle + Variation`.
+    
+Seed:
+    #id: spreadmin_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+
+Split Velocity Scale:
+    #id: vscale
+    Controls the velocity of the split trails relative to the source particle's velocity. Increase this value to make the split trails move further.
+
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+
+Variation:
+    #id: vscale_var
+    Sets the maximum allowed variation. The angle will be between `Split Velocity Scale - Variation` and `Split Velocity Scale + Variation`.
+    
+Seed:
+    #id: vscale_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+
+Offset per Split:
+    #id: vscaleextent
+    Controls the range of speeds inherited by split particles. Larger values result in greater variation among speeds of trails split from the same source particle. You need to turn on this checkbox to vary velocity scale for the split trails generated from the same input particle. 
+
+Seed:
+    #id: vscaleextent_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+
+Split Path:
+    #id: splitpath
+        Controls the movement of the split particles.
+    Straight:
+        The split trail moves in a straight line in the direction of its split angle.
+
+    Ballistic:
+        Split trails will move along a generated ballistic path to approximate real physical behavior. This is a slower since the ballistic paths are generated on every frame, but the split trajectories will be affected by gravity.
+
+:include ballisticpath#gravity:
+
+:include ballisticpath#drag:
+
+:include ballisticpath#mass:
+
+:include ballisticpath#clip:
+
+:include ballisticpath#clipheight:
+
+Enable Speed Ramp:
+    #id: dospeedramp
+    When enabled, controls the speed of split trails over their lifetime.
+
+Speed Ramp:
+    #id: speedramp
+    Controls how the speed values change over the lifetime of the split trail. The left side is the birth of the particle, while the right side of the ramp represents its end.
+
+~~ Duration ~~
+
+Split Frame Duration:
+    #id: splitdur
+    Sets the life of the split trails in frames. Increase this value to make the split trails visible for longer.
+
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+
+Variation:
+    #id: splitdur_var
+    Sets the maximum allowed variation. The angle will be between `Split Velocity Scale - Variation` and `Split Velocity Scale + Variation`.
+    
+Seed:
+    #id: splitdur_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+
+Offset per Split:
+    #id: splitdurextent
+    Sets the maximum allowed life extension for each split trail. You need to turn on this checkbox to vary the life for the split trails generated from the same input particle. 
+
+Seed:
+    #id: splitdurextent_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+
+== Shape ==(shape)
+
+~~ Length ~~
+
+Trail Method:
+    #id: trailtype
+    Controls how the length of the trail is generated. 
+
+    Frame:
+        Sets the length of the trails by given the number of past frames.
+
+    Shutter:
+        Sets the length of the trails according to the camera's shutter open and shutter close either using past or future frames. 
+
+Frame Duration:
+    #id: framedur
+    Sets the number of past frames to use to trail the particles.
+
+Shutter Open:
+    #id: shutteropen
+    Shutter-open time, relative to the current time. This is used to calculate motion blur, and affects trial lengths. You can use a negative value to indicate that the shutter opens _before_ the current time.
+
+Shutter Close:
+    #id: shutterclose
+    Shutter-close time, relative to the current time. This is used to calculate motion blur. Larger difference between __Shutter Close__ and __Shutter Open__ will result in longer trails. If this is not greater than __Shutter Open__, then the trails will have no length.
+
+Length Start:
+    #id: lenstart
+    Controls the relative length of the trail. Increase this value to make the trails shorter starting from the tail.
+
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+
+Variation:
+    #id: lenstart_var
+    Sets the maximum allowed variation. Tail width will be between `Tail Width - Variation` and `Tail Width + Variation`.
+    
+Seed:
+    #id: lenstart_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+
+Length End:
+    #id: lenend
+    Controls the relative length of the trail. Increase this value to make the trails shorter starting from the tail.
+
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+
+Variation:
+    #id: lenend_var
+    Sets the maximum allowed variation. Tail width will be between `Tail Width - Variation` and `Tail Width + Variation`.
+    
+Seed:
+    #id: lenend_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+
+Bake Camera Motion:
+    #id: bakecam
+    When __Trail Method__ is set to __Shutter__ and this checkbox is on, the trails are generated considering the motion of the camera (specified by __Camera__). When you render with a moving camera, it is necessary to compensate for the camera's motion as the trails needs to be rendered without any motion blur enabled. You must view the trails from the viewpoint of the camera for the results to look correct.
+
+Add Positional Noise:
+    #id: addposnoise
+    Varies the point position of the trails using a noise pattern to add a bit of a wobble to the sparks, which results in more interesting/fuzzy looking sparks. This can be useful if you're trying to create a magical effect, or simulate ribbons shooting out of a cannon.
+
+Amplitude:
+    #id: posnoise_amplitude
+    Sets the strength of the noise.
+
+Element Size:
+    #id: posnoise_elementsize
+    Controls the base feature size of the generated noise.
+
+Offset:
+    #id: posnoise_offset
+    Offsets the features of the noise pattern. Change the value of the __Offset__ if the current pattern is undesirable.
+
+~~ Width ~~
+
+Width:
+    #id: width
+    Controls the overall thickness of the trail. Increase this value to make the trails thicker. To vary the thickness across the length of the trail, use the __Tail Width__ and __Head Width__ parameters.
+
+Tail Width:
+    #id: tailwidth
+    Controls the thickness at the tail of the trail. Increase this value to make the trails thicker at the tail. Thickness along the trail is linearly interpolated between __Head Width__ and __Tail Width__.
+
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+
+Variation:
+    #id: tailwidth_var
+    Sets the maximum allowed variation. Tail width will be between `Tail Width - Variation` and `Tail Width + Variation`.
+    
+Seed:
+    #id: tailwidth_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+
+Head Width:
+    #id: headwidth
+    Controls the thickness at the head of the trail. Increase this value to make the trails thicker at the head. Thickness along the trail is linearly interpolated between __Head Width__ and __Tail Width__.
+
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+
+Variation:
+    #id: headwidth_var
+    Sets the maximum allowed variation. Head width will be between `Head Width - Variation` and `Head Width + Variation`.
+    
+Seed:
+    #id: headwidth_seed
+    Controls random selection for variation. Change the value of the __Seed__ if the current variation is undesirable.
+
+Scale Along Length:
+    #id: enablewidthlenscale
+    Provides a ramp to control the width values over the length of the trails. The evaluated ramp value is multiplied by the interpolated value from __Head Width__ and __Tail Width__ to obtain the actual width. 
+
+Width Along Length Ramp:
+    #id: widthlenscaleramp
+    Controls how the width values change across the length of the trail. The left side is the tail of the trail, while the right side of the ramp represents the head of the trail.
+
+Scale Over Normalized Age:
+    #id: enablewidthagescale
+    Provides a ramp to control the width values over the lifetime of the trails.
+
+Width Over Normalized Age Ramp:
+    #id: widthagescaleramp
+    Controls how the width values change over the lifetime of the trail. The left side is the birth of the particle, while the right side of the ramp represents its end.
+
+Scale by Noise:
+    #id: scalewidthbynoise
+    Varies the width values across the length of the trail using noise pattern. The value of the noise pattern will be used as a multiplier on the width. Use this to create more interesting-looking trails.
+
+Amplitude:
+    #id: widthnoise_amplitude
+    Sets the strength of the noise.
+
+Element Size:
+    #id: widthnoise_elementsize
+    Controls the base feature size of the generated noise.
+
+Offset:
+    #id: widthnoise_offset
+    Offsets the features of the noise pattern. Change the value of the __Offset__ if the current pattern is undesirable.
+
+Minimum Width:
+    #id: clampminvalue
+    When the checkbox is on, widths are clamped against the provided minimum, after the noise is applied. 
+
+== Output ==
+
+~~ Trails ~~
+
+Output Particle Trails:
+    #id: createparticletrails
+    Particle trails will be generated when this parameter is on. Disable this (and make sure __Output Split Trails__ is enabled) if you only want to generate split trails without input particle trails.
+
+Output Split Trails:
+    #id: createsplittrails
+    Split trails will be generated when this parameter is on.
+
+Particle Trail Group:
+    #id: praticletrailgroupname
+    When enabled, a primitive group of this name will be created to contain particle trails.
+
+Split Trail Group:
+    #id: splittrailgroupname
+    When enabled, a primitive group of this name will be created to contain split trails.0
+
+~~ Attributes ~~
+
+Split Index:
+    #id: splitidxattrib
+    The point attribute storing the index number of the generated split trails.
+
+Split Hash:
+    #id: splithashattrib
+    The point attribute storing a unique hash number of the generated split trails. This number is generated from the combination of the seed attribute (as set by __Seed__) and the split index.
+
+Normalized Split Age:
+    #id: splitnageattrib
+    The point attribute storing a zero to one value, which start to increase from 0 when the split trail is created until 1 when the split trail is killed.
+
+Relative Position:
+    #id: relposattrib
+    The point attribute storing the relative position of each point along the trail.
+
+@related
+
+- [Attribute Adjust Integer|Node:sop/attribadjustinteger]
+- [Attribute Adjust Vector|Node:sop/attribadjustvector]
+- [Attribute Adjust Color|Node:sop/attribadjustcolor]
+- [Attribute Noise|Node:sop/attribnoise]
+- [Ballistic Path|Node:sop/ballisticpath]

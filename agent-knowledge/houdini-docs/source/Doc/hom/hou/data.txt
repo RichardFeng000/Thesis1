@@ -1,0 +1,1006 @@
+= hou.data =
+#type: hommodule
+#cppname: HOM_data
+#group: scripting
+
+"""Functions for working with recipes and the recipe data format."""
+
+@functions
+
+== Recipes ==
+
+See [recipes|/network/recipes] for more information.
+
+:: `saveParmPresetRecipe(self, name: str, label: str, location: str, parm: hou.ParmTuple, parmtype_patterns: str="", parmanme_patterns: str="", nodetype_patterns: str="", visible: bool=True, submenu: str="", record_data: bool=True, prescript: str="", postscript: str="", comment: str="", expand_to_dir: bool=False, multiparm_operation: str="set", multiparm_start_index: int=0, multiparm_end_index: int=-1, evaluate_parmvalues=False, metadata=False, verbose=False) -> None`:
+    #cppname: HOM_data::saveParmPresetRecipe
+    Saves parameter and multiparm instance values as a preset recipe.
+    To apply the recipe to a parameter, use [Hom:hou.data#applyParmPresetRecipe].
+
+    `name`:
+        #id: name
+
+        The internal name for the Data asset to store the recipe in.
+
+    `label`:
+        #id: label
+
+        The label for the recipe, used in menus where the user can select the recipe.
+
+    `location`:
+        #id: location
+
+        A string representing the path to the asset library (`.hda` file) to save the recipe asset into. Alternatively, if you use an `opdef:` path, such as `opdef:/Sop/my_asset` to reference an existing asset, Houdini will save the new recipe asset into the same library file as the referenced asset.
+
+        If you use the special string `Embedded`, the asset will be saved as part of the current scene file. This is sometimes useful for sharing a self-contained, working scene file.
+
+    `parm`:
+        #id: parm
+
+        A [Hom:hou.ParmTuple] instance to save data from. Multiparm parent saves its instance parameters as well.
+
+    `parmtype_pattern`:
+        #id: parmtype_pattern
+
+        Houdini shows this as an available preset for parameter _types_ (the string returned by [Hom:hou.ParmTemplate#interfaceType]) that match this pattern. See [Parm type patterns|/network/recipes#parmtypepattern] for more information. If this is empty, the recipe uses a pattern that only matches the type of the `parm` argument.
+
+    `parmname_pattern`:
+        #id: parmname_pattern
+
+        Houdini shows this as an available preset for parameters whose internal name matches this pattern. See [Parm name patterns|/network/recipes#parmnamepattern] for more information. If this is empty, the recipe uses a pattern that only matches the internal name of the `parm` argument.
+
+    `nodetype_patterns`:
+        #id: nodetype_patterns
+
+        Houdini shows this as an available preset for node _types_ whose internal name (*with category*, as in the string returned by [Hom:hou.NodeType#nameWithCategory]) matches this pattern. See [Target node patterns|/network/recipes#pattern] for more information. If this is empty, the recipe uses a pattern that only matches the node type of the `node` argument.
+
+    `visible`:
+        #id: visible
+        If this is `False`, the recipe is hidden from the menus. Hidden recipes are still listed in the [Recipe Manager|/network/recipes].
+
+    `submenu`:
+        #id: submenu
+
+        When submenu is provided, the recipes with the same submenu are grouped together in the [Icon:BUTTONS/presets]
+        Recipe menus, where the [last invoked recipe|/network/recipes#lastinvoked] name is also displayed for each
+        submenu.
+
+    `record_data`:
+        #id: record_data
+        Whether to record the JSON-like data structure for the recipe. Set this to `False` when the recipe's only purpose is to run a python script.
+
+    `prescript`:
+        #id: prescript
+        An optional python script that runs before the recipe's data is applied.
+
+        See [Pre and postscripts|/network/recipe_scripting#scripts] for more information.
+
+    `postscript`:
+        #id: postscript
+        An optional python script that runs after the recipe's data is applied.
+
+        See [Pre and postscripts|/network/recipe_scripting#scripts] for more information.
+
+    `expand_to_dir`:
+        #id: expand_to_dir
+
+        If this is `True`, expands the content of the recipe into a directory in `location` argument.
+
+    `comment`:
+        #id: comment
+
+        Optional comment string to associate with the recipe.
+
+    `multiparm_operation`:
+        #id: multiparm_operation
+
+        When `parm` argument is a multiparm parent, controls how the multiparm instances are combined with existing multiparm
+        instances when the recipe is applied.
+
+        `set`:
+            Any existing instance is removed and replaced with the instances saved with this recipe.
+
+        `set_from_index`:
+            This asks the user to provide an index. Any existing multiparm instances starting from that index
+            are changed according to the instances stored in this recipe.
+
+        `insert_at_index`:
+            This asks the user to provide an index. The instances stored in this recipe
+            are inserted after this index.
+
+        `insert_first`:
+            The instances stored in this recipe are prepended to the existing instances.
+
+        `append`:
+            The instances stored in this recipe are appended to the existing instances.
+
+    `multiparm_start_index`:
+        #id: multiparm_startindex
+
+        The instance index number from which to record the instances.
+
+    `multiparm_end_index`:
+        #id: multiparm_end_index
+
+        The instance index number until which to record the instances. The default `-1` means all instances are
+        recorded after `multiparm_startindex` argument.
+
+    `evaluate_parmvalues`:
+        #id: evaluate_parmvalues
+
+        If this is `True`, the capture process saves the evaluated value of the parameters at the current time
+        (including expanding variables in strings), instead of saving expressions and keyframe animation.
+
+    `metadata`:
+        #id: metadata
+
+        If this is `True`, the capture process saves additional information about nodes and parameters.
+
+    `verbose`:
+        #id: verbose
+
+        Normally, the capture process tries to omit and simplify various data structures.
+        If this is `True`, the capture process saves everything with full structure. This option mainly exists for debugging.
+
+::`applyParmPresetRecipe(self, name: str, parm: parm: hou.ParmTuple, multiparm_operation: str="", multiparm_start_index: int = 0, prescript: bool=True, postscript: bool=True)` -> `dict[str, Any]`:
+    #cppname: HOM_data::applyParmPresetRecipe
+    Applies the recipe specified by `name` to the given [Hom:hou.ParmTuple] instance.
+
+    `name`:
+        #id: apply_name
+
+        The internal name of the recipe to apply.
+
+    `parm`:
+        #id: apply_parm
+
+        A [Hom:hou.ParmTuple] instance to apply the recipe to.
+
+    `multiparm_operation`:
+        #id: apply_multiparm_operation
+
+        :include #multiparm_operation/:
+
+        When it is an empty string, the operation saved inside the recipe is used.
+
+    `prescript`:
+        #id: apply_prescript
+        If this is `False`, do not run the pre python script saved with the recipe.
+
+        See [pre and postscripts|/network/recipe_scripting#scripts] for more information.
+
+    `postscript`:
+        #id: apply_postscript
+        If this is `False`, do not run the post python script saved with the recipe.
+
+        See [pre and postscripts|/network/recipe_scripting#scripts] for more information.
+
+    Returns a dictionary with the following keys:
+    :box:
+        `node`:
+            The [Hom:hou.Node] object that contains the preset parameter the recipe was applied to.
+        `parms`:
+            The [Hom:hou.ParmTuple] object that was set by the recipe on the node.
+
+    For example, the output of a parm preset that sets the __Type__ parameter on the [Box SOP|Node:sop/box]:
+    {{{
+    #!python
+    {
+            'node': <hou.SopNode of type box at /obj/geo1/box1>,
+            'parm': hou.ParmTuple type in /obj/geo1/box1>
+    }
+    }}}
+
+:: `saveNodePresetRecipe(self, name: str, label: str, location: str, node: hou.OpNode, nodetype_patterns: str="", visible: bool=True, submenu: str="", record_data: bool=True, prescript: str="", postscript: str="", expand_to_dir: bool=False, comment: str="", nodes_only: bool=False, flags: bool=False, children: bool=False, editables: bool=False, inputs: bool=False, position: bool=False, parms: Union[bool, Sequence[hou.ParmTuple], Sequence[str]]=True, default_parmvalues: bool=False, evaluate_parmvalues: bool=False, parms_as_brief: bool=True, parmtemplates: str="spare_only", metadata: bool=False, verbose: bool=False) -> None`:
+    #cppname: HOM_data::saveNodePresetRecipe
+    Saves parameters, optionally children or the editable context of a node as a preset recipe.
+    To apply the recipe to a node, use [Hom:hou.data#applyNodePresetRecipe].
+
+    :include #name:
+    :include #label:
+    :include #location:
+
+    `node`:
+        A [Hom:hou.OpNode] instance to save data from.
+
+    :include #nodetype_patterns:
+    :include #visible:
+    :include #submenu:
+    :include #record_data:
+    :include #prescript:
+    :include #postscript:
+    :include #expand_to_dir:
+    :include #comment:
+
+    `nodes_only`:
+        #id: nodes_only
+
+        If this is `True`, the capture process only saves nodes, ignoring sticky notes, network boxes, and dots.
+
+    `flags`:
+        #id: flags
+
+        If this is `True`, the capture process saves flag states.
+
+    `children`:
+        #id: children
+
+        If this is `False`, the capture process only saves the top level nodes, ignoring nodes inside subnets and unlocked assets.
+
+    `editables`:
+        #id: editables
+
+        If this is `False`, the capture process ignores nodes inside editable dive target networks inside assets.
+
+    `inputs`:
+        #id: inputs
+
+        If this is `True`, the capture process saves input connections.
+
+    `position`:
+        #id: position
+
+        If this is `True`, the capture process saves the node position.
+
+    `parms`:
+        #id: parms
+
+        If this is `True`, based on `default_parmvalues` argument, the capture process saves any non-default parameter
+        values or all parameter values. If this is `False`, no parameters are saved.
+        Alternatively, to save a custom set of parameter values you can specify a list of [Hom:hou.ParmTuple] or
+        [Hom:hou.Parm] instances, or strings representing names of parameters to capture.
+    
+    `default_parmvalues`:
+        #id: default_parmvalues
+
+        Normally, when `parms` is `True`, the capture process only saves parameters with non-default values.
+        If this is `True`, the capture process also saves parameters set to the default value. If the `parms` argument is
+        a list of parameters to capture, this is ignored.
+
+    :include #evaluate_parmvalues:
+
+    `parms_as_brief`:
+        #id: parms_as_brief
+
+        Normally, the parm data that stores values for each parameter is saved in a compact form where possible. If this is `False`, it
+        stores the parm data with full structure. This option mainly exists for debugging. See [parm data dict|/network/recipe_format#parmdatadict] for more information.
+
+    `parmtemplates`:
+        #id: parmtemplates
+
+        If this is `"spare_only"`, the capture process only saves spare parameter templates so it can recreate them. This
+        is helpful to ensure minimal change to the parameter interface on nodes where additional parameters were added.
+        If this is `"all"`, the capture process saves template data for all parameters.
+
+    :include #metadata:
+    :include #verbose:
+
+::`applyNodePresetRecipe(self, name: str, node: hou.OpNode, prescript: bool=True, postscript: bool=True, parms: bool=True, parmtemplates: bool=True, children: bool=True, editables: bool=True, skip_notes: bool=True)` -> `dict[str, Any]`:
+    #cppname: HOM_data::applyNodePresetRecipe
+    Applies the recipe specified by `name` to the given [Hom:hou.OpNode] instance.
+
+    :include #apply_name:
+
+    `node`:
+        #id: apply_node
+
+        A [Hom:hou.OpNode] instance to apply the recipe to.
+
+    :include #apply_prescript:
+    :include #apply_postscript:
+
+    `parms`:
+        #id: apply_parms
+
+        If this is `False`, do not apply any parameter value stored in the data to the node.
+
+    `parmtemplates`:
+        #id: apply_parmtemplates
+
+        If this is `False`, do not recreate any spare parameters stored in the data.
+
+    `children`:
+        #id: apply_children
+        If this is `False`, do not recursively recreate any child network stored in the data.
+
+    `editables`:
+        #id: apply_editables
+
+        If this is `False`, do not recreate the contents of any editable dive targets stored in the data.
+
+    `skip_notes`:
+        #id: apply_skip_notes
+
+        If this is `True`, do not recreate any sticky notes stored in the data.
+
+    Returns a dictionary with the following keys:
+    :box:
+        `node`:
+            The [Hom:hou.OpNode] object the recipe was applied to.
+        `parms`:
+            Sequence of [Hom:hou.ParmTuple] objects set by the recipe on the node.
+
+    For example, the output of a node preset that sets two parameters on the [Box SOP|Node:sop/box]:
+    {{{
+    #!python
+    {
+            'node': <hou.SopNode of type box at /obj/geo1/box1>,
+            'parms': [
+                    <hou.ParmTuple type in /obj/geo1/box1>,
+                    <hou.ParmTuple divrate in /obj/geo1/box1>
+                ]
+    }
+    }}}
+
+::`saveDecorationRecipe(self, name: str, label: str, location: str, central_node: [hou.OpNode], decorator_items: Sequence[hou.NetworkMovableItems], nodetype_patterns="", visible: bool=True, submenu: str="", record_data: bool=True, prescript: str="", postscript: str="", expand_to_dir: bool=False, comment: str="", frame_nodes: Sequence[hou.NetworkMovableItem]=None, selected_nodes: Sequence[hou.NetworkMovableItem]=None, current_node: hou.NetworkMovableItem=None, nodes_only: bool=False, flags: bool=False, central_children: bool=False, children: bool=True, central_editables: bool=False, editables: bool=True, central_parms: Union[bool, Sequence[hou.ParmTuple], Sequence[str]]=True, parms: bool=True, default_parmvalues: bool=False, evaluate_parmvalues: bool=False, parms_as_brief: bool=True, parmtemplates: str="spare_only", metadata: bool=False, verbose: bool=False) -> None`:
+    #cppname: HOM_data::saveDecorationRecipe
+    Saves a set of network items as a [decoration recipe|/network/recipes#decoration].
+    To apply a saved decoration recipe, use [Hom:hou.data#applyDecorationRecipe].
+
+    :include #save_name:
+    :include #save_label:
+    :include #save_location:
+    
+    `central_node`:
+        A `[Hom:hou.OpNode]` instance to use as the "central" node of the decoration. See [decoration recipes|/network/recipes#decoration] for more information.
+
+    `decorator_items`:
+        A sequence of [Hom:hou.NetworkMovableItem] instances to capture that are created when the recipe is applied.
+
+    :include #nodetype_patterns:
+    :include #visible:
+    :include #submenu:
+    :include #record_data:
+    :include #prescript:
+    :include #postscript:
+    :include #expand_to_dir:
+    :include #comment:
+
+    `frame_nodes`:
+        #id: frame_nodes
+
+        An optional sequence of [Hom:hou.NetworkMovableItem] instances that the __Network Editor__ uses to frame itself
+        after the items are created. The function that creates the items (for example, [Hom:hou.data#applyDecorationRecipe] or [Hom:hou.data#applyToolRecipe]) must also use
+        `frame`=`True` argument for this to work.
+
+    `selected_nodes`:
+        #id: selected_nodes
+
+        An optional sequence of [Hom:hou.NetworkMovableItem] instances to be selected after the items are created.
+
+    `current_node`:
+        #id: current_node
+
+        An optional [Hom:hou.NetworkMovableItem] instance. Specifies which item should be set as the current node after
+        the items are created. The parameter interface of this node is displayed in the __Parameter Pane__.
+
+    :include #nodes_only:
+    :include #flags:
+
+    `central_children`:
+        #id: central_children
+
+        Whether to recursively save the contents of the target/central/anchor node (if it is a subnetwork or unlocked asset).
+
+    `children`:
+        #id: children_other
+
+        Whether to recursively save the contents of subnetworks and unlocked assets _other than_ the target/central/anchor node.
+
+    `central_editables`:
+        #id: central_editables
+
+        Whether to save the contents of editable dive targets inside the target/central/anchor node, if any.
+
+    `editables`:
+        #id: editables_other
+
+        Whether to save the contents of editable dive targets inside assets _other than_ the target/central/anchor node.
+
+    `central_parms`:
+        #id: central_parms
+
+        Whether to save parameter values on the target/central/anchor node, if any.
+
+        :include #parms/:
+
+    `parms`:
+        #id: parms_other
+
+        Whether to save parameter values on nodes _other than_ the target/central/anchor node. Based on `default_parmvalues` argument, the capture process saves any non-default parameter
+        values or all parameter values.
+
+    :include #default_parmvalues:
+    :include #evaluate_parmvalues:
+    :include #parms_as_brief:
+    :include #parmtemplates:
+    :include #metadata:
+    :include #verbose:
+
+::`applyDecorationRecipe(self, name: str, central_node: hou.OpNode, external_connections: bool=False, drop_on_wire: bool=False, click_to_place: bool=False, avoid_overlap: bool=False, frame: bool=False, parms: bool=True, parmtemplates: bool=True, children: bool=True, editables: bool=True, skip_notes: bool=True) -> dict[str, Any]`:
+    #cppname: HOM_data::applyDecorationRecipe
+    Applies the decoration recipe specified by `name` to the given [Hom:hou.OpNode] instance.
+
+    :include #apply_name:
+    
+    `central_node`:
+        #id: apply_central_node
+
+        The "target" [Hom:hou.OpNode] instance to apply the decoration to. Decorator items from the recipe are recreated
+        around it.
+
+    `external_connections`:
+        #id: apply_external_connections
+
+        The external connections are wires that connect to other [Hom:hou.NetworkMovableItem] but were not captured as part
+        of the recipe. If this is `True`, those connections are re-created to existing nodes with the same name.
+
+    `drop_on_wire`:
+        #id: apply_drop_on_wire
+
+        Rewire existing connections into and out of the given central node.
+
+    `click_to_place`:
+        #id: apply_click_to_place
+
+        If this is `True`, the user is asked to click in the __Network Editor__ to place the content of the recipe.
+
+    `avoid_overlap`:
+        #id: apply_avoid_overlap
+
+        If this is `True`, it moves the node tiles to avoid overlap.
+
+    `frame`:
+        #id: apply_frame
+
+        If this is `True`, the network editor frames around the nodes that were set using `frame_nodes` when the recipe was captured.
+
+    :include #apply_parms:
+    :include #apply_parmtemplates:
+    :include #apply_children:
+    :include #apply_editables:
+    :include #apply_skip_notes:
+
+    Returns a dictionary with the following keys:
+    :box:
+        `central_node`:
+            The [Hom:hou.OpNode] object the recipe was applied to.
+        `central_parms`:
+            Sequence of [Hom:hou.ParmTuple] objects set by the recipe on the central node.
+        `framed_nodes`:
+            Sequence of [Hom:hou.OpNode] objects that were set to be framed by the network editor.
+        `selected_nodes`:
+            Sequence of [Hom:hou.OpNode] objects that were set to be selected after the recipe was applied.
+        `current_node`:
+            The [Hom:hou.OpNode] object that was set to be the last selected node after the recipe was applied.
+        `items`:
+            A dictionary of [Hom:hou.OpNode] objects (decorators) set around the central node, where the dictionary keys
+            are the node names as they were recorded in the data, and the values are the [Hom:hou.OpNode] objects that were
+            created by that data.
+
+    For example, the output of a decoration that sets the __Type__ parameter on the central node and creates a [Null SOP|Node:sop/null] as a decorator below the central node:
+    {{{
+    #!python
+    {
+            'central_node': <hou.SopNode of type box at /obj/geo1/box1>,
+            'central_parms': [
+                    <hou.ParmTuple type in /obj/geo1/box1>
+                    ],
+            'items': [
+                    'null1': <hou.SopNode of type box at /obj/geo1/null1>
+                    ]
+    }
+    }}}
+
+::`saveToolRecipe(self, name: str, label: str, location: str, anchor_node: hou.OpNode, items: Sequence[hou.NetworkMovableItem]=None, tool_types: Sequence[recipeutils.ToolType] = [recipeutils.ToolType.tab, ], tool_labels: Sequence[str], tab_submenu str:="Recipes", shelf_tab: str='Recipes', shelf_odering_index: float=-1.0, prompt_type: recipeutils.ToolPromptType=None, prompt_messages: Sequence[str], prompt_input_nodes: Sequence[hou.OpNode], prompt_posparms: Sequence[str]=None, prompt_bboxes: Sequence[hou.BoundingBox]=None, help_url: str="", example: bool=False, visible: bool=True, icon: str="BUTTONS_recipe", record_data: bool=True, prescript: str="", postscript: str="", expand_to_dir: bool=False, comment: str="", frame_nodes: Sequence[hou.NetworkMovableItem]=None, selected_nodes: Sequence[hou.NetworkMovableItem]=None, current_node: hou.NetworkMovableItem=None, nodes_only=False, flags: bool=False, anchor_children: bool=False, children: bool=True, anchor_editables: bool=False, editables: bool=True, anchor_parms: Union[bool, Sequence[hou.ParmTuple], Sequence[str]] = True, parms: bool=True, default_parmvalues: bool=False, evaluate_parmvalues: bool=False, parms_as_brief: bool=True, parmtemplates: str="spare_only", metadata: bool=False, verbose: bool=False) -> None`:
+    #cppname: HOM_data::saveToolRecipe
+    Saves a set of network items as a [tool recipe|/network/recipes#tool] to be displayed in the [Tab Menu Submenu|#submenu] and/or on the [Shelf Tab|/shelf/index].
+
+    :include #name:
+    :include #label:
+    :include #location:
+    
+    `anchor_node`:
+        #id: anchor_node
+
+        A [Hom:hou.OpNode] instance to include as part of the recipe. When you drop the tool in a network later, the position you choose is applied to this node, and the other items in the recipe are positioned relative to it.
+    
+    `items`:
+        #id: tool_items
+
+        An optional sequence of [Hom:hou.NetworkMovableItem] instances to include in the tool recipe.
+
+    `tool_types`:
+        #id: tool_types
+
+        Whether to place the recipe in the [Tab Menu Submenu|#submenu] and/or on the [Shelf Tab|/shelf/index]. Use `import recipeutils` to access the recipeutils module.
+
+    `tool_labels`:
+        #id: tool_labels
+
+        An optional sequence of strings when you want the tool in the tab menu or on the shelf labeled different from `label` argument.
+
+    `tab_submenu`:
+        #id: tab_submenu
+
+        The label of the category submenu in which the new tool should appear on the tab menu. You can have the tool appear in multiple submenus by entering multiple menu labels separated by commas. For example, `File IO, Recipes` makes the tool appear in both the __File IO__ and __Recipes__ submenus of the tab menu.
+
+    `shelf_tab`:
+        #id: shelf_tab
+
+        The internal name of the shelf tab under which to place this tool when `tool_types` contains `recipeutils.ToolType.shelf`.
+
+    `shelf_ordering_index`:
+        #id: shelf_odering_index
+
+        Tools placed on the shelf tab are placed left to right with increasing index numbers. The default `-1` value means
+        that the tool is placed at the right most end. Tools with the same index number are also ordered alphabetically.
+
+    `prompt_type`:
+        #id: prompt_type
+
+        When the recipe is applied and `recipeutils.ToolPromptType.position_selection` is set, the user is asked to pick a location in the __Viewport__.
+        When `recipeutils.ToolPromptType.node_selection` is set, the user needs to select a node in the __Network Editor__.
+        Use `import recipeutils` to access the recipeutils module.
+
+    `prompt_messages`:
+        #id: prompt_messages
+
+        A sequence of text to display as a message during each prompt.
+
+    `prompt_input_nodes`:
+        #id: prompt_input_nodes
+
+        A sequence of [Hom:hou.OpNode] that's replaced by the selected nodes during prompt, when `prompt_type` is set to `recipeutils.ToolPromptType.node_selection`.
+
+    `prompt_posparms`:
+        #id: prompt_posparms
+
+        An optional sequence of parameter paths when `prompt_type` is set to `recipeutils.ToolPromptType.position_selection`. The parameter's value is replaced by the picked location.
+
+    `prompt_bboxes`:
+        #id: prompt_bboxes
+
+        An optional sequence of [Hom:hou.BoundingBox] objects that are drawn in the viewport for each prompt when `prompt_type` is set to `recipeutils.ToolPromptType.position_selection`.
+
+    `help_url`:
+        #id: help_url
+
+        Sets a URL where the help viewer should go to when the user requests help for this tool.
+
+    `example`:
+        #id: example
+
+        If this is `True`, the recipe is listed under the [Icon:BUTTONS/presets] Recipe menu in the help section.
+
+    :include #visible:
+
+    `icon`:
+        #id: icon
+
+        The icon associated with this recipe.
+
+    :include #record_data:
+    :include #prescript:
+    :include #postscript:
+    :include #expand_to_dir:
+    :include #comment:
+    :include #frame_nodes:
+    :include #selected_nodes:
+    :include #current_node:
+    :include #nodes_only:
+    :include #flags:
+
+    `anchor_children`:
+        #id: anchor_children
+
+        :include #central_children/:
+
+    :include #children_other:
+
+    `anchor_editables`:
+        #id: anchor_editables
+
+        :include #central_editables/:
+
+    :include #editables_other:
+
+    `anchor_parms`:
+        #id: anchor_parms
+
+        :include #central_parms/:
+
+    :include #parms_other:
+    :include #default_parmvalues:
+    :include #evaluate_parmvalues:
+    :include #parms_as_brief:
+    :include #parmtemplates:
+    :include #metadata:
+    :include #verbose:
+
+::`applyToolRecipe(self, name: str, network_editor: hou.NetworkEditor=None, parent: hou.OpNode=None, tool_inputs: Sequence[Tuple[hou.NetworkMovableItem, int]], tool_outputs: Sequence[Tuple[hou.NetworkMovableItem, int]], prompt: bool=True, drop_on_wire: bool=False, click_to_place: bool=False, avoid_overlap: bool=False, frame: bool=False, parms: bool=True, parmtemplates: bool=True, children: bool=True, editables: bool=True, skip_notes: bool=True) -> dict[str, Any]`:
+    #cppname: HOM_data::applyToolRecipe
+    Recreates the contents of a tool recipe, as if the user had chosen the recipe from the tab menu in a network editor or from the shelf tab.
+
+    :include #apply_name:
+
+    `network_editor`:
+        #id: apply_network_editor
+
+        The [Hom:hou.NetworkEditor] object in which to place the recipe. This is used when the recipe is invoked from the [Tab Menu Submenu|#submenu].
+
+    `parent`:
+        #id: apply_tool_parent
+
+        The [Hom:hou.OpNode] in which to place the recipe, when no `network editor` is provided. This is useful when
+        invoking the recipe from a python script.
+
+    `tool_inputs`:
+        #id: apply_tool_inputs
+
+        A list of nodes and output connector indices that should be wired into the inputs of recipe, when `drop_on_wire`
+        is set to True. This expects the result of `kwargs['inputs']` from the [tool script context |/hom/tool_script].
+
+    `tool_outputs`:
+        #id: apply_tool_outputs
+
+        A list of nodes and input connector indices that should be wired into the inputs of recipe, when `drop_on_wire`
+        is set to True. This expects the result of `kwargs['outputs']` from the [tool script context |/hom/tool_script].
+
+    `prompt`:
+        #id: apply_prompt
+
+        Whether to prompt the user to click a location in the viewport or select a node in the network editor when the
+        recipe was created to use prompt.
+
+    `drop_on_wire`:
+        #id: apply_tool_drop_on_wire
+
+        Rewire existing connections into and out of the recipe.
+
+    :include #apply_click_to_place:
+    :include #apply_avoid_overlap:
+    :include #apply_frame:
+    :include #apply_parms:
+    :include #apply_parmtemplates:
+    :include #apply_children:
+    :include #apply_editables:
+    :include #apply_skip_notes:
+
+    Returns a dictionary with the following keys:
+    :box:
+        `anchor_node`:
+            The [Hom:hou.OpNode], which is the node under the mouse in the network editor when the recipe is applied and prompts to
+            click for placement.
+        `anchor_parms`:
+            Sequence of [Hom:hou.ParmTuple] objects set by the recipe on the anchor node.
+        `framed_nodes`:
+            Sequence of [Hom:hou.OpNode] objects that were set to be framed by the network editor.
+        `selected_nodes`:
+            Sequence of [Hom:hou.OpNode] objects that were set to be selected after the recipe was applied.
+        `current_node`:
+            The [Hom:hou.OpNode] object that was set to be the last selected node after the recipe was applied.
+        `items`:
+            A dictionary of [Hom:hou.OpNode] objects set around the anchor node, where the dictionary keys
+            are the node names as they were recorded in the data, and the values are the [Hom:hou.OpNode] objects that were
+            created by that data.
+
+    For example, the following is the output of a __Foreach Connected Piece__ tool:
+    {{{
+    #!python
+    {
+            'anchor_node': <hou.SopNode of type connectivity at /obj/geo1/connectivity1>,
+            'anchor_parms': [
+                    <hou.ParmTuple connecttype in /obj/geo1/connectivity1>
+                    ],
+            'items': {
+                    'foreach_end1': <hou.SopNode of type block_end at /obj/geo1/foreach_end1>,
+                    'foreach_begin1': <hou.SopNode of type block_begin at /obj/geo1/foreach_begin1>,
+                    'connectivity1': <hou.SopNode of type connectivity at /obj/geo1/connectivity1>
+                    }
+            }
+    }}}
+
+::`saveTabToolRecipe(self, name: str, label: str, location: str, anchor_node: hou.OpNode, items: Sequence[hou.NetworkMovableItem]=None, tab_submenu str:="Recipes", help_url: str="", visible: bool=True, icon: str="BUTTONS_recipe", record_data: bool=True, prescript: str="", postscript: str="", expand_to_dir: bool=False, comment: str="", frame_nodes: Sequence[hou.NetworkMovableItem]=None, selected_nodes: Sequence[hou.NetworkMovableItem]=None, current_node: hou.NetworkMovableItem=None, nodes_only=False, flags: bool=False, anchor_children: bool=False, children: bool=True, anchor_editables: bool=False, editables: bool=True, anchor_parms: Union[bool, Sequence[hou.ParmTuple], Sequence[str]] = True, parms: bool=True, default_parmvalues: bool=False, evaluate_parmvalues: bool=False, parms_as_brief: bool=True, parmtemplates: str="spare_only", metadata: bool=False, verbose: bool=False) -> None`:
+    #cppname: HOM_data::saveToolRecipe
+    Saves a set of network items as a [tool recipe|/network/recipes#tool] to be displayed in the [Tab Menu
+    Submenu|#submenu]. This is a shortcut to `hou.data.saveToolRecipe()`.
+
+    :include #name:
+    :include #label:
+    :include #location:
+    :include #anchor_node:
+    :include #items:
+    :include #tab_submenu:
+    :include #help_url:
+    :include #visible:
+    :include #icon:
+    :include #record_data:
+    :include #prescript:
+    :include #postscript:
+    :include #expand_to_dir:
+    :include #comment:
+    :include #frame_nodes:
+    :include #selected_nodes:
+    :include #current_node:
+    :include #nodes_only:
+    :include #flags:
+    :include #anchor_children:
+    :include #children_other:
+    :include #anchor_editables:
+    :include #editables_other:
+    :include #anchor_parms:
+    :include #children_other:
+    :include #parms_other:
+    :include #default_parmvalues:
+    :include #evaluate_parmvalues:
+    :include #parms_as_brief:
+    :include #parmtemplates:
+    :include #metadata:
+    :include #verbose:
+
+::`applyTabToolRecipe(self, name: str, network_editor: hou.NetworkEditor=None, parent: hou.OpNode=None, tool_inputs: Sequence[Tuple[hou.NetworkMovableItem, int]], tool_outputs: Sequence[Tuple[hou.NetworkMovableItem, int]], drop_on_wire: bool=False, click_to_place: bool=False, avoid_overlap: bool=False, frame: bool=False, parms: bool=True, parmtemplates: bool=True, children: bool=True, editables: bool=True, skip_notes: bool=True) -> dict[str, Any]`:
+    #cppname: HOM_data::applyToolRecipe
+    Recreates the contents of a tool recipe, as if the user had chosen the recipe from the tab menu. This is a shortcut to `hou.data.saveToolRecipe()`.
+
+    :include #apply_name:
+    :include #apply_network_editor:
+    :include #apply_tool_parent:
+    :include #apply_tool_inputs:
+    :include #apply_tool_outputs:
+    :include #apply_tool_drop_on_wire:
+    :include #apply_click_to_place:
+    :include #apply_avoid_overlap:
+    :include #apply_frame:
+    :include #apply_parms:
+    :include #apply_parmtemplates:
+    :include #apply_children:
+    :include #apply_editables:
+    :include #apply_skip_notes:
+
+    Returns a dictionary with the following keys:
+    :box:
+        `anchor_node`:
+            The [Hom:hou.OpNode], which is the node under the mouse in the network editor when the recipe is applied and prompts to
+            click for placement.
+        `anchor_parms`:
+            Sequence of [Hom:hou.ParmTuple] objects set by the recipe on the anchor node.
+        `framed_nodes`:
+            Sequence of [Hom:hou.OpNode] objects that were set to be framed by the network editor.
+        `selected_nodes`:
+            Sequence of [Hom:hou.OpNode] objects that were set to be selected after the recipe was applied.
+        `current_node`:
+            The [Hom:hou.OpNode] object that was set to be the last selected node after the recipe was applied.
+        `items`:
+            A dictionary of [Hom:hou.OpNode] objects set around the anchor node, where the dictionary keys
+            are the node names as they were recorded in the data, and the values are the [Hom:hou.OpNode] objects that were
+            created by that data.
+
+    For example, the following is the output of a __Foreach Connected Piece__ tool:
+    {{{
+    #!python
+    {
+            'anchor_node': <hou.SopNode of type connectivity at /obj/geo1/connectivity1>,
+            'anchor_parms': [
+                    <hou.ParmTuple connecttype in /obj/geo1/connectivity1>
+                    ],
+            'items': {
+                    'foreach_end1': <hou.SopNode of type block_end at /obj/geo1/foreach_end1>,
+                    'foreach_begin1': <hou.SopNode of type block_begin at /obj/geo1/foreach_begin1>,
+                    'connectivity1': <hou.SopNode of type connectivity at /obj/geo1/connectivity1>
+                    }
+            }
+    }}}
+
+::`dataFromRecipe(name: str) -> dict[str, Any]`:
+    #cppname: HOM_data::applyToolRecipe
+    Given an internal recipe name, returns a python dictionary of the JSON-like data structure stored in the recipe.
+
+    `name`:
+        The internal name of the recipe from which to return the data structure.
+
+== As data functions ==
+
+See [recipe data format|/network/recipe_format] for more information.
+
+::`dataFromParms(parms: Sequence[hou.ParmTuple], values: bool=True, evaluate_values: bool=False, locked: bool=True, brief: bool=True, multiparm_instances: bool=True, metadata: bool=False, verbose: bool=False) -> dict[str,Any]`:
+    #cppname: HOM_data::dataFromParms
+    Returns a JSON-like data structure representing the given list of [Hom:hou.ParmTuple] objects from a node.
+
+    `parms`:
+        #id: fixed_parms
+
+        A list of [Hom:hou.ParmTuple] or [Hom:hou.Parm] instances from a node to save.
+
+    `values`:
+        #id: values
+
+        If this is `True`, the capture process saves the values of the parameters.
+
+    `evaluate_values`:
+        #id: evaluate_values
+
+        :include #evaluate_parmvalues/:
+
+    `locked`:
+        #id: locked
+
+        If this is `True`, the capture process saves the locked state of the parameters.
+
+    `brief`:
+        #id: brief
+
+        :include #parms_as_brief/:
+
+    `multiparm_instances`:
+        #id: multiparm_instances
+
+        If this is `True`, the capture processes multiparm instances of multiparm parent parameters.
+
+    :include #metadata:
+    :include #verbose:
+
+::`selectedItemsAsData(nodes_only: bool=False, children: bool=True, editables: bool=True, inputs: bool=True, position: bool=True, anchor_position: hou.Vector2=hou.Vector2(0, 0), flags: bool=True, parms: bool=True, parms_as_brief: bool=True, default_parmvalues: bool=False, evaluate_parmvalues: bool=False, parmtemplates: str="spare_only", metadata: bool=False, verbose: bool=False) -> dict[str, Any]`:
+    #cppname: HOM_data::selectedItemsAsData
+    Returns a JSON-like data structure representing the currently selected network items.
+
+    :include #nodes_only:
+    :include #children:
+    :include #editables:
+    :include #inputs:
+
+    `position`:
+        #id: position
+
+        If this is `True`, the capture process saves the position of each network item in the network editor.
+
+    `anchor_position`:
+        #id: anchor_position
+
+        The reference position used to record positions of all items.
+
+    :include #flags:
+    :include #parms:
+    :include #parms_as_brief:
+    :include #default_parmvalues:
+    :include #evaluate_parmvalues:
+    :include #parmtemplates:
+    :include #metadata:
+    :include #verbose:
+
+::`itemsAsData(items: Sequence[hou.NetworkMovableItems], nodes_only: bool=False, children: bool=True, editables:bool=True, inputs: bool=True, position: bool=True, anchor_position: hou.Vector2=hou.Vector2(0, 0), flags: bool=True, parms: bool=True, parms_as_brief: bool=True, default_parmvalues: bool=False, evaluate_parmvalues: bool=False, parmtemplates: str="spare_only", metadata: bool=False, verbose: bool=False) -> dict[str, Any]`:
+    #cppname: HOM_data::itemsAsData
+    Returns a JSON-like data structure representing the given network items.
+
+    `items`:
+        #id: items
+        A sequence of [Hom:hou.NetworkMovableItem] instances to capture that are created when the data is applied.
+
+    :include #nodes_only:
+    :include #children:
+    :include #editables:
+    :include #inputs:
+    :include #position:
+    :include #anchor_position:
+    :include #flags:
+    :include #parms:
+    :include #parms_as_brief:
+    :include #default_parmvalues:
+    :include #evaluate_parmvalues:
+    :include #parmtemplates:
+    :include #metadata:
+    :include #verbose:
+
+::`createItemsFromData(parent: hou.OpNode, data: dict[str, Any], clear_content: bool=False, force_item_creation: bool=True, offset_position: hou.Vector2=hou.Vector2(0, 0), external_connections=True, parms: bool=True, parmtemplates: bool=True, children: bool=True, editables: bool=True, skip_notes: bool=False) -> dict[str, hou.NetworkMovableItem]`
+    #cppname: HOM_data::createItemsFromData
+    Given a network node and JSON-like data structure as returned by `hou.data.selectedItemsAsData()` or `hou.data.itemsAsData()` recreate the data items inside the network.
+    Returns a dictionary mapping the names of the original captured items to the corresponding recreated items.
+
+    `parent`:
+        #id: apply_parent
+
+        The [Hom:hou.OpNode] in which to place the created items.
+
+    `data`:
+        #id: apply_networkitemdatadict
+
+        The [network item data dictionary|/network/recipe_format#networkitemdatadict] that describes a sequence of network items as data.
+
+    `clear_content`:
+        #id: apply_clear_content
+
+        If this is `True`, the content of `parent` is destroyed before item creation.
+
+    `force_item_creation`:
+        #id: apply_force_item_creation
+
+        If this is False and `parent` has an item with a matching name in the data, instead of creating the item, the
+        existing item is used.
+
+    `offset_position`:
+        #id: apply_offset_position
+
+        A [Hom:hou.Vector2] that offsets the position of all items recreated by the data.
+
+    :include #apply_external_connections:
+    :include #apply_parms:
+    :include #apply_parmtemplates:
+    :include #apply_children:
+    :include #apply_editables:
+    :include #apply_skip_notes:
+
+::`clusterItemsAsData(items: Sequence[hou.NetworkMovableItems], target_node: [hou.OpNode], frame_nodes: Sequence[hou.NetworkMovableItem]=None, selected_nodes: Sequence[hou.NetworkMovableItem]=None, current_node: hou.NetworkMovableItem=None, flags: bool=True, nodes_only: bool=False, target_children: bool=False, children: bool=True, target_editables: bool=False, editables: bool=True, target_parms: Union[bool, Sequence[hou.ParmTuple], Sequence[str]]=True, parms: bool=True, default_parmvalues: bool=False, evaluate_parmvalues: bool=False, parms_as_brief: bool=True, parmtemplates: str="spare_only", metadata: bool=False, verbose: bool=False) -> dict[str, Any]`
+    #cppname: HOM_data::clusterItemsAsData
+    Returns a JSON-like data structure representing the given network items.
+    The returned dictionary includes what would be returned by `hou.data.itemsAsData()` in a key, along with various other properties related to a squence of items.
+    See [cluster data dictionary|/network/recipe_format#clusterdata] for more information.
+
+    :include #items:
+
+    `target_node`:
+        #id: target_node
+
+        An optional [Hom:hou.OpNode] instance. The picked node is tagged inside the data structure. When the content
+        of this data is recreated by `hou.data.createClusterItemsFromData()` using a new target node instance
+        (using `target_node` argument), other items are positioned and their channel references changed relative to
+        that new target node.
+
+    :include #frame_nodes:
+    :include #selected_nodes:
+    :include #current_node:
+    :include #flags:
+    :include #nodes_only:
+
+    `target_children`:
+        #id: target_children
+
+        :include #central_children/:
+
+    :include #children:
+
+    `target_editables`:
+        #id: target_editables
+
+        :include #central_editables/:
+
+    :include #editables:
+
+    `target_parms`:
+        #id: target_parms
+
+        :include #central_parms/:
+
+    :include #parms:
+    :include #default_parmvalues:
+    :include #evaluate_parmvalues:
+    :include #parms_as_brief:
+    :include #parmtemplates:
+    :include #metadata:
+    :include #verbose:
+
+::`createClusterItemsFromData(parent: hou.OpNode, data: dict[str, Any], target_node: hou.OpNode=None, clear_content=False, force_item_creation: bool=True, external_connections=True, parms: bool=True, parmtemplates: bool=True, children: bool=True, editables: bool=True, offset_position: hou.Vector2=hou.Vector2(0, 0), skip_notes: bool=False) -> dict[str, hou.NetworkMovableItem]`
+    #cppname: HOM_data::createClusterItemsFromData
+    Given a network node and JSON-like data structure as returned by `hou.data.clusterItemsAsData()`, recreate the data items inside the network. Returns a dictionary containing information about how the items were recreated.
+
+    :include #apply_parent:
+
+    `data`:
+        #id: apply_clusterdatadict
+
+        The [cluster data dictionary|/network/recipe_format#clusterdata] that describes a sequence of network items as data.
+
+    `target_node`:
+        #id: apply_target_node
+
+        :include #target_node/:
+
+    :include #apply_external_connections:
+    :include #apply_parms:
+    :include #apply_parmtemplates:
+    :include #apply_children:
+    :include #apply_editables:
+    :include #apply_skip_notes:
+
+@related
+* [/network/recipes]
+* [/network/recipe_format]
+* [/network/recipe_scripting]

@@ -1,0 +1,1108 @@
+#type:     node
+#context:  sop
+#internal: vellumconstraints
+#icon:     DOP/vellumconstraints
+#since: 17.0
+
+= Vellum Constraints =
+
+"""Configure constraints on geometry for the Vellum solvers."""
+
+
+The Vellum Constraints SOP creates constraints from the incoming
+geometry suitable for the Vellum solver.
+
+All Vellum material types, such as cloth, hair, or softbody, are described
+as a set of explicit constraints between points. A Vellum configuration
+is made of two geometries.  The display and collision geometry is the
+first input and first output. The constraint geometry is the second input
+and second output. The two should have one-to-one point correspondence,
+so are often processed as a pair by most Vellum nodes.
+
+Vellum Constraints can generate almost all constraint types since
+most constraints are defined by a common set of parameters.  But to
+make it easier to setup, many tab-menu macros are present to configure
+common constraint types.
+
+== Resolution-independent tets ==
+
+Tetrahedral __Constraint Types__ (stretch, volume, and fiber) are now independent from changes in mesh density, mass, scale and other parameters. After the definition of the constraint type, choose a __Model__ for the simulation, e.g. __Linear ARAP__. All simulations within the chosen model will now produce very similar results with different settings. The main point is that you don't have to update the constraints parameters anymore.
+
+To initialize the tetrahedral structure, it's mandatory to add an upstream [Tet Conform SOP|Node:sop/tetconform] node. The node's __Max Tet Scale__ defines the resolution of the tetrahedral mesh.
+
+@parameters
+
+Constraint Type:
+    #id: constrainttype
+
+    The type of constraint to generate.   This affects the visibility of
+    many of the other parameters.   Usually this is set by using the
+    appropriate tab-menu macro.
+
+    None:
+	    No constraints are generated.
+
+    Distance Along Edges:
+	    Turns each edge in the display geometry into a distance constraint maintaining that edge length.
+
+    Bend Across Triangles:
+	    Each pair of triangles (or implied triangles if input is quads or higher) creates a constraint maintaining the initial dihedral angle between the triangles.
+
+    Cloth:
+        Creates constraints that consist of both distance on edge and bend across triangle constraints.
+
+    Hair:
+        Creates constraints that consist of distance on edge and bend between edges.  This bend also includes the twist of the edges, allowing torsion effects.
+
+    String:
+        Creates constraints that are a lighter weight hair constraint.  They are a distance along the edge and the angle between edges. However, they don't have any twist constraints, so the edges can spin freely.
+
+    Pin to Target:
+        Pins the specified points to the corresponding point in the target geometry.  The target geometry for a Vellum solver is usually the first input, so it matches the animation, but can be overridden.
+
+    Attach to Geometry:
+        Attaches the specified points to the geometry in the third input. They will store their closest point at the attach frame and create a distance constraint tying them to it.
+
+    Stitch Points:
+        Stitches points within the same geometry together using distance
+	constraints. The points do not need to actually be connected by
+	geometry.  This is useful for keeping jackets closed or preventing
+	pockets from flapping.
+
+    Pressure:
+        Stores the original volume and builds a many-point constraint to maintain it, for each piece determined by the __Define Pieces__ parameter. The enforcement is global, so squishing one place will expand another, like a balloon.  A `pressurescale` point attribute can be used to scale the effect of the pressure constraint on a per-point basis.  This attribute can be used for interesting inflation effects, but should be used with care as it can also lead to unbalanced forces if the `pressurescale` is near zero on only one side of an un-pinned balloon, for example.
+    
+    Tetrahedral Volume:
+        Turns each tetrahedron into a constraint to maintain the volume of the tetrahedra.  
+    	
+        NOTE:
+            This does not include any shear or stretch constraints. Additional distance constraints need to be added to make a proper softbody.
+
+    Weld Points:
+        While not a constraint per-se, this edits the `weld` attribute to cause the points to be logically fused into a single point for the solve. However, they will remain independent points otherwise. In addition, this can build bend constraints where edges have become logically fused, ensuring the result acts like a single flat piece.  The [Vellum Post Process SOP|Node:sop/vellumpostprocess] can rewire the welded vertices after simulation so that the geometry appears connected for rendering.
+
+    Glue:
+        Each point will search for a nearby point that is not a member of its own piece.   It will construct a distance constraint holding it to that point.  This is useful for building systems that automatically glue together by proximity, especially when combined with breaking.
+
+    Struts:
+        Each point will search for a distant point that is of its own piece, but which it has a straight line-of-sight to.  It will build a distance constraint to that point.  This constructs a large number of toothpick like internal struts that give an object stiffness and volume without the expense of a fully FEM solve.
+
+    Tetrahedral Fiber:
+        Turns each tetrahedron into a constraint that attempts to flatten along the direction specified by the `materialW` attribute on its points, or `{0, 0, 1}` if that attribute doesn't exist.  These constraints can be created with low stiffness that is animated up during the simulation with [Vellum Constraint Property|Node:dop/vellumconstraintproperty] to simulate volumetric contraction effects.
+
+    Triangle Stretch:
+        Turns each triangle into a constraint that keeps the triangle As-Rigid-As-Possible (ARAP) by removing any stretching or skewing, according to the specified stiffness.
+
+    Tetrahedral Stretch:
+        Turns each tetrahedron into a constraint that keeps the tetrahedron As-Rigid-As-Possible (ARAP) by removing any stretching or skewing, according to the specified stiffness.  If __Preserve Volume__ is enabled, the constraint additionally attempts to preserve volume with a very high internal stiffness but the specified __Damping Ratio__, similar to the way the __Tetrahedral Volume__ constraint functions.
+
+    Shape Match:
+        Creates a constraint that pulls its points back to the original (rest) shape, for each piece determined by the __Define Pieces__ parameter. This constraint can be used to add rigidity either on top of existing constraints such as cloth, or by itself to create mostly rigid objects that can interact with other Vellum geometry.
+    
+        TIP:
+            Shape Match constraints generally work best with __Mass__ set to
+            __Calculate Uniform__, and with consistently sized geometry. To generate this type of geometry, you can use a [Remesh SOP|Node:sop/remesh].  
+        
+        TIP:
+            An effective workflow with this constraint type is to use the [Vellum Transform Pieces SOP|Node:sop/vellumxformpieces] on the simulation output to transform the original render geometry with the simulation result.  This workflow can also avoid any small deformations if the constraint fails to remain rigid at collision points or pins.
+
+    Surface Struts:
+        Each point will search for all neighboring points that are a specified number of edges away and build distance constraints to those points. This can be used to produce large wrinkles on the surface of objects.
+
+Stretch Type:
+   #id: stretchtype
+
+   Selects which type of Stretch constraints are used when the __Constraint Type__
+   is set to __Cloth__. The linear __Triangle Stretch__ constraints converge to
+   their proper stiffness faster than __Distance Along Edges__ at higher cloth resolutions,
+   but do not support anisotropy via the __Enable Warp/Weft__ parameter.
+
+Bend Type:
+    #id: bendtype
+
+    Selects which type of constraint is used across triangles when the __Constraint Type__ is set to __Cloth__.
+
+    Angle:
+        Constrain the initial dihedral angle between triangles. This is mostly independent of topology and can have a consistent strength.
+        It also does not get stuck if the triangles invert their bend.
+
+    Distance:
+        Constrain distance between the opposite points of triangles. This can be faster, but can't recover from inversion,
+        has varying strength depending on the initial angle, and is dependent on topology.
+
+Preserve Volume:
+   #id: preservevol
+
+   When the __Constraint Type__ is set to __Tetrahedral Stretch__, also apply
+   a constraint that preserves volume with a very high internal stiffness and
+   the specified __Damping Ratio__, similar to the way the __Tetrahedral
+   Volume__ constraint functions.  Note that for more control, or if
+   experiencing instabilities due to the very high stiffness, you can turn
+   this option off and add a subsequent __Vellum Constraint__ SOP set to
+   __Tetrahedral Volume__ for a similar, but more controllable, volume-
+   preserving effect, at a slight loss of solve performance.
+
+Model:
+    #id: linear
+
+    The energy model used for __Triangle Stretch__, __Tetrahedral Stretch__, and
+    __Tetrahedral Fiber__ constraints.
+
+    Non-Linear ARAP:
+	    An As-Rigid-As-Possible model that gives good behavior for low stiffness, high stretching configurations.
+
+    Linear ARAP:
+	    An As-Rigid-As-Possible model that generally performs better for high stiffness, low stretching configurations like hard solids or cloth.
+
+    Scale-Invariant ARAP:
+	    An As-Rigid-As-Possible model that considers the area or volume of the triangle or tetrahedron when solving, making the stiffness values behave similarly across multiple scales.  This option is usually the best choice for most materials, including organic ones such as skin and muscle.
+
+== Geometry ==
+
+Group Type:
+    #id: grouptype
+
+    Controls the type used for the source points for the constraint.
+
+Group:
+    #id: group
+
+    The group for the source points of the constraint.  These are
+    the points or primitives that are turned into the constraint or
+    are used as the starting half of the constraint.
+
+
+Triangulation:
+    #id: triangulation
+
+    Distance and bend constraints are usually built on a triangle mesh.
+    Rather than forcing the input to be triangulated, it can be implicitly
+    triangulated.
+
+    None:
+	Do not triangulate the input implicitly.
+
+    Regular:
+	Consistently split into triangles.
+
+    Alternating:
+	Attempt to reverse the triangle splitting so a series of quads
+	have a less regular structure.
+
+Mass:
+    #id: mass
+
+    `mass` value for the points.  The mass affects how they interact with
+    POP forces and other pieces of Vellum geometry, and how strong the constraints are.
+
+    Unchanged:
+	Do not set the `mass` attribute.
+
+    Set Uniform:
+	Set the `mass` attribute to the specified value.
+
+    Calculate Uniform:
+	Calculate a uniform value for the `mass` attribute for the points on a per-piece basis,
+	as determined by the __Define Pieces__ setting.  For tetrahedral geometry, the overall volume
+	for each piece is calculated then multiplied by the __Density__ parameter to find the mass of each piece.
+	This mass is then distributed equally across each point in that piece.  For polygonal geometry, the overall
+	area of each piece is used, and for polylines the line length is used.
+
+    Calculate Varying:
+	Calculate a varying value for the `mass` attribute for the points.  For tetrahedral geometry, each point
+	accumulates 1/4 of the volume of each incident tetrahedron to find its overall volume, which is then
+	multiplied by the __Density__ parameter to find the mass for each point.  For polygonal geometry, each point
+	accumulates its share of the area of each incident polygon, and for polylines its share of each incident edge
+	length.  This approach generally gives the most physically accurate results, especially as the resolution of
+	the geometry changes.
+
+Density:
+    #id: density
+
+    The volume used in calculating mass is scaled by this value when __Mass__ is set to __Calculate Uniform__
+    or __Calculate Varying__.  This value can be further set to __Scale By Attribute__ to scale by the specified
+    point attribute in the varying case.
+
+Density Attribute:
+    #id: densityattribute
+
+    The __Density__ parameter will be scaled by this point attribute.
+
+Thickness:
+    #id: thickness
+
+    Thickness of the points, stored in `pscale`.  Used also for the
+    triangle thickness and curve thickness.
+
+    Unchanged:
+	Do not set the `pscale` attribute.
+
+    Set Uniform:
+	Set the `pscale` attribute to the specified value.
+
+    Calculate Uniform:
+	Calculate a uniform value for the `pscale` attribute for the points on a per-piece basis,
+	as determined by the __Define Pieces__ setting.  The thickness value is based on the average
+	length of the edges in each piece, scaled by the __Edge Length Scale__ parameter.  This setting
+	generally avoids excess self-collisions while maintaining uniform thickness.
+
+    Calculate Varying:
+	Calculate a varying value for the `pscale` attribute for the points.  The thickness value is based on the average
+	length of the edges connected to each point, scaled by the __Edge Length Scale__ parameter.  This setting
+	is better for geometry of varying resolution, but generally gives non-uniform thickness values.
+
+Edge Length Scale:
+    #id: thicknessscale
+
+    Each edge length will be scaled by this value before being used in the __Thickness__ calculation.
+
+Visualize Thickness:
+    #id: vizthickness
+
+    Visualize the thickness of each point with a sphere.
+
+Define Pieces:
+    #id: piecemode
+
+    Pressure constraints split the object into disjoint pieces to compute and
+    enforce the volume. Mass and Thickness calculations, and Glue and Strut constraints
+    also need a way to define separate pieces.
+
+    From Attribute:
+	This integer or string attribute's unique values are used to define each piece.
+
+    From Connectivity:
+	Connectivity of the input geometry is used to define the pieces.
+
+Neighbor Distance:
+    #id: neighbordist
+
+    The number of edges between the two end points of each surface strut constraint.
+
+Piece Attrib:
+    #id: pieceattrib
+
+    Distinct values of this integer or string attribute will be used to define
+    different pieces.  This can either be a point or a primitive attribute.
+
+Layer:
+    #id: layer
+
+    The points will be given this as their `layer` attribute, useful
+    in cloth simulations to define a stacking order for Layer Shock.
+
+Compute Missing Orientation:
+    #id: computeorient
+
+    For deforming hair geometry as input, the Vellum Solver requires an
+    `orient` attribute that provides a stable rotation basis over time.  This
+    attribute can be created with the [Guide Deform SOP|Node:sop/guidedeform]
+    using rest and animated skin, or if this parameter is enabled and `orient` is
+    missing, Vellum Constraints will calculate it by extracting a
+    per-hair transform relative to the specified __Rest Orientation Frame__.
+    
+    If the input is a KineFX rig that has a `transform` attribute, it will be
+    used to compute orientations, and additionally compute `restorient` and `rest_transform`
+    attributes that will be used by the [Vellum Post Process SOP|Node:sop/vellumpostprocess]
+    to update the original `transform` attribute from the simulated rotations.  This workflow
+    allows simulating parts of KineFX rigs with hair constraints.
+
+Rest Orientation Frame:
+    #id: orientframe
+
+    The reference frame used when computing hair orientations if
+    __Compute Missing Orientation__ is enabled.  This should usually be set
+    to the start frame of the simulation.
+
+Show Guide Geometry:
+    #id: showguide
+
+    The newly generated constraints are displayed as guide geometry,
+    which is useful to ensure points are connected in the order expected.
+    However, the guide display can become quite complex when many constraints
+    are created, especially when trying to select Vellum geometry in the
+    viewport in downstream nodes. This parameter allows hiding the guide
+    geometry if necessary.
+
+
+== Target Geometry ==
+
+Target Group Type:
+    #id: targetgrouptype
+
+    The type of group for the constraint targets.
+
+Target Group:
+    #id: targetgroup
+
+    The target group.  This group specifies the second half of
+    __Attach to Geometry__ and __Stitch__ constraints.
+
+Target Path:
+    #id: targetpath
+
+    For Attach to Geometry constraints, the SOP attached to the third
+    input will be read at solve time to get the current animation data.
+    Specifying a path here will override that. This is useful if a different
+    animation is desired at solve time than capture time.
+
+    NOTE:
+        This is the path to override the animation with, and does not affect the actual capturing. Capturing is always done with the third input.
+
+Attach Frame:
+    #id: attachframe
+
+    Controls which frame of the third input is used for attaching the
+    geometry.
+
+== Drag ==
+
+Normal Drag:
+    #id: dragnormal
+
+    Creates the `dragnormal` attribute and sets it to this value.  This
+    scales the drag of the point when wind forces are applied to it
+    in the normal direction of its surface, or perpendicular to the
+    curve.
+
+    Differing normal and tangent drag is essential for flapping flags.
+
+Tangent Drag:
+    #id: dragtangent
+
+    Creates the `dragtangent` attribute and sets it to this value.
+    This scales the drag of the point when wind forces are applied to it
+    in the tangent direction of its surface, or tangent to the curve.
+
+== Pin to Animation ==
+
+Pin Points:
+    #id: pingroup
+
+    Points to pin to the target animation.  Usually the target animation is
+    the first input of the Vellum solver, but it can be overridden on
+    the [Vellum Solver|Node:sop/vellumsolver] SOP or with the [Vellum Source|Node:dop/vellumsource]
+    DOP.
+
+Pin Type:
+    #id: pintype
+
+    How to pin the point position to the target animation.
+
+    Permanent:
+	The `mass` attribute is set to zero, making the point a hard constraint.  However, as no original value of `mass` is stored, it isn't possible to release this constraint later.
+
+    Stopped:
+	The `stopped` attribute is set to `1` to make the point a hard constraint.  `mass` is unaffected so a POP operation can restore the dynamics of the point later by resetting `stopped` to `0`.
+
+    Soft:
+	A zero length distance constraint is made between the point and its target location.  The Stretch __Stiffness__ and __Damping Ratio__ values are used for this constraint.
+
+
+Orientation Pin Type:
+    #id: pinrotation
+
+    In addition to holding the location of a point, for hair the orientation
+    often may also be constrained.
+
+    NOTE:
+	    This constrains the orientation of the out-going line segments of the hair.  So orientation-pinning the tip of a hair will not affect the angle of the incoming hair.
+
+    None:
+	Do not constrain the orientation to the target animation.
+
+    Same as Position:
+	Use the position constraint rules.  In case of Stopped, the `stopped`
+	attribute is set to 3 to reflect both types of update are suppressed.
+
+    Soft:
+	Add a bend/twist constraint to maintain the orientation of the pinned point to that of the target animation.  The Bend __Stiffness__ and __Damping Ratio__ values are used for this constraint.
+
+
+Match Animation:
+    #id: matchanimation
+
+    Controls if the target is updated from the animation during the solver or if only the initial
+    value is used.
+
+
+== Closest Point ==
+
+Constrain to Closest Point:
+    #id: useclosestpt
+
+    When finding a matching point to a source point, do not go through
+    the target points in order, but pick the point that is closest first.
+
+
+Use Closest Location on Primitive:
+    #id: useclosestprim
+
+    For __Attach to Geometry__ and __Stitch Points__ constraints, do not just choose the closest point,
+    but the closest position on a primitive.  The primitive number and
+    barycentric coordinates are then stored.  For __Stitch Points__ constraints, only polylines, triangles, and
+    quads are supported as the __Target Geometry__ for constraint generation when this option is enabled.
+
+
+Max Distance:
+    #id: maxdist
+
+    Maximum distance to consider eligible for stitching points.
+
+
+Sliding Rate:
+    #id: slidingrate
+
+    For __Attach to Geometry__ and __Stitch Points__ constraints, the attachment point of the constraint
+    will slide across the target surface at this rate, where 1 matches the constrained point's velocity.
+    This option only works to slide across primitives, so __Use Closest Location on Primitive__ must
+    be enabled and the __Target Group Type__ must be set to __Primitives__.  The method used for finding
+    the next closest sliding target can be set with the [Vellum Solver's|Node:dop/vellumsolver]
+    __Sliding Method__ parameter.
+
+
+Sliding Attribute:
+    #id: slidingattrib
+
+    A point attribute that scales the __Sliding Rate__ when set to __Scale by Attribute__.  This attribute will
+    be applied according to the attribute __Promotion Method__, and will be stored on the constraint to be
+    applied during the simulation.  In this way the attachment point can slide across a painted surface, where the
+    painted attribute value controls the __Sliding Rate__.
+
+
+== Glue Search ==
+
+Cluster Attrib:
+    #id: glue_clusterattrib
+
+    While glue constraints are made between points of different pieces,
+    they will only be made between points of the same cluster.   If
+    the cluster value is -1, no gluing will be done.
+
+Min Search Dist:
+    #id: glue_minradius
+
+    Minimum distance to look for eligible glue points.
+
+
+Max Search Dist:
+    #id: glue_radius
+
+    Maximum distance to look for eligible glue points.
+
+
+Max Search Points:
+    #id: glue_numpt
+
+    Maximum number of points to consider for eligible glue points.
+
+Search Preference:
+    #id: glue_searchpref
+
+    The order in which points should be considered for eligible glue points.
+
+    NOTE:
+            You will likely need to increase the __Max Search Points__ parameter
+            when setting this parameter to __Farthest__, as the internal search function
+            always returns nearest points first.  There must be sufficient points in the
+            search query to reach the farthest points as specified by the __Max Search Dist__
+            parameter.
+
+Constraints Per Point:
+    #id: glue_constraintsperpt
+
+    Number of glue constraints to create for each point.
+
+
+Detach Object Chance:
+    #id: glue_detach_chance
+
+    Each piece has this chance to be marked ineligible for gluing
+    and receive and generate no glue constraints.  This allows
+    for stray hairs.
+
+
+Detach Point Chance:
+    #id: glue_point_chance
+
+    Each pair of points has this chance to be being marked ineligible for gluing.
+
+Seed:
+    #id: glue_seed
+
+    Random seed used to generate the detach chances.
+
+
+== Strut Search ==
+
+Max Strut Length:
+    #id: strut_maxlen
+
+    Maximum distance to create struts.   Must be large enough to cover the
+    diameter of the object, but avoiding extremely long struts can help
+    avoid artifacts.
+
+
+Direction Attribute:
+    #id: strut_dirattrib
+
+    Struts are created by sending a ray along the direction attribute in
+    search of the piece.  The default direction is to use the normal
+    of the surface.
+
+Invert Normals:
+    #id: strut_invertnormal
+
+    Invert the sense of the objects normals for sending rays, useful
+    if the incoming geometry has reversed normals.
+
+Test Normals:
+    #id: strut_testnormals
+
+    Verify the goal of the strut has a normal suggesting it was properly
+    hit from the inside.
+
+
+Direction Jitter:
+    #id: strut_jitter
+
+    Jitter the direction the strut is sent in to break symmetry in
+    the struts.
+
+Constraints Per Point:
+    #id: strut_constraintsperpt
+
+    Maximum number of struts to add for each point.
+
+
+Detach Point Chance:
+    #id: strut_point_chance
+
+    Chance of a point being marked ineligible for struts.
+
+
+Seed:
+    #id: strut_seed
+
+    Random seed to control the jitter and detach chances.
+
+
+Ray Offset:
+    #id: strut_rayoff
+
+    The initial ray for the strut needs an offset to avoid hitting
+    the surface it was sent from.
+
+
+== Stretch ==
+
+Stiffness:
+    #id: stretchstiffness
+
+    The stiffness of the constraint, which controls how strongly the constraint
+    pulls particles back towards its initial rest state.  To dial in initial values,
+    change by factors of 10.
+
+
+Stiffness Attribute:
+    #id: stretchstiffnessattrib
+
+    Point attribute to scale the stiffness by.
+
+    As effective changes in stiffness requires painting over orders of magnitude, this has
+    a logarithmic effect.
+
+
+Scale:
+    #id: stretchstiffnessscale
+
+    Single slider control over the stiffness.
+
+    As effective changes in stiffness requires painting over orders of magnitude, this has
+    a logarithmic effect.
+
+Damping Ratio:
+    #id: stretchdampingratio
+
+    Stiff constraints tend to vibrate or jitter unacceptably.   Damping reduces this by bleeding energy when evaluating the constraint.  Too much damping can prevent the constraint from being satisfied, however.   Values less than 1 must be used.
+
+
+Damping Attribute:
+    #id: stretchdampingattrib
+
+    Attribute to adjust damping, multiplied into the damping ratio.
+
+
+Scale:
+    #id: stretchdampingscale
+
+    Single slider to control damping, multiplied into the damping ratio.
+
+
+Rest Length Scale:
+    #id: stretchrestscale
+
+    The rest length of the distance constraints will be the original distance
+    between the points.   This scale can be used to increase or decrease
+    this.   Setting to `0` will try to collapse the points together.
+
+
+Compression Stiffness:
+    #id: compressstiffness
+
+    The stiffness of the constraint when being compressed below its initial rest
+    distance.  A very stiff low resolution cloth can become unbendable due to its
+    topology, rather than due to the bend constraints.  A network of triangles
+    has very few ways that it can bend if it is fully stiff.  By setting a
+    lower compression stiffness, the cloth is allowed to collapse and regain
+    its fluidity.  Usually this has to be raised with higher resolution cloth.
+
+Tangent Stiffness:
+    #id: tangentstiffness
+
+    The stiffness of the constraint in the direction tangent to the target surface
+    for Attach to Geometry constraints.  Tangent stiffness can be useful to help hold up
+    pants or a belt that are attached to a body at the waist, for example.
+
+    NOTE:
+            Setting this parameter to a non-zero value creates an additional
+            constraint from the Vellum point to the line that intersects the closest
+            point on the target surface.  This constraint uses the same
+            Breaking, Plasticity, and Scaling settings as the primary Stretch
+            constraint.
+
+Stiffness Dropoff:
+    #id: stretchstiffnessdropoff
+
+    The distance from the rest length at which the stiffness of the constraint
+    decreases to zero, or increases from zero to full stiffness, depending on
+    the direction of the dropoff.  A __Decreasing__ dropoff means that the
+    stiffness starts at full strength and decreases to zero at the Dropoff
+    distance from the rest length.  An __Increasing__ dropoff means
+    the stiffness starts at zero and increases to full stiffness at the
+    specified distance from rest length. If __Min Stiffness__ is enabled, its
+    value is used as the minimum stiffness in these calculations, rather than zero.
+
+    Decreasing dropoff can be useful for creating glue constraints that lose
+    stiffness as they are stretched, decreasing to zero at the specified
+    distance.  Using the same distance in the breaking __Threshold__ with a
+    __Break Type__ of __Stretch Distance__ will cause the constraints to be
+    removed at the same time they reduce to zero stiffness.
+
+Min Stiffness:
+    #id: stretchstiffnessdropoffmin
+
+    If this checkbox is turned on, this value will be the minimum stiffness used when calculating the __Stiffness Dropoff__.
+
+Enable Warp/Weft:
+    #id: stretchanisotropy
+
+    Enables an adjustment to the stiffness based on orientation, allowing
+    a cloth network to stretch more on one axis than another.
+
+
+=== Anisotropy ===
+
+Warp Scale:
+    #id: stretchwarpscale
+
+    Scale factor for cloth lined up with the material u axis.   This is a logarithmic multiplier.
+
+
+Weft Scale:
+    #id: stretchweftscale
+
+    Scale factor for cloth lined up with the material v axis.   This is a logarithmic multiplier.
+
+Shear Scale:
+    #id: stretchshearscale
+
+    Scale factor for cloth lined up with the diagonal material uv axis.   This is a logarithmic multiplier.
+
+Material UV:
+    #id: materialuv
+
+    Point attribute to use to specify the coordinate frame for warp and weft computations.
+
+Velocity Blend:
+    #id: stretchvelblend
+
+    Constraints that attach to geometry or pin to the target can optionally
+    blend in the target's velocity.  This requires the target to have
+    a `v` point attribute to provide the local velocity.  The blending
+    is done per 24th of a second, so a blend factor of 0.5 will mix in
+    50% of the target velocity in a standard frame.
+
+    Blending in velocity will highly damp the simulation, but can be useful
+    to allow the cloth to anticipate motion, avoiding whiplashing from
+    sudden movements.   Zero stiffness attachment constraints can be used
+    to apply only velocity blending without any additional forces.
+
+Enable Plasticity:
+    #id: stretchplasticity
+
+    Plasticity allows an object to flow to a new rest position.  Under
+    sufficient stress, the rest coordinates are blended to the current dynamic
+    coordinates, so the object will retain its new shape.
+
+
+=== Plasticity ===
+
+Threshold:
+    #id: stretchplasticthreshold
+
+    Below this threshold the material will return to its original shape.
+    When deformed past the threshold, it will begin to creep into
+    its new configuration.
+
+
+Threshold Attribute:
+    #id: stretchplasticthresholdattrib
+
+    Attribute to scale the stretch threshold by.
+
+Scale:
+    #id: stretchplasticthresholdscale
+
+    Single scale slider for the threshold.
+
+
+Ratio of Current Rest Length:
+    #id: stretchplasticthresholdratio
+
+    The threshold can either be an absolute distance, or be a percentage distance.   A value of 0.1 as a ratio would mean stretching of 110% of compression of 90% will trigger plastic flow.
+
+
+Rate:
+    #id: stretchplasticrate
+
+    The speed at which the material adopts its new rest lengths when
+    it begins to flow.
+
+Rate Attribute:
+    #id: stretchplasticrateattrib
+
+    Attribute to scale the plastic rate by.
+
+Scale:
+    #id: stretchplasticratescale
+
+    Single scale slider for the plastic rate.
+
+Hardening:
+    #id: stretchplastichardening
+
+    Some plastic materials become stiffer after they've undergone deformation. These will have a hardening greater than 1.  Some become softer so will have hardening less than 1. This is a logarithmic multiplier on stiffness.
+
+Hardening Attribute:
+    #id: stretchplastichardeningattrib
+
+    Attribute to scale the plastic hardening by.
+
+Scale:
+    #id: stretchplastichardeningscale
+
+    Single scale slider for plastic hardening.
+
+
+Output Group:
+    #id: stretchgrp
+
+    The generated stretch constraints are all added to this primitive group.  This is useful to edit them later with a [Vellum Constraint Property|Node:dop/vellumconstraintproperty] DOP.
+
+
+Keep Unique within Output Group:
+    #id: keepuniquestretch
+
+    Ensures that a particular point can only be constrained once by the constraints in the __Output Group__.  When dynamically creating constraints it can be common to re-create constraints between the same points every frame.  Keeping the points unique within the output group prevents a constant accumulation of constraints.
+
+== Bend ==
+
+Add Bend across Welds:
+    #id: bendweld
+
+    When welding points together, two outside edges may become an inside edge.
+    If they do not gain any bend constraints the seam will be weak and
+    noticeably fold or kink.  This option generates bend constraints where
+    this is detected.
+
+
+Copy Neighboring Stiffness:
+    #id: bendcopystiffness
+
+    The value of the generated bend constraints can be copied from the bend
+    of surrounding triangles, ensuring a consistent piece of cloth is
+    built without having to channel link parameters.
+
+
+Stiffness:
+    #id: bendstiffness
+
+    The stiffness of bend constraints.  To dial in initial values,
+    change by factors of 10.
+
+    NOTE:
+        Bend constraints are based on angle differences, so higher resolution cloths will require higher stiffness to exhibit similar radii of curvature.
+
+    NOTE:
+        Very high bend stiffness on high resolution models will require a very large number of iterations to converge.
+
+Stiffness Attribute:
+    #id: bendstiffnessattrib
+
+    Point attribute to scale the stiffness by.
+
+    As effective changes in stiffness requires painting over orders of magnitude, this has
+    a logarithmic effect.
+
+
+Scale:
+    #id: bendstiffnessscale
+
+    Single slider control over the stiffness.
+
+    As effective changes in stiffness requires painting over orders of magnitude, this has
+    a logarithmic effect.
+
+
+Damping Ratio:
+    #id: benddampingratio
+
+    Stiff constraints tend to vibrate or jitter unacceptably.   Damping reduces this by bleeding energy when evaluating the constraint.  Too much damping can prevent the constraint from being satisfied, however.   Values less than 1 should be used.
+
+Damping Attribute:
+    #id: benddampingattrib
+
+    Attribute to adjust damping, multiplied into the damping ratio.
+
+Scale:
+    #id: benddampingscale
+
+    Single slider to control damping, multiplied into the damping ratio.
+
+Rest Angle Scale:
+    #id: bendrestscale
+
+    The rest angle of the bend constraints will be the original dihedral
+    angle between the triangles.   This scale can be used to increase or
+    decrease this.   Setting to `0` will treat the original configuration as a
+    flat sheet.
+
+Stiffness Dropoff:
+    #id: bendstiffnessdropoff
+
+    The number of degrees away from the rest angle at which the stiffness of
+    the constraint decreases to zero, or increases from zero to full stiffness, depending on
+    the direction of the dropoff.  A __Decreasing__ dropoff means that the
+    stiffness starts at full strength and decreases to zero at the Dropoff
+    degrees from the rest angle.  An __Increasing__ dropoff means the stiffness
+    starts at zero and increases to full stiffness at the specified degrees away
+    from rest angle. If __Min Stiffness__ is enabled, its value is used as the
+    minimum stiffness in these calculations, rather than zero.
+
+    A small amount of __Increasing__ dropoff can be useful with cloth to make it buckle
+    from a flat state very easily, adding additional wrinkling without changing the overall
+    bend stiffness and look of the cloth too significantly. Decreasing dropoff can be useful
+    for making stretchy glue constraints that weaken right before breaking without snapping back.
+
+Min Stiffness:
+    #id: bendstiffnessdropoffmin
+
+    If enabled, the minimum stiffness value when calculating __Stiffness Dropoff__.
+
+Max Branch Angle:
+    #id: maxbranchangle
+
+    When adding torsion-free string bend constraints, they work best when
+    the rest angle is close to straight.  Setting the max branch angle allows
+    something like a net of ropes to only have the bend constraints along
+    the straight ropes, not on the perpendicular sections.
+
+
+Enable Plasticity:
+    #id: bendplasticity
+
+    Plasticity allows an object to flow to a new rest position.  Under
+    sufficient stress, the rest coordinates are blended to the current dynamic
+    coordinates, so the object will retain its new shape.
+
+=== Plasticity ===
+
+Threshold:
+    #id: bendplasticthreshold
+
+    Below this threshold the material will return to its original shape.
+    When deformed past the threshold, it will begin to creep into
+    its new configuration.
+
+    This is an absolute angle measurement.  Because rest angles are often
+    flat, the idea of a ratio that exists for stretch constraints does not
+    apply to bend constraints.
+
+Threshold Attribute:
+    #id: bendplasticthresholdattrib
+
+    Attribute to scale the bend threshold by.
+
+Scale:
+    #id: bendplasticthresholdscale
+
+    Single scale slider for the threshold.
+
+Rate:
+    #id: bendplasticrate
+
+    The speed at which the material adopts its new rest angles when
+    it begins to flow.
+
+Rate Attribute:
+    #id: bendplasticrateattrib
+
+    Attribute to scale the plastic rate by.
+
+Scale:
+    #id: bendplasticratescale
+
+    Single scale slider for the plastic rate.
+
+Hardening:
+    #id: bendplastichardening
+
+    Some plastic materials become stiffer after they've undergone deformation. These will have a hardening greater than 1.  Some become softer so will have hardening less than 1.
+
+Hardening Attribute:
+    #id: bendplastichardeningattrib
+
+    Attribute to scale the plastic hardening by.
+
+Scale:
+    #id: bendplastichardeningscale
+
+    Single scale slider for plastic hardening.
+
+Output Group:
+    #id: bendgrp
+
+    The generated stretch constraints are all added to this primitive group.  This is useful to edit them later with a [Vellum Constraint Property|Node:dop/vellumconstraintproperty] DOP.
+
+Keep Unique within Output Group:
+    #id: keepuniquebend
+
+    Ensures that a particular point can only be constrained once by the constraints in the __Output Group__.  When dynamically creating constraints it can be common to re-create constraints between the same points every frame.  Keeping the points unique within the output group prevents a constant accumulation of constraints.
+
+== Breaking ==
+
+Enable Breaking:
+    #id: dobreaking
+
+    Constraint primitives can be removed by the solver when sufficient deformation or stress is applied, effectively breaking those constraints.   You can also manually break constraints by deleting them during the solve to gain full control of the timing.
+
+    Running the simulation first with visualization enabled can be useful to find what are good values for the thresholds.
+
+
+Threshold:
+    #id: breakthreshold
+
+    The amount of stress or displacement on a constraint to trigger a break.
+
+
+Threshold Attribute:
+    #id: breakscaleattrib
+
+    Point attribute to scale the threshold by.
+
+
+Scale:
+    #id: breakscale
+
+    Single slider to scale the threshold.
+
+
+Type:
+    #id: breaktypeall
+
+    This controls how the solver decides to break weld and hair constraints.
+
+    None:
+	No automated tests are performed.
+
+    Stretch Stress:
+	The stretch stress must exceed the threshold.
+
+    Bend Stress:
+	The bend stress must exceed the threshold.
+
+    Stretch Distance:
+	The total distance from the goal location and the current location must exceed the threshold.
+
+    Stretch Ratio:
+	The ratio between the current distance and the rest distance must exceed the threshold.
+
+    Bend Angle:
+	The difference between the current angle and the rest angle must exceed the threshold.  This value is specified in degrees.
+
+
+Type:
+    #id: breaktypestretch
+
+    This controls how the solver decides to break distance constraints.
+
+    None:
+	No automated tests are performed.
+
+    Stretch Stress:
+	The stretch stress must exceed the threshold.
+
+    Stretch Distance:
+	The total distance from the goal location and the current location must exceed the threshold.
+
+    Stretch Ratio:
+	The ratio between the current distance and the rest distance must exceed the threshold.
+
+
+== Attributes ==
+
+Promotion Method:
+    #id: attribpromote
+
+    The scale-by-attribute functions have to apply the possible different scale attribute values on the points involved in the constraint to a single constraint.  This controls how they are blended together.
+
+    Maximum:
+	The maximum scale factor is used.
+
+    Minimum:
+	The minimum scale factor is used.
+
+    Average:
+	The average of the points scale factors is used.
+
+    Multiply:
+        The scale factors are all multiplied together.
+
+    Use Source:
+	The source points scale factor is used, such as in a stitch constraint.
+
+    Use Target:
+	The target points scale factor is used, such as in a stitch constraint.
+
+Tag:
+    #id: tag
+
+    A string stored in the `constraint_tag` primitive attribute for all constraints created by this node. This tag can be used in the __Constraint Group__ parameter on the [Vellum Constraint Property SOP|Node:sop/vellumconstraintproperty] to easily to alter specific constraints.
+
+Static Topology:
+    #id: statictopology
+
+    Specify that the constraints created by this node will remain static, i.e. will not slide or be broken, removed, or welded.  This specification allows the solver to make optimizations when graph coloring; therefore it is most effective when a simulation has dynamic constraints that require frequent graph re-coloring.  A common example is static, dense tetrahedral meshes that are connected together with sliding __Stitch__ constraints, as in a muscle simulation.  The sliding constraints require the solver to re-color the constraint graph frequently, which is expensive for dense tetrahedra.  By specifying the __Tetrahedral Stretch__ constraints as __Static Topology__, the solver can skip re-coloring them.  Note that enabling this option will add a `color` attribute to all constraint primitives.
+
+    NOTE:
+        Enabling __Static Topology__ simply adds the output constraint primitives to a specially named `__static__` primitive group.  Advanced users can add the constraint primitives to this group manually with a [Group Create|Node:sop/groupcreate] SOP, rather than enabling the __Static Topology__ parameter on multiple nodes.
+
+@related
+    - [Node:sop/vellumsolver]
+    - [Node:sop/vellumpostprocess]
+    - [Node:sop/vellumdrape]
+    - [Node:sop/vellumconstraints_grain]
+    - [Node:sop/vellumio]
+
+

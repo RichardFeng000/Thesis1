@@ -1,0 +1,339 @@
+= Instancer =
+#type:     node
+#context:  lop
+#internal: instancer
+#icon:     SOP/copytopoints
+#since: 17.0
+
+"""Instances or copies primitives onto points."""
+
+
+== Overview ==
+
+USD supports two types of instancing: _instanceable primitives_ (where multiple copies of the same branch are aliases to shared storage) and _point instancing_ (where USD stores _points_ and _prototypes_ to copy onto the points, but only draws the copies at render time). See [USD instancing|/solaris/glossary#instancing] for more information.
+
+This node can do both types of instancing: it can create a point instancer, or it can place instanceable prims based on the locations of points. (It can also reference in _real separate copies_ instead of instanceable prims.)
+
+The thing or things you want to create multiples of are called the _prototypes_. This node assumes the prototypes already exist, connected to the first or second input.
+
+The points you want to instance/copy onto are called the _targets_. The targets can be points or prim positions in the input scene graph tree, or you can generate them in the SOP subnet inside this node, or in a SOP node elsewhere in the node hierarchy.
+
+
+== Example ==
+
+:fig: [Image:/images/nodes/lop/point_instancer_lop.jpg]
+
+    # In the network editor, use the ((Tab)) menu to create a torus.
+
+        The "Torus" tool actually creates a [SOP Create LOP|node:lop/sopcreare]| that imports the result of a [Torus SOP|Node:sop/torus] into USD.
+
+        On the SOP Create node, set the __Import Path Prefix__ to `/Geometry/torus`.
+
+    # Add a [Sphere LOP|Node:lop/sphere]. Set the __Primitive Path__ to `/Geometry/ball` and the __Uniform Scale__ to `0.05`.
+
+    # Add a [Cone LOP|Node:lop/cone]. Set the __Primitive Path__ to `/Geometry/cone` and the __Uniform Scale__ to `0.05`.
+
+    # Add a [Cylinder LOP|Node:lop/sphere]. Set the __Primitive Path__ to `/Geometry/tube` and the __Uniform Scale__ to `0.05`.
+
+    # Add an Instancer LOP.
+
+        * Set the __Primitive Path__ to `/Geometry/shapes`.
+
+        * Set the __Method__ to __Point Instancer__.
+
+        * Set the __Location Source__ to __First Input's Points__.
+
+        * Set the __Location Primitives__ to `/Geometry/torus/mesh_0`.
+
+        * Set the __Prototype Source__ to __First Input__.
+
+        * Set the __Prototype Primitives__ to `/Geometry/ball /Geometry/cone /Geometry/tube`.
+
+        * Set the __Prototype Index__ to __Random__.
+
+        The node randomly instances a ball, cone, or tube at each point of the torus.
+
+
+== Special SOP attributes == (special_attrs)
+
+* You can create a `usdvisibility` point string SOP attribute to control the visibility metadata of the corresponding USD prim or point instance. The value should be either `invisible` or `inherit`.
+
+    If you create point instances, this visibility information is converted to an `invisibleIds` USD attribute.
+
+== How to ==
+
+:task: Scatter each prototype's variant:
+
+    # Use an [Explore Variants LOP|Node:lop/explorevariants] node on the second input of the Instancer LOP.
+
+    # Specify the variant set(s) you want as prototypes.
+
+    # On the Instancer node, set __Prototype Primitives__ to target the prototypes generated from the Explore Variants node.
+
+    # Turn _off_ __Only Copy Specified Prototype Primitives__.
+
+@parameters
+
+~~~ General ~~~
+
+Primitive Path:
+    #id: primpath
+
+    The scene graph path at which to create the point instancer prim (when __Method__ is __Point Instancer__), or the parent of all created prims (when __Method__ is anything other than __Point Instancer__).
+
+Primitive Kind:
+    #id: primkind
+
+    If the prim at __Primitive Path__ doesn't exist, this node creates it. If it creates the prim, it sets this as the prim's [kind|/solaris/glossary#kind].
+
+Method:
+    #id: method
+
+    See [Instancing in USD|/solaris/glossary#instancing] for more information.
+
+    Point Instancer:
+        Create a point instancer. This is a single prim (with the prototypes as children) that draws the instanced geometry on-demand in the viewer or renderer.
+
+    Instanceable Reference:
+        Creates an [instanceable prim|/solaris/glossary#instancing] at each point. These are separate prims in the scene graph tree, and can individual overrides on each top-level prim, but they share a "shadow" copy of their descendant prims, so their descendants are not editable or individually override-able.
+
+    Reference:
+        Creates a separate prim at each point that references in the prototype primitives. These references take up more storage space than instanceable prims, but you can edit/override the descendant prims.
+
+    Instanceable Inherit:
+        Just like __Instanceable Reference__ except the instance primitives inherit from the source primitive rather than reference it.
+
+    Inherit:
+        Just like __Reference__ except the instance primitives inherit from the source primitive rather than reference it.
+
+    Instanceable Specialize:
+        Just like __Instanceable Reference__ except the instance primitives specialize from the source primitive rather than reference it.
+
+    Specialize:
+        Just like __Reference__ except the instance primitives specialize from the source primitive rather than reference it.
+
+Set Extents:
+    #id: setextents
+    
+    Compute the extents (bounding box) of the instanced geometry and store this on the instancer prim.  
+
+~~~ Target Points ~~~
+
+Location Source:
+    #id: transformsourcemode
+
+    Where to get the points to copy onto.
+
+    Internal SOP:
+        Build a SOP network in the subnet inside this node to generate the points.
+
+    External SOP:
+        Get the points from the output of a SOP elsewhere in the Houdini node hierarchy.
+
+    First Input's Primitives:
+        Use the positions of primitives in the first input as the target points.
+
+    First Input's Points:
+        Get the points from a geometry prim, or the positions from another point instancer in the first input.
+
+Show LOP Stage in SOPs:
+    #id: showlopstage
+    Points to a LOP node whose stage will be rendered into the Scene Viewer along with the SOP geometry when diving inside this SOP Network. Any USD cameras and lights will also become available to look through in the viewport's camera menu. Specifying a LOP Network instead of a LOP Node path will fetch the stage of the LOP Node with the display flag set within the target LOP Network.
+
+    This SOP Network and the LOP node can be anywhere in the hip file and this feature will still work, but most commonly it comes from the LOP Network in which this SOP Network is embedded. It is also possible to create this same parameter as a spare parameter on any other node that contains SOP nodes (such as a Geometry Object) to cause a USD stage to be rendered in the Scene Viewer when inside the SOP Network.Show LOP Stage in SOPs:
+
+SOP Path:
+    #id: pointsoppath
+
+    When __Location Source__ is __External SOP__, the node path of the SOP node that generates the target points.
+
+Point Group:
+    #id: pointsopgroup
+
+    When __Location Source__ is __Internal SOP__ or __External SOP__, get the points from this named group in the SOP geometry.
+
+Location Primitives:
+    #id: locationpattern
+
+    When __Location Source__ is __First Input's Primitives__, this is the scene graph paths of the primitives whose positions you want to use as target points. When __Location Source__ is __First Input's Points__, this is a the scene graph path(s) of one or more geometry prims containing target points (such as a polygonal mesh). In either case you can use [pattern syntax|/solaris/pattern] to select multiple primitives.
+
+Prune Mode:
+    #id: prunemode
+
+    You can delete or hide a certain percentage of the target points. This may be useful if the target points come from an overly dense point cloud, or to speed up display when you're first setting up the instancer. The default is __None__ to not delete or hide any points.
+
+Prune Amount:
+    #id: pruneamount
+
+    When __Prune Mode__ is __Delete__ or __Set Visibility__, the percentage of points to delete or hide. This can be used to improve performance while setting up the operator.
+
+Set Orientation:
+    #id: setorient
+
+    Rotate the instanced primitives based on standard [instancing SOP attributes|/copy/instanceattrs] on the points. These SOP attributes include `N`, `up` , and `orient`.
+
+Set Scale:
+    #id: setscale
+
+    Scale the instanced primitives based on standard [instancing SOP attributes|/copy/instanceattrs] on the points. These SOP attributes include `scale` and `pscale`.
+
+Make Transform Source Primitives Invisible:
+    #id: hidesourceprims
+
+    Set the visibility of the __Location Primitives__ to "hidden" in the output. The default is on.
+
+Point Attributes to Copy:
+    #id: attribs
+
+    A list of attributes on the template points to copy to instances. When creating a point instancer, an array primvar will be created for each listed attribute, with an entry for each point's value. When creating reference primitives, an attribute of the same name and type will be created on each primitive.
+
+~~~ Primitive Naming ~~~
+
+These parameters are visible when __Method__ is __Reference__ or __Instanceable Reference__.
+
+Instance Base Name:
+    #id: instancename
+
+    A prefix string for the names of prims created by this node. The node appends the point index to this string to create each name. This name is then appended to the __Primitive Path__ value to create the reference prim path. This is ignored if __Use Path Attribute__ is on (below) and the path attribute exists.
+
+Use Path Attribute:
+    #id: usenameattrib
+
+    Use a string attribute on the target points to create the reference prim path.
+
+Make Primitive Paths Unique:
+    #id: makeuniquepaths
+
+    When __Use Path Attribute__ is on, if a path attribute is not unique append an identifier to ensure uniqueness.
+
+Path Attribute:
+    #id: nameattrib
+
+    When __Use Path Attribute__ is on, the name of a string attribute on each point containing the path to use for the prim created at that point. The path in this attribute is appended to the __Primitive Path__ value. If this attribute doesn't exist, the node falls back to using __Instance Base Name__.
+
+    If the paths in the attribute aren't unique, and __Make Primitive Paths Unique__ is off, the node will only create one reference per path. In this case the node will show a warning.
+
+
+~~~ Prototypes ~~~
+
+Prototype Primitives:
+    #id: protopattern
+
+    The scene graph path(s) of the primitive(s) you want to use as prototype(s). You can use [pattern syntax|/solaris/pattern] to select multiple primitives.
+
+Prototype Source:
+    #id: protosourcemode
+
+    Whether the prim(s) you want to reference/instance onto the points is/are in the first input or the second input. 
+
+~~~ Options ~~~
+
+    Create Prototypes Area:
+        #id: createprotoarea
+        
+        If __Prototype Source__ is __First Input__, this toggle controls whether to create a "Prototypes" scope under the specified __Primitive Path__ or not.
+        
+        If enabled, the primitive will be populated with references (see __Prototype Reference Type__ below) to the original source primitives, and these references will be used for the instances. If disabled, the instances will be directly connected to the original source primitives. It is standard practice, but not required, to have this enabled when the __Method__ is set to __Point Instancer__. 
+
+    Prototype Reference Type:
+        #id: protoreftype
+
+        If __Prototype Source__ is __First Input__ and __Create Prototypes Area__ is enabled, this parameter controls the composition type to use when creating references to the source primitives from within the `Prototypes` folder in the scene graph. This parameter can be __Reference__, __Inherit__, or __Specialize__. See [inherits and specializes|/solaris/glossary#inherits] for more information about how these choices differ from a simple reference.
+
+    Handle Missing Prototypes:
+        #id: handlemissingprototypes
+
+        If a point specifies a prototype that doesn't exist, this parameter controls whether the node will present a warning or enter an error state. The default is to enter an error state, which can be useful to catch accidental use of missing prototypes. The warning mode is useful for scenarios where prototypes may be added to the instancer later in the LOP network or through USD composition.
+
+    Make Prototype Source Primitives Invisible:
+        #id: hideprotosourceprims
+
+        If __Prototype Source__ is __First Input__ and __Create Prototypes Area__ is enabled and this is on, the node sets the visibility of the prims used as primitives to "hidden" in the output. The default is on.
+
+    Use Entire Stage as Prototype:
+        #id: protouseroot
+
+        If __Prototype Source__ is __Second Input__ and this is on, the node copies everything from the second input's scene graph tree under a new prim and uses that as the prototype. This lets you build a node chain that builds the prototype and connect it to the second input, and not have to specify which prim in the second input to use.
+
+        Using this option implies that there is only one prototype, because this node has no multi-input. If you have several full stages you want to use as prototypes, combine them with a [Graft Stages LOP|Node:lop/graftstages] first, and feed the result into the second input, but with this option turned off.
+
+    Only Copy Specified Prototype Prims:
+        #id: onlycopyprotoprims
+
+        If __Prototype Source__ is __Second Input__ and __Use Entire Stage as Prototype__ is off, this controls whether to only copy the prototype primitives specified by __Prototype Primitives__, or the entire stage. The default is on.
+        
+        Using this option can result in a smaller stage, but requires that the prototype sources are fully self-contained (for example they cannot refer to materials that sit elsewhere in the prim hierarchy).
+
+    Allow Prototype Primitives That Don't Exist:
+        #id: allowmissingprototypes
+
+        This option allows the __Prototype Primitives__ pattern to consist of a hard coded list of paths, where prims may not exist at all of the specified source locations. This works with prototype primitives coming from either the first or second input. Rather than generate an error or warning about missing prototype primitives, the node will do one of two things. 
+
+        If the destination prototype primitive already exists in the scene graph, this node does nothing to this existing primitive. The existing primitive at the prototype location is used as one of the instancer prototypes. If there is no primitive at the destination prototype location, then this node will create an empty typeless primitive at the required destination prototype location.
+
+        This mode is useful when adding prototypes to an existing point instancer.
+
+    Prototype Parent Kind:
+        #id: protorootkind
+
+        When __Use Entire Stage__ is on, this sets the [kind|/solaris/glossary#kind] of the prim the node creates as a parent for root prims from the second input. The default is __None__.
+
+    Prototype Index:
+        #id: protoindexsrc
+
+        Random:
+            Choose the prototype at each point randomly.
+
+        Index:
+            Specify a single prototype to use at each point in a parameter. This lets you drive the parameter using an expression (for example, based on a context option).
+
+        Index Attribute:
+            Use the value of an integer attribute on the target point as an index into the list of prototypes.
+
+        Name Attribute:
+            Use the value of a string attribute to select the prototype by name. (The name of each prototype is copied from the original prim used to create the prototype. The node may add numbers to the prototype names to make them unique.)
+
+        Path Attribute:
+            Use the value of a string attribute to select the prototype by path.
+
+    Seed:
+        #id: seed
+
+        When __Prototype Index__ is __Random__, the seed for the random number generator.
+
+    Index:
+        #id: index
+
+        When __Prototype Index__ is __Index__, the index of the prototype to use, from the list of primitives in __Prototype Primitives__. You can use an expression to choose the index based on some other factor.
+
+    Index Attribute:
+        #id: indexattr
+
+        An integer attribute on the target points that specifies the prototype to use.
+        
+        NOTE:
+            When __Location Source__ is __First Input's Points__, the USD Prim(s) will be checked first for a matching attribute and, failing that, a matching primvar.
+
+    Name Attribute:
+        #id: nameattr
+
+        A string attribute on the target points that specifies the name of the prototype to use.
+        
+        NOTE:
+            When __Location Source__ is __First Input's Points__, the USD Prim(s) will be checked first for a matching attribute and, failing that, a matching primvar.
+
+        NOTE:
+            USD Point Instancer primitives don't inherently have the ability to address prototypes by name. This node finds the prototype by name, then sets the corresponding index in the `protoIndices` array attribute on the point instancer prim.
+
+    Path Attribute:
+        #id: pathattr
+
+        A string attribute on the target points that specifies the path of the prototype to use.
+        
+        NOTE:
+            When __Location Source__ is __First Input's Points__, the USD Prim(s) will be checked first for a matching attribute and, failing that, a matching primvar.
+
+Warn on Skipped Instances:
+    #id: warnonskipped
+    
+    When __Prototype Index__ is __Index Attribute__, __Name Attribute__ or __Path Attribute__, this toggle controls whether or not to emit a warning when an instance is skipped due to there being no match between the attribute data and the prototype list.

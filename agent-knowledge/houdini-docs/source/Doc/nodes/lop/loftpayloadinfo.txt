@@ -1,0 +1,64 @@
+= Loft Payload Info =
+
+#type: node
+#context: lop
+#internal: loftpayloadinfo
+#icon: LOP/loftpayloadinfo
+#group: prims
+#since: 18.5
+
+"""Adds basic information from inside a payload to the primitive that loads the payload."""
+
+
+== Overview ==
+
+* In USD a _payload_ is essentially a reference you can choose not to load.
+
+* Often when working with a very complex scene, you want to leave payloads unloaded to improve performance.
+
+* It is helpful to display unloaded payloads as bounding boxes. To support this, Houdini needs to "loft" metadata (the prim type, kind, and the bounding box expressed in the `extentsHint` attribute) from the payload contents onto the prim that holds the payload specification, in case the data from within the payload is not loaded.
+
+* This node lofts the primitive type, primitive kind, and extent information from the payload. Since extent information may be animated, this node provides the standard sampling controls to allow extent information over a range of frames to be generated in a single cook. It can also set a color that will be used to draw the bounding box for this primitive when the payload is unloaded. And finally it can store statistics about the payload such as the number of prims and the number of total mesh faces. This information may be useful in the pipeline to help decide which payloads can be safely loaded.
+
+* Variant sets are not promoted from inside the payload onto the top level prim. This is a very useful practice that can be incorporated into an asset authoring workflow, but the Loft Payload Info LOP cannot help with authoring this kind of structure.
+
+* To copy this metadata from inside the payload onto the primitive with the payload specification, be sure to run this node with payloads loaded. It descends into the selected prims and finds any payloads. It then records metadata about the payloads on the ancestor prims so the information is still available when the payloads are not loaded.
+
+
+== Tips and notes ==
+
+* You can load/unload payloads interactively in the [Scene Graph Tree pane|/ref/panes/scenegraphtree].
+
+
+@parameters
+
+~~~ Frame Range/Subframes ~~~
+
+:include _sampling#sampling_block/:
+
+:include _sampling#subframe_sampling_block/:
+
+~~~
+
+:include _primpattern:
+
+Set Primitive Statistics:
+    Adds metadata to the prim containing information about the number of primitives appearing under the payload prim.
+
+Set Geometry Count Statistics:
+    If __Set Primitive Statistics__ is turned on, this option can also be turned on to generated more detailed statistics such as the number of faces on mesh prims. Calculating this additional information will be slower than simply collecting primitive counts.
+
+~~~
+
+Number of Colors:
+    Specify colors to be applied to the payload primitives which will control the appearance of the bounding box representation of the prim when the payload is unloaded.
+
+Set Color:
+    For this multiparm instance, control whether the specified color will be applied to the prim. Expressions for this parmeter can use the `@numprim` (total number of prims being processed), `@prim` (index of the current prim being processed) and `@primpath` (scene graph path of the prim being processed) local variables to help provide variation across many primitives.
+
+Color:
+    The color applied to each primitive. This parameter can also use the `@numprim`, `@prim`, and `@primpath` local variables to provide variation across prims.
+
+@related
+
+:: [/ref/panes/scenegraphtree]

@@ -1,0 +1,506 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: secondarymotion
+#icon: SOP/kinefx-secondarymotion
+#tags: animation, character, kinefx
+#since: 19.0
+
+= Secondary Motion =
+
+"""Adds secondary motion effects to a static or animated input KineFX joint, skeleton, or character."""
+
+This node applies various motion [effects|#effects] like Overshoot, Lag, Jiggle, and Spring to a series of point attributes by computing their change over time.
+
+@parameters
+
+Active Points:
+    Displays the currently selected joints. This parameter is turned off and does _not_ modify the scene geometry in any way. It is solely used by the viewer state.
+
+Joint Group:
+    #id: jointgroup
+
+    Specifies the group of joints to apply the effect to.
+
+Driver Joint:
+    #id: jointgroupsource
+
+    When turned on, specifies the custom joint that drives the effect applied to the __Joint Group__. The animated data (`localtransform` or other attributes) will be read from the joint, the effect will be applied on top of the joint, and the joint will drive the __Joint Group__.
+
+    NOTE:
+        The driver joint itself will _not_ be modified. 
+        
+        You can only select a single driver joint.
+
+Apply Effect Only to Range:
+    #id: applyeffectonlytorange
+
+    Apply the effect only in the specified __Frame Range__ instead of on the whole MotionClip from the 2nd node input.
+
+    This parameter is only available when the __MotionClip__ input is connected.
+
+:include _kinefx_common#cliprangemode:
+:include _kinefx_common#framerange:
+
+TIP:
+    The MotionClip inside this node will also be computed at the __Frame Range__, so if you want to affect only a portion of the full animation, set the frame range to the full clip range, and use the [Blend|#blendparams] parameters to apply the effect to only a specific portion of the clip.
+
+~~~
+
+Mode:
+    #id: mode
+        
+    Determines the __Joint Group__ point attributes to affect with the secondary motion.
+
+    Local Transform:
+        The secondary motion affects the `localtransform` on the specified __Joint Group__ joints.
+
+    Other Attribute:
+        The secondary motion affects the custom attribute specified in the __Attributes__ field. 
+
+Modify in Place:
+    #id: modifyinplace
+    
+    When turned on, the node modifies the input animation directly or outputs the resulting MotionClip only. The MotionClip output will always have the secondary motion effect applied.
+
+Configuration Attribute:
+    #id:configurationattribute
+
+    When turned on, applies transformation limits (as defined by a [Configure Joints SOP|Node:sop/kinefx--configurejoints]) to the __Joint Group__. Specify the name of the configuration point attribute.
+
+    This parameter is only available when __Mode__ is set to __Local Transform__.
+
+    NOTE:
+        Setting the `rotation_weights` or `translation_weights` to `0` will zero out the limit on the corresponding axis.
+        
+    TIP:
+        This is useful for preventing intersections caused by the motion effect.
+
+Rest Pose Attribute:
+    #id: restposeattribute
+
+    When turned on, uses the specified rest transform point attribute to properly apply the `localtransform` from the __Driver Joint__ to the __Joint Group__ when their orientations are different.
+
+    This parameter is only available when __Mode__ is set to __Local Transform__.
+
+    TIP:
+        If the joints in the __Joint Group__ have the same orientation as the driver joint, using a rest transform is _not_ required.
+
+Use Rest Pose Attribute to Apply Limits:
+    #id: userestposeattributetoapplylimits
+
+    When turned on, applies the transformation limits (defined by __Configuration Attribute__) from the rest pose specified by __Rest Pose Attribute__, instead of from the rest pose that the limits were defined in.
+
+    When defining transformation limits (with the [Configure Joints SOP|Node:sop/kinefx--configurejoints] node, for example), a `rest_xform` key is added to the dictionary attribute that specifies the rest pose in which the limits were configured. This parameter allows you to overwrite that rest pose with the one specified by __Rest Pose Attribute__.
+
+    This parameter is only available when __Configuration Attribute__ and __Rest Pose Attribute__ are turned on.
+
+Attributes:
+    #id: attribs
+
+    Specifies the point attributes on the __Joint Group__ for the secondary motion to affect. You can specify your own custom attribute or select from the following list: `Cd` (color), `P` (position), `rest_transform`, or `transform`. __Attributes__ is set to `P` by default.  
+
+    This parameter is only available when __Mode__ is set to __Other Attribute__.
+
+    NOTE:
+        The following attribute types are supported: `float`, `vector2`, `vector`, `3x3 matrix`, `4x4 matrix`.
+
+    TIP:
+        If the specified attribute is a vector describing an Euler rotation (for example, the result of running a `cracktransform` on a transformation matrix), try running it through an Euler filter first for better results (for example, cracking it using [Attribute Transform Extract|Node:sop/kinefx--attribtransformextract]). 
+
+        Alternatively, you can supply the transformation matrix to the node directly, and it will take care of the filtering for you.
+
+:include _kinefx_common#crack:
+
+Effect Multiplier:
+    #id: effectmult
+
+    Scales or multiplies the strength of the secondary motion effect.
+
+== Effects == (effects)
+
+Effect:
+    #id: effect
+    
+    Determines the effect to apply.
+
+Lag/Overshoot:
+    #id: lagovershoot
+        
+    Amplifies the changes in the input data.
+
+    ~~~ Lag ~~~
+        Lags the changes in the input data.
+
+        Lag:
+            #id: lag
+            Sets the amount of lag. The first value controls the lag effect when the velocity is increasing, and the second value controls the lag effect when the velocity is decreasing.
+
+            Choose whether to drive the effect using parameter values or by reading in a point attribute.
+
+            Default:
+                Use the __Lag__ parameter to drive the effect.
+
+            Overwrite with Attribute:
+                Use the specified point attribute, __Lag Attribute__, to drive the effect.
+
+            Scale by Attribute:
+                Scale the __Lag__ parameter by the point attribute, __Lag Attribute__,  and use it to drive the effect.
+
+        Lag Attribute:
+            #id: lagattrib
+            Specifies the name of the point attribute to drive the secondary motion effect. This parameter is only available for __Overwrite with Attribute__ and __Scale by Attribute__.
+
+    ~~~ Overshoot ~~~
+
+        Overshoot:
+            #id: overshoot
+
+            Sets the amount of overshoot. The first value controls the overshoot effect when the velocity is increasing, and the second value controls the overshoot effect when the velocity is decreasing.
+
+            Choose whether to drive the effect using parameter values or by reading in a point attribute.
+
+            Default:
+                Use the __Overshoot__ parameter to drive the effect.
+
+            Overwrite with Attribute:
+                Use the specified point attribute, __Overshoot Attribute__, to drive the effect.
+
+            Scale by Attribute:
+                Scale the __Overshoot__ parameter by the point attribute, __Overshoot Attribute__, and use it to drive the effect.
+
+        Overshoot Attribute:
+            #id: overshootattrib
+            Specifies the name of the point attribute to drive the secondary motion effect. This parameter is only available for __Overwrite with Attribute__ and __Scale by Attribute__.
+
+Jiggle:
+    #id: jiggle
+    
+    Creates a jiggling effect in the input data.
+                
+    Stiffness:
+        #id: jigglestiffness
+
+        Sets how tight the jiggle is. Values closer to zero cause more deviation from the original data, and higher values result in less deviation from the original date.
+
+        Default:
+            Use the __Stiffness__ parameter to drive the effect.
+
+        Overwrite with Attribute:
+            Use the specified point attribute, __Jiggle Stiffness Attribute__, to drive the effect.
+
+        Scale by Attribute:
+            Scale the __Stiffness__ parameter by the point attribute, __Jiggle Stiffness Attribute__, and use it to drive the effect.
+
+    Jiggle Stiffness Attribute:
+        #id: jigglestiffnessattribute
+
+        Specifies the name of the point attribute to drive the secondary motion effect. This parameter is only available for __Overwrite with Attribute__ and __Scale by Attribute__.
+
+    Damping:
+        #id: jiggledamping
+
+        Sets the amount of damping on the jiggle oscillations. More damping reduces the oscillation generated by abrupt changes in direction.
+
+        Default:
+            Use the __Damping__ parameter to drive the effect.
+
+        Overwrite with Attribute:
+            Use the specified point attribute, __Jiggle Damping Attribute__, to drive the effect.
+
+        Scale by Attribute:
+            Scale the __Damping__ parameter by the point attribute, __Jiggle Damping Attribute__, and use it to drive the effect.
+
+    Jiggle Damping Attribute:
+        #id: jiggledampingattribute
+
+        Specifies the name of the point attribute to drive the secondary motion effect. This parameter is only available for __Overwrite with Attribute__ and __Scale by Attribute__.
+                
+    Limit:
+        #id: jigglelimit
+
+        Sets the limit for how far away the point is allowed to stray from the original data before it starts to be pulled back toward it.
+
+        Default:
+            Use the __Limit__ parameter to drive the effect.
+
+        Overwrite with Attribute:
+            Use the specified point attribute, __Jiggle Limit Attribute__, to drive the effect.
+
+        Scale by Attribute:
+            Scale the __Limit__ parameter by the point attribute, __Jiggle Limit Attribute__, and use it to drive the effect.
+
+    Jiggle Limit Attribute:
+        #id: jigglelimitattribute
+
+        Specifies the name of the point attribute to drive the secondary motion effect. This parameter is only available for __Overwrite with Attribute__ and __Scale by Attribute__.
+                
+    Flex:
+        #id: jiggleflex
+
+        Sets the strength of the spring. Larger values cause more stray from the original data.
+
+        Default:
+            Use the __Flex__ parameter to drive the effect.
+
+        Overwrite with Attribute:
+            Use the specified point attribute, __Jiggle Flex Attribute__, to drive the effect.
+
+        Scale by Attribute:
+            Scale the __Flex__ parameter by the point attribute, __Jiggle Flex Attribute__, and use it to drive the effect.
+
+    Jiggle Flex Attribute:
+        #id: jiggleflexattribute
+
+        Specifies the name of the point attribute to drive the secondary motion effect. This parameter is only available for __Overwrite with Attribute__ and __Scale by Attribute__.
+                
+    Multiplier:
+        #id: jigglemultiplier
+
+        Controls the post-scaling effect on the result.
+
+        Default:
+            Use the __Multiplier__ parameter to drive the effect.
+
+        Overwrite with Attribute:
+            Use the specified point attribute, __Jiggle Multiplier Attribute__, to drive the effect.
+
+        Scale by Attribute:
+            Scale the __Multiplier__ parameter by the point attribute, __Jiggle Multiplier Attribute__, and use it to drive the effect.
+
+    Jiggle Multiplier Attribute:
+        #id: jigglemultiplierattribute
+
+        Specifies the name of the point attribute to drive the secondary motion effect. This parameter is only available for __Overwrite with Attribute__ and __Scale by Attribute__.
+
+        WARNING:
+            Only __Attributes__ of type `vector` or `matrix` are supported by the jiggle effect, because internally, they are cracked to vectors.
+
+Spring:
+    #id: spring
+
+    Applies a vibration effect that moves with the velocity from the input data, creating an effect like a mass attached to a spring.
+
+    Spring Constant:
+        #id: springconstant
+
+        Describes how strong the spring is. Larger spring constants produce higher frequency oscillations.
+
+        Default:
+            Use the __Spring Constant__ parameter to drive the effect.
+
+        Overwrite with Attribute:
+            Use the specified point attribute, __Spring Constant Attribute__, to drive the effect.
+
+        Scale by Attribute:
+            Scale the __Spring Constant__ parameter by the point attribute, __Spring Constant Attribute__, and use it to drive the effect.
+
+    Spring Constant Attribute:
+        #id: springconstantattribute
+
+        Specifies the name of the point attribute to drive the secondary motion effect. This parameter is only available for __Overwrite with Attribute__ and __Scale by Attribute__.
+                
+    Mass:
+        #id: mass
+
+        The mass of the object on the end of the spring. Higher masses will produce lower frequency oscillations, have higher amplitudes, and be more resistant to damping.
+
+        Default:
+            Use the __Mass__ parameter to drive the effect.
+
+        Overwrite with Attribute:
+            Use the specified point attribute, __Spring Mass Attribute__, to drive the effect.
+
+        Scale by Attribute:
+            Scale the __Mass__ parameter by the point attribute, __Spring Mass Attribute__, and use it to drive the effect.
+
+    Spring Mass Attribute:
+        #id: springmassattribute
+
+        Specifies the name of the point attribute to drive the secondary motion effect. This parameter is only available for __Overwrite with Attribute__ and __Scale by Attribute__.
+                
+    Damping:
+        #id: springdamping
+
+        The amount of damping (resistance) applied to the spring action. Higher damping causes oscillations to die off more quickly.
+
+        Default:
+            Use the __Damping__ parameter to drive the effect.
+
+        Overwrite with Attribute:
+            Use the specified point attribute, __Spring Damping Attribute__, to drive the effect.
+
+        Scale by Attribute:
+            Scale the __Damping__ parameter by the point attribute, __Spring Damping Attribute__, and use it to drive the effect.
+
+    Spring Damping Attribute:
+        #id: springdampingattribute
+
+        Specifies the name of the point attribute to drive the secondary motion effect. This parameter is only available for __Overwrite with Attribute__ and __Scale by Attribute__.
+
+
+== Gravity == (gravity)
+
+Applies a gravitational-like effect to the __Gravity Joint Group__.
+
+Use Gravity:
+    #id: usegravity
+
+    Performs a `lookat` operation for the __Gravity Joint Group__, and points the joints toward the __Gravity Force Direction__. This is similar to a Look At constraint.
+
+Gravity Joint Group:
+    #id: gravityjointgroup
+
+    Specifies the group of joints that the `lookat` affects.
+
+    NOTE:
+        Only joints that are also listed in the [Joint Group|#jointgroup] can be selected.
+
+Gravity Force Direction:
+    #id: gravityforcedirection
+
+    Specifies the direction to orient the joints.
+
+Blend:
+    #id: blend
+
+    Sets how strongly the `lookat` affects the joints.
+
+Lookat:
+    #id: lookat
+
+    Specifies where to get the `lookat` vector. 
+
+    From Axis:
+        Reads the `lookat` vector from the __Lookat Axis__ parameter.
+
+    From Point Attribute:
+        Reads the `lookat` vector from the __Lookat Attribute__ point attribute.
+
+Lookat Axis:
+    #id: lookataxis
+
+    Sets the axis of the joint that point towards the __Gravity Force Direction__. 
+
+    This parameter is only available when __Lookat__ is set to __From Axis__.
+
+Lookat Attribute:
+    #id: lookatattribute
+
+    Specifies the name of the lookat axis point attribute. 
+
+    This parameter is only available when __Lookat__ is set to __From Point Attribute__.
+
+    NOTE:
+        The point attribute must be an integer that corresponds to the __Lookat Axis__ parameter:
+        * 0: -X
+        * 1: -Y
+        * 2: -Z
+        * 3: X
+        * 4: Y
+        * 5: Z
+
+Lookup Vector:
+    #id: lookup
+
+    Specifies where to get the lookup vector.
+
+    From Axis:
+        Read the lookup vector from the __Lookup Axis__ parameter.
+
+    From Point Attribute:
+        Read the lookup vector from the __Lookup Attribute__ point attribute.
+
+Lookup Axis:
+    #id: lookupaxis
+
+    Sets the twist axis of the joint when performing the `lookat`.
+
+    This parameter is only available when __Lookup Vector__ is set to __From Axis__.
+
+Lookup Attribute:
+    Specifies the name of the lookup axis point attribute.
+
+    This parameter is only available when __Lookup Vector__ is set to __From Point Attribute__.
+
+    NOTE:
+        The point attribute must be an integer that corresponds to the __Lookup Axis__ parameter:
+        * 0: -X
+        * 1: -Y
+        * 2: -Z
+        * 3: X
+        * 4: Y
+        * 5: Z
+
+== Blend == (blendparams)
+
+After the effect has been applied, blends the selected __Frame Range__ back to the original MotionClip using a [Motion Clip Blend SOP|Node:sop/kinefx--motionclipblend] node.
+
+:include _kinefx_common#blendtype:
+
+Bias:
+    #id: bias
+
+    Specifies the bias of the blend. A value of `0` biases toward the base, and a value of `1` biases toward the applied effect.
+
+    This parameter is only available when __Blend Type__ is set to __Linear__.
+
+~~~ Blend In ~~~
+    #id: blendin
+
+    Enable Blend:
+        #id: fadein
+
+        When turned off, the applied effect will be immediately applied.
+
+    Start Frame:
+        #id: start
+
+        The frame at which to begin easing into the applied effect.
+
+    End Frame:
+        #id: peak
+
+        The frame at which to finish easing into the applied effect.
+
+~~~ Blend Out ~~~
+    #id: blendout
+
+    Enable Blend:
+        #id: fadeout
+
+        When turned off, the applied effect will not fade out.
+
+    Start Frame:
+        #id: release
+
+        The frame at which to begin easing out of the applied effect.
+
+    End Frame:
+        #id: end
+
+        The frame at which to finish easing out of the applied effect.
+
+@inputs
+
+Skeleton:
+    The input skeleton to be processed.
+
+MotionClip:
+    The animated input skeleton in the form of a [MotionClip|Node:sop/kinefx--motionclip]. This input is useful when you want to chain multiple secondary motion nodes together and you want to avoid computing a new MotionClip for each node.
+
+    TIP:
+        Turn off __[Modify in Place|#modifyinplace]__ when you want to chain multiple nodes together, and only turn it on for the last node in the chain. This way, you can save some computation time by passing the modifications through the MotionClip stream.
+
+@outputs
+
+Skeleton:
+    The input skeleton with the effect applied.
+
+MotionClip:
+    The animated input skeleton after the effect has been applied, in the form of a [MotionClip|Node:sop/kinefx--motionclip].
+
+@related
+
+- [Adding secondary motion effects to characters|/character/kinefx/secondarymotion]
+- [Node:sop/kinefx--configurejoints]

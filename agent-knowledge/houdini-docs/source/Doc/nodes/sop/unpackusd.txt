@@ -1,0 +1,113 @@
+= Unpack USD =
+
+#type: node
+#context: sop
+#internal: unpackusd
+#icon: SOP/unpackusd
+#tags: usd
+#since: 19.0
+#version: 2.0
+
+"""Converts "packed USD" primitives into normal Houdini geometry."""
+
+
+== Overview ==
+
+[USD packed primitives|/model/primitives#usd] store USD data as attributes on points in a Houdini primitive. This node unpacks all or some of the packed USD prims.
+
+* You can extract a subset of the packed USD prims, based on various criteria such as prim type and kind.
+
+* You can output the matched subset as another USD packed primitive, or convert the unpacked USD geometry prims to Houdini polygons.
+
+* When converting to Houdini geometry, the node converts any USD [primvars|/solaris/glossary#primvars] listed in __Import primvars__ into Houdini geometry attributes.
+
+See [how Houdini converts geometry between USD and Houdini|/solaris/sop_import] for more information.
+
+
+@parameters
+
+== Main ==
+
+Group:
+    Specify the packed objects to extract. If this is empty, the node extracts all prims. Usually you will click the [Smallicon:BUTTONS/reselect] Select button to the right of the text box to select objects visually in the viewport.
+
+Delete Original Prims:
+    When this is on (the default), the original USD packed prims are not passed though to the output.
+
+Traversal:
+    How to find the USD prims to extract.
+
+~~~ Unpack ~~~
+
+Output:
+    #id: output
+    Whether to output the extracted USD prims as a new USD packed primitive, or as Houdini polygonal geometry.
+
+Iterations:
+    #id: iterations
+    Performs additional levels of unpacking after the initial __Traversal__.
+    For example, this can be useful for unpacking point instancers all the way to polygonal geometry, since a single iteration of unpacking produces a packed USD primitive for each instance.
+
+    When this parameter is disabled, the packed USD primitives are unpacked as far as possible.
+
+Pivot Location:
+    Specifies whether to place the packed primitive's point at the origin of its coordinate frame, or at the center of its bounding box.
+
+Path Attribute:
+    If enabled, creates a SOP primitive attribute containing the scene graph path of the original USD primitive.
+
+Name Attribute:
+    If enabled, creates a SOP primitive attribute containing the name of the original USD primitive.
+
+File Path Attribute:
+    If enabled, creates a SOP primitive attribute containing the file path (or LOP node path) of the original USD primitive's stage.
+
+Instance Level Attribute:
+    If enabled, creates a SOP primitive attribute containing the number of point instancers that were unpacked to produce the primitive.
+
+Transfer Attributes:
+    #id: transfer_attrs
+    When unpacking to regular Houdini geometry, this is a list of patterns matching *existing Houdini geometry attributes* (*not* USD attributes) on the USD Packed Primitive that should be transferred onto the output geometry. For example, you might have sent the USD packed primitives through an RBD simulation in Houdini, which wrote position and rotation attributes onto the packed prims, which you want to transfer onto the extracted geometry.
+
+Transfer Groups:
+    #id: transfer_groups
+    When unpacking to regular Houdini geometry, this is a list of patterns matching existing Houdini geometry groups on the USD Packed Primitive that should be transferred onto the output geometry.
+
+~~~ Import Data ~~~
+
+Import Primvars:
+    #id: import_primvars
+    When unpacking to regular Houdini geometry, this is a list of patterns matching [USD primvars|/solaris/glossary#primvars] that should be converted to Houdini geometry attributes.
+
+Import Inherited Primvars:
+    #id: importinheritedprimvars
+    Includes primvars that are [inherited from parent primitives|/solaris/glossary#primvar-inheritance] when unpacking to regular Houdini geometry.
+    The __Import Primvars__ filter is also applied to select which inherited primvars are imported.
+
+Import Computed Visibility:
+    #id: importcomputedvisibility
+    If the `visibility` attribute is authored on the USD prim, a `usdvisibility` SOP attribute is created with its value (`invisible` or `inherited`).
+    When this option is enabled, the `usdvisibility` attribute will instead contain the *computed* visibility for every prim.
+    This can be useful to determine which primitives are visible, but should be used with caution when round-tripping to avoid replacing the original USD visibility attributes.
+
+Import Attributes:
+    #id: importattributes
+    When unpacking to regular Houdini geometry, this is a list of patterns matching [USD attributes|/solaris/glossary#attrs] that should be converted to Houdini geometry attributes (in addition to the _primvars_ specified in __Import primvars__).
+
+    These patterns are only matched against _custom_ USD attributes on the prim being imported. USD attributes that are part of a schema have special handling (for example, the `faceVertexIndices` attribute on a mesh primitive is converted into the topology of the resulting polygons).
+
+    Unlike primvars, custom attributes do not specify an interpolation mode. If the attribute's value is an array, the node guesses the Houdini attribute level (`point`, `vertex`, `primitive`, or `detail`) based on the number of elements in the array.
+
+    Since only primvars can be inherited from parent primitives, the __Import Inherited Primvars__ option does not apply for custom USD attributes.
+
+Non-transforming Primvars:
+    #id: nontransformingprimvars
+    When unpacking to regular Houdini geometry, this is a list of patterns matching [USD primvars|/solaris/glossary#primvars] that should be converted to _non-transforming_ Houdini geometry attributes.
+
+Translate ST primvar to UV:
+    #id: translatesttouv
+    USD generally stores texture coordinates in a primvar named `st`, while Houdini stores them in an attribute named `uv`. When this is on, the node automatically converts USD `st` primvars to `uv` attributes.
+
+@related
+    - [Node:sop/lopimport]
+    - [Node:sop/usdimport]

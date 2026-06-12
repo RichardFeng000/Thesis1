@@ -1,0 +1,1644 @@
+= hou.SceneViewer =
+#type: homclass
+#cppname: HOM_SceneViewer
+#superclass: hou.PathBasedPaneTab
+#group: view
+#status: nd
+#replaces: /commands/viewcamera /commands/viewhome /commands/viewwrite
+    /commands/vieweroption /commands/viewlayout /commands/viewls /commands/viewsnapshot
+    /commands/viewsnapshotoption
+
+"""Pane tab type dedicated to displaying the current scene. This is usually the biggest pane in the center of the pane layout."""
+
+
+== Overview ==
+
+A _viewer_ is a type of pane that shows the scene. The viewer's contents is conceptually divided into _viewports_. By default, the scene viewer shows a single viewport, the Perspective view. However, you can use the [view layout controls|/basics/view] to, for example, split the view into four viewports (Perspective, Top, Front, and Right views). Viewports are the parts of the interface that actually display the scene to the user.
+
+To get a reference to a scene viewer, see the following methods:
+
+[Hom:hou.ui#paneTabOfType]:
+    Use `hou.ui.paneTabOfType(hou.paneTabType.SceneViewer)` to get a Scene Viewer pane tab in the current pane layout. If the current layout has no Scene Viewer pane tab, this returns `None`.
+
+    To be more precise about which viewer you grab in a possible multi-viewer layout, see also [Hom:hou.ui#curDesktop] to get a [Hom:hou.Desktop] object representing the current pane layout, and [Hom:hou.Desktop#sceneViewers] to get a list of scene viewer pane tabs in the current layout.
+
+
+@methods
+
+== Current selection ==
+
+::`currentGeometrySelection(self)` -> [Hom:hou.GeometrySelection]:
+    #cppname: HOM_SceneViewer::currentGeometrySelection
+    Returns the current geometry selection if the viewer is in a geometry
+    select mode and otherwise returns None.
+
+::`setCurrentGeometrySelection(self, geometry_type, nodes, selections)`:
+    #cppname: HOM_SceneViewer::setCurrentGeometrySelection
+    Replaces a current geometry selection if the viewer is in a geometry
+    select mode and otherwise raises [Hom:hou.NotAvailable].  Any of the
+    specified selections not matching geometry_type will be automatically
+    converted to that type where possible.
+
+::`currentSceneGraphSelection(self)` -> tuple of string:
+    #cppname: HOM_SceneViewer::currentSceneGraphSelection
+    Returns a tuple of scene graph paths for primitives selection in the
+    scene viewer.
+
+::`setCurrentSceneGraphSelection(selection, fix_selection_paths=True)`:
+    #cppname: HOM_SceneViewer::setCurrentSceneGraphSelection
+    Set the current scene graph primitive selection. Set `fix_selection_paths`
+    to `True` to automatically fix empty or invalid paths in the `selection`.
+    Otherwise invalid paths raise [Hom:hou.ValueError].
+
+::`currentGeometrySelectionParm(self)` -> string:
+    #cppname: HOM_SceneViewer::currentGeometrySelectionParm
+    Returns the current geometry selection parameter string if the viewer is 
+    doing a scripted selection. This holds the `select_parm` argument given to methods
+    such as `selectGeometry`.
+
+== Current Highlight ==
+
+::`sceneGraphHighlight(self)` -> tuple of string:
+    #cppname: HOM_SceneViewer::sceneGraphHighlight
+    Returns which prims in the viewport are highlighted.
+
+::`setSceneGraphHighlight(selection)`:
+    #cppname: HOM_SceneViewer::setSceneGraphHighlight
+    Highlight the named prims in the viewport.  Passing an empty list will clear the highlight.
+    This does not affect selection.
+
+== Prompting for a selection ==
+
+::`selectObjects(self, prompt='Select objects', sel_index=0, allow_drag=False, quick_select=False, use_existing_selection=True, allow_multisel=True, allowed_types=('*',), icon=None, label=None, prior_selection_paths=[], prior_selection_ids=[], prior_selections=[], toolbox_templategroup=None, toolbox1_templategroup=None, select_parm="")` -> tuple of Nodes:
+    #cppname: HOM_SceneViewer::selectObjects
+    #status: nd
+
+::`selectGeometry(self, prompt='Select geometry', sel_index=0, allow_drag=False, quick_select=False, use_existing_selection=True, initial_selection = None, initial_selection_type = None, ordered=False, geometry_types=(), primitive_types=(), allow_obj_sel=True, icon=None, label=None, prior_selection_paths=[], prior_selection_ids=[], prior_selections=[], allow_other_sops=True, consume_selections=True, toolbox_templategroup=None, toolbox1_templategroup=None, confirm_existing=False, pick_at_obj_level=False, select_parm="")` -> GeometrySelection:
+    #cppname: HOM_SceneViewer::selectGeometry
+    #status: nd
+
+::`selectPositions(self, prompt='Click to specify a position', number_of_positions=1, min_number_of_positions=-1, connect_positions=True, show_coordinates=True, bbox=BoundingBox(), position_type=positionType.WorldSpace, icon=None, label=None, toolbox_templategroup=None, toolbox1_templategroup=None, select_parm="")` -> tuple of Vector3s:
+    #cppname: HOM_SceneViewer::selectPositions
+    #status: nd
+
+::`selectOrientedPositions(self, prompt='Click to specify a position', number_of_positions=1, min_number_of_positions=-1, connect_positions=True, show_coordinates=True, bbox=BoundingBox(),icon=None, label=None, toolbox_templategroup=None, toolbox1_templategroup=None, select_parm="")` -> tuple of (Vector3, Matrix3) tuples:
+    #cppname: HOM_SceneViewer::selectOrientedPositions
+    
+    This method is very similar to [Hom:hou.SceneViewer#selectPositions], except the position type
+    is always world space, and instead of a tuple of positions this returns a tuple
+    of `(position, orientation)` pairs, with the position a [Hom:hou.Vector3]
+    and the orientation a [Hom:hou.Matrix3].
+    This allows you to prompt the user for oriented position, respecting possible orientation aids such as
+    [the construction plane|/model/aids#cplane] and
+    [alignment|/model/aids#align].
+
+::`selectDynamics(self, prompt='Select dynamics objects', sel_index=0, allow_objects=True, allow_modifiers=False, quick_select=False, use_existing_selection=True, allow_multisel=True, icon=None, label=None, prior_selection_paths=[], prior_selection_ids=[], prior_selections=[], toolbox_templategroup=None, toolbox1_templategroup=None, select_parm="")` -> tuple of [Hom:hou.DopData]:
+    #cppname: HOM_SceneViewer::selectDynamics
+    #status: nd
+
+::`selectDynamicsPoints(self, prompt='Select dynamics points', sel_index=0, quick_select=False, use_existing_selection=True, allow_multisel=True, only_select_points=True, object_based_point_selection=False, use_last_selected_object=False, icon=None, label=None, prior_selection_paths=[], prior_selection_ids=[], prior_selections=[], toolbox_templategroup=None, toolbox1_templategroup=None, select_parm="")` -> tuple of ([Hom:hou.DopData], [Hom:hou.GeometrySelection]):
+    #cppname: HOM_SceneViewer::selectDynamicsPoints
+    #status: nd
+
+::`selectDynamicsPolygons(self, prompt='Select dynamics polygons', sel_index=0, quick_select=False, use_existing_selection=True, object_based_point_selection=False, use_last_selected_object=False, icon=None, label=None, prior_selection_paths=[], prior_selection_ids=[], prior_selections=[], toolbox_templategroup=None, toolbox1_templategroup=None, select_parm="")` -> tuple of ([Hom:hou.DopData], [Hom:hou.GeometrySelection]):
+    #cppname: HOM_SceneViewer::selectDynamicsPolygons
+    #status: nd
+
+::`selectSceneGraph(self, prompt='Select primitives', preselection=[], prim_mask=hou.scenePrimMask.ViewerSetting, quick_select=False, use_existing_selection=True, confirm_existing=False, allow_multisel=True, allow_drag=True, propagate_selection=True, path_prefix_mask='', prim_kind='', validate_selection_for_node=None, select_parm='', allow_kind_mismatch=hou.optionalBool.NoOpinion, allow_instance_proxies=hou.optionalBool.NoOpinion, fix_preselection_paths=True)` -> tuple of string:
+    #cppname: HOM_SceneViewer::selectSceneGraph
+    #status: nd
+
+::`selectSceneGraphInstances(self, prompt='Select point instances', preselection=[], quick_select=False, use_existing_selection=True, confirm_existing=False, allow_multisel=True, allow_drag=True, path_prefix_mask="", instance_level=0, instance_indices_only=False, validate_selection_for_node=None, select_parm="")` -> tuple of string:
+    #cppname: HOM_SceneViewer::selectSceneGraphInstances
+    #status: nd
+
+::`stageSerial(self)` -> int:
+    #cppname: HOM_SceneViewer::stageSerial
+    Integer that is increased every time the Scene Graph View data is modified.
+    Only count on this number to be bigger when changes occur, and not
+    necessarily incremented by 1.
+
+::`locateSceneGraphPrim(self, x, y)` -> (float, string):
+    #cppname: HOM_SceneViewer::locateSceneGraphPrim
+    Find the primitive located at at the specified pixel coordinates. Returns a tuple of screen depth at the hit location and primitive path. Returns (-1, "") when no primitive is found.
+
+== Viewer state ==
+
+::`currentState(self)` -> string:
+    #cppname: HOM_SceneViewer::currentState
+    Returns the name of the viewer's current tool state.
+
+::`setCurrentState(self, state, wait_for_exit=False, generate=hou.stateGenerateMode.Insert, request_new_on_generate=True, ex_situ_generate=False)`:
+    #cppname: HOM_SceneViewer::setCurrentState
+    Sets the current tool state of the viewer.
+    If wait_for_exit is True, then the function will not return until the
+    viewer exits the tool.
+
+    generate:
+        A [Hom:hou.stateGenerateMode] enumeration value to specify how a new
+        node should be generated, inserted inline or into a new branch.
+
+    request_new_on_generate:
+        Some states reuse the current node whenever possible.  Setting this
+        argument to True requests that such states generate a new node.
+
+    ex_situ_generate:
+        Some states do things like initialize their selectors from stashed
+        temporary selections or cook selections during generation.  Such
+        actions make sense when the state is launched in situ, but are not
+        desired if the script first changed network levels or displayed nodes
+        so that the viewer context the state starts with differs from the one
+        the user sees when triggering the script.  Setting this argument to
+        True tells the state not to assume that the viewer context at the time
+        of generation matches what the user expects.
+
+::`enterCurrentNodeState(self, wait_for_exit=False)`:
+    #cppname: HOM_SceneViewer::enterCurrentNodeState
+    Enters the viewer into the node-specific tool state of the last selected
+    node.
+    If wait_for_exit is True, then the function will not return until the
+    viewer exits the tool.
+
+::`enterViewState(self, wait_for_exit=False)`:
+    #cppname: HOM_SceneViewer::enterViewState
+    Enters the viewer into view tool state.
+    If wait_for_exit is True, then the function will not return until the
+    viewer exits the tool.
+
+::`enterTranslateToolState(self, wait_for_exit=False)`:
+    #cppname: HOM_SceneViewer::enterTranslateToolState
+    Enters the viewer into translate tool state.
+    This is available only for the node contexts that support the move tools.
+    If wait_for_exit is True, then the function will not return until the
+    viewer exits the tool.
+
+::`enterRotateToolState(self, wait_for_exit=False)`:
+    #cppname: HOM_SceneViewer::enterRotateToolState
+    Enters the viewer into rotate tool state.
+    This is available only for the node contexts that support the move tools.
+    If wait_for_exit is True, then the function will not return until the
+    viewer exits the tool.
+
+::`enterScaleToolState(self, wait_for_exit=False)`:
+    #cppname: HOM_SceneViewer::enterScaleToolState
+    Enters the viewer into scale tool state.
+    This is available only for the node contexts that support the move tools.
+    If wait_for_exit is True, then the function will not return until the
+    viewer exits the tool.
+
+::`beginStateUndo(self, label)`:
+    #cppname: HOM_SceneViewer::beginStateUndo
+    Opens an undo block to perform undoable operations with the current viewer 
+    state. All operations performed after the opening will appear as one single 
+    operation on the undo stack. Use [Hom:hou.SceneViewer#endStateUndo] to close an open block. 
+
+    `beginStateUndo` and `endStateUndo` can be used for managing an undo block that begins in 
+    one function but ends in another one. Only one undo block is supported for a sequence of 
+    undoable operations. Exceptions will be raised if a call to a second `beginStateUndo` is 
+    detected before the undo block is closed by `endStateUndo`.
+    
+    Python state example of a valid undo block:    
+    {{{
+    #!python
+    def onMouseEvent(self, kwargs):
+        ui_event = kwargs["ui_event"]
+        node = kwargs["node"]
+        if ui_event.reason() == hou.uiEventReason.Start:
+            # left mouse button pressed
+            self.scale = node.parent().parm("scale").evalAsFloat()
+            self.scene_viewer.beginStateUndo('scale')
+
+        if ui_event.reason() == hou.uiEventReason.Active:
+            # left mouse button down while the mouse is moving
+            self.scale *= 1.01
+            node.parent().parm("scale").set(self.scale)
+
+        if ui_event.reason() == hou.uiEventReason.Changed:
+            # left mouse button released
+            self.scene_viewer.endStateUndo()
+    }}}
+    
+    Example of a non-valid undo block that raises an exception:
+    {{{
+    #!python
+    def onMouseEvent(self, kwargs):
+        ui_event = kwargs["ui_event"]
+        node = kwargs["node"]
+        if ui_event.reason() == hou.uiEventReason.Start:
+            # left mouse button pressed
+            self.tx = node.parent().parm("tx").evalAsFloat()
+            self.scale = node.parent().parm("scale").evalAsFloat()
+            self.scene_viewer.beginStateUndo('scale')
+
+        if ui_event.reason() == hou.uiEventReason.Active:
+            # left mouse button down while the mouse is moving
+            self.scale *= 1.01
+            node.parent().parm("scale").set(self.scale)
+
+            self.scene_viewer.beginStateUndo('move x')
+            self.tx += 0.2
+            node.parent().parm("tx").set(self.tx)
+            self.scene_viewer.endStateUndo()
+
+        if ui_event.reason() == hou.uiEventReason.Changed:
+            # left mouse button released
+            self.scene_viewer.endStateUndo()
+    }}}
+    
+    `label`:
+	    The label of the undo block used for displaying the undo operation in the Edit menu. An exception is raised if the label is empty.
+
+::`endStateUndo(self)`:
+    #cppname: HOM_SceneViewer::endStateUndo
+    Closes an undo block previously opened with [Hom:hou.SceneViewer#beginStateUndo]. 
+
+    `endStateUndo` will raise an exception if called before `beginStateUndo`.
+
+::`showHandle(self, name, value)`:
+    #cppname: HOM_SceneViewer::showHandle
+
+    Shows or hides a display handle linked to the current tool state. This API is typically used with [Python states|/hom/python_states] and can be called from any python state callbacks -- with one small caveat. Avoid calling `showHandle` from the python state constructor, doing so will lead to a runtime error.
+
+    See also [Hom:hou.Handle#show].
+
+    `name`:
+        The name of the handle as specified with [Hom:hou.ViewerStateTemplate#bindHandle]
+
+    `value`:
+        `Bool` value, `True` to show the handle, `False` to hide it.
+
+::`bindViewerHandle(self, handle_type, name, settings=None, cache_previous_parms=False, handle_parms=None)`:
+    #cppname: HOM_SceneViewer::bindViewerHandle
+
+    Binds a dynamic viewer handle to the current viewer state similarly to [Hom:hou.ViewerStateTemplate#bindHandle]. Unlike `bindHandle` though, this method creates and 
+    initializes the handle in a dynamic fashion, there is no need to register in advance the handle with the viewer state. You can call `bindViewerHandle` 
+    from almost anywhere in Houdini (from the viewer state handlers, from a python script, etc...), however it can only be called while the viewer state is running.
+    
+    To remove the viewer handles added with `bindViewerHandle`, use [Hom:hou.SceneViewer#unbindViewerHandle]. Houdini will take care of removing automatically all viewer 
+    handles added with `bindViewerHandle` when the state exits.
+    
+    This method works only with python states, an exception is raised if the state is not a python state. 
+
+    :include ViewerStateTemplate#bind_handle_args:
+
+::`bindViewerHandleStatic(self, handle_type, name, bindings, settings=None)`:
+    #cppname: HOM_SceneViewer::bindViewerHandleStatic
+
+    Binds a static viewer handle to the current viewer state similarly to [Hom:hou.ViewerStateTemplate#bindHandleStatic]. Unlike `bindHandleStatic` though, this method creates and 
+    initializes the handle in a dynamic fashion, there is no need to register in advance the handle with the viewer state. You can call `bindViewerHandleStatic` 
+    from almost anywhere in Houdini (from the viewer state handlers, from a python script, etc...), however it can only be called while the viewer state is running.
+    
+    To remove the viewer handles added with `bindViewerHandleStatic`, use [Hom:hou.SceneViewer#unbindViewerHandle]. Houdini will take care of removing automatically all viewer 
+    handles added with `bindViewerHandleStatic` when the state exits.
+    
+    This method works only with python states, an exception is raised if the state is not a python state. 
+
+    :include ViewerStateTemplate#bind_handle_static_args:
+
+::`unbindViewerHandle(self, name)`:
+    #cppname: HOM_SceneViewer::unbindViewerHandle
+
+    Removes a viewer handle from the current python state. `unbindViewerHandle` can only unbind the viewer handles that were dynamically added with [Hom:hou.SceneViewer#bindViewerHandle] or 
+    [Hom:hou.SceneViewer#bindViewerHandleStatic]. An exception is raised if the viewer handle to unbind is a state registered viewer handle.
+    
+    This method works only with python states, an exception is raised if the state is not a python state. 
+
+    `name`:
+        The viewer handle name to unbind. This is the name used when binding the handle with `bindViewerHandle` or `bindViewerHandleStatic`.
+
+::`openVisualizerEditor(self, visualizer)`:
+    #cppname: HOM_SceneViewer::openVisualizerEditor
+
+    If the provided ViewportVisualizer exists, open the interactive 
+    visualizer editor dialog for that visualizer.
+
+::`openOptionDialog(self, path, label)`:
+    #cppname: HOM_SceneViewer::openOptionDialog
+
+    Opens Display Options dialog and highlight the specified label.
+
+    `path`:
+        A colon-separated string that specifies the tab and group(s) the label
+        belongs to. E.g, "Geometry:Volume Quality".
+
+    `label`:
+        The label to be highlighted.
+
+::`triggerStateSelector(self, action, name=None)`:
+    #cppname: HOM_SceneViewer::triggerStateSelector
+
+    Triggers an action on a selector of the current state. The state must be a [Python state|/hom/python_states] type or an exception is thrown.
+
+    `action`:
+        The type of action to trigger as specified with [Hom:hou.triggerSelectorAction].
+
+    `name`:
+        The name of a selector to trigger, should match the name used for registering the selector, see [Hom:hou.ViewerStateTemplate#bindGeometrySelector] 
+        or [Hom:hou.ViewerStateTemplate#bindObjectSelector] for details.
+        
+        The value can be empty (default) in which case the state first registered selector is triggered. An exception is thrown if `name` is not a known selector.        
+
+::`currentStateSelector(self)` -> `string`:
+    #cppname: HOM_SceneViewer::currentStateSelector
+
+    Returns the name of the current state selector. If no selector is active, an empty string is returned. The state must be a [Python state|/hom/python_states] type or an exception is thrown.
+
+::`runStateCommand(self, name, args=None)`:
+    #cppname: HOM_SceneViewer::runStateCommand
+
+    Executes a command implemented by the active python state. A state command can be invoked by specifying a name identifier along with input arguments. 
+    
+    An exception is thrown if the state is not a [Python state|/hom/python_states] type or the state is not running.
+
+    `name`:
+        The command name identifier.
+
+    `args`:
+        The command arguments. `args` can be any Python type, including built-in types, containers, sets, or dictionaries. A dictionary is commonly used to pass arguments to a 
+        command, as it simplifies the command's implementation and allows output values to be returned by the command. `args` defaults to None is omitted.
+
+    An implementation example of a state command.
+
+    {{{
+        #!python
+        import hou
+        import viewerstate.utils as su
+
+        class State(object):
+            def __init__(self, state_name, scene_viewer):
+                self.state_name = state_name
+                self.scene_viewer = scene_viewer    
+                self.text_size = 5
+                self.text_color = 'yellow'
+        
+                # drawable for drawing a text string in the viewport
+                self.text_drawable = hou.TextDrawable(self.scene_viewer, 'text_drawable_name',
+                    params = {'margins': (10.0,-10.0), 
+                        'origin' : hou.drawableTextOrigin.UpperLeft,
+                        'multi_line' : True} )
+                self.text_drawable.show(True)
+        
+            def onCommand( self, kwargs ):        
+                # Command to update the viewport text 
+                name = kwargs['command']
+                args = kwargs['command_args']
+                state_parms = kwargs['state_parms']
+        
+                if name == 'update_text':
+                    # update settings
+                    state_parms['text']['value'] = args['text'];
+                    self.text_color = args['color']
+                    self.text_size = args['size']
+                    # force a viewport redraw
+                    self.scene_viewer.curViewport().draw()
+            
+            def onDraw( self, kwargs ):
+                # Draw the text in the viewport upper left
+                handle = kwargs['draw_handle']
+                state_parms = kwargs['state_parms']
+
+                (x,y,width,height) = self.scene_viewer.curViewport().size()
+                text = '<font color="%s", size=%d>%s</font>' % (self.text_color, 
+                    self.text_size, state_parms['text']['value'])        
+                self.text_drawable.draw( handle, params = {'text': text, 'translate': (0.0, height, 0.0)} )
+
+
+        def registerState():
+            state_typename = kwargs['type'].definition().sections()['DefaultState'].contents() 
+            state_label = "State command demo"
+            state_cat = hou.objNodeTypeCategory()
+
+            template = hou.ViewerStateTemplate(state_typename, state_label, state_cat)
+
+            template.bindFactory(State)
+
+            template.bindParameter( hou.parmTemplateType.String, name="text", label="Text",
+                default_value="Lorem ipsum dolor sit amet." )
+        
+            hou.ui.registerViewerState(template)    
+
+    
+        def unregisterState():
+            state_typename = kwargs['type'].definition().sections()['DefaultState'].contents() 
+            try:
+                hou.ui.unregisterViewerState(state_typename)
+            except hou.StateNotRegistered:
+                pass
+            except:
+                raise
+    }}}
+
+    Here's how to invoke the command.
+    {{{
+        #!python
+        import toolutils
+
+        args = { 'text': text, 'color': color, 'size': size }
+        toolutils.sceneViewer().runStateCommand( 'update_text', args = args )
+    }}}
+
+::`geometryVisibility(self, sop_node)`:
+    #cppname: HOM_SceneViewer::geometryVisibility
+    Return `False` if setGeometryVisibility was called to hide the geometry or `True` otherwise.
+    Raises [Hom:hou.InvalidInput] if the geometry isn't in the current viewport.
+
+::`setGeometryVisibility(self, sop_node, on)`:
+    #cppname: HOM_SceneViewer::setGeometryVisibility
+    Control a viewport visibility override for a given geometry node.
+    This can be used by a Python State to temporary hide the viewport geometry
+    when a state draws an alternate visualization using drawables.
+    The viewport geometry visibility doesn't persist and is reverted to `True` 
+    when switching the display flag or reselecting nodes.
+    Raises [Hom:hou.InvalidInput] if the geometry isn't in the current viewport.
+
+::`selectDrawableGeometry(self, drawable_selection, selection_modifier=hou.pickModifier.Replace)`:
+    #cppname: HOM_SceneViewer::selectDrawableGeometry
+
+    Performs a drawable geometry selection. This method works only when a [drawable selector|Hom:hou.ViewerStateTemplate#bindDrawableSelector] is running, it
+    can be called either from the python state [implementing the selector|../state_selectors#drawable_selector] or from a regular python script. Calling this method 
+    will trigger the python state's [`onSelection`|/hom/python_states#selection_event_handlers] handler.
+
+    Raises [Hom:hou.OperationFailed] if no drawable selector is running or [Hom:hou.InvalidInput] if the input arguments are invalid.
+
+    `drawable_selection`:
+        A dictionary describing the drawable elements to select, the content of the dictionary is described [here|../state_selectors#drawable_selection].
+
+    `selection_modifier`:
+        The selection modifier for the selection. Defaults to [Hom:hou.pickModifier#Replace].
+
+== Modeling ==
+
+::`constructionPlane(self)` -> [Hom:hou.ConstructionPlane]:
+    #cppname: HOM_SceneViewer::constructionPlane
+    Return the construction plane (or grid) in the perspective viewport of
+    this viewer.
+
+    See [Hom:hou.ConstructionPlane] for more information.
+
+::`referencePlane(self)` -> [Hom:hou.ReferencePlane]:
+    #cppname: HOM_SceneViewer::referencePlane
+    Return the reference plane (or grid) in the perspective viewport of
+    this viewer.
+
+    See [Hom:hou.ReferencePlane] for more information.
+
+::`showCurrentSopGeometry(self, value)`:
+    #cppname: HOM_SceneViewer::showCurrentSopGeometry
+
+    Set the geometry display flag, on or off, on the current SOP node. When the flag is on, the
+    viewport displays the geometry attached to the node, or hides when it's off. The flag is 
+    on by default when a SOP state enters.
+   
+    Consider this scenario, the display flag is set to true on a downstream node, but an upstream 
+    node is selected. When you enter the node's state, normally the viewport will show the upstream 
+    node's geometry in wireframe, but the display node in shaded. In some cases, the state wants to 
+    set parameters on the selected node whose result is best visualized in the downstream node. In 
+    this case, `showCurrentSopGeometry` can be used to turn off the display of the upstream node's 
+    geometry.
+
+    NOTE:
+        For SOP Python states, Houdini remembers the current node's geometry display flag when the 
+        state enters and will set it back to its original value when the state exits.
+
+    See [Hom:hou.SceneViewer#isShowingCurrentSopGeometry].
+
+::`isShowingCurrentSopGeometry(self, value)` -> bool:
+    #cppname: HOM_SceneViewer::isShowingCurrentSopGeometry
+
+    Returns the current node's geometry display flag. See [Hom:hou.SceneViewer#showCurrentSopGeometry].
+
+== Split views == (viewport_methods)
+
+::`viewports(self)` -> tuple of [Hom:hou.GeometryViewport]s:
+    #cppname: HOM_SceneViewer::viewports
+    #status: nd
+
+::`findViewport(self, name)` -> [Hom:hou.GeometryViewport]:
+    #cppname: HOM_SceneViewer::findViewport
+    #status: nd
+
+::`curViewport(self)` -> [Hom:hou.GeometryViewport]:
+    #cppname: HOM_SceneViewer::curViewport
+    
+    Returns this viewer's current viewport.  The current viewport is the one
+    containing the mouse cursor.  If the cursor is not in a viewport, then the
+    selected, or active, viewport is returned.
+
+::`setCurViewport(self, viewport)`:
+    #cppname: HOM_SceneViewer::setCurViewport
+    #status: ni
+
+::`selectedViewport(self)` -> [Hom:hou.GeometryViewport]:
+    #cppname: HOM_SceneViewer::selectedViewport
+    
+    Returns this viewer's selected viewport. Viewports can be selected by holding ((Space)) and pressing the ((N)) key. 
+
+::`linkOrthoViewports(self)`:
+    #cppname: HOM_SceneViewer::linkOrthoViewports
+    #status: ni
+
+::`setLinkOrthoViewports(self, on)`:
+    #cppname: HOM_SceneViewer::setLinkOrthoViewports
+    #status: ni
+
+::`viewportLayout(self)` -> [Hom:hou.geometryViewportLayout]:
+    #cppname: HOM_SceneViewer::viewportLayout
+    
+    Returns the current viewport layout as a [Hom:hou.geometryViewportLayout] value.
+
+::`setViewportLayout(self, layout, single=-1)`:
+    #cppname: HOM_SceneViewer::setViewportLayout
+    
+    Sets the viewer's viewport layout.
+    
+    `layout`:
+        A [Hom:hou.geometryViewportLayout] value. For example, to set the viewer to show four viewports at the corners:
+    
+        {{{
+        #!python
+        viewer_pane.setViewportLayout(hou.geometryViewportLayout.Quad)
+        }}}
+    
+    `single`:
+        If you specify the [hou.geometryViewportLayout#Single] layout, this argument lets you specify which of the four viewports from the quad view to show as the single
+        
+        `-1` |
+            Use the current viewport (the viewport the mouse is/was over).
+        `0` |
+            Use the top-left viewport from the quad layout (usually the Top view).
+        `1` |
+            Use the top-right viewport from the quad layout (usually the Perspective view).
+        `2` |
+            Use the bottom-left viewport from the quad layout (usually the Front view).
+        `3` |
+            Use the bottom-right viewport from the quad layout (usually the Right view).
+
+::`appliesToAllSplitViews(self)`:
+    #cppname: HOM_SceneViewer::appliesToAllSplitViews
+    #status: ni
+
+::`setApplyToAllSplitViews(self, on)`:
+    #cppname: HOM_SceneViewer::setApplyToAllSplitViews
+    #status: ni
+
+::`setPromptMessage(self, msg, msg_type=promptMessageType.Prompt)`:
+    #cppname: HOM_SceneViewer::setPromptMessage
+    Sets the viewport to display a message at the bottom of the screen.
+
+    `msg`:
+	    Text message to display.
+
+    `msg_type`:
+        A [Hom:hou.promptMessageType] value representing the type of message to display. Defaults to [Hom:hou.promptMessageType#Prompt].
+
+::`clearPromptMessage(self)`:
+    #cppname: HOM_SceneViewer::clearPromptMessage
+    Clear the prompt message previously set with [Hom:hou.SceneViewer#setPromptMessage].
+
+::`flashMessage(self, imagefile, msg, duration=1.0, [Hom:hou.GeometryViewport] = None)`:
+    #cppname: HOM_SceneViewer::flashMesage
+    Flashes a message in the upper left corner of the scene viewer.  The image file specified will be scaled and placed before the message.  It will fade out over the specified duration in seconds.  An optional hou.GeometryViewport can be used to draw in a specific viewport of the viewer.
+
+::`hudInfo(self, show=-1, state=None, template=None, values=None, panel=hou.hudPanel.ToolInfo, terminate=False, update_hotkey_bindings=False)`:
+    #cppname: HOM_SceneViewer::hudInfo
+
+    Creates, updates, or controls a read-only heads-up-display panel in the viewer. The HUD panel extends across viewport divisions.
+
+    This interface is experimental and subject to change. See [Python state info panels|/hom/hud_info] for more information.
+
+    * Houdini will automatically clear the HUD panel when the tool/state changes.
+    * Houdini will automatically hide/show the panel when the user presses ((Shift + F1)).
+            
+    `show`:
+        Show the HUD if True or hide it if False. This option is a tri-state option and is ignored by default.
+
+    `state`:
+        Specifies the display state for the [Hom:hou.hudPanel#ToolInfo] panel. See [Hom:hou.hudInfoState] for details.
+
+    `template`:
+        A dictionary describing the HUD template to format the information to display.
+        
+    `values`:
+        A dictionary of values for updating the information displayed by the HUD.
+    
+    `panel`:
+        Identifier for specifying the layout and home location of the HUD. Defaults to [Hom:hou.hudPanel#ToolInfo].
+
+    `terminate`:
+        Delete the HUD identified with `panel` and remove it from the viewport if currently displayed, other arguments are ignored. Defaults to False.
+
+    `update_hotkey_bindings`:
+        Will redo the lookup of keys bound to hotkey symbols when True.
+
+    See [viewer HUD info panels|/hom/hud_info] for more information.
+
+::`hotkeyAssignments(self, hotkey_symbols)` -> `tuple` of `tuple` of `str`:
+    #cppname: HOM_SceneViewer::hotkeyAssignments
+    Return a tuple of strings that represent the hotkeys currently assigned to
+    each action associated with a tuple of hotkey symbols.  The key strings are
+    of the form returned by the [Hom:hou.ui#hotkeys] method, which is a
+    combination of the symbol on the key, and any modifier keys involved, such
+    as `"Ctrl+Shift+G"`.
+
+        
+== Snapping ==
+
+::`snappingMode(self)`:
+    #cppname: HOM_SceneViewer::snappingMode
+    #status: nd
+
+::`setSnappingMode(self, snapping_mode)`:
+    #cppname: HOM_SceneViewer::setSnappingMode
+    #status: nd
+
+::`isSnappingToCurrentGeometry(self)`:
+    #cppname: HOM_SceneViewer::isSnappingToCurrentGeometry
+    Returns whether snapping to current geometry is enabled for the current
+    snapping mode.
+
+::`setSnapToCurrentGeometry(self, on)`:
+    #cppname: HOM_SceneViewer::setSnapToCurrentGeometry
+    Sets whether or not snapping to current geometry is enabled for the current
+    snapping mode.
+
+::`isSnappingToTemplates(self)`:
+    #cppname: HOM_SceneViewer::isSnappingToTemplates
+    #status: nd
+
+::`setSnapToTemplates(self, on)`:
+    #cppname: HOM_SceneViewer::setSnapToTemplates
+    #status: nd
+
+::`isSnappingToOtherObjects(self)`:
+    #cppname: HOM_SceneViewer::isSnappingToOtherObjects
+    #status: nd
+
+::`setSnapToOtherObjects(self, on)`:
+    #cppname: HOM_SceneViewer::setSnapToOtherObjects
+    #status: nd
+
+::`isSnappingToGuides(self)` -> `bool`:
+    #cppname: HOM_SceneViewer::isSnappingToGuides
+    Returns whether snapping to guides is enabled for the current snapping mode.
+
+::`setSnapToGuides(self, on)`:
+    #cppname: HOM_SceneViewer::setSnapToGuides
+    Sets whether or not snapping to guides is enabled for the current snapping
+    mode.
+
+::`isDepthSnapping(self)`:
+    #cppname: HOM_SceneViewer::isDepthSnapping
+    #status: nd
+
+::`setDepthSnapping(self, on)`:
+    #cppname: HOM_SceneViewer::setDepthSnapping
+    #status: nd
+
+::`isOrientingOnSnap(self)`:
+    #cppname: HOM_SceneViewer::isOrientingOnSnap
+    #status: nd
+
+::`setOrientOnSnap(self, on)`:
+    #cppname: HOM_SceneViewer::setOrientOnSnap
+    #status: nd
+
+::`snappingGravity(self)`: -> `float`
+    #cppname: HOM_SceneViewer::snappingGravity
+    Returns the gravity value for the current snapping mode.
+
+::`snappingPriorities(self)`: -> tuple of [Hom:hou.snappingPriority] values:
+    #cppname: HOM_SceneViewer::snappingPriorities
+    Returns a tuple of [Hom:hou.snappingPriority] values for the current snapping 
+    mode. The values are sorted in order of priority (descending) as set in the
+    [Snap options|/ref/windows/snapoptions] window. Returns an empty tuple if the 
+    mode has no priorities.
+    
+== View options ==
+
+::`isPickingVisibleGeometry(self)`:
+    #cppname: HOM_SceneViewer::isPickingVisibleGeometry
+    Returns true if the viewer is configured to only pick visible components
+    when performing an area-based selection. This option corresponds to the
+    matching check box in the component selection button's context menu.
+
+::`setPickingVisibleGeometry(self, on)`:
+    #cppname: HOM_SceneViewer::setPickingVisibleGeometry
+    Turns on or off the option to select only visible components when
+    performing area-based selections such as box or brush picking.
+
+::`isPickingContainedGeometry(self)`:
+    #cppname: HOM_SceneViewer::isPickingContainedGeometry
+    Returns true if the viewer is configured to only pick fully contained
+    components when performing an area-based selection. This option corresponds
+    to the matching check box in the component selection button's context menu.
+
+::`setPickingContainedGeometry(self, on)`:
+    #cppname: HOM_SceneViewer::setPickingContainedGeometry
+    Turns on or off the option to select only fully contained components when
+    performing area-based selections such as box or brush picking.
+
+::`selectionMode(self)`:
+    #cppname: HOM_SceneViewer::selectionMode
+    Returns the selection mode of the viewer of type [Hom:hou.selectionMode].
+
+::`setSelectionMode(self, selection_mode)`:
+    #cppname: HOM_SceneViewer::setSelectionMode
+    Sets the selection mode of this view.
+    The value for 'selection_mode' must be from [Hom:hou.selectionMode].
+
+::`isGroupPicking(self)`:
+    #cppname: HOM_SceneViewer::isGroupPicking
+    Returns true if group, attribute, or connectivity information will be used
+    to automatically expand selections made in this viewer. This option
+    corresponds to the matching check box in the component selection
+    button's context menu.
+
+::`setGroupPicking(self, on)`:
+    #cppname: HOM_SceneViewer::setGroupPicking
+    Turns on or off the group, attribute, or connectivity based picking. When
+    turned on, the group list gadget is automatically made visible.
+
+::`isWholeGeometryPicking(self)`:
+    #cppname: HOM_SceneViewer::isWholeGeometryPicking
+    Returns true if selections made in this viewer will automatically expand
+    to include the whole geometry. This option corresponds to the matching
+    check box in the component selection button's context menu.
+
+::`setWholeGeometryPicking(self, on)`:
+    #cppname: HOM_SceneViewer::setWholeGeometryPicking
+    Turns on or off the option to expand selections made in this viewer to
+    include the entire geometry.
+
+::`isSecureSelection(self)`:
+    #cppname: HOM_SceneViewer::isSecureSelection
+    Returns true if secure selection is turned on in this viewer. This option
+    corresponds to the secure selection option in the select tool's context
+    menu.
+
+::`setSecureSelection(self, on)`:
+    #cppname: HOM_SceneViewer::setSecureSelection
+    Turns on or off the secure selection option in this viewer.
+
+::`isPickingCurrentNode(self)`:
+    #cppname: HOM_SceneViewer::isPickingCurrentNode
+    Returns true if selections made in this viewer will pick from the Current
+    SOP. If not, the pick occurs on the Display SOP. This option corresponds
+    to the current/display option in the component selection button's context
+    menu.
+
+::`setPickingCurrentNode(self, on)`:
+    #cppname: HOM_SceneViewer::setPickingCurrentNode
+    Tells this viewer whether picks should be made on the Current SOP or
+    on the Display SOP.
+
+::`pickGeometryType(self)`:
+    #cppname: HOM_SceneViewer::pickGeometryType
+    Returns the type of geometry that will be picked in this viewer. This
+    option corresponds to the component types selectable in the component
+    selection button's context menu.
+
+::`setPickGeometryType(self, geometry_type)`:
+    #cppname: HOM_SceneViewer::setPickGeometryType
+    Sets the type of geometry that will be picked in this viewer. This
+    value can be changed at any time by the user, or when a selector is
+    invoked.
+
+::`pickStyle(self)`:
+    #cppname: HOM_SceneViewer::pickStyle
+    Returns the style of area picking currently being used by this viewer.
+    This option corresponds to the picking style specified in the select
+    tool's context menu.
+
+::`setPickStyle(self, style)`:
+    #cppname: HOM_SceneViewer::setPickStyle
+    Sets the style of area picking to be used by this viewer.
+
+::`pickModifier(self)`:
+    #cppname: HOM_SceneViewer::pickModifier
+    Returns the manner in which additional selection are combined with the
+    existing selection. Consider using [Hom:hou.SceneViewer#toolPickModifier]
+    instead if you want the pick modifer as selected in the select tool menu.
+
+::`setPickModifier(self, modifier)`:
+    #cppname: HOM_SceneViewer::setPickModifier
+    Sets the method used to modify the existing selection when a new selection
+    is made. Modifier keys can still be used to alter this behavior. Only the
+    default operation (with no modifier keys) is affected by this setting.
+    Note that the select state will revert to the default pick modifier upon
+    termination, so to make your change persist beyond this you will also need
+    to change this default using `setDefaultPickModifier()`.
+
+::`defaultPickModifier(self)`:
+    #cppname: HOM_SceneViewer::defaultPickModifier
+    Returns the default pick modifier to which Houdini will revert after a
+    select state terminates.
+
+::`setDefaultPickModifier(self, modifier)`:
+    #cppname: HOM_SceneViewer::setDefaultPickModifier
+    Sets the default pick modifier to which Houdini will revert after a select
+    state terminates.
+
+::`pickFacing(self)`:
+    #cppname: HOM_SceneViewer::pickFacing
+    Returns a value indicating whether the user is able to pick front facing
+    components, back facing components, or both. This option corresponds to
+    the front and back facing options in the component selection button's
+    context menu.
+
+::`setPickFacing(self, facing)`:
+    #cppname: HOM_SceneViewer::setPickFacing
+    Sets the option of whether to restrict selection to front facing, back
+    facing, or either type of components.
+
+::`activePickModifier(self)`:
+    #cppname: HOM_SceneViewer::activePickModifier
+    This method is similar to [Hom:hou.SceneViewer#pickModifier] but
+    returns the pick modifier as selected in the select tool menu.
+
+::`isShowingObjectsAtSopLevel(self)`:
+    #cppname: HOM_SceneViewer::isShowingObjectsAtSopLevel
+    #status: ni
+
+::`setShowObjectsAtSopLevel(self, on)`:
+    #cppname: HOM_SceneViewer::setShowObjectsAtSopLevel
+    #status: ni
+
+::`isCreateInContext(self) -> bool`:
+    #cppname: HOM_SceneViewer::isCreateInContext
+    #status: nd
+
+::`isWorldSpaceLocal(self) -> bool`:
+    #cppname: HOM_SceneViewer::isWorldSpaceLocal
+    Returns true if values that would normally be in world space are actually
+    in the local space of the current object.  This includes things like the
+    return values of `selectPositions()`, `hou.GeometryViewport::mapToScreen()`,
+    `hou.GeometryViewport::mapToWorld(),` `hou.GeometryViewport().viewPivot()`,
+    etc.
+
+::`displayedNodeBehavior(self)`:
+    #cppname: HOM_SceneViewer::displayedNodeBehavior
+    #status: ni
+
+::`setDisplayedNodeBehaviour(self, behavior)`:
+    #cppname: HOM_SceneViewer::setDisplayedNodeBehavior
+    #status: ni
+
+
+
+== LOP Viewer Options ==
+
+
+::`isViewingSceneGraph(self)` -> `bool`:
+    #cppname: HOM_SceneViewer::isViewingSceneGraph
+
+    Returns `True` if the scene viewer is viewing a USD stage in LOPs.
+
+::`stage(self)` -> `Usd.Stage`:
+    #cppname: HOM_SceneViewer::stage
+
+    Returns the USD stage being displayed, if the scene viewer is viewing LOPs.
+
+::`setShowGeometry(self, show)`:
+    #cppname: HOM_SceneViewer::setShowGeometry
+
+    Show or hide the scene geometry when viewing LOPs.
+
+::`showGeometry(self)` -> `bool`:
+    #cppname: HOM_SceneViewer::showGeometry
+
+    Query if the scene geometry is displayed when viewing LOPs.
+
+
+::`setShowCameras(self, show)`:
+    #cppname: HOM_SceneViewer::setShowCameras
+
+    Show or hide the camera guides when viewing LOPs.
+
+
+::`showCameras(self)` -> `bool`:
+    #cppname: HOM_SceneViewer::showCameras
+
+    Query if the camera guides are displayed when viewing LOPs.
+
+
+::`setShowLights(self, show)`:
+    #cppname: HOM_SceneViewer::setShowLights
+
+    Show or hide the light guides when viewing LOPs.
+
+
+::`showLights(self)` -> `bool`:
+    #cppname: HOM_SceneViewer::showLights
+
+    Query if the light guides are displayed when viewing LOPs.
+
+
+::`setShowSelection(self, show)`:
+    #cppname: HOM_SceneViewer::setShowSelection
+
+    Show the selection highlight when viewing LOPs.
+
+::`showSelection(self)` -> `bool`:
+    #cppname: HOM_SceneViewer::showSelection
+
+    Query if the selection highlight is displayed when viewing LOPs.
+
+::`showRenderStats(self)` -> `bool`:
+    #cppname: HOM_SceneViewer::showRenderStats
+
+    Query if the renderer statistics are shown when viewing LOPs. Not all renderers may provide this information.
+
+::`showRenderStats(self, show)`:
+    #cppname: HOM_SceneViewer::showRenderStats
+
+    Show or hide the renderer statistics are shown when viewing LOPs.
+
+::`showRenderTime(self)` -> `bool`:
+    #cppname: HOM_SceneViewer::showRenderTime
+
+    Query if the render time and progress is shown when viewing LOPs. Not all renderers may provide this information.
+
+::`showRenderStats(self, show)`:
+    #cppname: HOM_SceneViewer::showRenderStats
+
+    Query if the renderer time and progress are shown when viewing LOPs.
+
+::`setSelectionKind(self, kind)`:
+    #cppname: HOM_SceneViewer::setSelectionKind
+
+    Set the kind of primitive selection to be performed. 'kind' can be one of the USD primitive kinds (component, subcomponent, model, group, assembly, leaf primitive) or a custom kind. An exception is thrown if kind is not recognized. Case sensitivity is ignored. This will set the selection mode to primitive selection if point instance selection was active.
+
+::`selectionKind(self)` -> `str`:
+    #cppname: HOM_SceneViewer::selectionKind
+
+    Query the current primitive kind that would be selected if the user entered the select state. This will return a null string if leaf primitives would be selected.
+
+::`setSelectionAllowKindMismatch(self, allow)`:
+    #cppname: HOM_SceneViewer::setSelectionAllowKindMismatch
+
+    Allow selection operations to return primitives that do not match the current `selectionKind`. When set to `False`, primitives returned from a selection will always be of the requested kind, even if this means that a user selection returns no results. For example, if the `selectionKind` is `assembly`, and the user click on a mesh that is part of a `component` model, but that `component` is not inside an `assembly`, nothing will be selected. When set to `True`, the `selectionKind` is treated as a hint rather than a requirement. In this mode, the user's selection will always return something, even if that means violating the requested `selectionKind`. In the previously given example, the selection operation would return the `group` primitive closest to the root of the hierarchy. Or if the `component` is not in a `group`, the `component` prim would be returned. Or if the user clicked on a primitive that is not part of a USD model hierarchy at all (such as a Camera primitive), the leaf primitive would be returned.
+
+::`selectionAllowKindMismatch(self)`:
+    #cppname: HOM_SceneViewer::selectionAllowKindMismatch
+
+    Query the current state of the flag indicating whether selection operations can return primitives that do not match the current `selectionKind`.
+
+::`setSelectionAllowInstanceProxies(self, allow)`:
+    #cppname: HOM_SceneViewer::setSelectionAllowInstanceProxies
+
+    Allow selection operations to return instance proxy primitives. If set to `True`, instance proxy primitives are selected and returned from a selection operation exactly like any other primitive. If `False`, then before applying the `selectionKind` requirement each leaf primitive in a selection operation is traversed upwards through the hierarchy until a non-instance proxy primitive is found. Then the `selectionKind` requirement is enforced starting from this instance root primitive.
+
+    Many LOP operations are not allowed on instance proxy primitives (since opinions expressed on such primitives are ignored by the USD composition system). So it is often useful to prevent the user from selecting such unsupported primitives in the first place.
+
+::`selectionAllowInstanceProxies(self)`:
+    #cppname: HOM_SceneViewer::selectionAllowInstanceProxies
+
+    Query the state of the flag indicating if selections may return instance proxy primitives.
+
+::`setSelectionAllowHiddenPrims(self, allow)`:
+    #cppname: HOM_SceneViewer::setSelectionAllowHiddenPrims
+
+    Allow selection operations to return hidden primitives. If set to `True`, hidden primitives can be selected and returned from a selection operation. If `False`, then before applying the `selectionKind` requirement each leaf primitive in a selection operation is traversed upwards through the hierarchy until a non-hidden primitive is found. Then the `selectionKind` requirement is enforced.
+
+    A hidden primitive is one that has been marked with special metadata in the scene graph tree. Hidden primitives are not normally displayed in the scene graph tree, and so it is usually desirable to also prevent them from being directly selected in the viewer. The hidden flag is often used specifically to control primitive selection to ensure that transforms and other edits occur only at desirable locations in the scene graph hierarchy, acoording to the conventions of your pipeline.
+
+::`selectionAllowHiddenPrims(self)`:
+    #cppname: HOM_SceneViewer::selectionAllowHiddenPrims
+
+    Query the state of the flag indicating if selections may return hidden primitives.
+
+::`setSelectionPointInstances(self, topmost)`
+    #cppname: HOM_SceneViewer::setSelectionPointInstances
+
+    Switches to point instance selection mode. If 'topmost' is 'True', the topmost point instance will be selected when selecting nested instances. Otherwise the bottommost point instance (leaf instance) will be selected. If point instances are not nested, 'topmost' has no effect.
+
+::`isSelectingPointInstances(self)` -> `bool`:
+    #cppname: HOM_SceneViewer::isSelectingPointInstances
+
+    Return `True` if the current selection state is selecting point instances, or `False` if it is selecting primitives.
+
+::`isSelectingTopmostInstance(self)` -> `bool`:
+    #cppname: HOM_SceneViewer::isSelectingTopmostInstance
+
+    Query if the instance selection mode is selecting the topmost instance level (`True`) or the leaf instance level (`False`).
+
+::`hydraRenderers(self)` -> tuple of `str`:
+    #cppname: HOM_SceneViewer::hydraRenderers
+
+    Query the list of renderers that are available to LOPs.
+
+::`setHydraRenderer(self, ren_name)`:
+    #cppname: HOM_SceneViewer::setHydraRenderer
+
+    Set the current renderer in LOPs.
+
+::`currentHydraRenderer(self)` -> `str`:
+    #cppname: HOM_SceneViewer::currentHydraRenderer
+
+    Query the current renderer in LOPs.
+
+::`isRendererPaused(self)` -> `bool`:
+    #cppname: HOM_SceneViewer::isRendererPaused
+
+    Return `True` if the active LOP render delegate has been paused.
+
+::`setRendererPaused(self, paused)`:
+    #cppname: HOM_SceneViewer::setRendererPaused
+
+    Pauses or resumes the active LOPs render delegate. This is equivalent to
+    choosing the `Pause Render` or `Resume Render` menu items in the viewport's
+    renderer menu.
+
+::`restartRenderer(self)`:
+    #cppname: HOM_SceneViewer::restartRenderer
+
+    Restart the current renderer in LOPs, which causes the scene to be rebuilt
+    from scratch.
+
+::`resetViewportCamera(self)`:
+    #cppname: HOM_SceneViewer::resetViewportCamera
+
+    Reset the native viewport camera to a default state. This clears any
+    camera settings inherited from the most recently chosen USD camera.
+
+    This method is equivalent to selecting `Reset Native Viewport Camera`
+    in the viewport's camera menu.
+
+::`showProxyPurpose(self, show_proxy, renderer = None)`:
+    #cppname: HOM_SceneViewer::showProxyPurpose
+
+    Show (`True`) or hide prims tagged with the __Proxy__ purpose in LOPs.
+
+    This value is stored separately for each renderer. If `renderer` is
+    `None`, the value for the currently selected renderer is set.
+    Otherwise renderer is a string indicating the name of the renderer.
+
+::`showGuidePurpose(self, show_guide, renderer = None)`:
+    #cppname: HOM_SceneViewer::showGuidePurpose
+
+    Show (`True`) or hide prims tagged with the __Guide__ purpose in LOPs.
+
+    This value is stored separately for each renderer. If `renderer` is
+    `None`, the value for the currently selected renderer is set.
+    Otherwise renderer is a string indicating the name of the renderer.
+
+::`showMaterials(self, show_materials, renderer = None)`:
+    #cppname: HOM_SceneViewer::showMaterials
+
+    Enable or disable the display of materials in the viewport in LOPs.
+
+    This value is stored separately for each renderer. If `renderer` is
+    `None`, the value for the currently selected renderer is set.
+    Otherwise renderer is a string indicating the name of the renderer.
+
+::`showRenderPurpose(self, show_render, renderer = None)`:
+    #cppname: HOM_SceneViewer::showRenderPurpose
+
+    Show (`True`) or hide prims tagged with the __Render__ purpose in LOPs.
+
+    This value is stored separately for each renderer. If `renderer` is
+    `None`, the value for the currently selected renderer is set.
+    Otherwise renderer is a string indicating the name of the renderer.
+
+::`useViewportOverrides(self, use_overrides, renderer = None)`:
+    #cppname: HOM_SceneViewer::useViewportOverrides
+
+    Control whether the viewer should apply overrides (such as draw mode
+    and visibility) set in the scene graph tree.
+
+    This value is stored separately for each renderer. If `renderer` is
+    `None`, the value for the currently selected renderer is set.
+    Otherwise renderer is a string indicating the name of the renderer.
+
+::`useViewportLoadMasks(self, use_loadmasks, renderer = None)`:
+    #cppname: HOM_SceneViewer::useViewportLoadMasks
+
+    Control whether the viewer should apply load masks (such as payload
+    loading) set in the scene graph tree.
+
+    This value is stored separately for each renderer. If `renderer` is
+    `None`, the value for the currently selected renderer is set.
+    Otherwise renderer is a string indicating the name of the renderer.
+
+::`usePostLayers(self, use_postlayers, renderer = None)`:
+    #cppname: HOM_SceneViewer::usePostLayers
+
+    Control whether the viewer should apply post-layers from the LOP Network.
+
+    This value is stored separately for each renderer. If `renderer` is
+    `None`, the value for the currently selected renderer is set.
+    Otherwise renderer is a string indicating the name of the renderer.
+
+::`showingProxyPurpose(self, renderer = None)` -> `bool`:
+    #cppname: HOM_SceneViewer::showingProxyPurpose
+
+    Return `True` if prims with the __Proxy__ purpose are being shown in LOPs.
+
+    This value is stored separately for each renderer. If `renderer` is
+    `None`, the value for the currently selected renderer is returned.
+    Otherwise renderer is a string indicating the name of the renderer.
+
+::`showingGuidePurpose(self, renderer = None)` -> `bool`:
+    #cppname: HOM_SceneViewer::showingGuidePurpose
+
+    Return `True` if prims with the __Guide__ purpose are being shown in LOPs.
+
+    This value is stored separately for each renderer. If `renderer` is
+    `None`, the value for the currently selected renderer is returned.
+    Otherwise renderer is a string indicating the name of the renderer.
+
+::`showingMaterials(self, renderer = None)` -> `bool`:
+    #cppname: HOM_SceneViewer::showingMaterials
+
+    Return `True` if the display of materials in LOP viewport is enabled.
+
+    This value is stored separately for each renderer. If `renderer` is
+    `None`, the value for the currently selected renderer is set.
+    Otherwise renderer is a string indicating the name of the renderer.
+
+::`showingRenderPurpose(self, renderer = None)` -> `bool`:
+    #cppname: HOM_SceneViewer::showingRenderPurpose
+
+    Return `True` if prims with the __Render__ purpose are being shown in LOPs.
+
+    This value is stored separately for each renderer. If `renderer` is
+    `None`, the value for the currently selected renderer is returned.
+    Otherwise renderer is a string indicating the name of the renderer.
+
+::`usingViewportOverrides(self, renderer = None)` -> `bool`:
+    #cppname: HOM_SceneViewer::usingViewportOverrides
+
+    Return `True` if the viewer is applying overrides (such as draw mode
+    and visibility) set in the scene graph tree.
+
+    This value is stored separately for each renderer. If `renderer` is
+    `None`, the value for the currently selected renderer is returned.
+    Otherwise renderer is a string indicating the name of the renderer.
+
+::`usingViewportLoadMasks(self, renderer = None)` -> `bool`:
+    #cppname: HOM_SceneViewer::usingViewportLoadMasks
+
+    Return `True` if the viewer is applying load masks (such as payload
+    loading) set in the scene graph tree.
+
+    This value is stored separately for each renderer. If `renderer` is
+    `None`, the value for the currently selected renderer is returned.
+    Otherwise renderer is a string indicating the name of the renderer.
+
+::`usingPostLayers(self, renderer = None)` -> `bool`:
+    #cppname: HOM_SceneViewer::usingPostLayers
+
+    Return `True` if the viewer is applying post-layers set on the LOP Network.
+
+    This value is stored separately for each renderer. If `renderer` is
+    `None`, the value for the currently selected renderer is returned.
+    Otherwise renderer is a string indicating the name of the renderer.
+
+::`stageControlsPlaybar(self)` -> `bool`:
+    #cppname: HOM_SceneViewer::stageControlsPlaybar
+
+    Return `True` if the metadata from the stage shown in this viewer is used
+    to control the playbar range and playback rate. Otherwise return `False`.
+
+::`setStageControlsPlaybar(self, controls_playbar)`:
+    #cppname: HOM_SceneViewer::setStageControlsPlaybar
+
+    Specify whether the metadata from the stage shown in this viewer should be
+    used to set the playbar range and playback rate. Only one viewer may have
+    this option enabled at a time. Turning it on for one viewer will turn it
+    off for all other viewers.
+
+    If enabled, the stage's `StartTimeCode`, `EndTimeCode`, and
+    `TimeCodesPerSecond` values are used to set the start frame, and frame, and
+    FPS options of the playbar respectively. The playbar step option is set to
+    a value of `TimeCodesPerSecond`/`FramesPerSecond` from the stage metadata.
+
+    The Houdini playbar more closely corresponds to the USD concept of
+    "timecodes" than "frames". This makes it much easier to author animated
+    USD data.
+
+::`sceneGraphStageLocked(self)` -> `bool`:
+    #cppname: HOM_SceneViewer::sceneGraphStageLocked
+
+    Return `True` if the viewer's USD stage is locked to its current state, so
+    that it does not update when changes are made to the LOP Network. This is
+    similar to the Manual Update Mode, but only affects this viewer pane. All
+    other Houdini panes, such as the Scene Graph Tree or Scene Graph Details
+    will continue to update with new stage contents from the LOP network.
+
+::`setSceneGraphStageLocked(self, locked)`:
+    #cppname: HOM_SceneViewer::setSceneGraphStageLocked
+
+    Set the flag indicating that this viewer should not update its stage
+    contents in response to changes in the LOP Network.
+
+== Group list ==
+
+::`isGroupListVisible(self)`:
+    #cppname: HOM_SceneViewer::isGroupListVisible
+    Returns true if the group list gadget has been turned on for this viewer.
+    This function only refers to the option to show the group list when not
+    selecting groups in the viewer. In that case the group list will be
+    visible, but this function may still return False.
+
+::`setGroupListVisible(self, on)`:
+    #cppname: HOM_SceneViewer::setGroupListVisible
+    Turns on or off the group list gadget for this viewer.
+
+::`isGroupListColoringGeometry(self)`:
+    #cppname: HOM_SceneViewer::isGroupListColoringGeometry
+    Returns true if the group list gadget is configured to color geometry in
+    the viewer based on group membership or attribute value.
+
+::`setGroupListColoringGeometry(self, on)`:
+    #cppname: HOM_SceneViewer::setGroupListColoringGeometry
+    Turns on or off the group list gadget to coloring of geometry in
+    the viewer based on group membership or attribute value.
+
+::`isGroupListShowingEmptyGroups(self)`:
+    #cppname: HOM_SceneViewer::isGroupListShowingEmptyGroups
+    Returns true if the group list gadget is including empty groups in its
+    list.
+
+::`setGroupListShowingEmptyGroups(self, on)`:
+    #cppname: HOM_SceneViewer::setGroupListShowingEmptyGroups
+    Turns on or off the display of empty groups in the group list gadget.
+
+::`isGroupListShowingOnlyPreSelectedGroups(self)`:
+    #cppname: HOM_SceneViewer::isGroupListShowingOnlyPreSelectedGroups
+    Returns true if the group list is showing only groups that contain one or
+    more selected or pre-selected components.
+
+::`setGroupListShowingOnlyPreSelectedGroups(self, on)`:
+    #cppname: HOM_SceneViewer::setGroupListShowingOnlyPreSelectedGroups
+    Turns on or off the trimming of the group list to show only groups that
+    contain one or more selected or pre-selected components.
+
+::`isGroupListCondensingPathHierarchies(self)`:
+    #cppname: HOM_SceneViewer::isGroupListCondensingPathHierarchies
+    Returns true if the group list will condense the hierarchy of groups
+    defined by a string attribute representing a path.
+
+::`setGroupListCondensingPathHierarchies(self, on)`:
+    #cppname: HOM_SceneViewer::setGroupListCondensingPathHierarchies
+    Turns on or off the condensing of the hierarchy in the group list.
+    This applies to components grouped by string attributes representing
+    a path. Turning this option on can fit more information into the
+    list, but can make it harder to distinguish levels in the hierarchy.
+
+::`groupListSize(self)`:
+    #cppname: HOM_SceneViewer::groupListSize
+    Returns the width and height in inches of the group list gadget.
+
+::`setGroupListSize(self, width, height)`:
+    #cppname: HOM_SceneViewer::setGroupListSize
+    Sets the size in inches of the group list gadget.
+
+::`groupListType(self)`:
+    #cppname: HOM_SceneViewer::groupListType
+    Returns the type of component listed in the group list gadget.
+
+::`setGroupListType(self, group_list_type)`:
+    #cppname: HOM_SceneViewer::setGroupListType
+    Sets the type of component listed in the group list gadget. This can
+    be set to a specific component type or to follow the current component
+    selection type.
+
+::`groupListMask(self)`:
+    #cppname: HOM_SceneViewer::groupListMask
+    Returns true if the group list gadget has been turned on for this viewer.
+
+::`setGroupListMask(self, mask)`:
+    #cppname: HOM_SceneViewer::setGroupListMask
+    Sets the mask value in the group list gadget for this viewer. This can
+    be a filter applied to the component groups, or an attribute name (starting
+    with an @ character), or a connectivity type.
+
+
+== Memories and snapshots ==
+
+::`memories(self)` -> dict of ints to GeometryViewportSettings:
+    #cppname: HOM_SceneViewer::memories
+    #status: ni
+
+::`createMemoryFromViewport(self, viewport, number)` -> GeometryViewportSettings:
+    #cppname: HOM_SceneViewer::createMemoryFromViewport
+    #status: ni
+
+::`loadFromMemoryToViewport(self, viewport, number)`:
+    #cppname: HOM_SceneViewer::loadFromMemoryToViewport
+    #status: ni
+
+::`deleteAllMemories(self)`:
+    #cppname: HOM_SceneViewer::deleteAllMemories
+    #status: ni
+
+::`createSnapshotFromViewport(self, viewport, number)`:
+    #cppname: HOM_SceneViewer::createSnapshotFromViewport
+    #status: ni
+
+::`showSnapshot(self, number)`:
+    #cppname: HOM_SceneViewer::showSnapshot
+    #status: ni
+
+::`hideSnapshot(self, number)`:
+    #cppname: HOM_SceneViewer::hideSnapshot
+    #status: ni
+
+::`showsSnapshotsAtSourceFrame(self)`:
+    #cppname: HOM_SceneViewer::showsSnapshotsAtSourceFrame
+    #status: ni
+
+::`setShowSnapshotsAtSourceFrame(self, on)`:
+    #cppname: HOM_SceneViewer::setShowSnapshotsAtSourceFrame
+    #status: ni
+
+::`snapshotAlphaBlend(self)`:
+    #cppname: HOM_SceneViewer::snapshotAlphaBlend
+    #status: ni
+
+::`setSnapshotAlphaBlend(self, alpha)`:
+    #cppname: HOM_SceneViewer::setSnapshotAlphaBlend
+    #status: ni
+
+::`snapshotObjectMask(self)`:
+    #cppname: HOM_SceneViewer::snapshotObjectMask
+    #status: ni
+
+::`setSnapshotObjectMask(self, mask)`:
+    #cppname: HOM_SceneViewer::setSnapshotObjectMask
+    #status: ni
+
+::`showsHandlesInSnapshots(self)`:
+    #cppname: HOM_SceneViewer::showsHandlesInSnapshots
+    #status: ni
+
+::`setShowHandlesInSnapshots(self, on)`:
+    #cppname: HOM_SceneViewer::setShowHandlesInSnapshots
+    #status: ni
+
+
+== Quick renders and flipbooks ==
+
+::`render(self)`:
+    #cppname: HOM_SceneViewer::render
+    #status: ni
+
+::`renderOutput(self)`:
+    #cppname: HOM_SceneViewer::renderOutput
+    #status: ni
+
+::`setRenderOutputToBuiltIn(self, renderer)`:
+    #cppname: HOM_SceneViewer::setRenderOutputToBuiltIn
+    #status: ni
+
+::`setRenderOutputToRop(self, rop_node)`:
+    #cppname: HOM_SceneViewer::setRenderOutputToRop
+    #status: ni
+
+::`setFlipbookOptions(self, options)`:
+    #cppname: HOM_SceneViewer::setFlipbookOptions
+    #status: ni
+
+::`flipbookSettings(self)` -> [Hom:hou.FlipbookSettings]:
+    #cppname: HOM_SceneViewer::flipbookSettings
+    
+    Access to the flipbook dialog settings, which can be queried, set, or 
+    copied.
+
+::`flipbook(self, viewport=None, settings=None, open_dialog=False)`:
+    #cppname: HOM_SceneViewer::flipbook
+    
+    Capture a [flipbook|/anim/flipbook]. A flipbook creates a quick preview animation by taking consecutive screenshots of a viewport at each frame.
+    
+    Launch a flipbook for `viewport` if specified or the current viewport if
+    `viewport` is not. Optionally a [Hom:hou.FlipbookSettings] object can be passed to
+    `settings` which will override the current settings. This override will
+    only affect the current flipbook and not change the dialog settings.
+    If `open_dialog` is True, the flipbook dialog is presented to the user,
+    otherwise a flipbook is launched immediately.
+
+== Window ==
+::`qtWindow(self)` -> `QtWidgets.QWidget`:
+    #cppname: HOM_SceneViewer::qtWindow
+    
+    Create and return a new Qt Window for the scene viewer. 
+    :fig:[Image:/images/ui/3d_view_qtwindow.jpg]
+
+    The returned window is parented to the [main Qt window|Hom.hou.qt#mainWindow] and can be used for 
+    parenting a Qt widget like a dialog or a window.
+
+::`geometry(self)` -> `tuple of` int
+    #cppname: HOM_SceneViewer::geometry
+
+    Returns the position and size of the viewer in the UI space. The tuple elements are returned 
+    in viewport coordinates, relative to the lower-left corner position of the main window.
+    # `X` position (lower left)
+    # `Y` position (lower left)
+    # `Width` dimension
+    # `Height` dimension
+
+::`createFloatingViewport(self, size, pos)` -> [Hom:hou.GeometryViewport]:
+    #cppname: HOM_SceneViewer::createFloatingViewport
+
+    Creates a floating window with a new viewport inside it. If `size` (a tuple of 2 ints) is two positive values, set the size of the window, in pixels. If `pos` (a tuple of 2 ints) is not [-1,-1], set the position of the window on the screen, in screen coordinates. The returned viewport can be used to set other options on the new viewport.
+
+
+== Color Correction ==
+
+    These functions set or query the OpenColorIO settings for the viewer (see [OpenColorIO Support|/io/ocio]).
+
+::`usingOCIO(self)` -> `bool`:
+    #cppname: HOM_SceneViewer::usingOCIO
+    
+    Query if OpenColorIO is being used for color correction in the viewer.    
+
+::`setUsingOCIO(self, enable)`:
+    #cppname: HOM_SceneViewer::setUsingOCIO
+    
+    Enable or disable OpenColorIO for color correction in the viewer.    
+    
+::`setOCIODisplayView(self, display="", view="")`:
+    #cppname: HOM_SceneViewer::setOCIODisplayView
+    
+    Set the OpenColorIO display name, view name, or both. The display and view
+    together define the output colorspace for the viewer, and any number of
+    color transforms (Looks) to be performed on the linear viewport image.
+
+::`getOCIODisplay(self)` -> `str`:
+    #cppname: HOM_SceneViewer::getOCIODisplay
+    
+    Return the current OpenColorIO display used for color correction.
+
+::`getOCIOView(self)` -> `str`:
+    #cppname: HOM_SceneViewer::getOCIOView
+
+    Return the current OpenColorIO view used for color correction.
+
+
+== Toolbars ==
+
+::`showOperationBar(self,show)`:
+    #cppname: HOM_SceneViewer::showOperationBar
+    Show or hide the Operation Toolbar at the top of the viewport.
+
+::`isShowingOperationBar(self)` -> `bool`:
+    #cppname: HOM_SceneViewer::showOperationBar
+    Return True if the Operation Toolbar is shown at the top of the viewport.
+
+::`showColorCorrectionBar(self,show)`:
+    #cppname: HOM_SceneViewer::showColorCorrectionBar
+    Show or hide the Color Correct Toolbar at the bottom of the viewport.
+
+::`isShowingColorCorrectionBar(self)` -> `bool`:
+    #cppname: HOM_SceneViewer::isShowingColorCorrectionBar
+    Return True if the Color Correction Toolbar is shown at the bottom of the viewport.
+
+::`showMemoryBar(self,show)`:
+    #cppname: HOM_SceneViewer::showMemoryBar
+    Show or hide the Memory Toolbar at the bottom of the viewport.
+
+::`isShowingMemoryBar(self)` -> `bool`:
+    #cppname: HOM_SceneViewer::isShowingMemoryBar
+    Return True if the Memory Toolbar is shown at the bottom of the viewport.
+
+::`showDisplayOptionsBar(self,show)`:
+    #cppname: HOM_SceneViewer::showDisplayOptionsBar
+    Show or hide the Display Options Toolbar to the right side of the viewport.
+
+::`isShowingDisplayOptionsBar(self)` -> `bool`:
+    #cppname: HOM_SceneViewer::isShowingDisplayOptionsBar
+    Return True if the Display Options Toolbar is shown to the right side of the viewport.
+
+::`showSelectionBar(self,show)`:
+    #cppname: HOM_SceneViewer::showSelectionBar
+    Show or hide the Selection Toolbar to the left side of the viewport.
+
+::`isShowingSelectionBar(self)` -> `bool`:
+    #cppname: HOM_SceneViewer::isShowingSelectionBar
+    Return True if the Selection Toolbar is shown to the left side of the viewport.
+
+::`setIncludeColorCorrectionBar(self,on)`:
+    #cppname: HOM_SceneViewer::setIncludeColorCorrectionBar
+    Include the optional Color Correction Toolbar at the bottom of the viewport.
+
+::`includeColorCorrectionBar(self)` -> `bool`:
+    #cppname: HOM_SceneViewer::includeColorCorrectionBar
+    Return True if optional Color Correction Toolbar is included at the bottom of the viewport.
+
+::`setIncludeMemoryBar(self,on)`:
+    #cppname: HOM_SceneViewer::setIncludeMemoryBar
+    Include the optional Memory Toolbar at the bottom of the viewport.
+
+::`includeMemoryBar(self)` -> `bool`:
+    #cppname: HOM_SceneViewer::includeMemoryBar
+    Return True if optional Memory Toolbar is included at the bottom of the viewport.
+
+== Interaction ==
+
+::`runShelfTool(self, tool_name)`:
+    #cppname: HOM_SceneViewer::runShelfTool
+
+    Run the named shelf tool in the current viewport.
+
+::`displayRadialMenu(self, name)`:
+    #cppname: HOM_SceneViewer::popupRadialMenu
+
+    Launch the named radial menu in the current viewport.
+
+== Metadata ==
+
+::`isOpen(self)` -> bool:
+    #cppname: HOM_SceneViewer::isOpen
+    #status: ni
+    <!-- Note that it could be in a closed desktop. -->
+
+::`viewerType(self)` -> `hou.stateViewerType` enum value:
+    #cppname: HOM_SceneViewer::viewerType
+
+    Returns the type of the viewer, either `Scene` for a viewer looking at Objects, SOPs, or DOPs; or `SceneGraph` for a viewer looking at LOPs.
+
+::`fullName(self)` -> str:
+    #cppname: HOM_SceneViewer::fullName
+    Returns the full name of the viewer formatted as <b>desktop.name.category</b>
+    
+    {{{
+    #!python
+    # Full name of a viewer in the technical desktop looking at Objects, SOPs or DOPs 
+    Technical.panetab2.world
+    
+    # Full name of a viewer in the technical desktop looking at LOPs 
+    Technical.panetab2.solaris
+    }}}
+
+== Callbacks ==
+
+::`addEventCallback(self, callback)`:
+	#cppname: HOM_SceneViewer::addEventCallback
+	Register a Python callback to be called whenever [viewer|Hom:hou.sceneViewerEvent] and [geometry viewport|Hom:hou.geometryViewportEvent] events occur. 
+
+	`callback`:
+	    Any callable Python object that expects keyworded arguments specific to an event type. A single callback can listen to all viewer events. 	
+
+	The callback is called with a dictionary containing these items:
+	* event_type: The [viewer event|Hom:hou.geometryViewportEvent].
+	* desktop: The desktop object holding the scene viewer.
+	* viewer: The scene viewer object listening to this event.
+	
+	Extra items are available for specific events:
+
+	Item name ||
+		Description ||
+			#width: 20%
+			Events ||
+
+	`viewport` |
+		The selected viewport object |
+			`hou.sceneViewerEvent.SelectedViewportChanged`
+
+	`state_name` |
+		The state name |
+			`hou.sceneViewerEvent.BeginResize, hou.sceneViewerEvent.EndResize, hou.sceneViewerEvent.Resizing, hou.sceneViewerEvent.SizeChanged, hou.sceneViewerEvent.LayoutChanged, hou.sceneViewerEvent.ColorSchemeChanged, hou.sceneViewerEvent.ViewerActivated, hou.sceneViewerEvent.ViewerDeactivated, hou.sceneViewerEvent.ViewerTerminated, hou.sceneViewerEvent.StateInterrupted, hou.sceneViewerEvent.StateResumed, hou.sceneViewerEvent.StateEntered, hou.sceneViewerEvent.StateExited`
+
+	`volatile_state_name` |
+		The state name which is interrupting the current state or resuming the interrupted state. |
+			`hou.sceneViewerEvent.StateInterrupted, hou.sceneViewerEvent.StateResumed`
+        
+	`pref_name` |
+		Preference name |
+			`hou.sceneViewerEvent.PrefChanged`
+
+	`pref_registry_name` |
+		The registry name containing the preference.|
+			`hou.sceneViewerEvent.PrefChanged`
+
+	{{{
+	#!python
+	def onViewerCB(**kwargs):
+		event_type=kwargs['event_type']
+		desktop=kwargs['desktop']
+		viewer=kwargs['viewer']
+
+		print( "event type=",event_type )
+		print( "desktop=",desktop )
+		print( "viewer=",viewer )
+
+	curSceneViewer = [item for item in hou.ui.curDesktop().currentPaneTabs() if item.type() == hou.paneTabType.SceneViewer][0]
+	curSceneViewer.addEventCallback(onViewerCB)
+	}}}
+
+::`clearEventCallbacks(self)`:
+    #cppname: HOM_SceneViewer::clearEventCallbacks
+    Remove all Python callbacks that have been registered with [Hom:hou.sceneViewerEvent#addEventCallback].      
+
+::`removeEventCallback(self,callback)`:
+    #cppname: HOM_SceneViewer::removeEventCallback
+    Remove a specific Python callback that have been registered with [Hom:hou.sceneViewerEvent#addEventCallback].
+
+::`eventCallbacks(self)` -> `tuple` of callbacks:
+    #cppname: HOM_SceneViewer::eventCallbacks
+    Return a tuple of all the Python callbacks that have been registered with [Hom:hou.sceneViewerEvent#addEventCallback].
+
+
+    
+

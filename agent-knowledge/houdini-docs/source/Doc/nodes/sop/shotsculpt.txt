@@ -1,0 +1,369 @@
+= Shot Sculpt =
+
+#type: node
+#context: sop
+#internal: shotsculpt::2.0
+#icon: SOP/shotsculpt
+#version: 2.0
+#since: 21.0
+
+#tags:
+
+= Shot Sculpt =
+
+"""Interactive tool for creating and managing time-based deformations."""
+
+This tool allows you to create geometric deformations and manage how they change/blend across time. 
+The viewport state for this node grants access to the full set of brushes from the Sculpt SOP, allowing you to interactively sculpt your deformations.
+
+[Image:/images/nodes/sop/shotsculpt_overview.png]
+
+== Poses and Clips ==
+    The main interface for this tool is the __Shot Sculpt Pane__- an editor that organizes your deformations within a timeline. 
+    Sculpt edits are saved as __Poses__, each of which is assigned to a single frame. 
+    __Poses__ represent snapshots of what the resulting geometry should look like at that frame, and can be thought of as keyframes that represent a shape/deformation.
+
+    [Image:/images/nodes/sop/shotsculpt_clipoverview.png]
+
+    __Clips__ act as the main container for __Poses__. 
+    A __Clip__ can house more than one, and across the frame range between adjacent __Poses__, the left-most __Pose__ will blend into the right-most. 
+    __Clips__ also have designated frame ranges before and after the first and last __Pose__, allowing control over how they ease in and out, respectively.
+
+    NOTE:
+        [Image:/images/nodes/sop/shotsculpt_clipoutput.png]
+        Each __Clip__ will impose one deformation upon your input geometry. This deformation will always be some linear combination of the shapes associated with the __Poses__ within this __Clip__. 
+
+    At the __Clip__ level, you can specify the reference frame that your deformations should be applied within. 
+    There are options for __World Space__, __Tangent Space__, and __Joint Space__. Note that for __Joint Space__ to function, the input geometry must have a `boneCapture` attribute, and you must provide an __Animated Pose__.
+
+== Tracks ==
+    __Tracks__ are an organizational tool, allowing you to group your __Clips__ together. 
+    There is also an animatable float parameter at the __Track__ level, whose value weights the overall deformation a __Clip__ will impose.
+
+    Track Types:
+        - __Sculpt Tracks__ grant access to the full set of brushes from the Sculpt SOP, allowing the interactive manipulation of point positions that become baked into __Poses__. 
+        - __Mask Tracks__ constrain your viewport interaction to the __Attribute Paint__ brush, which paints a point float attribute on your geometry. The values of this attribute are also baked into __Poses__ and thus interpolate across time. This attribute is present on the output geometry, allowing you to drive downstream effects with a time-dependent point attribute.
+        
+        :video:
+            #src: /videos/shotsculpt_blendshapetrack.mp4
+        - __Blendshape Tracks__ require the specification of a __Blendshape Target__, which can be any geometry with the same point count as the geometry you are Shot Sculpting. They are identical to __Mask Tracks__ in that your viewport interaction is constrained to the __Attribute Paint__ brush. But rather than being present on the output geometry, the attribute values are used directly to blend points between their current positions, and their corresponding positions within the __Blendshape Target__.
+
+== How Shot Sculpt Works ==
+
+There is an invisible Stash parameter on this node, called __deformation_stash__. This detail contains one packed primitive per __Pose__ that exists within the node. Each packed primitive represents the shape/deformation this __Pose__ is associated with.
+
+Accessing Shapes:
+    Note that throughout Shot Sculpt’s implementation, geometry is processed as clusters as a performance optimization. As such, each shape is stored as a subset of the clusters representing the input geometry. 
+    
+    Unpacking an entry in the __deformation_stash__ will yield this subset of clusters representing a __Pose’s__ shape- each cluster is a packed primitive itself. Unpacking these clusters and merging them will yield an overestimate of the sculpted shape, and if you blast any points whose `diff` attribute is `{0, 0, 0}`, you will get the minimal representation of it.
+    
+    The `_idx` attribute on points within clusters maps them to their original point number within the input geometry. Once clusters are unpacked and merged, any points with matching `_idx` values should be fused if a continuous surface is desired.
+
+Cooking Process:
+    Shot Sculpt first determines which __Clips__ the playhead is currently intersecting with, encoding this data within a dictionary attribute where each entry represents a __Clip__ that should impose a deformation.
+    
+    We iterate over each entry, and for each, identify the shapes within the __deformation_stash__ we must unpack, and apply the appropriate linear combination of these shapes upon the input geometry.
+
+    __Clips__ are applied in their __Track__ order, and within a __Track__, we use the __Clip__ order from left-to-right (using the __Clip’s__ left-edge).
+
+== Tips ==
+
+- When sculpting while the __Track Weight__ is below 1, the internally recorded deformation will be a magnified version of your sculpt edit. Such that when the __Track Weight__ is then applied to lessen your deformation’s presence, the post-processed result in the viewport matches the shape you had just sculpted. 
+
+  If you later increase the __Track Weight__, you will see the magnified version of your shape. If this is undesired, try using the __Blend To Rest__ Viewport Slider to lessen the deformation's presence, the result of which will propagate to what is recorded internally.
+
+Options for Non-Sculpted Deformations:
+    - Although the main agent available for creating deformations is the Sculpt SOP, there may be certain edits that are unfeasible to produce via sculpting. There are two options for introducing deformations coming from other SOPs into the Shot Sculpt interpolation scheme— __Blendshape Tracks__ and __Imported Poses__
+
+    NOTE:
+        A main distinction between __Blendshape Tracks__ and __Imported Poses__ is the lifetime of Shot Sculpt's dependency on the SOP providing the edit.
+
+        Blendshape Tracks:
+            Within __Blendshape Tracks__, the painted attribute's values are used to interpolate point positions between their current values, and their corresponding values within the __Blendshape Target__. This interpolation occurs dynamically, each time Shot Sculpt cooks. 
+            
+            This means that any changes made to the __Blendshape Target__ will propagate to the __Blendshape Track__'s resulting deformation, even after __Clips__ and __Poses__ have been created. Further, moving a __Clip__ within a __Blendshape Track__ will indeed query point positions within the __Blendshape Target__ across the __Clip__'s new frame range. This also means that __Blendshape Targets__ will cook whenever Shot Sculpt cooks, potentially hindering performance.
+
+        Imported Poses:
+            Conversely, when importing a __Pose__, the shape diff between Shot Sculpt's input and the import target is only computed at the time this acion takes place, and is thus static. 
+            
+            Future edits to the import target will not propagate to Shot Sculpt, and moving __Clips__ will not recompute the shape diff across the new frame range. Effectively, the imported deformation is understood internally as if you had manually sculpted it.
+
+Reference Frames:
+    - Once the __Animated Pose__ and `boneCapture` attribute have been provided, any existing deformations will still be unable to use __Joint Space__. Only future edits will have this capability.
+
+    - __Tangent Space__ may perform poorly around areas where geometry creases, potentially resulting in artifacts such as interpenetration. The best alternative is to use __Joint Space__, but if an __Animated Pose__ is unavailable, __Blendshape Tracks__ are another option. 
+    
+      For example, say you used the Smooth Brush on a character's armpit, and the deformation is not translating well in __Tangent Space__ across adjacent frames. A __Blendshape Track__ whose __Blendshape Target__ is the Smooth SOP will replicate this, but will eliminate __Tangent Space's__ artifacts by querying the smoothed point positions at every frame rather than transforming 3D displacements.
+
+Rest Poses:
+    - __Rest Poses__ are identical to __Poses__, but are not associated with any deformation. These act as a way to specify frames within a __Clip’s__ interpolation scheme, towards which adjacent __Poses__ should blend out. 
+    
+      You can think of __Clips__ as being automatically delimited by __Rest Poses__, allowing the first and last __Poses__ to ease in and out, respectively. 
+
+Custom Blend Curves:
+    - As of now, there is no means of managing custom blend curves across a __Clip's__ __Frames In__, __Frames Out__, or a __Poses's__ __Blend To Next__. Although there are multiple preset curves that can be selected from, if you require more intricate control, the best option would be to set the Clip's __Blend In__ and __Blend Out__ to __Hold__, and animate the __Track Weight__ manually. 
+
+@parameters
+
+== General ==
+
+Selected Track:
+    #id: selectedtrack
+
+    The currently selected __Track__. 
+    Any edits created through viewport interactions will be assigned to a __Pose__ within this __Track__. 
+    Similarly, pasting copied objects, importing __Poses__, and the creation of __Rest Poses__ all apply to the __Selected Track__.
+
+Create Rest Pose:
+    #id: createrestpose
+
+    Creates a __Rest Pose__ at the playhead within the __Selected Track__. 
+    If the playhead is intersecting an existing __Clip__, the __Rest Pose__ will be appended to it. 
+    Otherwise, a new __Clip__ will be created. If the playhead is intersecting an existing __Pose__, the __Rest Pose__ will replace it.
+
+    NOTE:
+        A __Rest Pose__ is identical to any other __Pose__, but is not associated with a deformation. 
+        These act as a way to specify frames within a __Clip’s__ interpolation scheme, towards which adjacent __Poses__ should blend out.
+
+Import Pose:
+    #id: importpose
+
+    Allows the importing of deformations created outside the Shot Sculpt node. Clicking this button will open a Node Picker dialogue. 
+    Upon selecting a SOP whose geometry has the same point count as Shot Sculpt’s input geometry, the shape diff between the two will be inserted as a __Pose__, at the playhead and within the __Selected Track__.
+
+    If the playhead is intersecting an existing __Clip__, the __Imported Pose__ will be appended to it. 
+    Otherwise, a new __Clip__ will be created. If the playhead is intersecting an existing __Pose__, the __Imported Pose__ will replace it.
+
+    NOTE:
+        This introduces a means of employing Shot Sculpt’s interpolation scheme to manage deformations that are unfeasible/undesirable to create with the Sculpt SOP’s set of brushes.
+
+~~~~ Color Visualization ~~~~
+    #id: colorvisualization
+    Mode:
+        #id: colormode
+        Colors are assigned at the __Track__, __Clip__, and __Pose__ level.
+        This menu allows the specification of how deformations being applied upon your geometry should be colored in the viewport. 
+        The colors of entities within the __Shot Sculpt Pane__ will also align with the option selected from this menu. 
+
+        Track Color: 
+            All deformations will be colored using their corresponding __Track's__ color.
+
+        Clip Color: 
+            All deformations will be colored using their corresponding __Clip’s__ color.
+
+        Pose Color: 
+            Each deformation will be colored using its __Pose__ color. Across the frame range between adjacent __Poses__, the left-most's color will blend into the right-most’s color.
+
+    Selected Track:
+        #id: selectedtrackcolor
+        This toggle specifies whether deformations resulting from the currently __Selected Track__ should appear colored in the viewport.
+
+    Other Tracks:
+        #id: othertrackscolor
+        This toggle specifies whether deformations resulting from currently unselected __Tracks__ should appear colored in the viewport.
+
+~~~~ Track Parameters ~~~~
+    #id: trackparameters
+    Enable:
+        #id: trackenable
+        This toggle specifies whether deformations resulting from this __Track__ should be applied upon your geometry.
+
+    Name:
+        #id: trackname
+        Allows you to give your __Track__ a title. There is no requirement for uniqueness amongst __Track__ names.
+
+    Color:
+        #id: trackcolor
+        The color associated with this __Track__.
+
+    Type:
+        #id: tracktype
+        The type of this __Track__. Please see the above section describing __Track Types__.
+
+        NOTE:
+            __Poses__ created within __Sculpt Tracks__ are understood to manipulate point positions, and if moved to __Blendshape Tracks__ or __Mask Tracks__, will result in an error state and thus won’t be applied upon your geometry. 
+            Similarly, __Poses__ created within __Blendshape Tracks__ or __Mask Tracks__ cannot be moved to __Sculpt Tracks__. 
+            However, __Poses__ within __Blendshape Tracks__ and __Mask Tracks__ can be interchanged.
+
+        NOTE:
+            Within __Blendshape Tracks__ and __Mask Tracks__, when the playhead intersects a region of __Clip__ overlap, the maximum attribute value per-point will be used, no matter which __Clip__ it results from.
+
+    Locked:
+        #id: tracklocked
+        This toggle specifies whether this __Track__ should be locked. Locked __Tracks__ cannot be edited, meaning any viewport interaction done while a locked __Track__ is selected will be rejected. 
+        Similarly, pasting copied objects, importing __Poses__, and the creation of __Rest Poses__ will all be rejected if the __Selected Track__ is locked.
+
+    Weight:
+        #id: trackweight
+        A float parameter whose value weights all deformations on this __Track__, as well as their associated colors within the viewport.
+
+        NOTE:
+            When sculpting while the __Weight__ is below 1, the internally recorded deformation will be a magnified version of your sculpt edit. 
+            Such that when the __Weight__ is then applied to lessen your deformation’s presence, the post-processed result in the viewport matches the shape you had just sculpted. 
+            
+            If you later increase the __Weight__, you will see the magnified version of your shape. If this is undesired, try using the __Blend To Rest__ Viewport Slider to lessen the deformation's presence.
+
+~~~~ Clip Parameters ~~~~
+    #id: clipparameters
+    Name:
+        Allows you to give your __Clip__ a title. There is no requirement for uniqueness amongst __Clip__ names.
+
+    Color:
+        The color associated with this __Clip__.
+
+    Blend In:
+        This menu allows specification of the curve that is used to blend in the first __Pose__ within this __Clip__. 
+        The function is evaluated across a specific number of frames preceding the first __Pose__, specified by __Frames In__, and the resulting value is used to weight the first __Pose__.
+
+        Linear:
+            [Image:/images/nodes/sop/shotsculpt_linear.png]
+
+        Hold:
+            [Image:/images/nodes/sop/shotsculpt_hold.png]
+
+        Smooth:
+            [Image:/images/nodes/sop/shotsculpt_smooth.png]
+
+        Ease In:
+            [Image:/images/nodes/sop/shotsculpt_easein.png]
+
+        Ease Out:
+            [Image:/images/nodes/sop/shotsculpt_easeout.png]
+
+    Blend Out:
+        This menu allows specification of the curve that is used to blend out the last __Pose__ within this __Clip__. 
+
+        The function is evaluated across a specific number of frames following the last __Pose__, specified by __Frames Out__, and the resulting value is used to weight the last __Pose__.
+
+        The menu options are identical to those within the __Blend In__ parameter.
+
+    Frames In:
+        The number of frames preceding the first __Pose__ over which __Blend In__ will be applied.
+
+    Frames Out:
+        The number of frames following the last __Pose__ over which __Blend Out__ will be applied.
+
+    Edit Reference Frame:
+        Determines the space within which sculpt edits will be applied at other frames. 
+
+        When a sculpt edit is captured, the per-point 3D displacements are relative to the geometry’s state at that frame. 
+        As such, when applying this deformation upon adjacent frames, you may want the 3D displacements to be transformed to achieve more consistent results.
+
+        NOTE:
+            No matter what reference frame you are using, when your playhead lies directly upon a __Pose__, its associated 3D displacement will remain untransformed.
+
+        World Space:
+            The delta remains untransformed
+
+        Tangent Space:
+            The delta is transformed by the change that occurred to a point’s tangent plane/normal vector.
+
+            NOTE:
+                Tangent Space may perform poorly around areas where geometry creases, potentially resulting in artifacts such as interpenetration. 
+                The normal data in these regions can be highly volatile, and unreliable to act as the basis for transforming 3D displacements.
+
+        Joint Space:
+            The delta is transformed by the change that occurred to a point’s associated joints.
+            
+            NOTE:
+                To use __Joint Space__, the input geometry must have a `boneCapture` attribute, and you must provide an __Animated Pose__.
+                Upon providing this data, any existing deformations will still be unable to use __Joint Space__. Only future edits will have this capability.
+
+        NOTE:
+
+            Comparing World and Tangent Space:
+                :video:
+                    #src: /videos/shotsculpt_worldtangent.mp4
+
+            Comparing Tangent and Joint Space:
+                :video:
+                    #src: /videos/shotsculpt_tangentjoint.mp4
+
+
+~~~~ Pose Parameters ~~~~
+    #id: poseparameters
+    Blend To Next:
+        This menu allows specification of the curve that is used to blend in the next __Pose__ within this __Clip__. 
+
+        This menu will be disabled for the last __Pose__ within a __Clip__ (applicable to __Clips__ with only one __Pose__), as it is the __Blend Out__ parameter at the __Clip__ level that dictates how the last __Pose__ eases out.
+
+        The menu options are identical to those within the __Blend In__ parameter at the __Clip__ level, with the exception of __Hold__, which is unavailable in the __Blend To Next__ menu.
+
+    Sculpt Frame:
+        The frame that this __Pose__ is assigned to. When the playhead is on this frame, the associated shape will be weighted at 100%.
+
+    Color:
+        The color associated with this __Pose__.
+
+        NOTE:
+            This parameter is hidden for __Rest Poses__, which are colored white.
+
+    Jump to Frame:
+        When pressed, the playhead will jump to this __Pose’s__ __Sculpt Frame__.
+
+== Sculpt ==
+
+This tab contains the full set of parameters from the Sculpt SOP.
+Please see [Sculpt's Help Card|https://www.sidefx.com/docs/houdini/nodes/sop/sculpt.html] for more information on the Sculpt parameters.
+
+== Defaults ==
+
+This tab contains certain parameters that exist within the __Track__, __Clip__, and __Pose__ multiparms. 
+Here, you may set preferred default values that will apply to any newly created objects.
+
+Tracks:
+    #id: trackdefaults
+
+    __Type__
+
+Clips:
+    #id: clipdefaults
+
+    __Blend In__, __Blend Out__, __Frames In__, __Frames Out__, __Edit Reference Frame__
+
+Poses:
+    #id: posedefaults
+
+    __Blend To Next__
+
+@miscellaneous
+
+== Viewport Sliders ==
+
+    #id: viewportsliders
+
+    These viewport sliders can be used on any frame and are similar to the sliders in the Animation Toolbar, but adjusted for Shot Sculpting.
+
+    Each slider will create a __Pose__ at the current frame, within the __Selected Track__. If a __Pose__ already exists at this frame, it will be replaced.
+    For each slider, the value acts as a blend weight between a source and a target.
+
+    Bias From Current:
+        __Source:__ The geometry at the current frame
+
+        __Target:__ An adjacent __Pose__. When the value is positive, it is the following __Pose__ in the timeline. When the value is negative, it is the preceding __Pose__.
+
+    Bias From Rest:
+        __Source:__ A __Rest Pose__
+
+        __Target:__ An adjacent __Pose__. When the value is positive, it is the following __Pose__ in the timeline. When the value is negative, it is the preceding __Pose__.
+
+    Blend To Rest:
+        __Source:__ The geometry at the current frame
+
+        __Target:__ A __Rest Pose__
+
+@inputs
+
+Geometry to Deform:
+    The geometry to perform Shot Sculpting upon.
+
+    NOTE:
+        To have the reference frame for a sculpt edit be in __Joint Space__, the geometry to deform must contain the `boneCapture` point attribute.
+
+Animated Pose:
+    The geometry's __Animated Pose__. Only required if you intend to use __Joint Space__ as the reference frame for a sculpt edit.
+
+@outputs
+
+Deformed Geometry:
+    The input geometry with all deformations applied on top.

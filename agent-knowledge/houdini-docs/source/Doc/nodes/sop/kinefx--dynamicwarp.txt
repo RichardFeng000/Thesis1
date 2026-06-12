@@ -1,0 +1,252 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: dynamicwarp
+#icon: SOP/kinefx-dynamicwarp
+#tags: animation
+#since: 18.5
+
+= Dynamic Warp =
+
+"""Dynamically Time-warps the first input (the Source) using the second input
+(the Reference) as a reference."""
+
+This SOP provides animators with two methods of dynamically altering the playback speed of a
+motion capture clip.
+Both of these methods use a second motion capture clip as a reference and try to make the
+motions of the source clip as similar to the motions of the reference as possible.
+
+This node is meant to be used in tandem with skeleton animation
+(eg. from [FbxAnimImport|kinefx--fbxanimimport], [FbxCharacterImport|kinefx--fbxcharacterimport],
+[MocapImport|kinefx--mocapimport], etc) and the [MapPoints SOP|kinefx--mappoints].
+
+When __Warp Method__ is set to "Synchronize Entire Clip", the node attempts to synchronize the source
+animation with the reference animation.
+It does this by comparing the poses in each frame of the animations to determine how similar
+a frame of one animation is to a frame in the other.
+It then warps the source so that the sequence of the source frames is most similar to the sequence
+of reference frames.
+This method works best when the two animations are similar to begin with.
+For example, it would be excellent at warping two walk animations so that they walk in stride.
+
+This method is based upon the Dynamic Time Warp algorithm.
+
+When __Warp Method__ is set to "Create Similar Motions", the node attempts to warp each motion in the
+source to be similar to some motion in the reference.
+In addition, it lets the you define the length of the output animation.
+To highlight some of what this method can do well, a few examples are:
+
+* If you have a reference animation that is a single punch animation and a source that has many,
+it will warp the speed of each punch in the source to match the speed of the reference punch.
+
+* If you have a walk animation that you use as both the source and the reference,
+it will make each step take the same amount of time.
+
+* If you shorten the clip length using a single animation as both the source and the reference,
+it will maintain the natural timing of each motion while accelerating periods of inactivity.
+
+This method is based upon the Guided Time Warp algorithm.
+
+You can map the joints of the source to the joints of the reference in two different ways.
+One is to map using the name attribute and the other is to use the [MapPoints SOP|kinefx--mappoints].
+
+@parameters
+
+== Inputs ==
+
+These parameters are used to interpret a mapping between the source and the reference which was defined by the [MapPoints SOP|kinefx--mappoints].
+    
+Mapping Method:
+    #id: mappingmethod
+
+    The method used to determine a mapping between the points of the source and the reference.
+
+    Mapping Attribute:
+        An attribute created by a [Map Points SOP|kinefx--mappoints] will be used to map the joints.
+
+    Match By Attribute:
+        An attribute in the source and the reference that will be used to map the joints.
+
+
+Mapping Attribute:
+    #id: mappingattrib
+
+    The name of the mapping attribute which was created by a [Map Points SOP|kinefx--mappoints].
+
+    This parameter is only available when __Mapping Method__ is set to "Match By Attribute".
+
+Reference Attribute:
+    #id: attribtomatch
+
+    The name of the attribute in the source and the reference that will be used to map the joints.
+
+    This parameter is only available when __Mapping Method__ is set to "Match By Attribute".
+
+~~~
+
+These parameters are used to interpret the source and the reference.
+
+Locomotion Node:
+    #id: locomotionnode
+
+    The mapped node that controls the locomotion of the object (the node that has the translation channels that moves it forwards in space).
+
+    This defaults to the first option if the entered value does not exist.
+
+    If disabled, no node is treated as the locomotion node.
+
+Sample Rate:
+    #id: samplerate
+
+    The rate at which to sample the reference and the source for use in the warping algorithms. 
+
+Source Range:
+    #id: srcrange
+
+    The clip range of the source in seconds. If disabled, the `cliprange` detail attribute of the source will be used.
+
+Reference Range:
+    #id: refrange
+
+    Defines the clip range of the reference in seconds. If disabled, the `cliprange` detail attribute of the reference will be used.
+
+== MotionClip == (motionclipssection)
+
+    These parameters are used to define whether the input geometries should be treated as MotionClips and determine which attributes from the input MotionClips become animated on the output MotionClip.
+    
+    For more details on what distinguishes an animated attribute from a rest attribute, see the __Attributes__ folder on the [MotionClip Evaluate SOP|kinefx--motionclipevaluate].
+
+    TIP:
+        To maintain the attributes which were previously animated without adding any additional attributes to the poses, toggle __Repack Attributes__ on, clear __Rest Attributes__, and set __Animated Attributes__ to `*`.
+
+        Theses are the default values for these parameters.
+    
+    Use Motion Clip:
+        #id: usemotionclip
+    
+        When on, the node's inputs will be treated as MotionClips and the output will be a MotionClip.
+    
+        MotionClips are created by the [MotionClip SOP|kinefx--motionclip] node.
+
+    Repack Attributes:
+            #id: repackattribs
+
+            When enabled, the attributes defined by the __Rest Attributes__ and __Animated Attributes__ patterns will be evaluated from the input MotionClips and packed into the output MotionClip's poses.
+            This will result in all of these attributes becoming animated attributes on the output MotionClip.
+
+    Rest Attributes:
+        #id: restattribs
+
+        The attributes that should be unpacked from the rest pose of each input MotionClip.
+        All attributes that match this pattern will become animated attributes on the output MotionClip.
+
+    Animated Attributes:
+        #id: animattribs
+
+        The attributes that should be evaluated from the animated poses of the input MotionClips.
+        All attributes that match this pattern will remain animated on the output MotionClip.
+
+== Warp ==
+
+These parameters are used to alter the settings of the warping methods.
+    
+Warp Method:
+    #id: warpmethod
+        
+    Determines which method will be used to warp the source animation to the reference animation.
+
+    Synchronize Entire Clip:
+        The source will be warped so that it is synchronized with the reference. For this method, the reference is treated as a looping animation.
+    
+    Create Similar Motions:
+        The each motion of the source will be warped so that it appears similar to some motion in the reference.
+    
+Max Step:
+    #id: dynamicmaxstep
+    
+    Bounds the maximum playback speed of the warp.
+    
+Max Stall:
+    #id: maxstall
+    
+    Bounds the maximum amount by which the animation can be slowed down.
+    
+    This parameter is only available when __Warp Method__ is set to _Synchronize Entire Clip_.
+    
+Scale Source Length:
+    Multiplies the length of the source before warping begins.
+    
+    This parameter must be greater than 1 if you wish to slow down sections of the source using the "Create Similar Motions" method.
+    
+    This parameter is only available when __Warp Method__ is set to _Create Similar Motions_.
+    
+Nearest Neighbors:
+    #id: knn
+    
+    The number of motions in the reference each motion in the source will be matched to.
+    
+    This parameter is only available when __Warp Method__ is set to _Create Similar Motions_.
+    
+Output Length:
+    #id: ouputlengthtype
+    
+    Determines how the length of the output is specified.
+    
+    By Time:
+        The length of the warp is specified in seconds.
+    
+    By Frame:
+        The length of the warp is specified in frames.
+    
+    By Length Scale:
+        The length of the warp is specified as a multiple of the length of the source.
+    
+    Optimize Length:
+        The length of the warp is determined by the "Create Similar Motions" method. This will attempt to find the best possible warp from the source to the reference.
+    
+        This parameter is only available when __Warp Method__ is set to _Create Similar Motions_.
+    
+Seconds:
+    #id: seconds
+    
+    The length of the output in seconds.
+    
+    This parameter is only available when __Output Length__ is set to _By Time_.
+    
+Frames:
+    #id: frames
+    
+    The length of the output in frames.
+    
+    This parameter is only available when __Output Length__ is set to _By Frame_.
+    
+Length Scale:
+    #id: lengthscale
+    
+    The length of the output specified as a multiple of the source length.
+    
+    This parameter is only available when __Output Length__ is set to _By Length Scale_.
+        
+:include common#common:
+
+@inputs
+
+Source Skeleton or MotionClip:
+    This input is the source animation.
+
+Reference Skeleton or MotionClip:
+    This input is the reference animation.
+
+@outputs
+
+Skeleton or MotionClip:
+    The animation on the first input with the results of the warp applied.
+
+@related
+    - [Node:chop/dynamicwarp]
+    - [Node:sop/kinefx--fbxanimimport]
+    - [Node:sop/kinefx--fbxcharacterimport]
+    - [Node:sop/kinefx--mocapimport]
+    - [Node:sop/kinefx--mappoints]
+    - [Node:sop/kinefx--motionclip]
+

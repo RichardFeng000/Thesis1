@@ -1,0 +1,95 @@
+#type:     node
+#context:  cop
+#internal: maskfromcurves
+#icon:     COP/maskfromcurves
+#since:    21.0
+
+= Mask from Curves =
+
+"""Creates a mask from 2D curves."""
+
+This node closes the provided curves and renders them into a black and white mask. The curves can be polygon, Bezier, or NURBS and are automatically converted.
+
+@parameters
+
+Output Type:
+    #id: output
+
+    The output type.
+    
+    Mask:
+        Output a mask with white inside the curves and black outside the curves.
+        
+    SDF:
+        Output the distance from the closed curves as a signed distance field (SDF).
+    
+Blur:
+    #id: doblur
+
+    Applies a postprocess blur to the mask output that softens the edges.
+    
+Units:
+    #id: blurunits
+
+    The units to use for blurring the mask.
+    
+    Image:
+        Specify the blur in [image space|/copernicus/spaces].
+        
+    Pixels:
+        Specify the blur in absolute pixels.
+    
+Size:
+    #id: blursize, blursize_pixel
+    
+    The size of the mask blur in image space or pixels, which the __Units__ parameter determines. 
+
+Conversion Quality:
+    #id: quality
+
+    How well to convert NURBs and Bezier into polygons. Higher values result in smoother conversions but require more time.
+    
+Resample:
+    #id: doresample
+
+    Resamples the incoming polygons so they have equal-spaced points. This can reduce dense geometry or add smoothness to low resolution curves.
+    
+Segment Length:
+    #id: resample_length
+
+    The size in world space to resample each edge of the input curves.
+    
+Treat Polygons As:
+    #id: treatpolysas
+
+    Set the new points along an implicit curve. Refining a polygon normally has little effect on the smoothness of the curve since the new points lie on the edges.
+    
+    Straight Edges:
+        New points lie along the original curve's edges.
+        
+    Subdivision Curves:
+        New points treat the original curves as control points of a B-spline.
+        
+    Interpolating Curves:
+        New points follow a B-spline that interpolates the original points. This helps keep the size of the curve, but might introduce overshoots and oscillations.
+    
+@inputs
+    size_ref:
+        The layer onto which to render the curves. If the curves aren't on the layer directly, they're projected by the layer's camera.
+
+    curves:
+        The geometry with the curves to rasterize. If the curves are open, the node first closes them.
+
+@outputs
+    mask:
+        The layer with a black and white mask of the rendered curves or with an SDF that stores the distance to the curves. This is set by the __Output Type__ parameter.
+
+    id:
+        The ID layer that stores which curve number contributed to the pixel. `-1` is used where no curve contributed.
+        
+        NOTE:
+            The __Blur__ parameter may have non-zero mask values with no IDs.
+
+@related
+- [Node:cop/rasterizecurves]
+- [Node:cop/rasterizegeo]

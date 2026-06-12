@@ -1,0 +1,477 @@
+= Attribute Noise =
+
+#type:     node
+#context:  sop
+#internal: attribnoise::2.0
+#icon:     SOP/attribnoise
+#version:  2.0
+#since:    18.5
+
+"""Adds or generates noise in geometry attributes."""
+
+
+== Overview ==
+
+The Attribute Noise SOP provides a simple interface for quickly adding coherent noise
+to `float` and `vector` attributes, without needing to create VOP networks or write VEX code. All of the models provided by the [Unified Noise VOP|Node:vop/unifiednoise] can be
+used with this node. 
+
+TIP:
+    While this node has a simple and straightforward interface, the following nodes might allow for a finer control over modifying common attributes such as: `pscale`, `life`, `variant`, `v`, and `N`.
+  
+    * [Attribute Adjust Float|Node:sop/attribadjustfloat]
+    * [Attribute Adjust Integer|Node:sop/attribadjustinteger]
+    * [Attribute Adjust Vector|Node:sop/attribadjustvector]
+
+
+== Tips and notes ==
+
+* If an attribute exists, you can overwrite or combine the noise with the current values according to the __Operation__ parameter. If an attribute doesn't exist, this node will create it.
+
+
+@parameters
+
+~~~ General ~~~
+
+Group:
+    #id: group
+
+    The subset of the input geometry to apply the modifications to. Leave this blank to affect all elements.  The type of the group is controlled by the __Attribute Class__ parameter.
+
+Blend:
+    #id: blendweight
+    Blends between the incoming attribute and the output attribute value. A blend of `0` means that no adjustment takes place: the incoming attribute value is the output value. Likewise, a value of `1` will output the adjusted value, ignoring the initial value. Blending can be done either by uniform value (__Constant__) or by value of the __Blend Attribute__ (when the menu on the right of this parameter is set to __Use Attribute__).
+
+Blend Attribute:
+    #id: blendattrib
+    A float attribute between the range `0` to `1` to use as blend value. This attribute must be present on the appropriate elements (as set by __Attribute Class__). A blend value of `0` means that no adjustment takes place: the incoming attribute value is the output value. Likewise, a value of `1` will output the adjusted value, ignoring the initial value.
+
+Attribute Type:
+    #id: attribtype
+
+    Choose whether the attributes are float attributes or vector attributes. The node will switch to generate 1D or 3D noise according to this choice.
+
+Attribute Names:
+    #id: attribs
+
+    The name of the attribute to generate noise into. The class of attribute (such as point, face, or vertex) is controlled by the __Attribute Class__ parameter. If the attribute does not exist, this node will create it. You can specify a space-separated list of names to add noise to multiple attributes at once.
+
+Component Scope:
+    #id: componentscope
+
+    When the attributes are vector attributes, specifies which vector components will be changed by this node. This filter applies as the last step on the adjustment value generation and it is useful to limit the dimension of the noise.
+
+Attribute Class:
+    #id: class
+    
+    The level at which to look for/create the listed attributes: detail (whole geometry), primitives (faces), points, or vertices.
+   
+Noise Along Vector:
+    #id: displace
+    
+    When the attributes are vector attributes, and the checkbox is on, the direction of the noise will be controlled by the __Vector Attribute__ parameter and the noise will change the length of this vector. This is useful when you need to displace geometry along it's normal direction. 
+
+Vector Attribute:
+    #id: displaceattrib
+
+    The attribute to use to specify the direction of the generated noise when __Noise Along Vector__ is enabled. By default it will displace the geometry along it's normal vector. 
+
+~~~ Noise Range ~~~
+
+Range Values:
+    #id: noiserange
+
+    How to compute the minimum and maximum noise values. This menu lets you quickly set up common ranges (from zero to N, or from -N to N).
+
+    Positive:
+        From 0 to the __Amplitude__ value.
+
+    Zero Centered:
+        From negative __Amplitude__ to positive __Amplitude__.
+
+    Min/Max: 
+        Explicitly set __Min Value__ and __Max Value__.
+
+        Min Value ||
+            Max Value || 
+                Custom Range || 
+        0 |            
+            1 |
+                0 to 1
+        5 |            
+            10 |
+                5 to 10
+        -5 |            
+            7 |
+                -5 to 7
+
+    Negative:
+        From negative __Amplitude__ to 0 value.
+
+    Min + Range Length:
+        The range contains all values between __Min Value__ and __Min Value + Range Length__. For instance, if __Min Value__ is `2` and __Range Length__ is `5`, the minimum and maximum limits of the range will be `2` and `7`, respectively.
+
+        Min Value ||
+            Range Length || 
+                Custom Range || 
+        0 |            
+            1 |
+                0 to 1
+        5 |            
+            10 |
+                5 to 15
+        -5 |            
+            7 |
+                -5 to 2
+
+    Middle ± Range Length:
+        The range contains all values between __Middle Value - Range Length__ and __Middle Value + Range Length__. For instance, if __Middle Value__ is `8` and __Range Length__ is `4`, the minimum and maximum limits of the range will be `4` and `12`, respectively.
+        
+        Middle Value ||
+            Range Length || 
+                Custom Range || 
+        0 |            
+            1 |
+                -1 to 1
+        5 |            
+            5 |
+                0 to 10
+        -5 |            
+            7 |
+                -12 to 2
+
+        NOTE:
+            Behavior in this mode is different from __Middle ± Range Length__ on
+            the attribute adjust nodes, where the resultant interval spans from
+            __Middle Value - Range Length / 2__ to
+            __Middle Value + Range Length / 2__.
+
+Operation:
+    #id: operation
+
+    How to combine the generated noise with an existing attribute value. If the target attribute does not exist on the input geometry, this menu is ignored.
+
+    Set Initial:
+        If the attribute doesn't exist, set its value. If the attribute does already exist, don't modify it.
+
+    Set Always:
+        Overwrite any existing value.
+
+    Add:
+        Add the generated noise value to the existing value.
+
+    Subtract:
+        Subtract the generated noise value from the existing value.
+
+    Multiply:
+        Multiply the generated noise value by the existing value.
+
+    Minimum:
+        Use the lower of the generated noise value and the existing value.
+        
+    Maximum:
+        Use the higher of the generated noise value and the existing value.
+    
+Amplitude:
+    #id: amplitude
+    #also: amplitudev
+
+    When __Range Values__ is __Positive Values__, the generated noise is from 0 to this value. When __Range Values__ is __Negative Values__, the generated noise is from the negative of this value to 0 value. When __Range__ is __Zero Centered Values__, the generated noise is from negative this value to positive this value.
+
+    When __Attribute Type__ is __Vector__, click the [Smallicon:BUTTONS/decompose_transforms] Per Component button for separate amplitudes along each axis.
+     
+Amplitude Scale:
+    #id: amplitudescalev
+
+    When __Attribute Type__ is __Vector__ and you turn on the [Smallicon:BUTTONS/decompose_transforms] Per Component button, this lets you scale the __Amplitude__ separately across each axis.
+
+Min Value:
+    #id: rangeminv
+    
+    When __Range Values__ is __Min/Max__, the lower limit of the range.
+
+    When __Attribute Type__ is __Vector__, click the [Smallicon:BUTTONS/decompose_transforms] Per Component button for separate minimums along each axis.
+    
+Min Value Scale:
+    #id: rangeminscalev
+    
+    When __Attribute Type__ is __Vector__, __Range Values__ is __Min/Max__, and you turn on the [Smallicon:BUTTONS/decompose_transforms] Per Component button, this lets you scale the __Min Value__ separately across each axis.
+
+Max Value:
+    #id: rangemaxv     
+    
+    When __Range Values__ is __Min/Max__, the higher limit of the range.
+
+    When __Attribute Type__ is __Vector__, click the [Smallicon:BUTTONS/decompose_transforms] Per Component button for separate minimums along each axis.
+
+Max Value Scale:
+    #id: rangemaxscalev
+    
+    When __Attribute Type__ is __Vector__, __Range Values__ is __Min/Max__, and you turn on the [Smallicon:BUTTONS/decompose_transforms] Per Component button, this lets you scale the __Max Value__ separately across each axis.
+
+Middle Value:
+    #id: midvaluev
+    When __Range Values__ is __Middle ± Range Length__, this value lies in the center of the custom range. 
+
+    When __Attribute Type__ is __Vector__, click the [Smallicon:BUTTONS/decompose_transforms] Per Component button for separate middle values along each axis.
+    
+Middle Value Scale:
+    #id: midvaluescalev
+
+    When __Attribute Type__ is __Vector__, __Range Values__ is __Middle ± Range Length__, and you turn on the [Smallicon:BUTTONS/decompose_transforms] Per Component button, this lets you scale the __Middle Value__ separately across each axis.
+
+Range Length:
+    #id: rangevaluev
+
+    When __Range Values__ is __Min + Range Length__ or __Middle ± Range Length__, sets the length of the custom range.
+
+    When __Attribute Type__ is __Vector__, click the [Smallicon:BUTTONS/decompose_transforms] Per Component button for separate the range along each axis.
+
+Range Length Scale:
+    #id: rangevaluescalev
+
+    When __Attribute Type__ is __Vector__, __Range Values__ is __Min + Range Length__ or __Middle ± Range Length__, and you turn on the [Smallicon:BUTTONS/decompose_transforms] Per Component button, this lets you scale the __Range Length__ separately across each axis.
+
+Output Raw Value:
+    #id: outputraw
+
+    When this is on, the distribution of values is non-uniform, being more likely to fall near the center of the range than the edges. When this is off, values have a more uniform distribution across the range.
+
+    This example shows noise where the __Element Size__ is animated. The left side has this parameter on, the right side has this parameter off.
+
+    :video:
+        #src: /videos/sop/fitted_values.mp4
+
+Enable Remap Ramp:
+    #id: enableremap
+
+    Turn this on to shape the output of the noise with a ramp.
+    
+Remap Ramp:
+    #id: remapramp
+
+    When __Enable Remap Ramp__ is on, this ramp lets you control the output of the noise function. The horizontal axis represents the range (minimum on the left, maximum on the right). The vertical axis represents the number to output when the noise function generates that point within the range.
+
+    The default ramp (diagonal from bottom-left to top-right) outputs each number "as itself".
+
+~~~ Value Correction ~~~
+
+    :include /nodes/vop/cloudnoise#bias:
+
+    :include /nodes/vop/cloudnoise#gain:
+    
+    :include /nodes/vop/cloudnoise#gamma:
+    
+    :include /nodes/vop/cloudnoise#contrast:
+
+~~ Noise Pattern ~~
+
+Noise Type:
+    #id: basis
+    #contentfrom: /nodes/vop/unifiednoise#basis
+    Perlin Cloud:
+        Generates perlin noise based cloud pattern influenced by the __Distortion__ parameter.
+	
+	Perlin noise with __Distortion__ set to -1 (left) and +1 (right):
+        :compare_images:
+            #image1: /images/nodes/vop/cloudnoise_perlin_posd.png
+            #image2: /images/nodes/vop/cloudnoise_perlin_negd.png
+
+    Simplex Cloud:
+        Generates simplex noise based cloud pattern influenced by the __Distortion__ parameter. Simplex noise similar to Perlin, but the noise lattice is on a tetrahedral mesh rather than a grid.  This can avoid the grid patterns often visible in Perlin noise.
+
+        Simplex noise with __Distortion__ set to -1 (left) and +1 (right):
+        :compare_images:
+            #image1: /images/nodes/vop/cloudnoise_simplex_posd.png
+            #image2: /images/nodes/vop/cloudnoise_simplex_negd.png
+
+    Fast Simplex Cloud:
+        Generates fast simplex noise based cloud pattern influenced by the __Distortion__ parameter. This simplex noise function uses a different lattice structure and a cheaper accumulation method.
+	
+        Simplex noise with __Distortion__ set to -1 (left) and +1 (right):
+        :compare_images:
+            #image1: /images/nodes/vop/cloudnoise_fast_simplex_posd.png
+            #image2: /images/nodes/vop/cloudnoise_fast_simplex_negd.png
+   
+Location Attribute:
+    #id: locationattrib
+
+    The node generates values for each element by sampling a noise field at the location specified by this vector attribute on the incoming geometry. If this is `P` (point position, the default), the points of the geometry will appear to swim through the noise. If you want the noise to "stick" to the points, you can copy the initial point positions into a `rest` attribute and use that attribute here instead.
+
+Element Size:
+    #id: elementsize
+
+    Uniform scale of elements in the noise.
+
+    Click the [Smallicon:BUTTONS/decompose_transforms] Per Component button for separate scales along each axis.
+
+    :video:
+        #src: /videos/vop/unoise_frequency.mp4
+ 
+Element Scale:
+    #id: elementscale
+    
+    When you turn on the [Smallicon:BUTTONS/decompose_transforms] Per Component button, this lets you scale the __Element Size__ separately across each axis.
+
+Offset:
+    #id: offset
+
+    Offset within the evaluated noise field (added to each axis). If you have the general noise effect you want, but want to get a different set of values for a different look, try changing the offset.
+
+    You can animate the noise using an expression such as `$T * 0.25` here. This is faster to compute than __Animate Noise__, but gives the visual effect of "panning" across the noise field, which may or may not be acceptable.
+
+    Click the [Smallicon:BUTTONS/decompose_transforms] Per Component button for separate additional offsets along each axis.
+    
+    :video:
+        #src: /videos/vop/unoise_offset.mp4
+   
+Offset:
+    #id: offsetv
+    
+    When you turn on the [Smallicon:BUTTONS/decompose_transforms] Per Component button, this lets you add the a separate offset along each axis.
+
+Use VEXpression:
+    #id: usenoiseexpression
+
+    Turn this checkbox on to use a VEXpression to override parameters based on arbitrary attribute values.
+
+VEX Expression:
+    #id: noiseexpression
+
+    A VEX expression that can [override noise parameters|/vex/snippets#parameters] based on arbitrary attributes on the geometry. The comments in the default snippet (and the "Pass Through" preset in the menu to the right of the editor) show which parameters you can override, currently `pos`, `elementsize`, and `offset`.
+    
+    For instance, you can use `pos += v@noise_offset;` to offset the sampling
+    location by the value of each element's `noise_offset` vector attribute. As
+    another example, using `pos = v@noise_offset;` will overwrite the incoming
+    value with the `noise_offset` attribute: this is effectively the same as
+    using `noise_offset` as the __Location Attribute__.
+
+
+~~~ Animation ~~~
+    #id: linkanimation
+     
+    Animate Noise:
+        #id: animated
+
+        Vary the generated noise with time. Some noise types do not support this feature.
+    
+        Applying animation this way on geometries with millions of element count is slower to compute than using expressions such as `$T * 0.25` in the __Offset__ parameter to "pan" across the noise field. 
+        
+    Pulse Duration:
+        #id: pulseduration
+
+        When __Animated Noise__ is on, this controls the rate of change of the noise pattern.
+
+
+~~~ Fractal ~~~
+    #id: linkfractal
+        
+    The fractal controls let you add additional fractal noise on top of the output of the basic noise type.
+    
+    :include /nodes/vop/unifiednoise#fractal:
+    
+    The following parameters are available when Fractal type is anything except __None__.        
+        
+    :include /nodes/vop/unifiednoise#oct:
+    
+    :include /nodes/vop/unifiednoise#lac:
+    
+    :include /nodes/vop/unifiednoise#rough:
+
+
+~~~ Warping ~~~
+    #id: linkwarping
+
+    __Lattice Warp__ and __Gradient Warp__ are two methods for adding "fractal-ness" to the basic noises by warping the noise space.
+    
+    Lattice Warp:
+        #id: disp
+    
+        Adds "stringiness" or "wiriness" to standard noise.
+    
+        :video:
+            #src: /videos/vop/unoise_lattice_warp.mp4
+    
+    Lattice Warp Size:
+        #id: dispesize
+    
+        Controls base feature size of the generated noise. The value applies to each axis.
+        
+    Gradient Warp:
+        #id: gflow
+    
+        Widens the peaks or valleys of the noise output.
+    
+        :video:
+            #src: /videos/vop/unoise_gradient_warp.mp4
+    
+    Accumulate Lattice Warp:
+        #id: accuml
+    
+        Accumulates the warp for each iteration (octave) of added fractal noise. This can add interesting smudgy effects when used in images, and interesting landmarks when used for terrain.
+    
+    Accumulate Gradient Warp:
+        #id: accumg
+    
+        Accumulates the warp for each iteration (octave) of added fractal noise.
+    
+:include /nodes/vop/unifiednoise#flowrot:
+
+:include /nodes/vop/cloudnoise#distort:
+
+:include /nodes/vop/cloudnoise#stretch:
+
+:include /nodes/vop/cloudnoise#droop:
+
+:include /nodes/vop/cloudnoise#droopdir:
+    
+~~~ Worley Details ~~~
+    #id: linkworleydetails
+    
+    :include /nodes/vop/cloudnoise#doworleydetails:
+    
+    :include /nodes/vop/cloudnoise#worleyblend:
+    
+    :include /nodes/vop/cloudnoise#worleyerosion:
+    
+    :include /nodes/vop/cloudnoise#worleyelementsizescale:
+
+~~ Post-Process ~~
+
+Enable Minimum:
+    #id: doclampmin
+    
+    Clamp the lower end of the generated noise values.
+
+Minimum:
+    #id: clampminvalue
+    
+    When the checkbox is on, clamp values so they are never less than this value, after noise is applied. For vector attributes, the node applies this minimum to all components.
+
+Enable Maximum:
+    #id: doclampmax
+    
+    Clamp the higher end of the generated noise values.
+
+Maximum:
+    #id: clampmaxvalue
+    
+    When the checkbox is on, clamp values so they are never greater than this value, after noise is applied. For vector attributes, the node applies this maximum to all components.
+
+Make Vectors Unit Length:
+    #id: normalize
+
+    When the __Attribute Type__ is __Vector__, turn this on to normalize the output values so they all have the same length (`1`).
+
+Recompute Normals:
+    #id: updatenmls
+
+    Recomputes normals, if they exist.
+
+
+@related
+
+- [Attribute Adjust Float|Node:sop/attribadjustfloat]
+- [Attribute Adjust Integer|Node:sop/attribadjustinteger]
+- [Attribute Adjust Vector|Node:sop/attribadjustvector]
+- [Attribute Randomize|Node:sop/attribrandomize]

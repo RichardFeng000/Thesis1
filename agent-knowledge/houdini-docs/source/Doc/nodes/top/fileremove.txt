@@ -1,0 +1,77 @@
+= File Remove =
+
+#type:      node
+#context:   top
+#internal:  fileremove
+#icon:      TOP/fileremove
+#since: 17.5
+
+"""Deletes a file at a specified path."""
+
+TIP:
+    You may want to avoid using destructive file operations such as move/rename and remove. They can make files appear to be missing, triggering the dependency system to do extra work. They can also make it harder to debug the network after it runs if intermediate files are not where they were.
+
+
+@parameters
+
+:include processor_common#pdg_workitemgeneraton:
+
+Remove During
+    #id: pdg_cooktype
+
+    When to remove the files.
+
+    Generate:
+	The file(s) will be removed during the work item generation stage.
+
+    Cook (In-Process):
+	The file(s) will be removed during the cook and within the graph cooking process.
+
+~~~~ Source ~~~~
+File:
+    How do decide what file(s) to delete:
+
+    Custom File Path:
+        Set the path to the file to delete in the __File Path__ parameter.
+
+    Upstream Output Files:
+        Delete any file paths in the `output` attributes of incoming work items if they have the given [file tag|/tops/filetags].
+
+File Path:
+    #id: filepath
+
+    When __File__ is "Custom File Path", the path to the file to delete.
+
+File Tag:
+    #id: sourcetag
+
+    When __File__ is "Upstream Output Files", delete paths in the `output` attributes of incoming work items if they have this [file tag|/tops/filetags].
+
+~~~~ Operation ~~~~
+
+Set Output To:
+    #id: workitemoutputs
+
+    Sets the outputs for the node's work items.
+
+    All Input Files:
+        All inputs of the work item will be copied to its outputs.
+
+    Deleted Files:
+        Files that are deleted by the node will be set as outputs on the work item.
+
+    Extant Input Files:
+        All inputs of the work item that are not deleted by the node will be set as outputs on the work item.
+
+    None:
+	No output files are added to the node
+
+Ignore Errors:
+    #id: ignoreerrors
+
+    If this is off (the default), the node continues even if trying to remove a file causes an error (for example, if the file path does not exist). If this is on, if trying to remove a file causes an error, the node will error.
+
+Dry Run:
+    #id: dryrun
+
+    Turn this on to prevent the node from actually deleting any files. This is useful for testing what will be deleted. Turn on __Set Deleted Files as Output__ so you can see the files that would have been deleted in the `output` attributes of the outgoing work items.

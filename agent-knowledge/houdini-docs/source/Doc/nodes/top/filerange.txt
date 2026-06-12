@@ -1,0 +1,91 @@
+= File Range =
+
+#type:      node
+#context:   top
+#internal:  filerange
+#icon:      TOP/filerange
+#since: 18.0
+
+"""Creates a range of work items based on files that match a certain pattern."""
+
+This node generates a work item for a range of frames based on a [file pattern|#pattern].
+
+For example, if the __Frame Range__ parameter is set to 1,10,1 and the __Pattern__ parameter is set to `$HIP/render/$HIPNAME.$OS.$F4.exr`, then the node would generate up to 10 work items.
+
+Whenever this node is asked to generate items, like when it cooks or when you ask nodes to pre-generate static items, the node checks if the pattern matches different files from the last cook and if the modification times have changed on any files. If the answer is yes, then the node updates the changed items and marks them dirty. So when the directory contents change, usually only the changed items need to be recooked.
+
+@top_attributes
+
+::`directory`:
+    #type: string
+
+    The directory containing the matched file.
+
+::`extension`:
+    #type: string
+
+    The extension of the file associated with the work item.
+
+::`filename`:
+    #type: string
+
+    The name of the file including the extension.
+
+::`exists`:
+    #type: int
+
+    When __Missing Files__ is set to __Create Work Items__, this attribute is added and set to `1` if the file exists and `0` if it does not.
+
+@parameters
+
+:include processor_common#pdg_workitemgeneration:
+
+~~~~ File ~~~~
+Frame Range:
+    #id: range
+
+    The start, end, and step size of the frame range to generate.
+
+File Pattern:
+    #id: pattern
+
+    Specifies the pattern for the node to match file paths against. 
+
+    __File Pattern__ allows wildcards such as `?` (match any character), `*` (match any string of characters), and `[abc]` (match any one of the characters inside the square brackets). For example, `*.png` matches any file that ends with `.png`. `$F`, `$FF`, `$F4` are also supported.
+
+~~~~ Operation ~~~~
+
+Missing Files:
+    #id: missingfiles
+
+    What to do when a file is _not_ matched.
+
+    Ignore:
+        Do not generate work items for missing files.
+
+    Set Node Error:
+        Sets an error on the node.
+
+    Create Work Items:
+        Creates a work item for the missing file and sets an attribute indicating that it is missing.
+
+File Exists Attribute:
+    #id: existsattr
+
+    The name of the `Int` attribute to be added to work items. The value is `1` if the file exists and `0` if it does not. 
+
+Output File Tag:
+    #id: resultdatatag
+
+    When on, the node assigns this [file tag|/tops/filetags] to the output file paths. When off, the node guesses appropriate file tags based on filename extensions.
+
+Copy File(s) to Working Directory:
+    #id: copyfiles
+
+    Indicates that the globbed files should be copied from their source location to the scheduler's working directory when this work item cooks. 
+
+    Enabling this toggle sets the [Py:pdg.attribFlag#Transfer] attribute flag on the work item's output file list. 
+
+@related
+- [Node:top/filepattern]
+- [Node:top/filecopy]

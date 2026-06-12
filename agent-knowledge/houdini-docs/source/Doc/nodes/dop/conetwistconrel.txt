@@ -1,0 +1,249 @@
+#type: node
+#context: dop
+#internal: conetwistconrel
+#icon: DOP/rbdconetwistconstraint
+#since: 12.0
+
+= Cone Twist Constraint Relationship =
+
+The Cone Twist Constraint Relationship DOP is one of several constraint
+relationship data types. These constraint relationships are attached as
+subdata to a [Constraint DOP|Node:dop/constraint] node to control the
+relationship between the Anchor nodes attached to the Constraint.
+
+A Cone Twist Constraint Relationship is similar to a [Hard Constraint
+Relationship|Node:dop/hardconrel], but specifies an elliptical cone
+within which rotation may take place. The cone is described by
+specifying a maximum rotation on each axis.
+
+This constraint type is currently only supported by the [Bullet solver|Node:dop/bulletrbdsolver].
+
+@parameters
+== Data Options ==
+
+Enable Soft Constraint:
+    #id: enablesoft
+    When enabled, the position limits, rotation limits, and motor target are treated as [soft constraints|Node:dop/bulletsoftconrel] with individual __Stiffness__ and __Damping Ratio__ parameters.
+    This is primarily useful for following an animated __Target Rotation__ or __Target Position__ in a spring-like manner (e.g. for a ragdoll with target animation), but also allows the position or rotation limits to behave as softer boundaries by decreasing their stiffness.
+
+~~~ Rotation Limits ~~~
+
+    Max Twist:
+        #id: max_twist
+        The maximum twist in degrees.
+
+    Max Out Rotation:
+        #id: max_out_rotation
+        The maximum rotation from side to side in degrees.
+
+    Max Up Rotation:
+        #id: max_up_rotation
+        The maximum rotation up or down in degrees.
+
+    Softness:
+        #id: softness
+        Once an angle is greater than softness * the maximum
+        angle, the constraint begins to take effect. Lowering
+        the value of softness softens the constraint boundaries.
+
+    Allow Initial Violation of Limits:
+        #id: computeinitialerror
+        If the rotation limits are initially violated, the limits will not be enforced but further rotation will be prevented.
+        This allows the objects to naturally move back within the rotation limits, instead of introducing sudden motion at the beginning of the simulation.
+
+    Constraint Force Mixing:
+        #id: cfm
+        Increase this to make the constraint spongier, and potentially increase the stability of the simulation.
+        The angular component of the constraint may be violated by an amount proportional to the force required to re-establish the constraint, times this parameter.
+
+    Bias Factor:
+        #id: bias_factor
+        The rate at which the constraint corrects errors in orientation.
+        A value of 1 will ensure that the constraint is always obeyed.
+        It is recommended to keep bias between 0.2 and 0.5.
+
+    Relaxation Factor:
+        #id: relaxation_factor
+        The rate at which the angular velocity is changed by the
+        constraint. A low value means the constraint will modify
+        the velocities slowly, leaving the boundaries appearing
+        softer.
+
+    Angular Limit Stiffness:
+        #id: angularlimitstiffness
+        Specifies the strength of the force that attempts to enforce rotation limits.
+        This value is equivalent to the [frequency of a spring|Node:dop/bulletsoftconrel#angularstiffness].
+
+    Angular Limit Damping Ratio:
+        #id: angularlimitdampingratio
+        Specifies how much damping is applied to the motion when enforcing rotation limits.
+        This value is equivalent to the [damping ratio of a spring|Node:dop/bulletsoftconrel#angulardampingratio].
+        A value of 0 specifies no damping, and a value of 1 provides just enough damping to prevent oscillation.
+        Values between 0 and 1 allow oscillation (with some damping), and values greater than 1 provide increasingly damped motion that has no oscillation.
+
+~~~ Translation Limits ~~~
+
+    Twist Translation Range:
+        #id: twisttranslationrange
+        Specifies the minimum and maximum translation of the constrained object along the __Goal Twist Axis__.
+
+    Out Translation Range:
+        #id: outtranslationrange
+        Specifies the minimum and maximum translation of the constrained object along the __Goal Out Axis__.
+
+    Up Translation Range:
+        #id: uptranslationrange
+        Specifies the minimum and maximum translation of the constrained object along the __Goal Up Axis__.
+
+    Position CFM:
+        #id: positioncfm
+        Increase this to make the constraint spongier, and potentially increase the stability of the simulation.
+        The position component of the constraint may be violated by an amount proportional to the force required to re-establish the constraint, times this parameter.
+
+    Position ERP:
+        #id: positionerp
+        Specifies what proportion of the position error will be fixed during the next simulation step.
+        A value between 0.1 and 0.8 is recommended for most simulation.
+
+    Position Limit Stiffness:
+        #id: positionlimitstiffness
+        Specifies the strength of the force that attempts to enforce position limits.
+        This value is equivalent to the [frequency of a spring|Node:dop/bulletsoftconrel#stiffness].
+
+    Position Limit Damping Ratio:
+        #id: positionlimitdampingratio
+        Specifies how much damping is applied to the motion when enforcing position limits.
+        This value is equivalent to the [damping ratio of a spring|Node:dop/bulletsoftconrel#dampingratio].
+        A value of 0 specifies no damping, and a value of 1 provides just enough damping to prevent oscillation.
+        Values between 0 and 1 allow oscillation (with some damping), and values greater than 1 provide increasingly damped motion that has no oscillation.
+
+~~~ Anchors ~~~
+
+    Goal Twist Axis:
+        #id: goal_twist_axis
+        The goal direction of the cone.  Defaults to the X axis.
+
+    Goal Up Axis:
+        #id: goal_up_axis
+        The goal direction of the up axis. Defaults to the Y axis.
+        This should be perpendicular to the twist axis. The out
+        axis is calculated as the cross product of the twist
+        and up axes.
+
+    Constrained Twist Axis:
+        #id: constrained_twist_axis
+        The initial twist axis of the constrained object.
+
+    Constrained Up Axis:
+        #id: constrained_up_axis
+        The initial up axis of the constrained object. This should be
+        perpendicular to the constrained twist axis.
+
+~~~ Motor ~~~
+
+    Enable Motor:
+        #id: motor_enabled
+        If enabled, the constraint will attempt to also guide the constrained object to a target orientation and position within the rotation limits.
+
+    Target Current Pose:
+        #id: motor_targetcurrentpose
+        The target position and orientation will continually be set to the current relative transform, similar to [plasticity|Node:dop/bulletsoftconrel#enableplasticity].
+        This can be used to add resistance to changes in the relative orientation (controlled by the __Target Angular Stiffness__ or __Max Impulse__) when there isn't a specific target.
+
+    Target Rotation:
+        #id: motor_targetr
+        Specifies the target orientation (relative to the goal anchor) that the motor should attempt to achieve.
+
+    Target Position:
+        #id: motor_targetp
+        Specifies the target position (in the space of the goal anchor) that the motor should attempt to achieve.
+        This position is in the local space of the goal anchor, where X is the __Goal Twist Axis__, Y is the __Goal Out Axis__, and Z is the __Goal Up Axis__.
+
+    Use Previous Target:
+        #id: motor_hastargetprev
+        Optionally specifies the motor target at the beginning of the timestep.
+        The solver will interpolate the motor target at each substep for more accurate behavior when the motor target is animated.
+
+    Initial Target Rotation:
+        #id: motor_targetprevr
+        Specifies the __Target Rotation__ at the beginning of the timestep.
+
+    Initial Target Position:
+        #id: motor_targetprevp
+        Specifies the __Target Position__ at the beginning of the timestep.
+
+    Ignore Mass:
+        #id: motor_normalizemaximpulse
+        Factors out the mass of the objects when setting the __Max Impulse__ for the constraint.
+        This makes it simpler to set up motors with a similar strength for different pairs of objects.
+
+    Max Impulse:
+        #id: motor_maximpulse
+        Specifies the maximum impulse that the constraint solver can apply to achieve the __Motor Target__.
+        Larger values will cause the motor to be stronger.
+
+    Correction Time:
+        #id: motor_erp
+        Specifies how gradually the constraint attempts to correct deviations from the __Motor Target__.
+
+    Constraint Force Mixing:
+        #id: motor_cfm
+        Increasing this value makes the motor component of the constraint softer.
+        A small positive value can increase the stability of the simulation.
+
+    Target Angular Stiffness:
+        #id: motor_targetangularstiffness
+        Specifies the strength of the force that attempts to match the motor target orientation.
+
+        This value is equivalent to the [frequency of a spring|Node:dop/bulletsoftconrel#stiffness].
+
+    Target Angular Damping Ratio:
+        #id: motor_targetangulardampingratio
+        Specifies how much damping is applied to the motion when matching the motor target orientation.
+        A value of 0 specifies no damping, and a value of 1 provides just enough damping to prevent oscillation.
+        Values between 0 and 1 allow oscillation (with some damping), and values greater than 1 provide increasingly damped motion that has no oscillation.
+
+        This value is equivalent to the [damping ratio of a spring|Node:dop/bulletsoftconrel#dampingratio].
+
+    Target Position Stiffness:
+        #id: motor_targetpositionstiffness
+        Specifies the strength of the force that attempts to match the motor target position.
+
+        This value is equivalent to the [frequency of a spring|Node:dop/bulletsoftconrel#stiffness].
+
+    Target Position Damping Ratio:
+        #id: motor_targetpositiondampingratio
+        Specifies how much damping is applied to the motion when matching the motor target position.
+        A value of 0 specifies no damping, and a value of 1 provides just enough damping to prevent oscillation.
+        Values between 0 and 1 allow oscillation (with some damping), and values greater than 1 provide increasingly damped motion that has no oscillation.
+
+        This value is equivalent to the [damping ratio of a spring|Node:dop/bulletsoftconrel#dampingratio].
+
+:include standard_bulletconstraint_parm#bulletSolverParms/:
+
+== Guide Options ==
+
+:include standard_conetwistconrelguide_parms:
+
+:include standard_data_parms:
+
+@inputs
+:include standard_data_inputs:
+
+@outputs
+:include standard_data_outputs:
+
+@locals
+:include standard_data_locals:
+
+:include standard_locals:
+
+
+@related
+- [Node:dop/constraint]
+- [Node:dop/hardconrel]
+- [Node:dop/noconrel]
+- [Node:dop/twostateconrel]
+- [Node:dop/sliderconrel]
+- [Node:dop/springconrel]
+

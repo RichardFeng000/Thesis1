@@ -1,0 +1,215 @@
+= Draw Mode =
+#type: node
+#context: lop
+#internal: drawmode
+#icon: LOP/drawmode
+#group: usdassets
+#since: 20.5
+
+"""Sets draw mode properties on USD model assets."""
+
+This node adds Draw Mode properties to USD Model Assets. Different draw modes can be used to optimize viewport geometry in heavy scenes, and provide some level of visualization even for unloaded payloads.
+
+:col:
+    :fig: [Image:/images/nodes/lop/drawmode_boundingbox.png]
+        """Bounding Box"""
+:col:
+    :fig: [Image:/images/nodes/lop/drawmode_fullgeometry.png]
+        """Full Geometry"""
+:col:
+    :fig: [Image:/images/nodes/lop/drawmode_originaxes.png]
+        """Origin Axes"""
+:col:
+    :fig: [Image:/images/nodes/lop/drawmode_texturecards_box.png]
+        """Texture Cards: Box"""
+:col:
+    :fig: [Image:/images/nodes/lop/drawmode_texturecards_cross.png]
+        """Texture Cards: Cross"""
+
+* The first input is for your USD model assets with correctly configured model kind. USD requires this, which can be setup manually, or using the [Component Builder|/solaris/component_builder].
+
+* Use this node right after a [Component Geometry LOP|Node:lop/componentgeometry], or inside a [Component Material LOP|Node:lop/componentmaterial]. This allows you to setup texture cards and draw modes that are controlled by the geometry or material variants.
+
+* Correct extents/extentsHint attributes are also important.
+
+* The second input can provide lights or other settings to further customize the texture cards.
+
+* Having two texture cards on each axis only works well for __Card Geometry__ set to __Box__.
+
+@parameters
+
+~~~ Frame Range/Subframes ~~~
+
+:include _sampling#sampling_block/:
+
+:include _sampling#subframe_sampling_block/:
+
+~~~
+
+:include _primpattern:
+
+Kind:
+    #id: kind
+
+    See [Kinds and the model hierarchy|/solaris/glossary#kind] for an explanation of kinds and how they should be used. To maintain a proper model hierarchy, you should apply a kind to any prim whose descendants contain geometry.
+
+    None:
+        Mark this prim as not having a kind.
+
+    Assembly:
+        Mark this prim as an "important" group of models (for example, if a prop is made up of smaller moving parts, the top level of the prop would be an Assembly, and the sub-parts would be Groups and/or Components).
+
+    Group:
+        Mark this prim as a group of models.
+
+    Component:
+        Mark this prim as a Leaf model.
+
+    Sub-component:
+        Mark this prim as a subordinate part under a Component model.
+
+Fix Kind Hierarchy:
+    #id: fixkindhierarchy
+
+    Set the kind of all parents of the selected prims so that the hierarchy is correct. Primarily this makes sure all parents of component or group have a kind of assembly or group.
+
+Set Extents:
+    #id: extents
+
+    Compute any missing `extents` or `extentsHint` attributes. This information is needed to draw the cards and bounds at the correct size for those draw modes.
+
+        Primitives Missing Extents:
+                Only primitives in the pattern which can meaningfully have an `extents` or `extentHints` attribute, and which do not already have this attribute will calculate and set an extent value.
+
+        All Primitives:
+                All primitives in the pattern which can meaningfully have an `extents` or `extentHints` attribute will calculate and set an extent value.
+
+Apply Draw Mode On This Primitive:
+    #id: applydrawmode
+
+    Indicates that this prim should be drawn according to the draw mode set on this prim or one of its ancestors. Component prims and prims with unloaded payloads are the normal locations where the draw mode is applied. This attribute allows any other primitive (that is part of a valid model hierarchy) to be the point in the scene graph where the chosen draw mode is applied.
+
+Draw Mode:
+    #id: drawmode
+
+    Controls how the renderer draws geometry under this prim. These options allow you to replace extremely heavy geometry in the viewer with faster, cheaper alternatives. Descendants of this prim will inherit this setting unless they change it.
+
+    NOTE:
+        You can easily switch the draw mode of primitives in the scene using the controls in the [Scene Graph Tree pane|/ref/panes/scenegraphtree]. The controls in the pane modify an in-memory "view layer" that is not saved to disk, so they are more useful for working interactively. This parameter should not be set here as it will interfere with these controls, however it is useful to temporarily set it to configure the cards.
+
+    Full Geometry:
+            Force the geometry to be drawn normally, ignoring any value set on a parent.
+
+    Origin Axes:
+        Instead of drawing the geometry, draw a "jack" (three lines along the X, Y, and Z axes) aligned to the geometry's local space, at its local origin.
+
+    Bounding Box:
+        Instead of drawing the geometry, draw a world-space-aligned box representing the bounding box of the geometry.
+
+    Textured Cards:
+        Draws rectangular polygons with optional textures within or around the bounding box of this primitive. A variety of other attributes are used to control the appearance of these cards. They may be drawn as a bounding box, or as three cards that meet at the origin. The texture maps for each of the six visible card faces are also controlled though attributes.
+
+Draw Mode Color:
+    #id: drawmodecolor
+
+    Color to draw __Origin Axis__, __Bounding Box__, or if all the card textures are missing
+
+~~~ Texture Cards ~~~
+
+Card Geometry:
+    #id: cardgeometry
+
+    If __Draw Mode__ is chosen, what kind of cards to draw.
+
+    Cross:
+        Draw the texture cards parallel with the box sides and intersecting at the center of the extents
+
+    Box:
+        Draw a box the size of the extents with the cards as the sides
+
+    From Texture:
+        Use the `worldtoscreen` metadata of the texture to place the cards at any orientation. Houdini cannot generate these textures.
+
++X Texture:
+    Texture to draw on the +X side of the box or cross. If missing the -X texture is mirrored. If both are missing then YZ plane is not drawn. This parameter can be animated.
+
+-X Texture:
+    Texture to draw on the -X side of the box or cross. If missing the +X texture is mirrored. If both are missing then YZ plane is not drawn. This parameter can be animated.
+
++Y Texture:
+    Texture to draw on the +Y side of the box or cross. If missing the -Y texture is mirrored. If both are missing then XZ plane is not drawn. This parameter can be animated.
+
+-Y Texture:
+    Texture to draw on the -Y side of the box or cross. If missing the +Y texture is mirrored. If both are missing then XZ plane is not drawn. This parameter can be animated.
+
++Z Texture:
+    Texture to draw on the +Z side of the box or cross. If missing the -Z texture is mirrored. If both are missing then XY plane is not drawn. This parameter can be animated.
+
+-Z Texture:
+    Texture to draw on the -Z side of the box or cross. If missing the +Z texture is mirrored. If both are missing then XY plane is not drawn. This parameter can be animated.
+
+~~~ Render Card Options ~~~
+
+This node can setup cameras to render texture cards for you.
+    
+Render Texture Cards:
+    Renders the selected texture card axes.
+
+Cancel:
+    Stops any in-progress renders.
+
+Reset:
+    Resets the in-progress renders.
+
+Renderer:
+    #id: renderer
+
+    List of available render delegates.
+
+Maximum Image Size:
+    #id: maxres
+
+    Maximum width or height of the texture card images.
+
+~~~ Dome Light ~~~
+
+    Intensity:
+        #id: domelightintensity
+
+        The intensity of the dome light.
+
+    Color:
+        #id: domelightcolor
+
+        Sets the color of the dome light.
+
+    Texture:
+        #id: domelighttexture
+
+        Optional HDR for rendering texture cards.
+
+~~~ Top Light ~~~
+
+    A distant light pointed down the Y-Axis by default.
+
+    Intensity:
+        #id: toplightintensity
+
+        The intensity of the top light.
+
+    Color:
+        #id: toplightcolor
+
+        Sets the color of the top light.
+
+    Rotate:
+        #id: toplightrotate
+
+        Control the rotation of the top light.
+
+~~~ Scheduling ~~~
+
+    Custom Scheduler:
+        #id: topscheduler
+
+        Choose a different PDG Scheduler for running the render jobs. Defaults to the local scheduler.

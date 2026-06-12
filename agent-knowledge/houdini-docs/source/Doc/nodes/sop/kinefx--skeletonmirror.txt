@@ -1,0 +1,135 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: skeletonmirror
+#icon: SOP/kinefx-skeletonmirror
+#tags: character, joints
+#since: 18.5
+
+= Skeleton Mirror =
+
+"""Modifies an input skeleton by duplicating joints across a mirror plane."""
+
+This node duplicates a set of points on the input skeleton in a mirrored fashion. For example, you could create half a skeleton using the [Skeleton SOP|Node:sop/kinefx--skeleton] and use this node to procedurally create the other half. 
+
+@parameters
+
+Group:
+    #id: group
+    The points to duplicate and mirror. Supports the standard Houdini [group syntax|/model/groups#manual], for example:
+
+    * `@name=*_l*` mirrors all points with `_l` in their name
+
+    * `@P.x<0.01` mirrors all points with x-coordinates less than 0.01
+
+~~~ Attributes ~~~
+
+    Point Mirror Attribute:
+        #id: mirrorptattrib
+        The name of the created attribute that contains the mirroring information. This is a dictionary attribute with the following key-value pairs:
+        
+        * `reference`: Its value is either `ptnum` or the name of the attribute to reference (for example, `name`).
+
+        * `value`: If `reference` is `ptnum`, this is the point number of the mirrored point. Otherwise, this is the value of the attribute specified in the `reference` key.
+
+        * `flipaxes`: An integer value that stores how the points are mirrored (__By Scale__ or __By Rotation__)
+
+    Reference Attribute:
+        #id: refattrib
+        The attribute used by downstream operations for matching the mirrored points. This attribute is stored as the value of the `reference` key in the __Point Mirror Attribute__ dictionary. If left blank, the point number is used.
+
+    Attributes To Mirror:
+        #id: transformattribs
+        A list of point attributes in the input geometry to transform when the mirrored points are created. The attributes are transformed consistently with the mirroring operation, i.e. if the points contain a normal attribute that is aligned with the joint's Y-axis, the normal on the mirrored joints will still align with the Y-axis of the mirrored joints regardless of the __Mirroring Style__.
+
+        This parameter supports the standard Houdini [group syntax|/model/groups#manual], so "`* ^orient`"" transforms all attributes except the `orient` attribute.
+
+    Mirror Groups:
+        #id: mirrorgroups
+        When turned on, the specified point groups on the input geometry are copied over as part of the mirroring operation. The groups can be renamed according to the patterns in __Rename Group__ and __New Group Name__.
+
+        For example, if the skeleton has point groups `L_arm` and `L_leg`, __Rename Group__ is set to `L_*`, and __New Group Name__ is set to `R_*`, any mirrored points belonging to the original groups are added to the new groups `R_arm` and `R_leg`.
+
+        Leaving the __Rename Group__ and __New Group Name__ patterns as the default "`*`" keeps the group names the same.
+
+    Rename Group:
+        #id: grouprenamefrom
+        When __Mirror Groups__ is turned on, this is the pattern to search for in the input group names that is replaced with the pattern in __New Group Name__.
+
+    New Group Name:
+        #id: grouprenameto
+        When __Mirror Groups__ is turned on, this is the pattern that replaces the pattern in __Rename Group__.
+
+~~~ Naming ~~~
+
+    Token Position:
+        #id: tokenpos
+        The position in the point name to look for the tokens in __Find Tokens__. For example, if the input names follow the pattern `left_upperarm, left_lowerarm, left_hand, etc.`, set this parameter to __Start__. If the input names follow the pattern `upperarm_left, lowerarm_left, hand_left, etc.`, set this parameter to __End__.
+
+        If __Find Tokens__ is blank, the first token in __Replace Tokens__ is added to the input point's name at either the start or end.
+        
+        NOTE:
+            If __Find Tokens__ is blank, the behavior for __Middle__ is the same as that for __End__.
+
+    Find Tokens:
+        #id: findtokens
+        A space-separated sequence of tokens to look for at the __Token Position__. This is replaced with the corresponding tokens in __Replace Tokens__.
+
+    Replace Tokens:
+        #id: replacetokens
+        A space-separated sequence of tokens to use as replacements for __Find Tokens__.
+
+~~~ Mirror Plane ~~~
+
+    Mirroring Style:
+        #id: mirroringstyle
+        Specifies how the transforms of the input points are mirrored to the newly created points.
+
+        By Rotation:
+            The points are mirrored by rotating the input transforms. The result is that downstream posing can only be mirrored in rotation, while animated translations are flipped. This style is most commonly found in pipelines when only FK rotations are expected to be animated, and negative scales are not desirable.
+        
+        By Scale:
+            The points are mirrored by negatively scaling the input transforms. This ensures that downstream posing can be mirrored in both rotation and translation. However, the resulting transforms are inversely scaled in comparison to the input, which can be problematic when exporting to game engines or other 3D packages. 
+
+    Reflect Using:
+        #id: reflectusing
+        Specifies the plane that the input transforms are mirrored across.
+
+        Mirror Plane:
+            Mirrors the input transforms across the plane defined by __Direction__ and __Origin__.
+
+        Mirror Point:
+            Mirrors the input transforms across the plane defined by __Reference Point__ and __Reference Point Axis__.
+
+    Direction:
+        #id: dir
+        When __Reflect Using__ is set to __Mirror Plane__, this is the direction to perform mirroring, visualized as the normal of the plane in the viewport.
+
+    Origin:
+        #id: origin
+        When __Reflect Using__ is set to __Mirror Plane__, this is the origin of the plane used for mirroring.
+
+    Reference Point:
+        #id: refpoint
+        When __Reflect Using__ is set to __Mirror Point__, this is the point on the input that defines the plane used for mirroring.
+        
+    Reference Point Axis:
+        #id: refpointaxis
+        When __Reflect Using__ is set to __Mirror Point__, this is the axis of __Reference Point__ that is the normal of the mirroring plane.
+
+@inputs
+
+Skeleton:
+    The skeleton whose points to mirror.
+
+@outputs
+
+Skeleton:
+    The mirrored skeleton.
+
+@related
+- [Working with skeletons|/character/kinefx/skeletons]
+- [Group syntax|/model/groups#manual]
+- [Node:sop/kinefx--skeleton]
+- [Node:sop/kinefx--orientjoints]
+- [Node:sop/kinefx--rigmirrorpose]

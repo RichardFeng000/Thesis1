@@ -1,0 +1,162 @@
+= Render Product =
+#type: node
+#context: lop
+#internal: renderproduct
+#icon: LOP/renderproduct
+#group: rendering
+#since: 18.0
+
+"""Creates or edits a UsdRenderProduct prim, which represents an output of a renderer (such as a rendered image file or other file-like artifact produced by a renderer), with attributes configuring how to generate the product."""
+
+== Overview ==
+
+    * A RenderProduct combines one or more RenderVars into a file (or interactive buffer).
+
+    * A render product prim (`UsdRenderProduct`) is referenced by a render _settings_ prim (`UsdRenderSettings`). The render _settings_ prim holds the general configuration for rendering the scene. The render _product_ prim may override any of the attributes on the settings prim for this particular product.
+
+    * Specific renderers may support additional settings, such as a way to configure compression settings, file type metadata, and so on. These settings would be encoded in attributes following a renderer-specific Schema API.
+
+    * Render product prims must be somewhere under `/Render` in the scene graph tree.
+
+:include _simple_prims#oview:
+
+
+@parameters
+
+~~~ Frame Range/Subframes ~~~
+
+:include _sampling#sampling_block/:
+
+:include _sampling#subframe_sampling_block/:
+
+~~~
+
+:include _simple_prims#create_edit_block/:
+
+~~~ Create Primitives ~~~
+
+:include _simple_prims#create_primitives_block/:
+
+== Standard ==
+
+Ordered Render Vars:
+    Specifies the RenderVars that should be consumed and
+    combined into the final product.  If ordering is relevant to the
+    output driver, then the ordering of targets in this relationship
+    provides the order to use. However, only explicitly named RenderVars
+    will appear in the specified order. RenderVars specified using wildcard
+    matching or VEX evaluation will appear in alphabetical order after any
+    explicitly named RenderVars.
+
+Product Name:
+    #id: productName
+
+    The name of the render product. The use of this string is specific to the delegate, but it usually represents and output filename or a device name. When rendering with Karma, you can set this value to an output image filename (usually an `.exr` file), or `ip` which renders the image in [MPlay|/mplay].
+    
+    Include `$F` in the file name to insert the frame number. This is necessary when rendering animation. See [expressions in file names|/render/expressions] for more information.
+
+Product Type:
+    The type of output to produce.
+    The default `raster` indicates a 2D image.
+
+    In the future, `UsdRender` may define additional product types.
+
+~~~
+
+:include rendersettings#camera:
+
+:include rendersettings#res_mode:
+
+:include rendersettings#resolution:
+
+Instantaneous Shutter:
+    Override the camera's __Shutter Close__ parameter to be equal to its __Shutter Open__ time, to produce a zero-width shutter interval. This is a convenient way to disable motion blur.
+
+:include rendersettings#aspectRatioConformPolicy:
+
+:include rendersettings#dataWindowNDC:
+
+:include rendersettings#pixelAspectRatio:
+
+== Karma ==
+
+::DCM Compression
+    #id: karma:product:dcmcompression
+    #kagroup: Image
+
+    Compression value between `0` and `10`. Used to limit the number of samples
+    which are stored in a lossy compression mode for volume samples.  The
+    compression parameter determines the maximum possible error in scalar
+    channels for each sample. For compression greater than `0`, the following
+    relationship holds: `Error = 1/(2^(10-compression))`
+
+::DCM Of Size
+    #id: karma:product:dcmofsize
+    #kagroup: Image
+
+    Opacity is usually computed as a full-color value and stored as such. To
+    cut down on file size, if full color is not needed, this settings can be
+    used to store a monochromatic version of the full color value.
+    Set this value to `1` for monochrome, `3` for full color.
+
+::DCM Z-Bias
+    #id: karma:product:dcmzbias
+    #kagroup: Image
+
+    Used in compression to merge together samples which are closer than the
+    given threshold. Samples that are closer together than this bias value are
+    merged into a single sample whose Z-front and Z-back span encompasses all
+    the merged samples.
+
+== Husk ==
+
+The `husk` utility looks for properties on the `RenderProduct` when saving image data.
+
+Any property that is prefixed with `driver:parameters:husk:` will be passed through to the Houdini image device library. Each image format has a different set of tags and options which can be set using metadata.  The parameter name may also be prefixed with the format identifier to send the parameter to a specific format.  For example, `driver:parameters:husk:OpenEXR:customMetaData` will be passed to OpenEXR, but not JPEG files.
+
+You can run the `iconvert` command line utility with no arguments to see a list of all additional controls to add.  For example, you might add:
+
+- `int driver:parameters:husk:JPEG:quality` to set the JPEG quality
+- `string driver:parameters:husk:TIFF:compression` to set the TIFF compression algorithm
+- `string driver:parameters:husk:OpenEXR:storage` to save OpenEXR images with tiled or scanline storage.
+
+::Artist:
+    #id: driver:parameters:husk:artist
+
+    The name of the person, department, or studio that created the image file. The node will set this field on the output image if the image format supports metadata (for example, `.exr`).
+
+::Comment:
+    #id: driver:parameters:husk:comment
+
+    An arbitrary comment, for example a description of the purpose of the output image. The node will set this field on the output image if the image format supports metadata (for example, `.exr`).
+
+::Hostname:
+    #id: driver:parameters:husk:hostname
+
+    The name of the computer that generated this the output file. The node will set this field on the output image if the image format supports metadata (for example, `.exr`).
+
+::Image Format:
+    #id: driver:parameters:husk:image_format
+    Normally, `husk` will infer the image format from the file extension. You can also specify the image format by choosing a format from the associated drop-down menu.
+
+::Source Color Space:
+    #id: driver:parameters:husk:source_colorspace
+    Specifies the default source color space for all color RenderVars. You can override the color space on a per-AOV basis by setting the property on a [Render Var LOP|Node:lop/rendervar].
+
+::Output Color Space:
+    #id: driver:parameters:husk:output_colorspace
+    Specifies the default source color space for all color RenderVars. You can override the color space on a per-AOV basis by setting the property on a Render Var LOP. Specifying the source color space on the render product will force _all_ AOVs to have the chosen source color space - including non-color AOVs (like `point` or `normal data`).
+
+::OpenEXR Multipart:
+    #id: driver:parameters:husk:OpenEXR:multipart
+    With the `HOUDINI_OIIO_EXR` variable set to `1`, `husk` uses a modern driver that writes OpenEXR images in multi-part format. When you turn off this option, Houdini will still use the modern driver, but saves all AOVs in a single part.
+
+    Some legacy applications can only support single-part OpenEXR images. The modern driver allows you to preserve metadata detail when saving legacy OpenEXR files.
+
+::OpenEXR Compression:
+    #id: driver:parameters:husk:OpenEXR:compression
+    Sets the compression for saved OpenEXR files. When saving multi-part OpenEXR files, you can specify compression per AOV through a [Render Var LOP|Node:lop/rendervar].
+
+::DWA Compression Level:
+    #id: driver:parameters:husk:OpenEXR:dwa_compression
+    The compression level when using DWA-A or DWA-B compression.

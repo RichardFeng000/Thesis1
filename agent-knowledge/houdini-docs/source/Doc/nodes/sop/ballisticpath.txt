@@ -1,0 +1,353 @@
+#type: node
+#context: sop
+#internal: ballisticpath
+#icon: SOP/ballisticpath
+#since: 18.5
+
+= Ballistic Path =
+
+"""Generates ballistic projectile paths from the incoming points."""
+
+== Overview ==
+
+This operator generates paths for ballistic projectiles. You can direct the path
+of a free-falling object using the velocity attribute on each incoming point in
+conjunction with the `life` point attribute. Alternatively, you can specify
+a target position in space to hit with certain criteria.
+
+This is a low-level operator used by higher-level nodes, such as [Pyro Trail Path |Node:sop/pyrotrailpath], to provide more artist-friendly controls.
+
+The generated paths are only approximations of the real physical behavior you
+could achieve with a particle simulation. Using this node has the benefit of
+providing faster iteration times as the path generation is time-independent,
+while giving you more directable controls over the projectiles.
+
+TIP:
+    Use [Pyro Scatter From Burst|Node:sop/pyroscatterfromburst] to quickly
+    generate source point for this node already containing velocity and `life`
+    point attributes.
+
+NOTE:
+    If no incoming `v` attribute is present for velocity, a random upwards
+    initial velocity will be generated.  For more control over the initial
+    velocity, use a [Point Velocity SOP|Node:sop/pointvelocity].
+
+    Likewise, if in targeted mode, the `targetP` attribute will be created
+    with random positions.
+
+There are two types of trails that come from explosions.
+
+# _Ballistic Trails_ are long lived trails that are pulled down by gravity,
+creating arced paths.    
+    
+    [Image:/images/sop/ballistic_trails.svg]
+
+# _Straight Trails_ are short-lived trails that shoot out from the core of the
+explosion. These projectiles are ejected out of the blast with a force that
+dominates gravity; therefore, they have no arc. Usually they are thin trails,
+with hundreds of particles shooting out at once. 
+
+    [Image:/images/sop/straight_trails.svg]
+
+== Output ==
+
+This node outputs curve primitives. Each curve corresponds to an incoming point
+(where the curve starts), and each point of a curve represents a location in
+space where the ballistic projectile will be positioned at a certain time. This
+time value is stored in a point attribute called `time`. The
+[Extract Point from Curve SOP|Node:sop/extractpointfromcurve] can use this
+attribute to extract the position of the projectile as it moves along the path.
+
+Every curve's first point sets `time` to 0. You need to offset the `time` point
+attribute for every point on the curve to start the projectile at a later time.
+
+:task: Start the projectile at a certain frame (for example, at frame 15):
+
+    # Create an [Attribute Adjust Float|Node:sop/attribadjustfloat] node, and
+    attach your ballistic paths to it.
+    # Set __Attribute Name__ to `time`.     
+    # Set __Constant Value__ to 15. 
+    # Set __Unit Settings__ to __Time__. 
+        This will convert the adjustment value of 15 from units of _frames_ to _seconds_ before offsetting the `time` value for every point on the curve curve.
+    # Append an [Extract Point From Curve|Node:sop/extractpointfromcurve] node.
+    # Set __Cut Attribute__ to `time`.
+    # Change __Cut Value__ from __Constant Value__ to __Current Time__.
+        This will extract points from the curve where the `time` attribute value is equal to the global time.
+    
+=== Tips ===
+
+* You can deform the ballistic paths to give the projectiles more interesting
+trajectories. For instance, projectiles could spiral around the base path. You might need to increase the value of the __Substeps__ parameter to create more points on the curve if you want to deform the path.
+
+    [Image:/images/sop/curved_trails.svg]
+
+* You can manipulate the `time` attribute to slow down or speed up the projectile along its trajectory. For example, multiplying `time` values by 2 will uniformly slow down the flight.
+
+== Collisions ==
+
+This node is not able to handle colliders to the same level as a particle
+simulation. However, a basic clipping and a collision system has been created to
+handle simple use-cases. If you need more advanced collision handling, you need
+to run a particle simulation to obtain ballistic paths.
+
+:task: Make a matching particle simulation with the generated ballistic paths.
+
+    # Create a POP Network.
+    # Insert an [Attribute Adjust Float|Node:sop/attribadjustfloat] before the popnet.
+    # Set __Attribute Name__ to `mass`.
+    # Switch __Operation__ to __Set Always__, and set __Constant Value__ to be the same as __Mass__ on this node.
+    # Insert another [Attribute Adjust Float|Node:sop/attribadjustfloat] before the popnet, and repeat steps 3 and 4 for drag.
+    # Append [POP Force|Node:dop/popforce] and [POP Drag|Node:dop/popdrag] nodes inside the POP network, and turn off __Ignore Mass__ on the nodes.
+    # On the [POP Solver|Node:dop/popsolver], set the __Update/Drag Exponent__ to 1.
+
+@parameters
+
+~~ General ~~
+
+Group:
+    #id: group
+    The subset of the input geometry points to use for path generation. Leave this blank to use all points.
+    
+Launch Method:
+    #id: launchmethod
+    Controls the nature of the generated trajectories.
+    
+    Free:
+        This will generate the path using only the incoming velocity and `life`
+        point attributes. Velocity controls the direction and the initial launch
+        speed/force, while `life` controls how long the ballistic path will
+        exists.
+
+    Targeted:
+        The ballistic path will try to hit the target position based on the
+        selected criteria (set by __Targeting Method__).
+
+        NOTE:
+            There is no valid ballistic path for some combinations of starting
+            position, target location, and targeting parameters. In this case, a path is not
+            generated.
+    
+Life:
+    #id: lifefree
+    Sets how long the ballistic projectile will exist in seconds. Increase this
+    value to make the projectile last longer.
+    If the incoming geometry has a `life` point attribute, its value will be used instead of this parameter.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+    
+Target Position:
+    #id: targetposattrib
+    The vector point attribute that is used for target position. If no attribute
+    is given, a random target position will be generated.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+
+Targeting Method:
+    #id: targetingmethod
+    Specifies the targeting mode when __Launch Method__ is set to __Targeted__.
+    In all cases, the path will start at the value of `P` point attribute and
+    end at the value of the attribute specified by __Target Position__.
+    
+    Life:
+        It will take __Life__ amount of time to hit the target.
+    
+    Height:
+        Y-coordinate of the trajectory peaks at __Height__.
+        
+    Height Plane:
+        The trajectory will be tangent to the plane specified by __Plane Position__ and __Plane Normal__.
+        
+    Initial Angle:
+        The trajectory will start by making the desired __Initial Angle__ with the horizontal plane.
+        
+    Target Angle:
+        The trajectory will end by making the __Target Angle__ with the horizontal plane.
+        
+    Minimal Energy:
+        The trajectory will hit the target with the shortest distance possible.        
+    
+Life:
+    #id: lifetarget
+    Amount of time (in seconds) the projectile needs to reach its target (specified by the __Target Position__ parameter). Increase this value to make the projectile reach its target later. 
+    If the incoming geometry has a `life` point attribute, its value will be used instead of this parameter.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+
+Height:
+    #id: height
+    Highest point on the Y-axis that the projectile will reach.
+    If the incoming geometry has a `height` point attribute, its value will be used instead of this parameter.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+   
+Plane Position:
+    #id: heightplanepos
+    The position of the plane the projectile will touch.
+    If the incoming geometry has a `hplaneP` point attribute, its value will be used instead of this parameter.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+
+Plane Normal:
+    #id: heightplanenormal
+    The normal vector of the plane the projectile will touch.
+    If the incoming geometry has a `hplaneN` point attribute, its value will be used instead of this parameter.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+
+Initial Angle:
+    #id: angleinitial
+    The angle from the horizontal plane the projectile will make at the start position.
+    If the incoming geometry has a `angle` point attribute, its value will be used instead of this parameter.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+    
+Target Angle:
+    #id: angletarget
+    The angle from the horizontal plane the projectile will make at the target position.
+    If the incoming geometry has a `angle` point attribute, its value will be used instead of this parameter.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+    
+~~ Projectile Properties ~~
+
+These parameters influence how the projectile's arc is generated. The generated paths are only approximations of physical behavior, therefore these parameters should be considered artistic controls.
+
+Drag:
+    #id: drag
+    Sets the air resistance for the projectile. Higher values will result in faster loss of energy and shorter travel distance. __Drag__ of zero will produce a symmetric arc.
+    If the incoming geometry has a `drag` point attribute, its value will be used instead of this parameter.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+
+    :fig:[Image:/images/sop/ballisticpath_drag.jpg]
+        """Ballistic paths with __Drag__ values from left to right : 3, 2, 1, 0.5, 0. """
+
+Mass:
+    #id: mass
+    Sets the mass for the projectile. Higher values will cause the projectile to more strongly resist drag and travel a longer distance.
+    If the incoming geometry has a `mass` point attribute, its value will be used instead of this parameter.
+    
+    Click the [Smallicon:BUTTONS/randomize] randomization button on the right side of this parameter to randomize the value per incoming element. This will create/select a corresponding attribute adjust node to give you greater control over the parameter's value.
+
+    :fig:[Image:/images/sop/ballisticpath_mass.jpg]
+
+        """Ballistic paths with __Mass__ values from left to right : 0, 0.5, 1, 2, 3."""
+
+    :fig:[Image:/images/sop/ballisticpath_dragmass.png]
+
+        """Combined view of __Drag__ (yellow) and __Mass__ (green) values."""
+    
+Gravity:
+    #id: gravity
+    Sets the force that attracts the projectile towards the ground. Set all
+    components to zero if you want straight trails, which are not affected by
+    gravity.
+
+FPS:
+    #id: fps
+    The number of divisions in the path for every second of time.  Usually you want a division per frame, so this is often related to your frames per second.
+
+Substeps:
+    #id: substep
+    Sets how many times to divide the ballistic path into further segments.
+    Higher values will generate more points along the curve. A value of 1 should
+    be sufficient to resolve the curve. If you want to apply post-deformation,
+    increase the __Divisions__ to ensure there are enough points to properly
+    capture the deformation.
+
+~~ Basic Collision ~~
+
+Clip Below Height:
+    #id: clip    
+    Turning on this checkbox lets you clip projectiles that fall below __Clip Height__ on the Y-axis.  
+    
+Clip Height:
+    #id: clipheight
+    The height to use for clipping. Trajectories will terminate once the Y-value
+    falls below this value.
+    If particles start below this height, they will be clipped when they fall
+    below their initial height instead.
+    
+Enable Static Collision:
+    #id: docollision
+    Turns on a basic collision detection for the path to collide with objects.
+    
+Collision Geometry Path:
+    #id: collisiongeopath
+    The SOP path to the geometry the projectile paths need to collide with. If the geometry contains a `kill` primitive attribute that is set to 1, trajectories will terminate when they hit that primitive; otherwise, they will bounce and continue.
+    
+Number of Bounces:
+    #id: bouncenum
+    The maximum number of allowed bounces for projectile paths. After this
+    number of bounces, the path will terminate. Set this to 0, if you want to
+    eliminate all projectiles on the first collision hit.
+    
+Bounce:
+    #id: bounce
+    Specifies what fraction of the original speed is maintained on collision in
+    the direction of the collision normal. A value of 1 will simply reverse this
+    normal component of velocity, whereas smaller values will also reduce it.
+    A value of 0 will kill the projectile upon collision.
+    
+Bounce Forward:
+    #id: bounceforward
+    Specifies what fraction of the original speed is maintained in the tangential plane of the collision. A value of 1 will leave the tangential velocity unaffected; a value of 0 will eliminate the tangential component of velocity after the collision.
+    
+~~ Output ~~
+
+Copy Source Attributes:
+    #id: doattribcopy
+    Copies incoming point attributes onto the generated projectiles.
+    
+Attributes:
+    #id: copyattribs
+    The list of incoming point attributes to copy onto the projectiles.
+    
+Promote Attributes:
+    #id: doattribpromote
+    Sets if the incoming point attributes (determined by __Attribute__) should be promoted to primitive attributes. These attributes are copied to the output points, when this is checkbox is turned off.
+    
+Velocity:
+    #id: vscale
+    Multiplier applied to the exported velocity point attribute (`v`).
+
+Path Number:
+    #id: pathnumattrib
+    Creates a primitive attribute storing the primitive number of each projectile, starting at 0. This can serve as an ID attribute in case primitives are subsequently shuffled or removed.
+
+Number of Points per Path:
+    #id: pathpointnumattrib
+    Creates a primitive attribute storing the number of points for each curve.
+   
+Path Point Index:
+    #id: pathpointidxattrib
+    Creates a point attribute storing the point number index with respect to its path. The first point on each path will have a value of 0.
+
+Launch Speed:
+    #id: launchspeedattrib
+    Creates a primitive attribute storing the speed at the start of the trajectory.
+    
+End Time:
+    #id: endtimeattrib
+    Creates a primitive attribute storing the `time` attribute value of the last
+    point of the curve.
+    
+Relative Position:
+    #id: relposattrib    
+    Creates a point attribute storing the relative point number for each point
+    along the curve. The first and last point of each path will have relative
+    positions of 0 and 1, respectively.
+
+@inputs
+
+Points for Ballistic Paths:
+    #id: input0
+    Points with velocity (`v`) and life (`life`) attributes (for use in __Free__
+    launch mode), or a target position (`targetP` by default) attribute.
+
+@related
+
+- [Pyro Scatter From Burst|Node:sop/pyroscatterfromburst]
+- [Pyro Trail Path|Node:sop/pyrotrailpath]
+- [Pyro Trail Source|Node:sop/pyrotrailsource]
+

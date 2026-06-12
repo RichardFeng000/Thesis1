@@ -1,0 +1,145 @@
+#type: node
+#context: lop
+#internal: coordsys
+#icon: LOP/coordsys
+#group: materials   
+#since: 19.5
+
+= Coordinate System =
+
+"""Define named coordinate systems used in shaders."""
+
+This node defines named one or more named coordinate systems, sometimes shortend to "coordsys". These are used in materials to transform locations between different spaces. Each coordinate system is a relationship, pointing to any Xformable prim. Coordinate systems are scoped and inherited like primvars.
+
+A coordsys can be used to specify the space of a particular shading point, or as a space to transform a vector to or from. An shader node that has a "Space" parameter can use a coordsys. Examples include [MtlX Position VOP|Node:vop/mtlxposition] and [MtlX Transform Point VOP|Node:vop/mtlxtransformpoint] nodes.
+
+== Karma and Cameras ==
+
+[Image:/images/nodes/lop/coordsys_overview.jpg]
+:col:
+    :fig: [Image:/images/nodes/lop/coordsys_suffixes_0.jpg]
+        """Prefix: None"""
+:col:
+    :fig: [Image:/images/nodes/lop/coordsys_suffixes_1.jpg]
+        """Prefix: `:ndc`"""
+:col:
+    :fig: [Image:/images/nodes/lop/coordsys_suffixes_2.jpg]
+        """Prefix: `:raster`"""
+:col:
+    :fig: [Image:/images/nodes/lop/coordsys_suffixes_3.jpg]
+        """Prefix: `:screen`"""
+
+When a given space (specified as primitive path or CoordSys) is a camera, any projected images will behave roughly like an orthographic projection along its local Z-Axis. Karma has a special convention, whereby suffixes can further shape the transform based on camera properties. Without a suffix, only scaling and translating the camera, can adjust the size of the projected image. 
+
+Suffix ||
+    Position ||
+None |
+    Roughly orthographic, along Z-Axis.
+`:ndc` |
+    `0,0` to `1,1`
+`:raster` |
+    `0,0` to `resolution.x,resolution.y`
+`:screen` |
+    `0.5,0.5` to `1,1`
+
+= Tips =
+
+* Coordinate systems are inherited by child prims, like constant primvars.
+
+@parameters
+
+~~~ Create ~~~
+
+Create:
+    #id: createtarget
+
+    Create an __Xform__ or __Camera__ primitive, whose transform will be the target space of the coordsys.
+
+Primitive Path:
+    #id: primpath
+
+    Path of the created target prim.
+
+Parent Primitive Type:
+    #id: parentprimtype
+
+    Prim type of any parent prims created along with the target prim.
+
+Target Type:
+    #id: targettype
+
+    The prim target that will be created. Can be an __Xform__ or a __Camera__.
+
+~~~ Transform ~~~
+
+    Ignore Parent Transforms:
+        #id: ignoreparenttransforms
+
+        Enable to cause the created Xform to ignore any ancestor primitive transforms.
+
+    :include _simple_prims#xOrd:
+    :include _simple_prims#t:
+    :include _simple_prims#r:
+    :include _simple_prims#s:
+    :include _simple_prims#shear:
+    :include _simple_prims#scale:
+
+~~~ Pivot Transform ~~~
+
+    :include _simple_prims#xform_pivot_block/:
+
+~~~ Camera ~~~
+
+    Projection:
+        #id: projection
+
+        Projection style of the camera, perspective or orthographic.
+
+    Z-Axis Offset:
+        #id: zoffset
+
+        Offset along the local Z-Axis of the created prim. Applied prior to the prim's main __Transform__.
+
+    :include camera#focalLength:
+    :include camera#aspectratio:
+
+~~~
+
+    :include camera#guidescale:
+    :include camera#inviewermenu:
+
+~~~ CoordSys Bindings ~~~
+
+Number of Bindings:
+    #id: num_coordsys
+
+    More than one coordsys can be defined at a time. Set this to the number of coordsys bindings you want to created, or use the plus and minus buttons to add or remove bindings.
+
+:include _primpattern:
+
+CoordSys Name:
+    #id: name
+
+    Name of the coordinate system to create or edit. The `coordSys:` namespace is automatically assumed, but additional name spaces can be specified as well.
+
+Mode:
+    #id: mode
+
+    The operation to apply to the named coordinate system.
+
+    Bind:
+
+        Creates a coordinate system on all of the specified primitives, with the given __CoordSys Name__ and __Target__. Note that CoordSys bindings to material prims do _not_ work. You can only establish bindings to geometry prims.
+
+    Block:
+
+        Disable a coordsys from being available.
+
+    Remove:
+
+        Delete the given coordinate system from the current scene. Will not remove a coordsys from prims 
+
+Target:
+    #id: target
+
+    In __Bind__ mode, this is the primitive whose transform is represented by the coordsys. Multiple primitives can be given the same coordsys, but each coordsys can only target one primitive.

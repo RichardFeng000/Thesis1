@@ -1,0 +1,146 @@
+#type:     node
+#context:  cop
+#internal: tonemap
+#icon:     COP/tonemap
+#since:    21.0
+
+= Tone Map =
+
+"""Applies a filmic tone mapping curve to compress a high dynamic range input into a displayable range."""
+
+[Tone mapping|Wp:Tone_mapping] converts from high dynamic range real-world luminances to low dynamic range display values. This makes images displayable on monitors. Tone mapping also simulates a particular film look. Film material has a response to light that enhances contrast and colors, represented as a characteristic curve. 
+
+A filmic tone mapping curve is subdivided into toe, shoulder, and linear sections for an image's dark, bright, and midtones. Houdini provides common operators for filmic tone mapping and each operator applies a specific S-shaped tone mapping curve.
+
+@parameters
+
+Signature:
+    #id: signature
+    The layer type that the source accepts.
+    
+    See [Signatures|/copernicus/glossary#signatures] for more information.
+
+Operator:
+    #id: operator
+    The filmic tone mapping operator to use.
+
+    Reinhard:
+        Computes a global scale factor that preserves detail in low contrast areas, while compressing high luminances to a displayable range. This function ensures that the output approaches 1 as luminance increases, which prevents overexposure while preserving details in both shadows and highlights. This is a simple and fast function.
+
+        <!--
+            Based on extended mapping proposed in "Photographic Tone Reproduction for Digital Images" by Reinhard et al. 2002.
+        -->
+    Ward:
+        Yields a display with roughly the same contrast visibility as the actual scene. This uses a constant scale factor that, when applied to the calculated pixel values, makes the differences visible in only the real-world visible in only your display.
+
+        <!--
+            Based on "A Contrast-Based Scalefactor for Luminance Display" by Greg Ward.
+        -->
+
+    ACES Filmic:
+        Applies an efficient approximation of the Academy Color Encoding System (ACES) tone mapping curve.
+
+        <!--
+            A curve fit by Krzysztof Narkowicz. See his blog post "ACES Filmic Tone Mapping Curve"
+        -->
+
+    Hable Filmic:
+        Applies a filmic tone mapping curve with cinematic highlight rolloff and contrast shaping.
+
+        <!--
+            By John Hable, see the "Filmic Tonemapping for Real-time Rendering" SIGGRAPH 2010 course.
+        -->
+
+    Hable Filmic Updated:
+        Uses piecewise power curves for improved artistic control over contrast, shoulder rolloff, and toe response. An enhanced version of `Hable Filmic`, this offers a more intuitive way to independently adjust the highlight and shadow curves.
+
+        <!--
+            Based on John Hable's refined model presented in “Filmic Tonemapping with Piecewise Power Curves”. See his blog post "Filmic Tonemapping with Piecewise Power Curves"
+        -->
+
+    Unreal:
+        Unreal Engine's filmic tonemapper implements the ACES standard while providing more controls on adjusting different parts of the S-curve.
+    
+:include /nodes/cop/_parameter_descriptions#mask/:
+    
+Treat RGBA as Premultiplied:
+    #id: ispremult
+    Treats RGBA as premultiplied, which multiplies the red, green, and blue channels by the alpha channel.
+
+Exposure:
+    #id: exposure
+    The overall brightness of the image before the node applies tone mapping. Each unit increases brightness by one stop (doubling the light) and negative values darken the image.
+    
+Shoulder Strength:
+    #id: hable_shoulderstrength
+    The strength of the curve at the shoulder section.
+    
+    Lower values cause a more gradual falloff at high luminance. The curve bends downward earlier and compresses the highlights more aggressively, which mutes the highlights. Higher values make the curve compress the highlights less initially so the curve stays linear for longer and only flattens near the top, which lets bright areas stay brighter. 
+    
+    This value is in the `0` to `1` range.
+    
+Linear Strength:
+    #id: hable_linearstrength
+    The linear (straight) part of the curve between the toe (shadows) and shoulder (highlights). Higher values steepen the mid section slope, which enhances contrast and brightness.
+
+    This value is in the `0` to `1` range.
+    
+Linear Angle:
+    #id: hable_linearangle
+    The angle of the linear (straight) part of the curve.
+	
+Toe Strength:
+    #id: hable_toestrength, hablefilmicupdated_toestrength
+    The amount to lift the dark parts of the image. Higher values lift shadows, which makes them more visible but less contrasted.
+
+    This value is in the `0` to `1` range.
+    
+Toe Length:
+    #id: hablefilmicupdated_toelength
+    How much of the dynamic range is in the toe. With a small value, the toe is short and quickly transitions into the linear section. A value of `0` means there's no toe and a value of `1` means the toe takes up half the curve.
+
+    This value is in the `0` to `1` range.
+    
+Shoulder Strength:
+    #id: hablefilmicupdated_shoulderstrength
+    The speed at which bright highlights fall off to white. Higher values create a stronger falloff and more compressed highlight.
+
+    This value is in the `0` to `1` range.
+    
+Shoulder Length:
+    #id: hablefilmicupdated_shoulderlength
+    Adds extra stops (F-stops) beyond the point where the curve normally hits pure white if the __Shoulder Strength__ is `0`. This controls the dynamic range of the curve and stretches the highlight's range so the curve stays below white longer.
+
+    This value is in the `0` to `1` range.
+    
+Shoulder Angle:
+    #id: hablefilmicupdated_shoulderangle
+    The angle of the curve at the shoulder section.
+
+Toe Strength:
+    #id: unreal_toestrength
+    The amount to adjust the dark color in the tonemapper.
+
+    This value is in the `0` to `1` range.
+    
+Shoulder Strength:
+    #id: unreal_shoulderstrength
+    The amount to adjust the bright color in the tonemapper.
+
+    This value is in the `0` to `1` range.
+    
+Slope:
+    #id: unreal_slope
+    The amount to adjust the steepness of the S-curve. Higher values increase the slope's steepness (darker) and lower values decrease the slope's steepness (lighter).
+    
+    This value is in the `0` to `1` range.
+    
+@inputs
+    source:
+        The original layer to color correct.
+
+    :include /nodes/cop/_input_descriptions#mask/:
+
+@outputs
+    tonemap:
+		The source image with tone map applied.

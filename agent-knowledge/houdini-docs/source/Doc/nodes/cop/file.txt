@@ -1,0 +1,220 @@
+#type:     node
+#context:  cop
+#internal: file
+#icon:     COP/file
+
+= File =
+
+"""Loads an image or video from disk."""
+
+This node loads image and video files into your COP network. You can use the __Add AOVs from File__ parameter to automatically import the AOVs and their properties from the source file. These AOVs become the outputs of this node.
+
+NOTE:
+    Some parameters on this node override the default settings on the enclosing [COP Network node|Node:/manager/copnet] or [COP Network SOP|Node:/sop/copnet]. See [Default COP Network settings|/copernicus/working_with_cops#default] for more information.
+
+@parameters
+
+Source:
+    #id: source
+    The method used to load your image or video.
+
+    File:
+        Load a file from disk. 
+
+    Clone:
+        Load a clone from the [Clone Control Panel|/ref/panes/clonecontrol].
+
+    Live Render:
+        Load a live render from a [Live Render LOP|Node:/lop/liverender].
+
+File Name:
+    #id: filename
+
+    When __Source__ is `File`, this is the path to the image, image sequence, or video file to load.
+    
+    You can load individual images by providing the path to the image on disk. For image sequences, you can use either `$F` as a placeholder for the frame number or `<F>` to use the __Video Timing__ parameter.
+
+    Use the `<UDIM>` token to load a specific UDIM. The context option UDIM is used unless you override it with the __UDIM__ parameter.
+
+    Use the `<LAYER>` token to load from multiple files at once. Instead of the AOV names referring to specific AOVs in one input file, the AOV name replaces the `<LAYER>` token in the filename and the loaded `C` AOV (or the first AOV if `C` isn't present).
+
+Clone Name:
+    #id: clonename
+
+    When __Source__ is `Clone`, this is the name of the clone to load in the [Clone Control Panel|/ref/panes/clonecontrol].
+
+Live Render LOP:
+    #id: liverenderpath
+
+    When __Source__ is `Live Render`, this is the path to the [Live Render LOP|Node:/lop/liverender] you want to grab data from. The File COP is dirtied whenever the live render updates, so recook when you view something dependent on it.
+
+    See [Live rendering in Solaris|/solaris/support/liverender#copernicus] for information about how to start and stop a live render session.
+
+Reload Image:
+    #id: reload
+
+    Reloads the image.
+
+Video Timing:
+    #id: videoframemethod
+
+    Defines how to generate the frame number for either image sequences that use the `<F>` notation or video files.
+
+    Start Frame:
+        Start playing back an image sequence or video at a specific frame.
+
+    Frame Number:
+        Display the image sequence or video at a specific frame.
+
+Video Start Frame:
+    #id: videoframestart
+
+    When __Video Timing__ is `Start Frame`, this is the frame when the image sequence or video starts playing back.
+
+Video Frame:
+    #id: videoframe
+
+    When __Video Timing__ is `Frame Number`, this is the frame when the image sequence or video displays. You can use this parameter to write custom frame number expressions.
+
+UDIM:
+    #id: udim
+    Overrides the current UDIM with a specific one. This is the value that replaces any `<UDIM>` token in the filename. Otherwise, the current context UDIM value is used.
+
+Border:
+    #id: border
+
+    The method used to handle the border of the raster when the __Tile Visualization__ parameter is on in the enclosing [COP Network node|Node:/manager/copnet] or [COP Network SOP|Node:/sop/copnet].
+
+    See [Border types|/copernicus/glossary#border] for more information.
+
+    Default:
+        If the __Default Border__ parameter is off in the enclosing COP Network node or SOP, this repeats the raster. If the __Default Border__ parameter is on in the enclosing COP Network node or SOP, this uses the network-level default value.
+
+    Constant:
+        Pad the raster by a constant transparent value.
+
+    Clamp:
+        Extend the edges of the raster.
+
+    Mirror:
+        Alternatively mirror the raster.
+
+    Wrap:
+        Repeat the raster.
+
+Missing Data:
+    #id: missingdata
+
+    The method used to handle missing data, such as missing AOVs and missing frames in a
+    sequence.
+
+    Report Message:
+        Raise an error for missing frames and a warning for missing AOVs.
+
+    Use Color:
+        Replace the missing data with a constant color. For missing frames, the size of the raster is the default context resolution. For missing AOVs, the size of the raster is the size of the image.
+
+Missing Color:
+    #id: missingcolor
+
+    When __Missing Data__ is `Use Color`, this is the constant color that replaces the missing data.
+
+Incoming Colorspace:
+    #id: colorspace
+
+    The method used to interpret AOV color data.
+
+    OpenColorIO:
+        Use OpenColorIO rules to determine how to interpret AOV color data.
+
+    Raw:
+        Interpret all AOVs as raw color data. This is equivalent to turning on the __Raw__ parameter for each AOV.
+
+Pre-Multiply if Necessary:
+    #id: premultiplied
+
+    Pre-multiplies color with alpha for formats that store data un-premultiplied (PNG, TGA). This doesn't effect other formats.
+
+Load Camera:
+    #id: loadcamera
+
+    Loads the camera information from the file metadata and appropriately sets the transform and camera of the layers. This looks for the worldToCamera and worldToNDC metadata, and prefers the `_d` suffixed versions because those are usually double versions.
+    
+    NOTE:
+        Houdini recovers other camera settings (such as focal length) from the projection matrix.
+
+Add AOVs from File:
+    #id: addaovs
+
+    Imports each AOV from the specified file or video and sets their properties in the __Number of AOVs__ parameters.
+
+    If the file has a `<LAYER>` token, this finds all files that match that pattern and creates an AOV for each.
+    
+    ((Ctrl + LMB)) to reset the AOV list, otherwise this adds only newly detected AOVs.
+
+Number of AOVs:
+    #id: aovs
+
+    The AOVs to load from the __Source__ image or video.
+
+File AOV:
+    #id: aov#
+
+    The name of the AOV to load from the specified file or video. For images, if `C` is specified and it doesn't exist in the file, the first AOV in the file is loaded instead. Video files only support `C`.
+
+Channel Type:
+    #id: type#
+
+    The channel type to use for this AOV.
+    
+    See [Data types|/copernicus/glossary#data_type] for more information.
+
+    Mono:
+        Load the AOV as a grayscale (single-component) floating-point raster.
+
+    UV:
+        Load the AOV as a UV (two-component) floating-point raster.
+
+    RGB:
+        Load the AOV as an RGB (three-component) floating-point raster.
+
+    RGBA:
+        Load the AOV as an RGBA (four-component) floating-point raster.
+
+    ID:
+        Load the AOV as a single-channel integer raster.
+
+Precision:
+    #id: precision#
+
+    The precision to use for this AOV, which controls how many bits the channel uses.
+
+    Default:
+        Load the AOV with the default precision (32-bit). If the __Default Precision__ parameter is on in the enclosing COP Network node or SOP, this uses the network-level default value.
+
+    File:
+        Load the AOV with the same precision that's used in the specified file.
+
+    8-bit:
+        Load the AOV with 8-bit precision.
+
+    16-bit:
+        Load the AOV with 16-bit precision.
+
+    32-bit:
+        Load the AOV with 32-bit precision.
+
+Raw:
+    #id: raw#
+
+    Turns off color correction for the AOV.
+
+@outputs
+    output#:
+        The amount of node outputs and their details are based on the AOVs listed in the __Number of AOVs__ parameter.
+
+@related
+    - [Node:cop/rop_image]
+    - [Node:out/image]
+    - [Node:cop/cache]
+    - [Node:cop/stash]

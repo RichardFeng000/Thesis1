@@ -1,0 +1,130 @@
+#type:     node
+#context:  dop
+#internal: gasprojectnondivergentadaptive
+#icon:     DOP/gas
+#since: 18.0
+
+= Gas Project Non Divergent Adaptive =
+
+"""A microsolver that removes the divergent components of a velocity field using an adaptive background grid to increase performance."""
+
+The Gas Project Non Divergent Adaptive DOP removes divergence from a fluid's velocity field. Divergence in a velocity represents expansion or contraction of the fluid volume. This divergence is projected out of the velocity field by computing a pressure field throughout the simulated fluid and then applying the gradient of the pressure field to the velocity field. The pressure field is solved on an adaptive (octree) background grid to significantly improve performance over solving with a uniform grid (as done in the [Gas Project Non Divergent Variational DOP|Node:dop/gasprojectnondivergentvariational]).
+
+[Image:/images/fluid/flip_voxels.jpg]
+
+In order to maintain high resolution details in the simulation, a band of fine grid cells are constructed along the boundaries of the fluid. The grid is then progressively coarsened into the interior of the fluid. To minimize the difference between the adaptive and uniform grid pressure solves, the adaptive pressure is up-sampled and smoothed back to the uniform grid
+before updating the velocity field.
+
+NOTE:
+    You must turn on the __Solve Pressure with Adaptivity__ checkbox on the [FLIP Solver|Node:dop/flipsolver#adaptiveviscosity] for adaptive pressure solving to work.
+
+@parameters
+Velocity Field:
+    The fluid velocity field to make divergence free (such as enforce incompressibility). This must be a vector field.
+
+Surface Field:
+    A signed distance field that specifies which voxels are inside the fluid (values less than or equal to zero) or outside the fluid (values greater than zero). Incompressibility is only enforced on the interior voxels.
+
+Surface Weights Field:
+    This field stores the percentage of fluid between pressure samples. It is usually computed with a [Gas SDF To Fog DOP|Node:dop/gassdftofog]. This field should match the size and sampling of the velocity field.
+
+Surface Pressure Field:
+    This field is used to apply non-zero pressure at the fluid boundary. Surface pressure can be used to simulate phenomena like surface tension. This field should match the size and sampling of the surface field.
+
+Collision Field:
+    A signed distance field that specifies which voxels are inside the collision object (values greater than zero) or outside the collision object (values less than or equal to zero).
+
+Collision Weights Field:
+    This field stores the percentage that a face of a voxel is inside a collision object and is used to integrate the velocities for both the fluid and the collision when computing divergence per voxel. It is usually computed with a [Gas SDF To Fog DOP|Node:dop/gassdftofog].
+
+Collision Velocity Field:
+    The velocities of the collision objects.
+    If not provided, the collision velocities will be assumed to be zero.
+
+Use Sharp Collisions:
+    Sharp collision handling uses a cut-cell method to handle collisions more accurately.
+    However, this can produce instabilities in the fluid velocity, so it is recommended to disable this feature unless better accuracy is required.
+
+Goal Divergence Field:
+    The intended purpose of this solver is to remove divergence from the velocity field. However, adding non-zero divergence into the simulation is possible with the goal divergence field. The field is scaled by the volume of the simulation voxels to function independent of the simulation resolution.
+
+Custom Fine-cell Field:
+    By default, the adaptive solver will construct fine-cells along the fluid boundary that match the simulation resolution and build coarse cells in the fluid interior.
+    By specifying a custom field, fine cells will also be generated in the fluid interior for voxels in the custom field with values __1__.
+
+Pressure Field:
+    The internal fluid pressure required to make the velocity field divergence free.
+
+Use Pressure To Warm Start Solver:
+    Uses pressure from the previous timestep as an initial guess for the solver. This will often provide faster solver convergence, resulting in faster simulation times. 
+    
+    Pressure in tanks of water increase from the top to the bottom. Frame to frame, this pressure gradient likely looks the same everywhere, so rather than starting from scratch, this option will try to re-use the previous pressure as a start condition. This causes it to find the final pressures faster, speeding up solve times. This is most effective in mostly static sims, especially deep tanks.
+
+Density Field:
+    The density (mass / volume) of the fluid. Not to be confused with the density field in smoke simulations.
+    Only fluids with uniform density are currently supported.
+    The values here will be clamped within the range specified by __Min Density__ and __Max Density__.
+
+Min Density:
+    The values specified in the __Density__ field will be lower-clamped to this value, specified in `kilograms / meters^3`.
+
+Max Density:
+    The values specified in the __Density__ field will be upper-clamped to this value, specified in `kilograms / meters^3`.
+
+Valid Field:
+    A vector field that represents velocity samples that are updated to remove  divergence. This field should match the size and sampling of the velocity field, with stored values of __0__ representing invalid faces and __1__ representing valid faces.
+
+Surface Extrapolation Cells:
+    To account for fluid pressure in voxels partially occupied by both fluid and collision surfaces, the fluid surface is extrapolated into the collision surface when constructing the pressure equations.
+
+Error Tolerance:
+    Tolerance specifies how much error is allowed when solving for pressure.
+    Error results in divergence left over in the velocity field, which often causes
+    volume changes over time.
+    Smaller errors will take longer to converge but produce more accurate results.
+
+Max Solver Iterations:
+    The solver will stop after the maximum iteration limit has been reached, even if the error is above the specified tolerance. This limit should be set significantly higher than needed and only used as a fail-safe if the solver fails to converge.
+
+Clean-up Smoother Iterations:
+    The adaptive solver uses coarse cells inside the fluid when solving for pressure.
+    The resulting pressure is then progressively up-sampled to the fine-cell cell level.
+    To remove noise introduced from up-sampling, a number of smoother iterations are applied to the pressure after each up-sampling operation.
+
+Use Gauss Seidel Smoother:
+    During the up-sampling stage, pressure is smoothed using a parallel Jacobi smoother by default. This option enables a Gauss-Seidel smoother instead, which results in better noise reduction per smoother iteration. Both smoothers are implemented to maximize parallelism, so the cost per smoother iteration is similar.
+
+Octree Levels:
+    When solving for pressure, the interior of the fluid volume is filled with coarse cells. The largest allowable coarse cell in set by this level, where the width of the coarsest cell is larger than the simulation's voxel size by a factor of `2x`__Octree Levels__.
+
+Fine-cell Bandwidth:
+    In order to capture highly detailed fluid behavior, cells within a thin layer along the boundary of the fluid are kept at the finest resolution and interior cells are progressively coarsened until reaching the specified __Octree Levels__ limit of coarsening.
+
+Output Octree Visualization Geometry:
+    For visualization and debugging purposes, enabling this option generates the underlying octree geometry. It does not produce the actual octree data structure, but rather a geometry of active cell center points to be used as a visual aid.
+
+Only Generate Octree Geometry:
+    For special circumstances where only the underlying octree geometry is required, the solver will terminate early, only generating the visualization geometry.
+
+Octree Visualization Geometry:
+    The geometry data to generate the octree visualization geometry with.
+
+Use Waterline:
+    See [FLIP Solver|Node:dop/flipsolver].
+Waterline:
+    See [FLIP Solver|Node:dop/flipsolver].
+Waterline Direction:
+    See [FLIP Solver|Node:dop/flipsolver].
+
+:include standard_solver_parms:
+
+@inputs
+:include standard_microsolver_inputs:
+
+@outputs
+:include standard_data_outputs:
+
+@locals
+:include standard_data_locals:
+
+:include standard_locals:

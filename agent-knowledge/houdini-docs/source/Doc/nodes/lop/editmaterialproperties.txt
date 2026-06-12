@@ -1,0 +1,259 @@
+= Edit Material Properties =
+#type: node
+#context: lop
+#internal: editmaterialproperties
+#icon: LOP/editmaterialproperties
+#group: attrs
+#since: 19.0
+
+"""Lets you build a spare parameter interface that reflects material or shader input attributes to directly edit their values."""
+
+
+== Overview ==
+
+By itself, this nodes doesn't do anything. You must add [spare parameters|/network/spare] corresponding to shader or material input attributes. Then when you edit the spare parameters, the node authors equivalent changes to the referenced attributes. 
+
+This is a streamlined version of a more generic [Edit Properties LOP|Node:lop/editproperties] , but focuses on editing shader and material primitives.
+
+
+== How to ==
+
+# In the __Primitives__ field, set the path(s) to the shader or material primitive(s) you want to edit.
+
+# Click __Create Parameters__.
+
+	This populates the node with spare parameters taken from the shader or material primitive.
+
+=== Specialize New Materials === (specialize_new_materials)
+
+* In the Scene Graph Tree, ((RMB))-click on a material prim and choose __Specialize New Material__.
+
+* This creates an Edit Material Properties node, but configured to specialize new, derivative materials that are based on the ones selected in the Scene Graph Tree.
+
+* A spare parm __Source Material Path__ is created, to clarify which parameter is the source for our new material. It is channel-referenced to __Primitives__.
+
+=== Override Class of Materials === (override_material_class)
+
+* In the Scene Graph Tree, ((RMB))-click on a material prim. From the submenu __New Indirect Editor Nodes__, select any of the available *Inherit edits* options.
+
+* This creates an Edit Materials Properties node configured with the available material properties, but setup to apply the edits to the class prim. The overrides are then broadcast throughout the scene, to every material inheriting from that location.
+
+== Control pop-up menus ==
+
+The pop-up menu to the left of each parameter controls _how_ the node authors the attribute:
+
+:include _simple_prims#control_menu:
+
+
+== Tips ==
+
+* In any parameter setting an attribute value, you can use the
+  following local variables:
+
+    `@numprim`:
+        The total number of primitives being modified by this node.
+    `@prim`:
+        Index of the primitive being modified. This value
+	goes from `0` to '`numprim-1`.
+    `@primpath`:
+        The path of the primitive being modified.
+
+* If a material has the `customData` `houdini:dialogScript`, this node will use that to create a better editing experience. Currently this can only be authored on Builder subnets inside the Material Library LOP.
+
+:include _simple_prims#oview/:
+
+@parameters
+
+~~~ Frame Range/Subframes ~~~
+
+:include _sampling#sampling_block/:
+
+:include _sampling#subframe_sampling_block/:
+
+Reference Type:
+    This node can edit properties on an existing material primitive or it can create a new on, reference it to an existing primitive, and edit properties on the newly created one.  This is useful when the original material is bound to some geometry whose appearance you don't want to change, but instead you want to base a new material on an existing one, then tweak it, and bind it to another geometry.
+
+    None:
+        Don't create any referencing primitives; edit the properties on an existing one.
+
+    Reference:
+        Reference an existing primitive and edit properties on the newly created primitive.
+
+    Inherit:
+        Create an "inherits" composition arc to an existing primitive and edit properties on the newly created primitive.
+    
+    Specialize:
+        Create an "specializes" composition arc to an existing primitive and edit properties on the newly created primitive.
+
+    Reference File:
+        Reference an existing primitive in a file on disk and edit properties on the newly created primitive.
+
+    Create Class:
+        Edit properties recognized by an existing "inherits" or "specializes" composition arc. The location will be created with an `Over` specifiers, apart from any `Class` specifiers set by __Class Ancestor__. No new composition arcs will be authored.
+
+:include _primpattern:
+
+    TIP:
+    	The __Primitives__ pattern can specify not only material and shader primitives but geometry primitives too. In such cases, the LOP will edit their bound materials. 
+
+    	Also, when __Reference Type__ parameter causes the LOP to create a new material to edit, that new material will be re-bound to the geometry primitive, so that material edits affect the geometry.
+
+Class Prim Path:
+    #id: classprimpath
+
+    Adds an "inherits" composition arc to the edited primitive, to listen at this location for indirect edits. The location does not have to be populated, and it does not cause any primitives to be created.
+
+Create Parameters:
+	Creates spare parameters for editing the values of the input attributes of the material or a shader specified in the __Primitives__ parameter.
+
+Create Material Outputs:
+        Creates spare parameters for editing the connections of the output attributes of the material or a shader specified in the __Primitives__ parameter. They enable changing the terminal shaders of the material.
+
+
+:include _simple_prims#initforedit:
+
+Class Ancestor:
+    When the __Reference type__ is __Create Class__, this parameter controls where the `Class` specifier primitives end and the `Over` primitives begin. Usually the primitive being modified is a descendant of the primitive where the actual inherit composition arc lives, and all primitives below that point should use the `Over` specifier, whereas primitives above this point should use `Class`.
+
+~~~ Destination Primitive ~~~
+
+This section is _not_ visible when you set __Reference Type__ to __None__ or __Create Class__.
+
+Reference Parent Material:
+    #id: refparentmat
+
+    If the __Primitives__ parameter specifies a shader primitive, turning this option on will ensure that the newly created primitive will reference its parent material instead of the shader itself..
+
+Primitive Path:
+    #id: primpath
+
+    Scene graph path where the new referencing primitive will be created.
+
+Parent Primitive Type:
+    #id: parentprimtype
+
+    If the prim at __Primitive Path__ doesn't exist, this node will create it. If it has to create the prim, it will give any intermediate prims it has to create this type.
+
+Make Instanceable:
+    #id: instanceable
+
+    If the toggle is on, the newly created referencing primitive will be
+    instanceable.
+
+== Bokeh ==
+
+:col:
+    :fig: [Image:/images/solaris/kug/lens_material_bokeh_1.jpg]
+        """Circular bokeh, with rotation and anisotropy"""
+
+:col:
+    :fig: [Image:/images/solaris/kug/lens_material_bokeh_2.jpg]
+        """Polygon bokeh with 5 sides"""
+
+:col:
+    :fig: [Image:/images/solaris/kug/lens_material_bokeh_3.jpg]
+        """Butterfly texture map bokeh"""
+
+:include ../vop/kma_physicallens#bokeh_shape:
+:include ../vop/kma_physicallens#bokeh_map:
+:include ../vop/kma_physicallens#numsides:
+:include ../vop/kma_physicallens#bokeh_rot:
+:include ../vop/kma_physicallens#anisotropy:
+:include ../vop/kma_physicallens#anisotropy_map:
+
+== Lens Distortion ==
+
+:tab: Curvature
+    :col:
+        :fig: [Image:/images/solaris/kug/lens_material_curvature_1.jpg]
+            """Cubic curvature of -0.2"""
+
+    :col:
+        :fig: [Image:/images/solaris/kug/lens_material_curvature_2.jpg]
+            """Quadratic curvature of -0.625"""
+
+    :col:
+        :fig: [Image:/images/solaris/kug/lens_material_curvature_3.jpg]
+            """Quadratic curvature of 0.8"""
+:tab: Chromatic Aberration
+    :col:
+        :fig: [Image:/images/solaris/kug/lens_material_chromaticabberation_1.jpg]
+            """Amount of Aberration: 0.05"""
+
+    :col:
+        :fig: [Image:/images/solaris/kug/lens_material_chromaticabberation_2.jpg]
+            """Amount of Aberration: 0.15"""
+
+    :col:
+        :fig: [Image:/images/solaris/kug/lens_material_chromaticabberation_3.jpg]
+            """Amount of Aberration: 0.3"""
+
+:include ../vop/kma_physicallens#lens_projection:
+:include ../vop/kma_physicallens#curv_type:
+:include ../vop/kma_physicallens#curv_map:
+:include ../vop/kma_physicallens#curvature:
+:include ../vop/kma_physicallens#aberration:
+:include ../vop/kma_physicallens#aramp:
+
+== Tint and Exposure ==
+
+:col:
+    :fig: [Image:/images/solaris/kug/lens_material_tint_1.jpg]
+        """Tint color: 1,0,0.5"""
+
+:col:
+    :fig: [Image:/images/solaris/kug/lens_material_tint_2.jpg]
+        """Tint Texture Map"""
+
+:col:
+    :fig: [Image:/images/solaris/kug/lens_material_tint_3.jpg]
+        """Exposure: 1, Vignetting: 5"""
+
+:include ../vop/kma_physicallens#add_tint:
+:include ../vop/kma_physicallens#tint_map:
+:include ../vop/kma_physicallens#stop:
+:include ../vop/kma_physicallens#lin_scale:
+:include ../vop/kma_physicallens#vignetting:
+
+== Tilt and Shift ==
+
+[Image:/images/render/tilt_lens.jpg]
+
+:include ../vop/kma_physicallens#tiltx:
+:include ../vop/kma_physicallens#tilty:
+:include ../vop/kma_physicallens#shiftx:
+:include ../vop/kma_physicallens#shifty:
+
+== Focus Mapping ==
+
+:include ../vop/kma_physicallens#fstop_map:
+:include ../vop/kma_physicallens#fstop_near:
+:include ../vop/kma_physicallens#fstop_far:
+:include ../vop/kma_physicallens#focus_map:
+:include ../vop/kma_physicallens#focus_near:
+:include ../vop/kma_physicallens#focus_far:
+
+== OpenCV ==
+
+:include _lensdistortion:
+
+:include ../vop/kma_physicallens#opencv_enabled:
+:include ../vop/kma_physicallens#opencv_k1:
+:include ../vop/kma_physicallens#opencv_k2:
+:include ../vop/kma_physicallens#opencv_k3:
+:include ../vop/kma_physicallens#opencv_k4:
+:include ../vop/kma_physicallens#opencv_k5:
+:include ../vop/kma_physicallens#opencv_k6:
+:include ../vop/kma_physicallens#opencv_p1:
+:include ../vop/kma_physicallens#opencv_p2:
+
+== Shutter ==
+
+:include ../vop/kma_physicallens#rollingshutter:
+:include ../vop/kma_physicallens#tcurve_rot:
+:include ../vop/kma_physicallens#toffset_curve:
+:include ../vop/kma_physicallens#toffset_map:
+:include ../vop/kma_physicallens#tscale:
+:include ../vop/kma_physicallens#tscale_map:
+:include ../vop/kma_physicallens#scurve_enabled:
+:include ../vop/kma_physicallens#scurve:

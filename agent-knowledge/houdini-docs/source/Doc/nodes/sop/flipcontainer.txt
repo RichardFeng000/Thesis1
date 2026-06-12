@@ -1,0 +1,185 @@
+#type: node
+#context: sop
+#internal: flipcontainer
+#icon: SOP/flipcontainer
+#since: 19.5
+
+= FLIP Container =
+
+"""Creates a domain for a SOP FLIP fluid simulation."""
+
+This node creates and initializes a SOP particle fluid domain. For custom shapes, connect a closed object or volume to the input. The connected object doesn't have to be rectangular, it can also move and even deform. If there's no connected geometry or volume, the domain's size and position is controlled through the node's parameters.
+
+The __Particle Separation__ parameter controls the domain's resolution, but also the number of particles and voxels, and the resolution of collision objects.
+
+The FLIP Container node also provides the fluid's physical attributes, for example `density` or `viscosity`.
+
+When you turn on the [FLIP Solver SOP|Node:sop/flipsolver] node's __Waterline__ option, you can see a layer of particles. A closer look reveals that particles are also created outside the domain boundaries. This source band represents the influence of the environment and injects velocity and pressure to the fluid inside the domain. At the domain boundaries, particles are constantly sourced and deleted to maintain waterlevel and number of particles. So even with an obviously static fluid surface you can observe a change in the number of particles. When you go to the solver and add an __Additional Velocity__ to the waterline, you can clearly see how particles are sourced and deleted.
+
+The boundary frame is always present, even if there is no waterline. You can test this by adding a [FLIP Boundary SOP|Node:sop/flipboundary] node and emit particles from an object. The particles fall through the domain and they are deleted _outside_ the domain's boundaries.
+
+NOTE:
+    Note that the boundary particles are also taken into account when you surface the particles and the mesh becomes bigger. You can clip the outside particles with the parameters in the [Particle Fluid Surface SOP|Node:sop/particlefluidsurface] node's __Bounding Box__ sub-pane.
+
+@parameters
+
+Particle Separation:
+    #id: particlesep
+    This parameter controls the interaction distance between the fluid's particles. Smaller values decrease the distance between your particles making the fluid more impressive, but may also slow down your simulation, since it will take longer to simulate. Decreasing particle separation means more particles that weigh less, but add up to the same mass per unit area.
+
+    For correct simulation results, also use this value in the FLIP Solver's __Particle Separation__ in the __Setup__ sub-pane.
+
+    NOTE:
+        __Particle Separation__ also controls the resolution of collision objects, introduced through a [FLIP Collide|Node:flipcollide] node.
+
+Grid Scale:
+    #id: gridscale
+    A scaling factor used to calculate the division size of the advection grid from the particle separation. Note that smaller values increase the number of voxels and RAM usage. The default should be good for most applications, but you can get more details with smaller values. For more detailed fluids you can try values between `1.5` and `1.7`.
+
+    NOTE:
+        __Grid Scale__ also influences the resolution of collision objects, introduced through a FLIP Collide node.
+
+~~~ Domain ~~~
+
+Implicit Bounds:
+    #id: implict
+    In most cases, domains are convex containers with more or less box-like shapes. Instead of an expensive VDB surface, __Implicit Bounds__ creates a fast convex hull to represent the container's geometry. Open __Node Info__ and choose __View Output > Container__. The `HULL` point group contains the container object's vertices, while `surface` is `0,0,0`.
+
+Size:
+    #id: size
+    Set the domain's dimensions.
+
+Center:
+    #id: center
+    Set the domain's position.
+
+~~~ Forces ~~~
+
+Gravity:
+    #id: gravity
+    The amount of force to apply to a unit-massed object. Because the force is scaled by the mass, objects will undergo this acceleration. The force's direction is controlled through the __Gravity Direction__ parameter.
+
+    If your units are meters, seconds, and kilograms, `9.81` is a good value for Earth's gravity. With feet, seconds, and pounds, `32` is a good value for Earth's gravity.
+
+Gravity Direction:
+    #id: gravitydir
+    You can control the direction of the __Gravity__ force by defining a vector. The default of `0,-1,0` simulates the natural direction along the Y axis.
+
+~~~ Density ~~~
+
+Density:
+    #id: density
+    Here you set a uniform mass density value for the entire fluid. The default value of `1000` represents the density of water in kg/m^3.
+
+Varying Density:
+    #id: dovaryingdensity
+    Turn on this parameter for a per-particle density. The density values have to be defined separately, e.g. through an [Attribute Wrangle SOP|Node:sop/attribwrangle] node, connected to the FLIP Source node's fourth input. You can find an example with a workflow description under [Point variable density: multi-density|Link:../../fluid/sopdensmult].
+
+    NOTE:
+        With __Varying Density__ you have to turn off the [FLIP Solver SOP|Node:sop/flipsolver] node's __Advanced > Solving > Solve Pressure With Adaptivity__ option.
+
+~~~ Surface Tension ~~~
+
+Surface Tension:
+    #id: dosurfacetension
+    Surface tension flattens irregular features and pulls water into droplets. It is useful for small-scale simulations where the effect of surface tension is often more important than gravity in controlling the dynamics. For large values, additional solver substeps are often required to ensure stability.
+
+Surface Tension:
+    #id: surfacetension
+    The value of the fluid's surface tension. Note that high values often require additional solver substeps to ensure stability.
+
+Enable Surface Tension Blur:
+    #id: docurvatureblur
+    This option smoothes forces and helps to reduce artefacts with high __Surface Tension__ settings.
+
+Blur Radius:
+    #id: stblurradius
+    The amount of blurring, when __Enable Surface Tension Blur__ is on. Higher values give smoother results, but you might lose detail as well.
+
+~~~ Viscosity ~~~
+
+Viscosity:
+    #id: viscosity
+    Turn on the viscosity solver.
+
+Varying Viscosity:
+    #id: dovaryingviscosity
+    When turned on, viscosity can be defined per point to create fluids with spatial viscosity.The viscosity values have to be defined separately, e.g. through an Attribute Wrangle SOP node, connected to the FLIP Source SOP node's fourth input. You can find an example with a workflow description under [Point variable visosity: honey|Link:../fluid/sopviscvarhoney].
+
+Viscosity:
+    #id: default_viscosity
+    This is the uniform viscosity value for the entire fluid. With FLIP fluids, the default value for water is typically `0`. Higher values create more viscous and rigid fluids, e.g. oil, honey, or tar.
+
+:include ../dop/flipsolver#enableslip:
+:include ../dop/flipsolver#slipscale:
+
+~~~ Attributes ~~~
+
+:include ../dop/flipsolver#dovorticity:
+:include ../dop/flipsolver#doid:
+
+Add Age Attribute:
+    #id: doage
+    When turned on, the solver tracks the particles' age during simulation.
+
+:include ../dop/flipsolver#dorelativedensity:
+:include ../dop/flipsolver#enable_rest:
+:include ../dop/flipsolver#dual_rest_attributes:
+:include ../dop/flipsolver#rest_framedelay:
+:include ../dop/flipsolver#rest_frameoffset:
+
+Custom Attributes:
+    #id: customattributes
+    Enter the number of custom attributes you want to create for the fluid, or click the ((+)) and ((-)) buttons to control their number.
+
+Point Attribute Name:
+    #id: attribname1
+    Enter the name of the attribute you want to create, e.g. `temperature` or `Cd` for color.
+
+Rank:
+    #id: attribrank1
+    Choose the attribute's data type from the drop-down menu.
+
+    Scalar:
+        Attributes like `viscosity` or `temperature` consist of a single value; they're scalars.
+    Vector:
+        If the attributes requires three values, e.g. `Cd`, then it's a vector.
+
+Value:
+    #id: attributescalarvalue1 attributevectorvalue1
+    This is the attribute's background value. For scalars there is one field, vectors require three input values.
+
+Custom Volume Name:
+    #id: customvolumename1
+    To create a custom attribute, attribute-field pairs have to be defined. By default, both names are the same. Turn on this option only if you really have to.
+
+@inputs
+
+Sources:
+    This output expects the fluid particles.
+
+Container:
+    This output expects the domain's volume representation.
+
+Collisions:
+    This output expects the collision geometry's volume representation.
+
+Geometry for Container:
+    The object or volume you want to use as a domain container. The connected object has to be closed.
+
+@outputs
+
+Sources:
+    This output provides the fluid particles.
+
+Container:
+    This output provides the domain's volume representation.
+
+Collisions:
+    This output provides the collision geometry's volume representation.
+
+@related
+- [Node:sop/flipsolver]
+- [Node:sop/flipcollide]
+- [Node:sop/flipboundary]
+- [Node:sop/attribwrangle]

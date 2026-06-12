@@ -1,0 +1,443 @@
+= Sky Box =
+
+#type:     node
+#context:  vop
+#internal: skybox
+#icon:     VOP/skybox
+#tags: clouds, volumes
+#since: 20.0
+
+"""Creates a sky noise pattern with volumetric clouds."""
+
+== Overview ==
+
+This tool will generate procedural clouds inside the given bounds. This is a low-level tool, and it is recommended to use the [Sky Box SOP|Node:sop/skybox] that provides more control and supports sky fields.
+
+@parameters
+
+== Skybox ==
+
+Altitude:
+    #id: altitude
+    The position on the Y-axis where the bottom of the cloud sits. Increase the number to position to cloud higher up in the atmosphere. Make sure this altitude falls into the bounding box given by __Size__ and __Center__.
+    
+Thickness:
+    #id: thickness
+    The vertical extent of the cloud. Smaller wispy clouds might require a thin layer, while large billowy clouds usually need a larger thickness. Make sure this altitude falls into the bounding box given by __Size__ and __Center__. 
+    
+Seed:
+    #id: seed
+    Controls random selection for variation. Change the value if the current variation is undesirable.
+    
+== Weather ==
+
+Coverage:
+    #id: coverage
+    Controls how much of the sky is obscured by clouds. Lower values will create smaller cloud patches with lesser density separated by larger spaces, while large values will create one continuous denser, large cloud volume.
+    
+Precipitation:
+    #id: precipitation
+    Additional control over how much of the sky is obscured by clouds.
+    
+Anvil:
+    #id: anvil
+    Controls how much the cloud spreads out at the top of the cloud.
+    
+== Cloud Layer ==
+
+~~~ Bounds ~~~
+
+Size:
+    #id: bbox_size
+    Controls the overall size of the sky region that is filled with clouds. 
+    
+Center:
+    #id: bbox_center
+    Controls the overall position of the sky region that is filled with clouds.
+    
+Erode Boundary:
+    #id: erodeboundary
+    The generated sky region is always clipped according to the given bounds. When the skybox is large enough, this clipping might not be visible. However, when only a small patch of clouds is needed, turn on this control to create a much more natural boundary based on a spacial noise. The boundary is always eroded in an oval shape.
+    
+Erosion:
+    #id: erosion
+    Controls how much cloud area erodes away from the boundary. Larger values will leave a smaller sky region with clouds, but their boundary will be more broken up.
+    
+Sharpness:
+    #id: erosion_sharpness
+    Controls the smoothness of the eroded boundary. A lower value makes the boundary softer, which can be used for wispy clouds, while larger value could be used for denser billowy clouds.
+    
+Element Size:
+    #id: erosion_elementsize
+    Uniform scale of elements in the spacial noise that is used for erosion.
+    
+Offset:
+    #id: erosion_offset
+    Offset within the evaluated noise field (added to each axis). If you have the general noise effect you want, but want to get a different set of values for a different look, try changing the offset.
+    
+Contrast:
+    #id: erosion_contrast
+    #contentfrom: /nodes/vop/cloudnoise#contrast
+    
+~~~ Curve Sky ~~~
+
+Curve Sky:
+    #id: curvesky
+    Allows vertical deformation of the generated sky to create a sky dome. This is useful in shifting distant clouds to meet horizon lines.
+    
+Horizon Offset:
+    #id: horizonoffset
+    Controls the center position of the sky dome. Use this control when the sky dome is not located at the origin.
+    
+Horizon Altitude:
+    #id: horizonaltitude
+    Sets the position on the Y-axis where the bottom of the sky dome sits.
+    
+Horizon Distance:
+    #id: horizondist
+    The radius of the sky dome. Increase this value to create a larger sky dome.
+    
+Curvature Ramp:
+    #id: curvatureramp
+    This ramps controls the curvature of the sky dome based on the distance from the center of the sky dome.
+    
+=== Vertical Profile ===
+
+Vertical Profile:
+    #id: verticalprofile
+    Controls the density of the cloud across the height, relative to the thickness of the cloud (given by __Thickness__).
+    The first two components control the relative heights at which the density rises from `0` (no cloud) to `1` (dense cloud). While the second two components control the relative heights at with the density falls from `1` (dense cloud) to `0`.
+    For example, values such as `(0, 0.1, 0.9, 1)` will create a cloud that has very little fading in and out across the altitude rise, and most of the cloud is a filled dense cloud. Values such as `(0, 0.4, 0.6, 1)` will create a cloud that has a much smaller dense layer.
+    
+Vertical Extrusion:
+    #id: verticalextrusion
+    Raises the vertical thickness of the cloud relative to its given thickness (given by __Thickness__).
+    If the thickness is set to `100` and this parameter is `1`, the overall vertical thickness of the cloud will be `200`.
+    
+Flatten Top:
+    #id: flattentop
+    Controls how flat the top of the clouds should appear. 
+    
+Flatten Bottom:
+    #id: flattenbottom
+    Controls how flat the bottom of the clouds should appear. 
+    
+== Billowy Noise ==
+
+The default noise generated inside the sky box to create billowy cumulus cloud like shapes.
+
+~~~ Billowy Noise ~~~
+
+Noise Type:
+    #id: noisetype
+    The type of noise to generate. Different algorithms give noise with different characteristics.
+
+    Perlin Cloud:
+        Generates a perlin noise-based cloud pattern influenced by the __Distortion__ parameter.
+	
+	Perlin noise with __Distortion__ set to -1 (left) and +1 (right):
+        :compare_images:
+            #image1: /images/nodes/vop/cloudnoise_perlin_posd.png
+            #image2: /images/nodes/vop/cloudnoise_perlin_negd.png
+
+    Simplex Cloud:
+        Generates a simplex noise-based cloud pattern influenced by the __Distortion__ parameter. Simple noise is similar to Perlin, but the noise lattice is on a tetrahedral mesh rather than a grid.  This can avoid the grid patterns often visible in Perlin noise.
+
+        Simplex noise with __Distortion__ set to -1 (left) and +1 (right):
+        :compare_images:
+            #image1: /images/nodes/vop/cloudnoise_simplex_posd.png
+            #image2: /images/nodes/vop/cloudnoise_simplex_negd.png
+
+    Fast Simplex Cloud:
+        Generates a fast simplex noise-based cloud pattern influenced by the __Distortion__ parameter. This simplex noise function uses a different lattice structure and a cheaper accumulation method.
+	
+        Simplex noise with __Distortion__ set to -1 (left) and +1 (right):
+        :compare_images:
+            #image1: /images/nodes/vop/cloudnoise_fast_simplex_posd.png
+            #image2: /images/nodes/vop/cloudnoise_fast_simplex_negd.png
+    
+:include /nodes/sop/attribnoise#elementsize:
+    
+:include /nodes/sop/attribnoise#elementscale:
+
+:include /nodes/sop/attribnoise#offset:
+
+:include /nodes/sop/attribnoise#offsetv:    
+        
+:include /nodes/sop/attribnoise#linkworleydetails:
+   
+=== Value Correction ===
+
+:include /nodes/sop/attribnoise#gamma:
+
+:include /nodes/sop/attribnoise#contrast:
+      
+~~~ Fractal ~~~
+
+:include /nodes/vop/unifiednoise#oct:
+
+:include /nodes/vop/unifiednoise#lac:
+
+:include /nodes/vop/unifiednoise#rough:
+    
+~~~ Warping ~~~
+
+    :include /nodes/vop/cloudnoise#distort:
+
+    :include /nodes/vop/cloudnoise#stretch:
+    
+    :include /nodes/vop/cloudnoise#droop:
+    
+    :include /nodes/vop/cloudnoise#droopdir:
+
+== Alligator Noise ==
+
+Applies additional alligator noise to the default billowy noise generated inside the sky box to create billowy cumulus cloud like shapes.
+
+~~~ Alligator Noise ~~~
+
+Add Alligator Noise:
+    #id: addalligatornoise
+    Generates an additional alligator noise that is combined with the default billowy noise. Use the __Vertical Profile Mask__ in the __Mask__ folder to control the vertical blending of this noise.
+    
+Amplitude Scale:
+    #id: alligator_strength
+    Controls how much the alligator noise will affect the default billowy noise.
+    
+Element Size Scale:
+    #id: alligator_elementsizecale
+    #contentfrom: /nodes/sop/attribnoise#elementsize
+
+Element Scale:
+    #id: alligator_elementscale
+    #contentfrom: /nodes/sop/attribnoise#elementscale
+    
+Offset:
+    #id: alligator_offset
+    #contentfrom: /nodes/sop/attribnoise#offset
+
+Offset:
+    #id: alligator_offsetv
+    #contentfrom: /nodes/sop/attribnoise#offsetv
+
+~~~ Value Correction ~~~
+
+Gamma:
+    #id: alligator_gamma
+    #contentfrom: /nodes/sop/attribnoise#gamma
+
+Contrast:
+    #id: alligator_contrast
+    #contentfrom: /nodes/sop/attribnoise#contrast
+    
+~~~ Fractal ~~~
+
+Max Octaves:
+    #id: alligator_oct
+    #contentfrom: /nodes/vop/unifiednoise#oct
+    
+Lacunarity:
+    #id: alligator_lac
+    #contentfrom: /nodes/vop/unifiednoise#lac
+    
+Roughness:
+    #id: alligator_rough
+    #contentfrom: /nodes/vop/unifiednoise#rough
+    
+=== Masking ===
+
+Vertical Profile Mask:
+    #id: alligatormask_verticalprofileramp
+    This ramp lets you control the strength of the alligator noise function across the vertical profile of the skybox.
+    The horizontal axis represents the vertical height (minimum on the left, maximum on the right). The vertical axis represents the strength of output when the noise function generates that point within the range.
+    
+== Wispy Noise ==
+
+Generates wispy noise inside the sky box to create more broken-up cloud shapes.
+
+~~~ Wispy Noise ~~~
+
+Add Wispy Noise:
+    #id: addwispynoise
+    Generates a fine, feather like wispy noise that can be combined or overwritten by the default billowy noise. Use the controls inside the __Mask__ folder to change the blending with the billowy noise.
+    
+Amplitude:
+    #id: wispy_amp
+    Controls the strength of the wispy noise. Larger values create finer and more broken up shapes, while lower values create smoother wispy details.
+
+    When __Attribute Type__ is __Vector__, click the [Smallicon:BUTTONS/decompose_transforms] Per Component button for separate amplitudes along each axis.
+    
+Amplitude Scale:
+    #id: wispy_amplitudescale
+    #contentfrom: /nodes/sop/attribnoise#amplitudescalev
+    
+Element Size Scale:
+    #id: wispy_elementsizecale
+    #contentfrom: /nodes/sop/attribnoise#elementsize
+    
+Element Scale:
+    #id: wispy_elementscale
+    #contentfrom: /nodes/sop/attribnoise#elementscale
+    
+Offset:
+    #id: wispy_offset
+    #contentfrom: /nodes/sop/attribnoise#offset
+
+Offset:
+    #id: wispy_offsetv
+    #contentfrom: /nodes/sop/attribnoise#offsetv
+    
+~~~ Turbulence Noise ~~~
+
+Add Turbulence:
+    #id: wispy_doturbulence
+    When enabled, a turbulence noise is generated to displace the default wispy noise to create additional finer wispy details.
+    
+Noise Type:
+    #id: wispyturb_noisetype
+    #contentfrom: /nodes/sop/attribnoise#basis
+    
+Amplitude:
+    #id: wispyturb_amp
+    Controls the strength of the turbulent noise. Larger values create finer and more broken up shapes, while lower values create smoother wispy details.
+    
+    When __Attribute Type__ is __Vector__, click the [Smallicon:BUTTONS/decompose_transforms] Per Component button for separate amplitudes along each axis.
+
+Amplitude Scale:
+    #id: wispyturb_amplitudescale
+    #contentfrom: /nodes/sop/attribnoise#amplitudescalev
+    
+Attenuation:
+    #id: wispyturb_atten
+    Flattens the noise to prevent extreme spikes by damping the values. Higher values create a smoother look.
+    
+~~~ Value Correction ~~~
+
+Gamma:
+    #id: wispy_gamma
+    #contentfrom: /nodes/sop/attribnoise#gamma
+
+Contrast:
+    #id: wispy_contrast
+    #contentfrom: /nodes/sop/attribnoise#contrast
+    
+~~~ Fractal ~~~
+
+Max Octaves:
+    #id: wispy_oct
+    #contentfrom: /nodes/vop/unifiednoise#oct
+    
+Lacunarity:
+    #id: wispy_lac
+    #contentfrom: /nodes/vop/unifiednoise#lac
+    
+Roughness:
+    #id: wispy_rough
+    #contentfrom: /nodes/vop/unifiednoise#rough
+    
+~~~ Warping ~~~
+
+Distortion:
+    #id: wispy_distort
+    #contentfrom: /nodes/vop/cloudnoise#distort
+    
+Stretch:
+    #id: wispy_stretch
+    #contentfrom: /nodes/vop/cloudnoise#stretch
+    
+Droop:
+    #id: wispy_droop
+    #contentfrom: /nodes/vop/cloudnoise#droop
+    
+Droop Direction:
+    #id: wispy_droopdir
+    #contentfrom: /nodes/vop/cloudnoise#droopdir
+    
+~~~ Masking ~~~
+
+Mask Center:
+    #id: wispymask_center
+    Masks the wispy noise based on the density of the default billowy noise using a threshold range. __Mask Center__ and __Mask Width__ control the masking range.
+    By default, where the billowy noise density is at the minimum and maximum of this range, the wispy strength multiplier is `1` and `0`, respectively. Wispy noise is reduced in areas where the mask value is smaller.
+    Set this value to `1` and __Mask Width__ to `0` to fill the skybox with wispy noise.
+    
+Mask Width:
+    #id: wispymask_width
+    Controls the range of values used for masking the wispy noise in conjunction with __Mask Center__. The effective range of mask values is from `Mask Center - Mask Width * 0.5` to `Mask Center + Mask Width * 0.5`.
+    
+Vertical Profile Mask:
+    #id: wispymask_verticalprofileramp
+    This ramp lets you control the strength of the wispy noise function across the vertical profile of the skybox.
+    The horizontal axis represents the vertical height (minimum on the left, maximum on the right). The vertical axis represents the strength of output when the noise function generates that point within the range.
+
+== Animation ==
+
+~~~ Animation ~~~
+
+Pulse Duration:
+    #id: pulseduration
+    Vary the generated noise with time. This controls the rate of change of the noise pattern.
+    
+Enable Directional Offset:
+    #id: dodiroffset
+    When turned on, offsets the evaluated noise patterns that gives the visual effect of "panning" across the noise field simulating a wind like effect.
+    
+Speed:
+    #id: offsetspeed
+    Controls how fast the noise pattern movies in the direction given by __Direction__.
+    
+Direction:
+    #id: offsetdir
+    The direction that is used to offset the noise pattern.
+
+Upward Bias:
+    #id: offsetupwardbias
+    When turned on, this controls how much the direction (given by __Direction__) will blend towards the Y-axis. Use this control to add a small amount of upwards motion to the direction.
+
+Cloud Top Offset:
+    #id: cloudtopoffset
+    Controls the offset difference between the bottom and the top of the skybox.
+    
+== Density ==
+
+~~~ Density Scale ~~~
+
+Normalize Density:
+    #id: normalisedensity
+    With reduced coverage values (given by __Coverage__) the density output by the skybox is also reduced.
+    When this is turned on, the density range will more closely match the `0` to `1` range.
+
+Maximum Density:
+    #id: maxdensity
+    When the checkbox is on, clamp density values so they are never greater than this value.
+    
+Billowy Scale:
+    #id: billowydensityscale
+    Multiplies the density using this value in the regions where billowy noise is generated.
+    
+Wispy Scale:
+    #id: wispydensityscale
+    Multiplies the density using this value in the regions where the wispy noise is generated.
+    Generally, wispy noise is more opaque than a filled billowy cloud.
+    
+Enable Remap Ramp:
+    #id: enableremap
+    Turn this on to shape the output of the density with a ramp.
+    
+Density Remap Ramp:
+    #id: densityremapramp
+    When __Enable Remap Ramp__ is on, this ramp lets you control the density output. The horizontal axis represents the input density range (minimum on the left, maximum on the right). The vertical axis represents the number to output when the density value is at that point within the range.
+    
+Scale Along Vertical Profile:
+    #id: verticaldensityscale
+    Turn this on to shape the output of the density along the vertical profile of the skybox.
+    
+Vertical Density Ramp:
+    #id: verticaldensityramp
+    This ramp lets you control the output density across the vertical profile of the skybox.
+    The horizontal axis represents the vertical height (minimum on the left, maximum on the right). The vertical axis represents the density scale to output when the noise function generates that point within the range.
+    
+@related
+- [Sky Box|Node:sop/skybox]
+- [Cloud Noise|Node:vop/cloudnoise]
+

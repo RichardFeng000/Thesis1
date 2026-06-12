@@ -1,0 +1,186 @@
+#type: include
+
+Search Scale:
+    #id: grain_searchscale
+
+    Potential intersection particles are any within this scaled distance
+    of the average of the two particles `pscale` attribute.  This
+    is an overestimate because usually collisions are not updated
+    during the constraint iterations, so it needs to record not
+    just the currently colliding particles, but those that may
+    start to collide due to the earlier iterations.
+
+    This also effects the range of the attraction force in clumping.
+
+Max Neighbors:
+    #id: grain_maxneighbor
+
+    The maximum number of particles that will be considered when searching for potential collisions over the substep. Capping this is useful to avoid excessive computations, if too many particles are created at one spot.  This parameter is ignored if __OpenCL Neighbor Search__ is enabled, in which
+    case all neighbors are considered within the radius determined by __Search Scale__.
+
+Global Weight:
+    #id: grain_weight
+
+    A universal weight scale applied repulsion weight, attraction weight,
+    and the friction weight.   Because constraint averaging isn't used,
+    this may need to be reduced for stability, especially when high
+    attraction stiffness values are used.  A value of 1 / Max Neighbors
+    should provide stability, but at the cost of slower convergence.
+
+Assume Uniform Radius:
+    #id: grain_uniformradius
+
+    The `pscale` attribute is used to determine the radius of each
+    particle.  If all particles have the same radius, faster acceleration
+    structures can be used to find neighbors.
+
+Ignore Neighbors with Same Name or Piece:
+    #id: ignorepiece
+
+    Ignore any neighbors that have the same non-empty `name` or non-negative `piece` point attribute.
+    This option can be enabled to create separate clusters of grains that only interact
+    with other clusters, often in conjunction with a __Shape Match__ constraint to give
+    rigid behavior.
+
+Enable Constraint Averaging:
+    #id: doconstraintaveraging
+
+    When multiple particles collide at the same time, this will average
+    out all the constraints.  This is effective in ensuring stability, but does
+    not preserver momentum.  Thus, when combined with internal forces, such as
+    clumping, bunches of particles may accelerate under their own force.
+
+Repulsion Weight:
+    #id: repulsionweight
+
+    A weighting for how much the particle collision forces are weighted.
+    A value of zero will disable particle collision.
+
+    Scale with the `repulsionweight` point attribute.
+
+Repulsion:
+    #id: repulsionstiffness
+
+    How strongly particles are kept apart.  Higher values result in
+    less bouncy repulsion.
+
+Attraction Weight:
+    #id: attractionweight
+
+    A weighting for how much the particles will naturally stick together
+    when close.  A value of zero will disable particle clumping.
+
+    Scale with the `attractionweight` point attribute.
+
+Attraction:
+    #id: attractionstiffness
+
+    How strongly nearby particles stick to each other.  Higher values
+    result in a less bouncy adhesion.
+
+Enable Mass Shock:
+    #id: domassshock
+
+    Artificially scales the mass of particles according to their position
+    with respect to gravity.  By making particles higher up lighter,
+    stacks of particles will converge faster and be more stable.
+
+Shock Scaling Power:
+    #id: massshockpower
+
+    The amount of scaling to perform.  Higher numbers increase the
+    contrast between successive particles.  A value of 0 will
+    cause no ratio between particles, a value of 1 a 15% ratio
+    between two particles stacked vertically.
+
+    Too high a number makes higher particles extremely light
+    and destabilizes the system.
+
+Shock Axis:
+    #id: massshockaxis
+
+    The up-vector used to define a gradient of particle masses.
+
+    Should be in the direction of stacking, so usually is
+    opposite to that of gravity.
+
+Kernel Radius Scale:
+    #id: fluid_searchscale
+
+    The radius of the kernel used for fluid calculations.  In general the default value
+    of 4 is recommended, but it can be increased or reduced slightly for different effects.
+    In particular this value can effect the size of the drops created by surface tension, with
+    larger values creating larger drops and fewer individual particles. Note that larger values
+    will result in slower simulation and more memory usage for neighbor lists.  Also values
+    much below 3 or above 5 can lead to instability.
+
+Viscosity:
+    #id: viscosity
+
+    The viscosity of the fluid.  Low values for viscosity help keep the simulation stable,
+    while higher values can simulate liquids like honey.  A per-particle `viscosity` attribute
+    can be used to multiply this value for variable viscosity.  Fluid particles will different
+    `phase` values will be solved independently for viscosity, allowing multi-phase fluid
+    behavior.
+
+Collision Viscosity:
+    #id: collisionviscosity
+
+    The viscosity of the fluid in contact with an SDF collision. This value is only
+    used when the solver has a ground plane or a collision object created with the
+    [VDB Collider|Node:sop/vdbcollider] SOP.
+
+Viscosity Solver:
+    #id: viscositysolver
+
+    The type of viscosity solve to perform.  __Explicit__ is fast but can be unstable for high particle
+    counts, high viscosity, or low substeps.  __Implicit__ is slower but remains stable even for higher
+    particle counts and viscosity values.
+
+Viscosity Tolerance:
+    #id: tol
+
+    The tolerance for the viscosity solve when using the __Implicit__ solve.  Lower values are more accurate 
+    at the cost of more iterations.
+
+Max Viscosity Iterations:
+    #id: maxviscosityiterations
+
+    The maximum number of iterations for the __Implicit__ viscosity solve.
+
+Surface Tension:
+    #id: surfacetension
+
+    The surface tension of the fluid.  Higher values for this setting reduce the curvature of the fluid
+    and cause it to form blobs.  A per-particle `surfacetension` attribute
+    can be used to multiply this value for variable surface tension.  Fluid particles will different
+    `phase` values will be solved independently for surface tension, allowing multi-phase fluid
+    behavior.
+
+Adhesion:
+    #id: adhesion
+
+    The adhesion of the fluid.  Higher values for this setting cause the fluid to stick to the
+    normal surface of collisions, without any friction effects. You can increase __Collision Viscosity__
+    to have collisions' velocity affect the fluid in a friction-like way. A per-particle `adhesion`
+    attribute can be used to multiply this value for variable adhesion.  Fluid particles
+    will different `phase` values will be solved independently for adhesion, allowing multi-phase
+    fluid behavior. 
+    
+    NOTE:
+        This value is only used when the solver has a ground plane or a collision object
+        created with the [VDB Collider|Node:sop/vdbcollider] SOP.  The __Sticky__ parameter of that node
+        scales the __Adhesion__ value, so should generally be set to 1 get adhesion effects.
+
+    
+
+Spatial Sort Interval:
+    #id:sortinterval
+
+    Vellum fluids and grains perform many calculations involving nearby points.  Generally performance
+    is greatly improved by ensuring that points that are near other in 3D space are also near each other in
+    memory.  This option enables a spatial sort of the particles at the specified interval of frames.
+    
+    NOTE:
+        This sort will change the point numbers of the particles, so it can be useful to add an `id` attribute before simulation.
+

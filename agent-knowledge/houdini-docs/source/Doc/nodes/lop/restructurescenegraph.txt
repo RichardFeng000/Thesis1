@@ -1,0 +1,178 @@
+= Restructure Scene Graph =
+#type: node
+#context: lop
+#internal: restructurescenegraph
+#icon: LOP/restructurescenegraph
+#group: util
+#since: 19.0
+
+"""This node has various operations for editing prim paths, variant sets, and composition arcs."""
+
+This node allows for more destructive editing of the scene graph, in ways USD workflows normally discourage. When the layer stack is flattened into a single layer, this node can rename, remove, and reparent primitives and variants however. Hence the reason this node flattens the [Layer Stack|/solaris/glossary#layerstack]. However this will not allow you to rename primitives behind references or payloads.
+
+== Tips ==
+
+* See the help for the __Operation__ parm below to see what kinds of edits the node can perform.
+
+* You can perform some of these operations interactively using the [Stage Manager|Node:lop/stagemanager], however using this node lets you select the prims using patterns.
+
+* Currently this node doesn't work with For Each nodes. Even if you can craft a prim pattern that does what you need, looping in Python with an `Sdf.Changeblock` should always be more performant than a For Each block.
+
+* This node is a wrapper for USD's `SdfCopySpec` and `Sdf.BatchNamespaceEdit` APIs.
+
+
+== Rename primitives rules == (rename)
+
+The following descriptions are only valid when you set the __Operation__ dropdown menu to __Rename Primitives__. Then, you will see __Old Name__ and __New Name__ parameters. In these fields you can use the `@name` token to refer to the current name of the prim, or you can use pattern matching where an asterisk (`*`) represents a any run of characters.
+
+In __New Name__, you can also use the `@index` token to represent he position of the prim in the selection (for example, for the first selected prim `@index` will be `0`, for the second prim `@index` will be `1`, and so on).
+
+The following examples show how to do different types of renaming using either `@name` or `*` patterns.
+
+To do this ||
+    Old Name ||
+        New Name ||
+Replace the old names with a new name and number |
+    `@name` |
+        `new_name@index`
+Add a prefix |
+    `@name` |
+        `prefix_@name`
+Add a suffix |
+    `@name` |
+        `@name_suffix`
+Replace a prefix |
+    `oldpre_*` |
+        `newpre_*`
+Replace the suffix of names that start with `char_` |
+    `char_*_left` |
+        `char_*_right`
+
+
+@parameters
+
+Flatten Node Input Layers:
+    #id: flatteninput
+
+    Automatically flatten all incoming sublayers. If this is off, you can only edit the selected prims within a single sublayer. If you want to edit prims across sublayers, you must turn on __Flatten Node Input Layers__ to flatten the incoming sublayers into a flat stage before the node moves the prims.
+
+Primitives:
+    #id: primpattern
+
+    A space-separated list of prim paths to modify. This can include [primitive pattern matching syntax|/solaris/pattern], which allows advanced matching based on various criteria.
+
+Operation:
+    #id: op
+
+    How this node should edit the prims selected in the __Primitives__ parm above.
+
+    Reparent Primitives:
+        Moves the selected prims to be children of the __New Parent Prim__.
+
+    Rename Primitives:
+        Renames the selected prims. Uses the __Old Name__ token and replaces any occurrences with __New Name__.
+
+    Remove Primitives:
+        Removes the selected prims.
+
+    Rename Variant Set:
+        Changes the name of a variant set on the selected prim(s).
+
+    Remove Variant Set:
+        Removes a named variant set from the selected prim(s).
+
+    Remove References:
+        Removes reference, payload, inherits, and/or specializes arcs from the selected prim(s).
+
+New Parent Prim:
+    #id: primnewparent
+
+    When __Operation__ is __Reparent Primitives__, use this prim as a new, _least_ local transform. By default creates missing primitives as over, but options exist to define new parent prims.
+
+~~~ Create Parent Prim(s) ~~~
+
+This section is only present when you set __Operation__ to __Reparent Primitives__.
+
+Create Parent Prims:
+    #id: createparentprim
+
+    Whether to create new intermediate prims when the __New Parent Prim__ path does not already exist.
+
+Primitive Type:
+    #id: parentprimtype
+    #contentfrom: /nodes/lop/_simple_prims#parentprimtype
+
+Primitive Specifier:
+    #id: parentspecifier
+    #contentfrom: /nodes/lop/_simple_prims#specifier
+
+Only Define Missing Prims:
+    #id: parentonlymissing
+
+    When __Create Parent Prims__ and this parameter are on, the node authors overrides on existing prims instead of redefining them in this layer. When __Create Parent Prims__ is on but this is off, the node redefines all the parent prims even if they already exist in another layer.
+
+~~~ Operation: Rename Primitives ~~~
+
+Old Name:
+    #id: primoldname
+
+    When __Operation__ is __Rename Primitives__, set this to pattern match the old name. For example, to rename all prims that end in `_left` to end in `_right`, set the __Old name__ to `*_left` and the __New Name__ below to `*_right`. 
+
+    Also see [Rename primitives rules|#rename] for more information.
+
+New Name:
+    #id: primnewname
+
+    When __Operation__ is __Rename Primitives__, set this parameter to match the new name. In this field, `@name` represents the old name, and `@index` represents the position of the prim in the selection (for example, for the first selected prim `@index` will be `0`, for the second prim `@index` will be `1`, and so on). For example, to append `_post` to the name of the selected prims, set __Old name__ above to `@name` and __New Name__ to `@name_post`.
+
+    Also see [Rename primitives rules|#rename] for more information.
+
+~~~ Operation: Remove Primitives ~~~
+
+Remove Empty Variants:
+    #id: removeemptyvariants
+
+    When __Operation__ is __Remove Primitives__,  remove empty variants and variant sets left over after removing primitives.
+
+~~~ Operation: Rename Variant Set ~~~
+
+Old Variant Set Name:
+    #id: variantsetoldname
+
+    When __Operation__ is __Rename Variant Set__, rename any variant set with this name on a selected prim to __New Variant Set Name__.
+
+New Variant Set Name:
+    #id: variantsetnewname
+
+    When __Operation__ is __Rename Variant Set__, this is the new name for variant sets on the selected prims that match __Old Variant Set Name__.
+
+~~~ Operation: Remove Variant Set ~~~
+
+Variant Sets:
+    #id: variantset
+
+    When __Operation__ is __Remove Variant Set__, delete any variant set with this name on any of the selected prims.
+
+~~~ Operation: Remove References ~~~
+
+See [USD composition|/solaris/glossary#compose] for information about _reference_, _payload_, _inherits_, and _specializes_ composition arcs.
+
+References:
+    #id: removereferences
+
+    When __Operation__ is __Remove References__ and this is on, remove _any_ references on the selected prims.
+
+Payloads:
+    #id: removepayloads
+
+    When __Operation__ is __Remove References__ and this is on, remove _any_ payloads on the selected prims.
+
+Inherits:
+    #id: removeinherits
+
+    When __Operation__ is __Remove References__ and this is on, remove _any_ "inherits" relationships on the selected prims.
+
+Specializes:
+    #id: removespecializes
+
+    When __Operation__ is __Remove References__ and this is on, remove _any_ "specializes" relationships on the selected prims.

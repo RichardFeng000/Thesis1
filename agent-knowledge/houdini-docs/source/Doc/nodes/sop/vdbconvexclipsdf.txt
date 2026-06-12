@@ -1,0 +1,83 @@
+#type:     node
+#context:  sop
+#internal: vdbconvexclipsdf
+#icon:     COMMON/openvdb
+
+= VDB Convex Clip SDF =
+
+"""Clips an SDF VDB by a convex hull."""
+
+This operaton clips an SDF VDB by a convex hull defined by a set of
+points.   This is equivalent to using a [Shrink Wrap
+SOP|Node:sop/shrinkwrap] to build a convex hull, [VDB from Polygons
+SOP|Node:sop/vdbfrompolygons] to convert the hull to an SDF VDB, and a
+[VDB Combine SOP|node:sop/vdbcombine] to perform the CSG operation.  A
+key advantage of ths node is most of those stages can be done
+implicitly so will be much faster, especially when the operation is
+trivial.
+
+If the convex hull has no points, it is treated as present everywhere.
+If it has one to three points, it is considered degenerate and will be
+absent everywhere.
+
+In the case of Union, a convex hull without points is treated as empty
+to avoid creating an infinite SDF.
+
+@parameters
+
+VDBs to Clip:
+    #id: group
+
+    VDBs to perform a CSG operation with the convex hull.  These must
+    be signed distance fields.   The bandwidth of each field is
+    respected in the CSG operation.
+    
+Convex Hull Points:
+    #id: ptgroup
+
+    Subset of points to use from the second input to define the convex
+    hull.
+    
+    
+Operation:
+    #id: operation
+
+    How to combine the convex hull with the existing signed distance
+    field.
+    
+    Intersect:
+        Only parts of the signed distance field inside the convex hull
+        are kept.
+        
+    Subtract:
+        The convex hull is removed from the signed distance field.
+        
+    Union:
+        The convex hull is merged with the sigend distance field.
+        
+    
+Voxel Offset:
+    #id: voxeloffset
+    
+    Number of voxels to expand the convex hull outwards.   Negative
+    values wil shrink the hull.
+
+    NOTE: This is done by offseting the half planes so corners are not
+    accurate.
+    
+World Offset:
+    #id: worldoffset
+    
+    Distance to expand the convex hull outwards.   Negative
+    values wil shrink the hull.
+
+    NOTE: This is done by offseting the half planes so corners are not
+    accurate.
+    
+@locals
+    
+@related
+- [Node:sop/vdbactivate]
+- [Node:sop/vdbclip]
+- [Node:sop/vdbcombine]
+

@@ -1,0 +1,97 @@
+= Material Variation =
+#type: node
+#context: lop
+#internal: materialvariation
+#icon: LOP/materialvariation
+#tags: material
+#since: 18.0
+
+"""Creates attributes/primvars to override material parameters per-prim/instance."""
+
+
+== Overview ==
+
+This node lets you change the value of a material parameter (for example, base color) individually for each prim or point instance that has that material assigned.
+
+This node makes it easier to author material override primvars, and lets you compute the override values using expressions and/or VEX.
+
+
+== Material overrides ==
+
+* In USD, when the name of a _primvar_ on a prim matches the name of a material parameter on an assigned material, the value of the primvar can potentially override the material parameter when shading that prim.
+
+    (This also works with point instancing, where you would have an array primvar on the instancer with a value for each instance.)
+
+* Houdini's Karma renderer allows primvars to override any parameter.
+
+* In many other renderers and shaders (such as RenderMan and `UsdPreviewSurface`), you can only override parameters that the shader has explicitly made override-able.
+
+
+== Tips and notes ==
+
+* Depending on the render delegate, certain types of shaders will need to be attached to the material for the primvars to be read successfully.
+
+    For example, USD Preview Surface will only recognize primvars read through a [USD Primvar Reader VOP|Node:vop/usdprimvarreader]. With RenderMan, a `pxrprimvar` shader is required. 
+
+    While Karma can technically read any primvar to override a parameter by the same name, the name dropdown will only show primvars specified through a bind shader.
+
+:include _snippet_token:
+
+
+@parameters
+
+Type:
+    Whether you want to create overrides for prims (including [instanceable prims|/solaris/glossary#instancing]) or point instances.
+
+:include _primpattern:
+
+:include _instances#instances:
+
+Import Frame:
+    When using SOPs to set primvar values for various prims or instances, specify the reference frame to use to initialise any pre-existing primvar as a SOP attribute. 
+
+~~~ Primvar ~~~
+
+You can override multiple material parameters in one node. Set this to the number of overrides you want to create/edit, or click the plus and minus buttons to add or remove overrides.
+
+Primvar:
+    For each override, whether to actually author the primvar.
+
+Name:
+    The name of the primvar to create or edit. Do not include the `primvars:` prefix. You can choose the name of a material parameter from the drop-down menu next to this field.
+
+Type:
+    The USD data type for the primvar, This should match the type of the material parameter. (If you choose the __Name__ from the drop-down menu, it sets this automatically.)
+
+Source:
+    Internal SOP:
+        Use the SOP subnet inside this node to process points representing the prims/instances. 
+    
+    External SOP:
+        Use an external SOP network that must generate points representing the prims/instances from scratch.
+
+    Uniform:
+        Use the parameters (which can be driven by expressions).
+
+Interpolation:
+    When __Source__ is set to __Uniform__ and __Use Snippet__ is enabled, the primvar interpolation authored on mesh primitives will be set to the following value and the primvar will be authored as an array attribute of the corresponding length. The interpolation of the primvar authored on instances or primitives other than meshes will always be set to __Constant__.
+
+Match By ID:
+    When using __External SOP__ to modulate the primvar values, use an ID point attribute that corresponds to the instance number.
+
+SOP Path:
+    When using __External SOP__ to modulate the primvar values, specify the SOP path.
+
+Scalar Values:
+    When authoring primvars on primitives or native instances with a constant interpolation, this enables the primvar to be authored as a single scale value rather than an array of length 1.
+
+Use Snippet:
+    When __Source__ is __Uniform__, get the value for each primitive/instance by evaluating a VEX snippet. The snippet should write the override value to the `value` variable. `index` is the index of the current primitive/instance. You can use `@Frame` and `@Time` to make the value time-dependent.
+
+Value:
+    When __Source__ is __Uniform__, the value to use for this primvar. (This can be driven by expressions.)
+
+@related
+
+- [Node:lop/editproperties]
+- [Node:lop/modifypointinstances]

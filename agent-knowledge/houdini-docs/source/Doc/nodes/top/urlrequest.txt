@@ -1,0 +1,367 @@
+= URL Request =
+
+#type: node
+#context: top
+#internal: urlrequest
+#icon: TOP/urlrequest
+#tags: http, url, network
+#since: 19.0
+
+"""Creates work items that request data from a URL."""
+
+This node creates work items that make an HTTP request to a URL. The response data is stored to either a work item attribute or an external file on disk.
+
+@parameters
+
+    == URL Request ==
+
+        :include processor_common#pdg_workitemgeneration:
+
+        Perform Request During:
+            #id: pdg_cooktype
+
+            Determines whether the HTTP request is executed during work item generation or when the work item cooks. If the request is executed during generation, the generation step will block until all of the request has completed. This means that work items will _not_ be added to the node until the HTTP request returns a result.
+
+        === Request ===
+    
+            These parameters configure the URL, query arguments, and request type. 
+
+            HTTP Request Type:
+                #id: httptype
+
+                Specifies the _type_ of HTTP request to perform. You can choose from the following request types: GET, POST, PUT, HEAD, and DELETE.
+
+            Custom User Agent:
+                #id: useragent
+
+                When on, the value of the parameter is added as the `User-Agent` header to HTTP requests made by work items in the node.
+
+	    Content Type:
+		#id: contenttype
+
+		When on, the value of the parameter is added as the `Content-Type` header to HTTP requests made by work items in the node.
+
+	    Authorization:
+		#id: authorization
+
+		When on, the value of the parameter is added as the `Authorization` header to HTTP requests made by work items in the node.
+
+            Request Timeout:
+                #id: timeout
+
+                When on, any HTTP requests made by work items in this node will fail if a response is not received before the specified time (in seconds) has passed.
+
+            Allow Direction:
+                #id: redirection
+
+                When on, HTTP requests follow redirects until they reach an endpoint that supplies a different HTTP status code. When off, the HTTP request does _not_ follow redirects and returns a 30x status code.
+
+            Base URL:
+                #id: baseurl
+
+                Specifies the base URL for the request. For example, `https://www.sidefx.com`.
+
+            Set URL Parameters:
+                #id: urlparameters
+
+                Determines how the node should add extra parameters to the base URL.
+
+                None:
+                    No extra URL parameters are added.
+
+                From Attributes:
+                    URL parameters are set based on the attribute names/values specified by the pattern from the __Attribute Pattern__ parameter.
+
+                From Multiparm:
+                    Extra parameters are explicitly added using the __Num URL Parameters__ multiparm.
+
+            Attribute Pattern:
+                #id: attributepattern
+
+                Specifies the attributes that should be added as URL query parameters.
+
+                This parameter is only available when __Set URL Parameters__ is set to __From Attributes__.
+
+            Num URL Parameters:
+                #id: parameters
+
+                Specifies the number of URL query parameters to add to the base URL.
+
+                This parameter is only available when  __Set URL Parameters__ is set to __From Multiparm__.
+
+            Name:
+                #id: paramname
+
+                The name of the URL query parameter.
+
+            Value:
+                #id: paramvalue
+
+                The value of the URL query parameter.
+
+            Custom Headers:
+                #id: customheaders
+
+                Specifies the list of name/value pairs that should be added as custom headers when making HTTP requests.
+
+            Name:
+                #id: headername
+
+                The name of the custom HTTP header.
+
+            Value:
+                #id: headervalue
+
+                The value of the custom HTTP header.
+
+        === Payload ===
+
+            These parameters configure the payload data that gets sent with the request when making a __POST__ or __PUT__ HTTP request type.
+
+            Set Payload From:
+                #id: payloadtype
+
+                Determines how the payload data will be specified.
+
+                None:
+
+                    No payload data is sent with the request.
+
+                Attribute:
+
+                    The payload data is set based on the contents of the work item attribute specified by the [Attribute Name|#payloadattrib] parameter.
+
+                File:
+
+                    The payload data is loaded from a file on disk.
+
+                Custom String:
+
+                    The payload is set to the custom string value specified by the [Custom Payload|#payloadcustom] parameter.
+
+            Attribute Name:
+                #id: payloadattrib
+
+                Determines the name of the attribute on the upstream work items that contains the payload data.
+
+                This parameter is only available when __Set Payload From__ is set to __Attribute__.
+
+            File Type:
+                #id: payloadfiletype
+
+                Determines how the file path is specified.
+
+                This parameter is only available when __Set Payload From__ is set to __File__.
+
+                Upstream Output File:
+        
+                    The file is loaded from an upstream work item's output file list. This file list is specified by the __File Tag__ parameter.
+
+                Custom File Path:
+
+                    The file path is specified by the custom value from the __File Path__ parameter.
+
+            File Tag:
+                #id: payloadfiletype
+
+                Determines the [file tag|/tops/filetags] to use when loading an upstream output file.
+
+                This parameter is only available when  __File Type__ is set to __Upstream Output File__.
+
+            Multipart Names:
+                #id: payloadmultipartname
+
+                It is possible that there are multiple upstream files with the same __File Tag__ associated with them. When this parameter is on, the HTTP request will POST those files as a multipart request, using the part names determined by the [Value Pattern|/tops/attributes#valuepattern] specified by this parameter.
+
+                This parameter is only available when __File Type__ is set to __Upstream Output File__.
+
+            File Path:
+                #id: payloadpath
+
+                Determines the file path for the payload data.
+
+                This parameter is only available when __File Type__ is set to __Custom File Path__. 
+
+            Custom Payload:
+                #id: payloadcustom
+
+                The contents of this parameter's field are added as the payload data to the HTTP request.
+
+                This parameter is only available when __Set Payload From__ is set to __Custom String__.
+
+            Convert Payload to Object:
+                #id: payloaddict
+
+                When on, the payload contents are converted to a Python Object.
+
+        === Response ===
+
+            These parameters configure how response data from the request gets saved.
+
+            Save Response Data To:
+                #id: saveto
+
+                Specifies how and where the response data should be stored.
+
+                None:
+                    Response data from the request is discarded.
+
+                Attribute:
+                    Response data is saved directly to a string attribute on the work item that made the request.
+
+                File:
+                    Response data is saved to a file on disk, which is also added as an output file on the work item.
+
+            Save As:
+                #id: attributesave
+
+                Determines how the response data is saved.
+
+                This parameter is only available when __Save Response Data To__ is set to __Attribute__.
+
+                Sting:
+                    Data is saved as a string attribute.
+
+                Python Object:
+                    Data is reinterpreted as JSON and then saved as a PyObject attribute.
+
+		Dictionary
+		    Data is reinterpreted as JSON and then saved as a Dictionary attribute.
+
+            Attribute Name:
+                #id: attributename
+
+                Specifies the name of the work item attribute.
+
+                This parameter is only available when __Save Response Data To__ is set to __Attribute__.
+
+            File Path:
+                #id: filepath
+
+                Specifies the file path to save the response to. This path is also added to the work item as an output file.
+
+                This parameter is only available when __Save Response Data To__ is set to __File__.
+
+            File Tag:
+                #id: filetag
+
+                Specifies the file tag to associate with the output __File Path__.
+
+                This parameter is only available when __Save Response Data To__ is set to __File__.
+
+                Automatic:
+                    The node detects the tag based on the extension of the file.
+
+                Custom:
+                    Use a __Custom File Tag__.
+
+            Custom File Tag:
+                #id: customtag
+
+                Specifies the work item output tag when saving the response data as a file.
+
+                This parameter is only available when __File Tag__ is set to __Custom Tag__.
+
+            Save as Binary:
+                #id: savebinary
+
+                When on, the output file is treated as a binary when saving the response data to a file.
+
+            Stream Response Data:
+                #id: stream
+
+                When on, the response data is streamed from the remote server that handles the request to its storage location. If this parameter is disable the entire response has to be loaded into memory before it can be saved.
+
+        === SSL Verification ===
+
+            These parameters configure the SSL certificate validation performed when making a request to an HTTPS URL.
+
+            Verify SSL Certificate:
+                #id: certvalidate
+
+                Determines whether or not SSL certificate validation should be performed when making an HTTPS request.
+
+            Custom Cert File:
+                #id: customcert
+
+                Specifies the path to a custom file that contains the trusted CAs for certificate verification.
+
+            Client Cert Type:
+                #id: clientcerttype
+
+                Determines how a custom client-side certificate should be specified.
+
+                None:
+                    No certificate is specified.
+
+                Single File:
+                    The certificate is specified as a single `.pem` file.
+
+                Cert/Key Pair:
+                    The certificate is a specified as a pair containing the private key and certificate.
+
+
+        === Error Handling ===
+
+            These parameters determine how request errors should be handled by the node.
+
+            On Request Failure:
+                #id: onfailure
+
+                Determines how to treat the request is reported on a failure.
+
+                Ignore:
+                    The request's failure is not reported.
+
+                Report Warning:
+                    The request's failure is reported as a warning.
+
+                Report Error:
+                    The request's failure is reported as an error.
+
+            Status Code Attrib:
+                #id: statuscode
+
+                When on, the HTTP status code from the request is stored in the specified attribute.
+
+            Save Response Headers:
+                #id: saveheaders
+
+                When on, the response headers from the request are stored to attributes on the work item.
+
+            Retry Failed Requests:
+                #id: usemaxretries
+
+                When on, failed requests are retried until they succeed or until a maximum retry count is reached.
+
+            Max Retries:
+                #id: maxretries
+
+                When __Retry Failed Requests__ is enabled, this parameter determinates the maximum number of retries for failed requests.
+
+            Retry Backoff:
+                #id: retrybackoff
+
+                The amount of time between retries in seconds.
+
+                The exact formula used for delays between retries is `backoff * 2^(num_failures-1)`. Each failure results in an exponentially longer wait time.
+
+            Retry Status Codes:
+                #id: retrystatuscodes
+
+                A space or comma-separated list of HTTP status codes that should be retried.
+
+    == Schedulers ==
+
+        :include processor_common#topscheduler:
+
+        :include processor_common#pdg_schedulewhen:
+
+        :include processor_common#pdg_workitemlabel:
+
+        :include processor_common#pdg_workitemlabelexpr:
+
+        :include processor_common#pdg_workitempriority:
+
+        :include processor_common#pdg_workitempriorityexpr:
+

@@ -1,0 +1,141 @@
+= Block End =
+
+#type: node
+#context: sop
+#internal: block_end
+#icon: SOP/block_end
+#tags: tech, loop
+#since: 14.5
+
+"""The end/output of a looping block."""
+
+This node defines the end of a looping node block.
+
+See [looping in geometry networks|/model/looping] for general information on how to use this node with the [Icon:/icons/SOP/block_begin.svg] [Block Begin SOP|Node:sop/block_begin] node.
+
+== Repetition mode vs. piecewise mode == (modes)
+
+This node will present different parameters in the Parameter Editor based on whether or not it is working on _pieces_. A piece is usually a series of primitives that have the same `piece` or `name` partition attribute. The piece attribute name is set by the __Piece Attribute__ parameter on this node.
+
+The __Block End SOP__ is in _piecewise_ mode when:
+* The __Interation Method__ parameter on this node is set to __Auto Detect from Inputs__, and either the [Icon:/icons/SOP/block_begin.svg] [Block Begin SOP|Node:sop/block_begin] node that is referenced in by the __Piece Block Path__ parameter is set to __Method > Extract Piece or Point__, or the second input of the node is connected.
+* The __Interation Method__ parameter on the node is set to __By Pieces or Points__.
+
+When this node is in _piecewise_ mode, it will show parameters related to _pieces_, and you do _not_ need to set the number of iterations because it will automatically iterate over each piece.
+
+The __Block End SOP__ is in _repetition_ mode when:
+* None of the _piecewise_ mode conditions are met.
+* The __Interation Method__ parameter on the node is set to __By Count__.
+
+When this node is in _repetition_ mode, it will show parameters allowing you to set the number of iterations.
+
+@parameters
+
+Iteration Method:
+    #id: itermethod
+    Determines how the input geometry is iterated on.
+
+    Auto Detect from Inputs:
+       If a second input is present on the node, the __Interation Method > By Pieces or Points__ method is used across the input geometry. Similarly, if the [Piece Block Path|Node:sop/block_end#templatepath] is defined, then the __By Pieces or Points__ method is used across the node's input. If neither of these are the case, then the __By Count__ method is used.
+
+    By Pieces:
+       One iteration is performed for each piece in the input geometry. If no input geometry is wired into the node, then an error will be issued.
+
+    By Count:
+       A fixed number of iterations are performed according to the [Iterations|Node:sop/block_end#iterations] parameter.
+
+Gather Method:
+    #id: method
+    Determines what is done with the results of a loop iteration.
+
+    Feedback Each Iteration:
+        Outputs the geometry from the last iteration of the loop. You can use this with the __Method > Fetch Feedback__ setting on the [Icon:/icons/SOP/block_begin.svg] [Block Begin SOP|Node:sop/block_begin] node to have the loop accumulate geometry at each step and then output the end result.
+    
+    Merge Each Iteration:
+        Records the geometry from each iteration and then merges them together at the end. You can use this with the __method > Extract Piece or Point__ setting on the [Icon:/icons/SOP/block_begin.svg] [Block Begin SOP|Node:sop/block_begin] node to have the loop modify only one piece at a time and then merge all the pieces together at the end.
+
+        NOTE:
+            If you use [Extract Piece or Point|Node:sop/block_begin#method] for each iteration and gather the results using this method, then the point and primitive numbers will be renumbered to be contiguous within their piece.
+
+Iterations:
+    #id: iterations
+    Sets the number of times to cook the loop. This parameter is only available when __Iteration Method__ is set to __By Count__.
+
+Start Value:
+    #id: startvalue
+    Specifies the value of the `value` metadata attribute on the first iteration. See [the looping documentation|/model/looping#metadata] for how to use this parameter. This parameter is only available when __Iteration Method__ is set to __By Count__.
+
+Increment:
+    #id: increment
+    Specifies the amount to add to the `value` metadata attribute after each iteration. See [the looping documentation|/model/looping#metadata] for how to use this parameter. This parameter is only available when __Iteration Method__ is set to __By Count__.
+
+Piece Elements:
+    #id: class
+    Determines whether to loop over primitives or points. This parameter controls whether the piece attribute is a _point_ or _primitive_ attribute. This parameter is only available when in [piecewise mode|Node:sop/block_end##mode].
+
+Piece Attribute:
+    #id: attrib
+    When on, specifies the name of the partition attribute that defines the pieces, where each point or primitive (depending on the current __Piece Elements__ parameter setting) with the same attribute value is considered part of the same piece. Partition attributes can only be integers or strings. If a __Piece Attribute__ is not provided, then the node will loop over every point or primitive on the input. This parameter is only available when in [piecewise mode|Node:sop/block_end##mode].
+    
+    NOTE:
+        Several tools (for example, like the [Icon:/icons/SOP/shatter.svg] [Shatter|/shelf/shatter] shelf tool) create this type of attribute for you.
+    
+Max Iterations:
+    #id: maxiter
+    When on, specifies the maximum number of iterations that are allowed. This can be useful for testing and debugging. You can also use this parameter to guard against huge input geometry when in [piecewise mode|Node:sop/block_end##mode].
+
+Default Block Path:
+    #id: blockpath
+    Specifies the path to the [Icon:/icons/SOP/block_begin.svg] [Block Begin SOP|Node:sop/block_begin] node that starts this node's loop. 
+
+    NOTE:
+        When the number of __Iterations__ is 0, then this node will output this __Block Begin SOP's__ input.
+
+Piece Block Path:
+    #id: templatepath
+    Specifies the path to the [Icon:/icons/SOP/block_begin.svg] [Block Begin SOP|Node:sop/block_begin] node from which to get the pieces. Alternatively, you can connect the geometry that contains the pieces to this node's _second input_. Either method switches this node to [piecewise mode|Node:sop/block_end##mode].
+
+Reset Cached Pass:
+    #id: resetcookpass
+    After cooking, this node caches the output of its loop's last iteration. This allows you debug the last iteration by moving the display flag around inside the loop. This button clears that cache, and until the node cooks again, this node will show its initial state.
+
+Single Pass:
+    #id: singlepass
+    When on, runs a single iteration at the given offset. This is useful for debugging [piecewise|Node:sop/block_end##mode] loops and showing the output of an individual piece/iteration.
+
+Stop Condition:
+    #id: stopcondition
+    If this parameter is `1` at the start of an iteration, then looping of the block stops. As such, you can add an expression to this parameter to test various conditions. For example, you could set a threshold for the number of polygons in a feedback loop.
+
+    When the stop condition triggers before the first iteration of a loop, then it is as if __Max Iterations__ was set to `0` and the node outputs the input of the [Icon:/icons/SOP/block_begin.svg] [Block Begin SOP|Node:sop/block_begin] node specified by the __Default Block Path__ parameter.
+
+    NOTE:
+        The __Stop Condition__ cannot be used within [compiled blocks|/model/compile] when parameter's expression references nodes within the loop - which is usually what you'll need. You may use a __Stop Attribute__ instead.
+
+Stop Attribute:
+    #id: stopattrib
+    An integer detail attribute which indicates when to stop iterating. Set the attribute to a non-zero value to stop the loop. The value is checked at the start of each iteration. On first iteration it is read from the feedback input, subsequent iterations read from the previous iteration's resulting geometry.
+
+    NOTE:
+        With the __Stop Condition__ it is possible to check this node's input via an expression, effectively checking the current iteration's result to discard it. This is not directly possible with this attribute, but the same behavior can be implemented via a [Switch If|Node:sop/switchif] inside the loop: Switch away to a branch that sets the __Stop Attribute__ to non-zero and does no other work.
+
+Multithread when Compiled:
+    #id: multithread
+    When on, if this node's For-Loop is inside of a [compiled block|/model/compile], then it may be possible to run each pass on a separate thread if this node has __Gather Method > Merge Each Iteration__ selected and no Feedback inputs. If these conditions are met, then you can create a separate task for each pass to allow singlethreaded operations to use multiple cores.
+
+    NOTE:
+        If the operations in this node's loop are already multithreaded, then there may be little gain from using this parameter and the overhead of starting tasks may even make it slower. Likewise, if the operations are very fast, then it may take longer to setup tasks than is gained. In particular, this parameter is usually only needed to multithread the outermost of a set of For-Loops.
+
+@inputs
+
+Input 1:
+    Nodes to Iterate Over. This network chain will be re-evaluated at each iteration. Upstream [Icon:/icons/SOP/block_begin.svg] [Block Begin SOP|Node:sop/block_begin] nodes will be dirtied on each pass.
+
+Input 2:
+    Geometry Pieces to Loop Over. A source for pieces to iterate over. Alternatively, you can use the [Piece Block Path|Node:sop/block_end#templatepath] parameter to specify the source (which should be a __Block Begin SOP__ node set to __Method > Extract Piece or Point__).
+
+@related
+
+- [Looping in geometry networks|/model/looping]
+- [Node:sop/block_begin]
+- [Node:sop/copy]

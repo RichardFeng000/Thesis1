@@ -1,0 +1,231 @@
+= hou.webServer.Request =
+#type: homclass
+#cppname: HOM_WebServerRequest
+#group: webServer
+#redirect: /hwebserver/Request
+
+"""A request made to Houdini's web server."""
+
+NOTE:
+    This class is accessible using both `hou.WebServerRequest` and
+    `hou.webServer.Request`, but `hou.webServer.Request` is preferable.
+
+This object is passed to your [registered URL handler function|urlHandler] as a container for information from the client request.
+
+* To get a dictionary of the URL arguments, call `request.GET()`.
+
+* To get a dictionary of form arguments (in a POST request), call `request.POST()`.
+
+* To get the full path of the request, call `request.path()`.
+
+* If the request is a file upload, you can get a dict mapping file names to file contents using `request.files()`.
+
+
+== Upload example ==
+
+{{{
+#!python
+import tempfile
+import hou
+
+
+@hou.webServer.urlHandler("/blur_image")
+def blur_image(request):
+    if request.method() == "GET":
+        return hou.webServer.Response('''
+            <p>Upload an image</p>
+            <form method="POST" enctype="multipart/form-data">
+                <input type="file" name="image_file">
+                <input type="submit">
+            </form>
+        ''')
+
+    if request.method() != "POST":
+        return hou.webServer.notFoundResponse(request)
+
+    image_file = request.files().get("image_file")
+    if image_file is None:
+        return hou.webServer.errorResponse(request, "No image was posted", 422)
+    image_file.saveToDisk()
+
+    # Use a COP network to load the image, blur it, and write it to a
+    # temporary output file.
+    cop2net = hou.node("/img").createNode("img")
+    file_cop = cop2net.createNode("file")
+    file_cop.parm("filename1").set(image_file.temporaryFilePath())
+
+    blur_cop = cop2net.createNode("blur")
+    blur_cop.setFirstInput(file_cop)
+    blur_cop.parm("blursize").set(10)
+
+    rop = cop2net.createNode("rop_comp")
+    rop.setFirstInput(blur_cop)
+    rop.parmTuple("f").set((1, 1, 1))
+    temp_output_file = tempfile.mkstemp(".jpg")[1]
+    rop.parm("copoutput").set(temp_output_file)
+    rop.render()
+
+    cop2net.destroy()
+
+    return hou.webServer.fileResponse(temp_output_file, delete_file=True)
+
+
+hou.webServer.run(8008, True)
+}}}
+
+
+@methods
+
+::`method()` -> `str`:
+    #cppname: HOM_WebServerRequest::method
+
+    Returns the HTTP method used in the request, such as `"GET"`, `"POST"`,
+    `"PATCH"`, etc.
+
+::`path()` -> `str`:
+    #cppname: HOM_WebServerRequest::path
+
+    Returns the path that was requested on the server.  For example, if
+    the URI is `"http://127.0.0.1:8008/asset/torus?divisions=20&tx=2"`,
+    the path would be `"/asset/torus"`.
+
+::`pathWithQueryString()` -> `str`:
+    #cppname: HOM_WebServerRequest::pathWithQueryString
+
+    Returns the path that was requested on the server, including the
+    query string part.  For example, if
+    the URI is `"http://127.0.0.1:8008/asset/torus?divisions=20&tx=2"`,
+    the result would be `"/asset/torus?divisions=20&tx=2"`.
+
+    Note that the contents of the query string in this example are also
+    accessible via `request.GET()["divisions"]` and `request.GET()["tx"]`.
+
+::`queryString()` -> `str`:
+    #cppname: HOM_WebServerRequest::queryString
+
+    Returns the query string in the request, not including the leading `?`.
+    For example, if
+    the URI is `"http://127.0.0.1:8008/asset/torus?divisions=20&tx=2"`,
+    the result would be `"divisions=20&tx=2"`.  If the URI is 
+    `"http://127.0.0.1:8008/asset/torus"` the result would be `""`.
+
+::`absoluteURI(location=None)` -> `str`:
+    #cppname: HOM_WebServerRequest::absoluteURI
+
+    If `location` is `None`, returns the full URI used to make the current
+    request.  Otherwise, `location` is a string containing a path
+    on the server, and returns a full URI to that path.
+
+    This method is used to build `Location` headers for
+    [Hom:hou.webServer#redirect].
+
+::`isSecure()` -> `bool`:
+    #cppname: HOM_WebServerRequest::isSecure
+
+    Returns `True` if the request was made using https instead of just http.
+
+::`headers()` -> `dict` of `str` to `str`:
+    #cppname: HOM_WebServerRequest::headers
+
+    Returns a dictionary of the headers provided with the request.
+
+    Calling this method generates a new copy of the dictionary each time, so
+    you are advised to avoid calling it more times than necessary.
+
+    Note that [cookies|Request#cookies] will parse the contents
+    of the `Cookie` header.
+
+    The web server does not provide support for authentication, but you could
+    add it, for example, by creating decorators that inspect the contents of
+    the `Authorization` header.
+
+::`cookies()` -> `dict` of `str` to `str`:
+    #cppname: HOM_WebServerRequest::cookies
+
+    Returns the parsed cookie data from the `Cookie` header sent in the request.
+
+    Calling this method generates a new copy of the dictionary each time, so
+    you are advised to avoid calling it more times than necessary.
+
+::`GET()` -> `dict` of `str` to `str`:
+    #cppname: HOM_WebServerRequest::GET
+
+    Returns a dictionary of the parsed query string variables provided in
+    the URL of the request.
+
+    Calling this method generates a new copy of the dictionary each time, so
+    you are advised to avoid calling it more times than necessary.
+
+    If you need to support multiple GET values with the same key, you can use
+    Python's `parse_qs` function to parse the query string and extract them.
+    {{{
+    #!python
+    try:
+        from urllib.parse import parse_qs
+    except Importerror:
+        from urlparse import parse_qs
+
+    `parse_qs(request.queryString())`
+    }}}
+
+::`POST()` -> `dict` of `str` to `str`:
+    #cppname: HOM_WebServerRequest::POST
+
+    Returns a dictionary of the parsed query variables provided in the body of
+    the request.  The server can receive URL-encoded and multipart/form-data
+    encoded values.
+
+    Calling this method generates a new copy of the dictionary each time, so
+    you are advised to avoid calling it more times than necessary.
+
+    Note that files in multipart/form-data do not show up in this dictionary,
+    are are instead accessible via [files|Request#files].
+
+::`files()` -> `dict` of `str` to [UploadedFile]:
+    #cppname: HOM_WebServerRequest::files
+
+    Returns a dictionary of the file uploads passed in multipart/form-data.  If
+    these file uploads were large they may have been saved to disk instead of
+    being stored in memory.  See [UploadedFile] for more information.
+
+    Calling this method generates a new copy of the dictionary each time, so
+    you are advised to avoid calling it more times than necessary.
+
+::`port()` -> `int`:
+    #cppname: HOM_WebServerRequest::port
+
+    Returns the server port the request came from.
+
+::`body()` -> `str`:
+    #cppname: HOM_WebServerRequest::body
+
+    Returns the fully unparsed body of the request.
+
+    Calling this method generates a new copy of the string each time, so
+    you are advised to avoid calling it more times than necessary.
+
+::`contentLength()` -> `str`:
+    #cppname: HOM_WebServerRequest::contentLength
+
+    Returns the content length header. If none is present an empty string is
+    returned. This is meant as a convenience method to going through the headers
+    directly.
+
+::`contentType()` -> `str`:
+    #cppname: HOM_WebServerRequest::contentType
+
+    Returns the content type header. If none is present an empty string is
+    returned. This is meant as a convenience method to going through the
+    headers directly.
+
+::`host()` -> `str`:
+    #cppname: HOM_WebServerRequest::host
+
+    Returns the host found in the request host header. If none is found then
+    an empty string is returned.
+
+::`protocol()` -> `str`:
+    #cppname: HOM_WebServerRequest::protocol
+
+    Returns the protocol used for the request. An example would be `HTTP/1.1`
+    for an http 1.1 request.

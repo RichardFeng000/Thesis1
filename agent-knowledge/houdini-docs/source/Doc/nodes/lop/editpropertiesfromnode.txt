@@ -1,0 +1,72 @@
+= Edit Properties From Node =
+#type: node
+#context: lop
+#internal: editpropertiesfromnode
+#icon: LOP/editpropertiesfromnode
+#group: attrs
+#since: 19.5
+
+"""Lets you refer to the parameter on another node to directly edit attribute and relationship values."""
+
+== Overview ==
+
+This node is very similar to the [Edit Properties LOP|Node:lop/editproperties]. But instead of adding spare parameters to this node, you must direct it to another node from which it reads parameters that correspond to attributes on prims in the scene graph tree. When you edit these parameters on the other node, this node authors equivalent changes to the equivalent USD attributes.
+
+This node is particularly useful inside a locked HDA, but where the set of USD attributes to be controlled is not known when the HDA is created. In this case, an [Edit Properties LOP|Node:lop/editproperties] cannot be used because the node is locked. Instead, with a node of this type, spare parameters can be added to the editable HDA parent node to drive the USD attributes.
+
+== Control pop-up menus ==
+
+The pop-up menu to the left of each parameter controls _how_ the node authors the attribute:
+
+:include _simple_prims#control_menu:
+
+== Tips ==
+
+* On an [Edit Properties LOP|Node:lop/editproperties], the `@numprim`, `@prim`, and `@primpath` local variables can be used to produce a different attribute value for each primitive modified by the node. Since local variables can only be used on the node that defines them, the referenced node cannot use these variables. Instead, this node has default parameters, each of which is set to evaluate one of these local variables. The referenced node can then use a `ch()` expression to evaluate the local variable owned by this node to generate per-primitive values.
+
+* A node of this type can also optionally have parameters (on this node itself, not the referenced node) that validate the node's parameters and trigger warnings or errors if requirements are not met. To use this feature, two parameters are used:
+
+    `errorseverity`:
+        An ordered menu indicating whether the validation message should be presented as a __Message__, __Warning__, or __Error__ (using the values `0`, `1`, and `2` respectively).
+
+    `errormsg`:
+        The message to be presented to the user. If this parameter returns an empty string, no message is added to the node.
+
+:include _simple_prims#oview/:
+
+@parameters
+
+~~~ Frame Range/Subframes ~~~
+
+:include _sampling#sampling_block/:
+
+:include _sampling#subframe_sampling_block/:
+
+~~~
+
+:include _simple_prims#create_edit_block/:
+
+~~~ Create Primitives ~~~
+
+:include _simple_prims#create_primitives_block/:
+
+Parameters From Node:
+    Path to the node holding the parameters that are evaluated to set USD attributes on the specified primitives.
+
+Parameters:
+    A string pattern that is matched against the parameters on the referenced node to determine which parameters will be used to author USD attributes. Parameters that use "encoded" names to correspond to name-spaced attributes will match either the encoded or the decoded for of the parameter name. Control menu parameters will also be automatically included if the corresponding attribute parameter matches the pattern.
+
+~~~
+
+Prim Local:
+    This parameter contains the `@prim` local variable so it can be referenced by the source node's parameters.
+
+Prim Path Local:
+    This parameter contains the `@primpath` local variable so it can be referenced by the source node's parameters.
+
+Prim Count Local:
+    This parameter contains the `@numprim` local variable so it can be referenced by the source node's parameters.
+
+@related
+
+::[Node:lop/editproperties]

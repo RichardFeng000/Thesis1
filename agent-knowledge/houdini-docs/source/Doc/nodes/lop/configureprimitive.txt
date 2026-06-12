@@ -1,0 +1,236 @@
+= Configure Primitives =
+#type: node
+#context: lop
+#internal: configureprimitive
+#icon: LOP/configureprimitive
+#group: prims
+#since: 18.0
+
+"""Edits various metadata on one or more primitives."""
+
+
+== Overview ==
+
+The metadata on primitives is a "grab bag" of useful settings, such as:
+
+* Visibility and draw mode.
+
+* For what types of render the prim is used.
+
+* Bookkeeping information such as references to files on disk.
+
+* How primitives are traversed.
+
+* Space where studios or tools can store their own arbitrary per-prim data.
+
+
+== Tips ==
+
+* This node will only author a bit of metadata if the corresponding parameter has its checkbox turned on. If the checkbox for a parameter is off, the node will not change any existing metadata corresponding to that parameter.
+
+* You can easily switch the draw mode of primitives in the scene using the controls in the [Scene Graph Tree pane|/ref/panes/scenegraphtree]. The controls in the pane modify an in-memory "view layer" that is not saved to disk, so they are more useful for working interactively.
+
+* Proxy Primitive, Card Geometry, Card Color, the card Textures, Asset Identifier, Asset Name, Asset Version, Asset Dependencies, and Icon can all use the following local variables to get a per-prim value:
+
+    `@numprim`:
+        The total number of primitives being modified by this node.
+    `@prim`:
+	Index of the primitive being modified. This value
+	goes from `0` to `@numprim-1`.
+    `@primpath`:
+	The path of the primitive being modified.
+    `@primname`:
+	The last token in the primpath
+
+* A python expression can use `hou.lvar('primpath')` to get the path and from there get the USD prim from which further information can be retrieved, for instance `pwd().input(0).stage().GetPrimAtPath(hou.lvar('primpath')).GetPrimStack()[-1].layer.identifier`
+
+@parameters
+
+~~~ Frame Range/Subframes ~~~
+
+:include _sampling#sampling_block/:
+
+:include _sampling#subframe_sampling_block/:
+
+~~~
+
+:include _primpattern:
+
+Purpose:
+	Set the primitive's purpose. Purposes are a way to control what gets rendered. The viewer/renderer only shows primitives tagged with one of a specified set of purposes.
+
+	Default:
+		No set purpose, rendered by default.
+
+	Render:
+		Should be used to tag high-resolution geometry that should appear in final renders.
+
+	Proxy:
+		Should be used to tag faster/cheaper/lower-resolution proxy geometry. This may be used for test renders.
+
+	Guide:
+		Should be used to tag "guide geometry" that should appear in an interactive viewer but not a rendered image. For example, collision geometry for a simulation.
+
+	If you set up purposes on your primitives, then you can control visibility of all primitives with the same purpose at render time by setting what purposes are visible in the render settings.
+
+	NOTE:
+		If you set a primitive to have a Render purpose, there should be a corresponding prim with its purpose set to "Proxy", and on the "Render" prim you should set the __Proxy Primitive__ (below) to the path of the __Proxy__ prim.
+
+Proxy Primitive:
+	For a primitive with __Render__ purpose, this metadata holds the path to the primitive with __Proxy__ purpose which corresponds to this render primitive.
+
+Instanceable:
+	See [Instancing|/solaris/glossary#instancing] for an explanation of instanceable primitives. If a prim is marked as "instanceable", all duplicates of that prim (and its descendants) are automatically replaced with lightweight references to a single "master" instance. You can still change attributes on instanceable prim (for example, to give each instance its own transform), but you can't edit any of its descendants.
+
+Activation:
+	If you turn this off, the primitive has no effect on the scene (for example, a light object will not cast light), it becomes invisible, and behaves as if it has no children.
+
+Visibility:
+	For performance reasons, the options for this attribute are Inherit or Invisible (there is no explicit "visible" value). This means that when you mark a primitive is marked invisible, all its descendants are made invisible as well.
+
+	It can be useful to animate this setting over time, unlike most of the parameters on this node.
+
+Set Extents:
+	Compute any missing `extents` or `extentsHint` attributes. This information is needed to draw the cards and bounds at the correct size for those draw modes.
+
+        Primitives Missing Extents:
+                Only primitives in the pattern which can meaningfully have an `extents` or `extentHints` attribute, and which do not already have this attribute will calculate and set an extent value.
+
+        All Primitives:
+                All primitives in the pattern which can meaningfully have an `extents` or `extentHints` attribute will calculate and set an extent value.
+
+Kind:
+	See [Kinds and the model hierarchy|/solaris/glossary#kind] for an explanation of kinds and how they should be used. To maintain a proper model hierarchy, you should apply a kind to any prim whose descendants contain geometry.
+
+	None:
+		Mark this prim as not having a kind.
+
+	Assembly:
+		Mark this prim as an "important" group of models (for example, if a prop is made up of smaller moving parts, the top level of the prop would be an Assembly, and the sub-parts would be Groups and/or Components).
+
+	Group:
+		Mark this prim as a group of models.
+
+	Component:
+		Mark this prim as a "leaf" model.
+
+	Sub-component:
+		Mark this prim as a subordinate part under a Component model.
+
+Fix Kind Hierarchy:
+	Set the kind of all parents of the selected prims so that the hierarchy is correct. Primarily this makes sure all parents of component or group have a kind of assembly or group.
+
+~~~ Schema ~~~
+
+Type:
+	#id: type
+
+        Set all created prims to have this [kind|/solaris/glossary#kind].
+
+:include _simple_prims#specifier:
+
+Apply API Schemas:
+	See [schemas|/solaris/glossary#schemas] for an explanation of API schemas. Primitives automatically keep a record of which API schemas have been "applied" to them. This parameter allows to list _additional_ API schemas to apply to this primitive.
+
+~~~ Draw Mode ~~~
+
+Apply Draw Mode On This Primitive:
+        Indicates that this prim should be drawn according to the draw mode set on this prim or one of its ancestors. Component prims and prims with unloaded payloads are the normal locations where the draw mode is applied. This attribute allows any other primitive (that is part of a valid model hierarchy) to be the point in the scene graph where the chosen draw mode is applied.
+
+Draw Mode:
+	Controls how the renderer draws geometry under this prim. These options allow you to replace extremely heavy geometry in the viewer with faster, cheaper alternatives. Descendants of this prim will inherit this setting unless they change it.
+
+	NOTE:
+		You can easily switch the draw mode of primitives in the scene using the controls in the [Scene Graph Tree pane|/ref/panes/scenegraphtree]. The controls in the pane modify an in-memory "view layer" that is not saved to disk, so they are more useful for working interactively. This parameter should not be set here as it will interfere with these controls, however it is useful to temporarily set it to configure the cards.
+
+	Full Geometry:
+	        Force the geometry to be drawn normally, ignoring any value set on a parent.
+
+	Origin Axes:
+		Instead of drawing the geometry, draw a "jack" (three lines along the X, Y, and Z axes) aligned to the geometry's local space, at its local origin.
+
+	Bounding Box:
+		Instead of drawing the geometry, draw a world-space-aligned box representing the bounding box of the geometry.
+
+	Textured Cards:
+		Draws rectangular polygons with optional textures within or around the bounding box of this primitive. A variety of other attributes are used to control the appearance of these cards. They may be drawn as a bounding box, or as three cards that meet at the origin. The texture maps for each of the six visible card faces are also controlled though attributes.
+
+Draw Mode Color:
+	Color to draw __Origin Axis__ or __Bounding Box__, or if all the card textures are missing.
+
+Card Geometry:
+	If Cards Draw Mode is chosen, what kind of Cards to draw
+
+	Cross:
+		Draw the texture cards parallel with the box sides and intersecting at the center of the extents
+
+	Box:
+		Draw a box the size of the extents with the cards as the sides
+
+	From Texture:
+		Use the _worldtoscreen_ metadata of the texture to place the cards at any orientation. Houdini cannot generate these textures.
+
+
++X Texture:
+	Texture to draw on the +X side of the box or cross. If missing the -X texture is mirrored. If both are missing then YZ plane is not drawn. This parameter can be animated.
+
+-X Texture:
+	Texture to draw on the -X side of the box or cross. If missing the +X texture is mirrored. If both are missing then YZ plane is not drawn. This parameter can be animated.
+
++Y Texture:
+	Texture to draw on the +Y side of the box or cross. If missing the -Y texture is mirrored. If both are missing then XZ plane is not drawn. This parameter can be animated.
+
+-Y Texture:
+	Texture to draw on the -Y side of the box or cross. If missing the +Y texture is mirrored. If both are missing then XZ plane is not drawn. This parameter can be animated.
+
++Z Texture:
+	Texture to draw on the +Z side of the box or cross. If missing the -Z texture is mirrored. If both are missing then XY plane is not drawn. This parameter can be animated.
+
+-Z Texture:
+	Texture to draw on the -Z side of the box or cross. If missing the +Z texture is mirrored. If both are missing then XY plane is not drawn. This parameter can be animated.
+
+~~~ Asset Info ~~~
+
+Asset Identifier:
+	Stores the file path or asset ID of the file this primitive came from. USD does not use this metadata, but it may be useful for internal tools.
+
+Asset Name:
+	A human readable name that may describe the asset. This may be authored by a pipeline/asset management tool. USD does not use this metadata, but it may be useful for internal tools.
+
+Asset Thumbnail:
+	The path to a file that should be used as the thumbnail image to represent this asset. Setting this asset info also applies the `UsdMediaAssetPreviewsAPI` schema to the prim, which defines the asset info dictionary location where the thumbnail path will be saved.
+
+Asset Version:
+	For version-controlled assets, the version number of the asset when the scene was authored. This may be authored by a pipeline/asset management tool. USD does not use this metadata, but it may be useful for internal tools.
+
+Asset Dependencies:
+	An optional list of other files that are loaded indirectly by the asset file. This may be authored by a pipeline/asset management tool. USD does not use this metadata, but it may be useful for internal tools.
+
+:include _asset_info:
+
+~~~ Interface ~~~
+
+Icon:
+	A path to an icon or image file that should be associated with the selected primitives in the Scene Graph Tree. This icon path is stored in a the primitive's custom data dictionary.
+
+Catalog Parent Path:
+	If this prim is added to an asset or material catalog, this is the catalog folder under which this primitive's catalog entry should appear. This path is stored as custom metadata on the prim.
+
+Allow LOPs to Edit This Primitive:
+        Applies a Houdini-specific attribute to the primitive which controls whether Edit Properties LOP node are allowed to modify this primitive. Disallowing the editing of a particular primitive can be used to prevent accidental modifications of cameras or other critical scene elements. Note that this toggle does not affect all edits of this primitive in LOPs, only the Edit Properties type LOP nodes respect this attribute.
+
+Allow Viewport Selection of This Primitive:
+        Applies a Houdini-specific attribute to the primitive which controls whether or not the primitive can be selected in the viewport. Setting this attribute on a primitive also affects all descendants of the primitive that do not specify their own explicit value for this attribute.
+
+Hide Primitive In Scene Graph Trees:
+        Sets the `hidden` USD metadata to the primitive which controls whether or not this primitive (and its descendants) should be visible in the scene graph tree pane. Primitives tagged as hidden will still be visible in the viewport unless the primitive is also marked as invisible or inactive. Note that the scene graph tree pane provides an option to ignore this attribute (primarily for debugging purposes).
+
+~~~ Custom Data ~~~
+
+:include _custom_data:
+
+@related
+
+::[Node:lop/configurestage]
+::[Node:lop/configurelayer]
+::[Node:lop/configureproperty]

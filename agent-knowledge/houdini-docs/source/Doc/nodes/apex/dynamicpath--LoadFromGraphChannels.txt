@@ -1,0 +1,63 @@
+#type: node
+#context: apex
+#namespace: apex
+#internal: dynamicpath::LoadFromGraphChannels
+#icon: APEX/dynamicpath-LoadFromGraphChannels
+#tags: apex
+#since: 20.0
+
+= dynamicpath::LoadFromGraphChannels =
+
+"""Constructs dynamic paths by building a parameter dictionary for a graph from a channel collection, and evaluating Matrix4 outputs of the graph over time."""
+
+This node takes a __graph__, a list of __channels__ that represent the parameters of the graph, and a set of timing parameters, and performs the following evaluations:
+
+# The collection of __channels__ is evaluated across a range of times based on __starttime__, __life__, and __samplerate__. The __starttime__ and __life__ determines the start and end of the time range in seconds (where the end is __starttime__ + __life__ ). The __samplerate__ is the frame rate at which to sample the range. For example, if __starttime__ = 0, __life__ = 1, and __samplerate__ = 5, the channels are evaluated at times 0, 0.2, 0.4, 0.6, 0.8, and 1.
+
+    A dictionary of (channel name, channel value) entries is created from the channel evaluation. If the __graph__ has a Vector3 input like __pelvis_t__, a Vector3 dictionary entry is created with the same name (`pelvis_t`), and the values of this entry will come from the evaluation of the component channels `pelvis_tx`, `pelvis_ty`, and `pelvis_tz`.
+
+    These dictionary entries are used as the set of parameter value inputs to the __graph__. 
+
+# The __graph__ is evaluated using the parameter dictionary values as inputs, at the same set of times that the channels were evaluated.
+
+    The __graph__ has a __time__ input port, and a set of Matrix4 __graph__ outputs. dynamicpath::LoadFromGraphChannels extracts the translations from the Matrix4 graph outputs over time to construct a dynamic path for each graph output. 
+
+The names of the output subports on the __paths__ variadic port of this node determine the Matrix4 __graph__ outputs to evaluate to create the dynamic paths.
+
+@inputs
+
+::graph: 
+    #type: ApexGraphHandle
+    A graph that is evaluated over time. This graph has a __time__ input port.
+
+::channels: 
+    #type: AnimChannelCollection
+    A channel collection that is evaluated to construct the parameter dictionary for the graph.
+
+::starttime: 
+    #type: Float
+    The time at which to start evaluating the graph.
+
+::life: 
+    #type: Float
+    The period, in seconds, following __starttime__ during which to evaluate the graph.
+
+::samplerate: 
+    #type: Float
+    The frequency at which to evaluate the graph.
+
+@outputs
+
+::paths: 
+    #type: VariadicArg<DynamicPath>
+    A variadic output of dynamic paths that are constructed from the outputs of __graph__.
+
+@related
+- [Physics-based motion|/character/kinefx/physicsmotion]
+- [Dynamic motion tool in animate state|/character/kinefx/animatestatedynamicmotion]
+- [Node:apex/dynamicpath--Bake]
+- [Node:apex/dynamicpath--LoadFromAnimStack]
+- [Node:apex/dynamicpath--LoadFromArray]
+- [Node:apex/dynamicpath--LoadFromChannels]
+- [Node:apex/dynamicpath--LoadFromGeometry]
+- [Node:apex/dynamicpath--LoadFromGraph]

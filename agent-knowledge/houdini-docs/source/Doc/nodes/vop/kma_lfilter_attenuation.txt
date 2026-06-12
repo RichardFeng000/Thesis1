@@ -1,0 +1,98 @@
+= Karma Light Filter Attenuation =
+
+#type: node
+#context: vop
+#internal: kma_lfilter_attenuation
+#icon: VOP/kma_lfilter_attenuation
+#since: 19.5
+
+"""Karma Light Filter that controls how the light intensity/color changes over distance."""
+
+
+== Overview ==
+
+You can assign a light filter prim to a light to modify the light rays it sends. See [Karma light filters|/solaris/support/light_filters] for more information.
+
+This filter changes the _attenuation_ of the light, this is, how the intensity/color of the light changes over distance from the light source.
+
+Sometimes a physically unrealistic falloff seems more "natural" or can be easier to light with in a scene. You can also tint light as it falls off to create artistic effects, such as making a light more blue farther away.
+
+
+@parameters
+
+Style:
+    #id: style
+
+    The type of attenuation.
+
+    None:
+        Does not apply attenuation to the light(s).
+
+    Physically Correct:
+        This is the normal behaviour for lights in Karma.  The intensity of the light falls off with the distance squared.
+
+    Half Distance:
+        You specify a distance at which the light attains half the intensity that it is at the origin of the light.  This is modeled mathematically as
+
+        {{{
+        Cl = H / (H + D)
+        }}}
+
+        where `H` is the half distance and `D` is the distance from the light source.  When `D` is `0`, we end up with `H/H` which is `1`.  When `D` is equal to `H` (the half-distance) the intensity is `H/(H+H)`, which is half the intensity.
+
+        The light is never fully extinguished no matter the distance from the source.
+
+    Quadratic Polynomial:
+        The falloff of intensity is controlled by a quadratic polynomial.  This is modeled mathematically as
+
+        {{{
+        Cl = 1 / (a + b*D + c*D*D)
+        }}}
+
+        Where the coefficients of the polynomial are: `a` (Constant), `b` (Linear)` and `c` (Quadratic), and D is the distance from the light source.
+
+        When `a == 0`, `b == 0` and `c == 1`, this is equivalent to physically correct attenuation.
+
+    Ramp:
+        The falloff of the light is controlled by the ramp.  The lookup into the ramp is controlled linearly and clamped between the __Ramp Near__ and __Ramp Far__ values.
+
+Distance:
+    #id: atten
+
+    When __Style__ is __Half Distance__, this is the distance at which the intensity of the light source is half it's value at the origin.
+
+Constant:
+    #id: poly0
+
+    When __Style__ is __Quadratic Polynomial__, this is the constant term.
+
+Linear:
+    #id: poly1
+
+    IWhen __Style__ is __Quadratic Polynomial__, this is the linear term.
+
+Quadratic:
+    #id: poly2
+
+    When __Style__ is __Quadratic Polynomial__, this is the quadratic term.
+
+Ramp Near:
+    #id: ramp_near
+
+    When __Style__ is __Ramp__, this is distance which corresponds to the start of the ramp. Distances closer than this will use the first value in the ramp.
+
+Ramp Far:
+    #id: ramp_far
+
+    When __Style__ is __Ramp__, this is distance which corresponds to the end of the ramp. Distances farther than this will use the last value in the ramp.
+
+Ramp:
+    #id: ramp
+
+    When __Style__ is __Ramp__, and the distance is between __Ramp Near__ and __Ramp Far__, the filter multiplies the light by the value in this ramp. You can vary the color lightness to scale the light intensity, or vary the color to tint the light at different distances (for example, making the light more blue the more distant it is).
+
+
+@related
+- [Node:vop/kma_lfilter_gel]
+- [Node:vop/kma_lfilter_gobo]
+- [Node:vop/kma_lfilter_barndoor]

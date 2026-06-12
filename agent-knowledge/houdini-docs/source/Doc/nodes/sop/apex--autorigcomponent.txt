@@ -1,0 +1,344 @@
+#type: node
+#context: sop
+#namespace: apex
+#internal: autorigcomponent
+#icon: SOP/apex-autorigcomponent
+#tags: apex
+#version: 3.0
+#since: 21.0
+
+= APEX Autorig Component =
+
+"""Procedurally adds a rig component to an APEX rig."""
+
+This node procedurally augments an APEX character, most commonly an APEX rig, using rig components. Rig components are either [pre-built components|/character/kinefx/rigcomponentslist] shipped with Houdini, or you can create your own components to be reused in different rigs.
+
+@parameters
+
+Component Source:
+    #id: componentsource
+    The source of the component. The options are:
+
+    * Choose from the list of available rig components in your components library, including [pre-built components|/character/kinefx/rigcomponentslist] and your custom components.
+
+    * If set to __Use Second Input__, the rig component script from the second input is used.
+
+    * If set to __Snippet__, you can write [APEX Script|/character/kinefx/apexscriptbasics] code in the __Snippet__ text block to create your own custom component.
+
+    * If set to __File__, uses the component in the __Component File__.
+
+    * If set to __Fuse Graph__, you can [merge the graph|/character/kinefx/customrigs#fusegraph] from the second input into the existing rig on this node. 
+
+    * If set to __Deprecated__, choose from the list of deprecated components in the drop-down menu that appears beside the __Component Source__ drop-down. 
+
+Component Source Reload [Icon:BUTTONS/reload]:
+    #id: componentsourcereload
+    Reloads/updates your library of components.
+
+Edit Source [Icon:BUTTONS/edit]:
+    #id: editsourcescript
+    Allows you to edit a component's source code. Clicking [Icon:BUTTONS/edit] sets the __Component Source__ to __Snippet__, fetches the source code of the component, and inserts it into the __Snippet__ parameter as [APEX Script|/character/kinefx/apexscriptbasics] code. This is useful if you want to use a component's code as a starting point for creating a custom component.
+
+Component File:
+    #id: componentfile
+    When __Component Source__ is set to __File__, this is the file path of the rig component to use. 
+
+~~~ Rig ~~~
+
+    Rig Source:
+        #id: rigsource
+        The operation to perform if the character's rig is added or modified.
+
+        Add or Update:
+            Adds/updates the rig (specified by __Name__) in the CharacterStream input. If no rig exists, one is created if possible.
+
+        Add or Replace:
+            Adds/replaces the rig (specified by __Name__) in the CharacterStream input.
+
+    Name:
+        #id: inputrigname
+        The name of the rig in the CharacterStream input.
+
+    Build Rigscript:
+        #id: userigscript
+        When turned on, creates a rig component script with the specified name in the [character folder structure|/character/kinefx/packedcharacterformat]. If you daisy-chain multiple APEX Autorig Component SOPs, it will build up the rig script node by node. 
+
+~~~ Guide Skeleton ~~~
+
+    Guide Source:
+        #id: skeletonsource
+        The operation to perform if the character's skeleton is added or modified.
+
+        Add or Update:
+            Adds/updates the skeleton (specified by __Name__) in the CharacterStream input. If no skeleton exists, one is created if possible.
+
+        Add or Replace:
+            Adds/replaces the skeleton (specified by __Name__) in the CharacterStream input.
+
+    Name:
+        #id: inputguidename
+        The name of the skeleton in the CharacterStream input.
+
+~~~ Shape ~~~
+
+    Shape Source:
+        #id: shapesource
+        The operation to perform if the character's shape is added or modified.
+
+        Add or Update:
+            Adds/updates the specified shape in the CharacterStream input. If no skeleton exists, one is created if possible.
+
+        Add or Replace:
+            Adds/replaces the specified shape in the CharacterStream input.
+
+~~~ Show Graph ~~~
+
+    Show:
+        #id: showgraph
+        Specifies the graph to show in the [APEX network view|/character/kinefx/apexgraphbasics#graphbuilding]. 
+
+        Rig: 
+            The resulting rig graph extracted from the character.
+
+        Component Script: 
+            The current component script that modifies the character. 
+
+    Highlight Added Nodes:
+        #id: colornew
+        When turned on, highlights the newly added nodes in green and greys out the other nodes. This makes it easier to see the graph changes made by this component. 
+
+    Highlight Reconnected Nodes:
+        #id: colorreconnected
+        When turned on, highlights the nodes that had connections added, modified, or removed in the rig graph. 
+
+    Layout Graph:
+        #id: layout
+        When turned on, applies an automatic layout to the rig graph. 
+
+
+== Component ==
+
+This section contains parameters specific to the current operation or rig component, and will look different depending on the selected __Component Source__ option. 
+
+For rig components, the parameters are derived from the parameter inputs of the component script graph. In this way, the APEX Autorig Component SOP serves as an interface for configuring component script inputs. 
+
+:include /nodes/sop/apex--script#viewlog:
+
+Reset Animation Parms [Icon:BUTTONS/clear]:
+    #id: resetparms
+    Removes all the spare parameters that are used as inputs for the component script.
+
+Reload Setup Parms [Icon:BUTTONS/reload]:
+    #id: updateparms
+    Updates the parameters in this section to those of the current component. This is useful if the input component script parameters have changed. 
+
+~~~ Component Snippet ~~~
+    #id: folder1
+
+    This section is available when __Component Source__ is set to __Snippet__.
+
+    :include /nodes/sop/apex--script#snippet:
+
+    ~~~ Settings ~~~
+        
+        :include /nodes/sop/apex--script#folder0/:
+
+        :include /nodes/sop/apex--script#folder1:
+        <!-- header
+        :include /nodes/sop/apex--script#folder2:
+        -->
+        ~~~ Header ~~~
+            #id: folder2
+            When turned on, a header and footer is added to the snippet. Headers and footers are predefined code snippets that are inserted before and after the current snippet, and are executed together with the snippet. The header and footer help to standardize common operations such as converting a geometry input to a graph and then back into a geometry, and fetching a rig graph from a character folder structure. 
+
+            :include /nodes/sop/apex--script#headertemplate:
+
+            :include /nodes/sop/apex--script#addversion:
+
+            :include /nodes/sop/apex--script#showheader:
+
+            :include /nodes/sop/apex--script#editheader:
+
+~~~ Fuse Graph ~~~
+
+    These parameter are available when __Component Source__ is set to __Fuse Graph__.
+
+    Fuse Graph Tag:
+        The [tag|/character/kinefx/graphmetadata] to add to the nodes merged in from the second input's graph. 
+
+    Mirror:
+        When turned on, mirrors the graph functionality on both sides of the rig.
+
+    From:
+        The side of the body to mirror from. This pattern refers to the name of the [TransformObject|Node:apex/TransformObject] nodes in the rig graph, which represent the skeleton joints. 
+
+    To:
+        The side of the body to mirror to. This pattern refers to the name of the TransformObject nodes in the rig graph, which represent the skeleton joints. 
+
+    <!--
+    Fuse Graph Body Side:
+    -->
+
+    Mapping:
+        The number of mappings to create between the skeleton joints.
+
+    From:
+        The joint that has the existing functionality.
+
+    To:
+        The joint to put the functionality on.
+
+~~~ Advanced ~~~
+
+    Enable Partial Evaluation:
+        #id: partialeval
+        When turned on, provides partial evaluation optimizations on the component script graph by only executing the portions of the graph that:
+
+        * Depend on input parameters that have changed.
+
+            _and_
+
+        * Contribute to the outputs requested by this node.
+
+    Color New Nodes:
+        #id: usenewnodecolor
+        Colors all the nodes added with the current component script in the specified color. This color is added to the output graph. It can be used for debugging to easily associate each node with a source component script. 
+
+<!--
+== Rig Builder ==
+
+This section is available when __Component Source__ is set to __Use Second Input__, __Snippet__, or __Fuse Graph__.
+
+Use with Rig Builder:
+    #id: savetocatalog
+
+
+Rig Builder Type:
+    #id: guidetype
+
+
+Generate Control Config:
+    #id: generateconfig
+
+
+Gear Control:
+    #id: guidecontrolconfig
+
+
+Parameter:
+    #id: guideparm#
+
+
+~~~ Skeleton Reference ~~~
+
+    Skeleton Source:
+        #id: referenceskelsource
+
+
+    Joint Group:
+        #id: referencejointgroup
+
+
+    Remove Side Indicator:
+        #id: removebodyside
+
+
+~~~ Test Interactive Component ~~~
+
+    Parent:
+        #id: testparent
+
+
+    Mirror:
+        #id: testmirror
+
+
+    Left:
+        #id: testleft
+
+
+    Right:
+        #id: testright
+
+
+
+== Rig Script ==
+
+Promoted Parms:
+    #id: promoted
+
+Parm:
+    #id: parm#
+
+Alias:
+    #id: alias#
+
+-->
+== Save ==
+
+This section is available when __Component Source__ is set to __Use Second Input__, __Snippet__, or __Fuse Graph__.
+
+Component Name:
+    #id: componentname
+    The name of the component. For example, if you set the namespace field to `test`, the name field to `hello`, and version to `2.0`, your component will be named `test::hello::2.0`.
+
+Component Label:
+    #id: newcomponentlabel
+    A user-friendly label for the component.
+
+Component Icon:
+    #id: componenticon
+    The path to a .png file to use as an icon in the component catalog.
+
+Component Categories:
+    #id: componentcategories
+    Category names that can be used as filters in the component catalog.
+
+Deprecated:
+    #id: newcomponentdeprecated
+    When turned on, marks the component as deprecated. After saving the component, it appears in a drop-down menu of deprecated components when __Component Source__ is set to __Deprecated__.
+
+Save as Config of:
+    #id: saveasconfig
+    When turned on, saves the current configuration for the specified component. 
+
+Config Parms:
+    #id: componentconfigparms
+    When __Save as Config of__ is turned on, these are the configuration parameters to save. 
+
+Component Output File:
+    #id: sopoutput
+    The file path to save the component to.
+
+Save to Disk:
+    #id: execute
+    Saves the component to the file in __Component Output File__.
+
+    NOTE:
+        If you store the component script under $HIP/apexcomponents/ or $HOME/apexcomponents/, it is automatically picked up by __Component Source__.
+
+@inputs
+
+CharacterStream:
+    The APEX character geometry in a [character folder structure|/character/kinefx/packedcharacterformat].
+
+Input2:
+    The geometry containing an APEX graph to invoke for the component. 
+
+@outputs
+
+CharacterStream:
+    The modified APEX character geometry in a character folder structure.
+
+Output2:
+    The geometry in a packed character folder structure. 
+
+@related
+- [Rigging a simple geometry|/character/kinefx/rigsimplegeometry]
+- [Rigging a character|/character/kinefx/rigcharacter]
+- [APEX graph basics|/character/kinefx/apexgraphbasics]
+- [APEX Script basics|/character/kinefx/apexscriptbasics]
+- [Character folder structure|/character/kinefx/packedcharacterformat]
+- [Fuse graph|/character/kinefx/customrigs#fusegraph]
+- [List of pre-built components|/character/kinefx/rigcomponentslist]
+- [Node:sop/apex--configurecontrols]

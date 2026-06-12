@@ -1,0 +1,113 @@
+= File Rename =
+#type:      node
+#context:   top
+#internal:  filerename
+#icon:      MISC/rename
+#since: 17.5
+
+"""Renames or moves a file."""
+
+TIP:
+    You may want to avoid using destructive file operations such as move/rename and remove. They can make files appear to be missing, triggering the dependency system to do extra work. They can also make it harder to debug the network after it runs if intermediate files are not where they were.
+
+This node can work in three different ways:
+
+Do the rename(s) whenever the node generates work items (__Rename During__ set to __Generate__):
+    The node tries to rename the files synchronously when it generates work items (including when you choose __TOPs > Generate Static Work Items__), blocking until the renaming is done. This can lead to the node working once and then erroring because the "source" file has been moved/renamed.
+
+Do the rename(s) when the work items cook in process (__Rename During__ set to __In Process__):
+    The node performs the renames asynchronously when the work item cooks. Multiple renames may happen at the same time, but they're still processed in the current Houdini session.
+
+Do the rename(s) when the work items cook out of process (__Rename During__ set to __Out of Process__):
+    The smae as in process, except the work items each cook in their own Python process. This can be useful when renaming files as farm jobs, which may not be accessible on the local machine.
+
+@top_attributes
+
+::`directory`
+    #type: file
+
+    The directory where the source file will be moved
+
+::`extension`
+    #type: string
+
+    The extension of the destination file
+
+::`filename`
+    #type: filename
+
+    The filename of the destination file
+
+@parameters
+
+== Node ==
+
+:include processor_common#pdg_workitemgeneraton:
+
+Rename During:
+    #id: pdg_cooktype
+
+    When to rename the files.
+
+    Generate:
+	The file(s) will be renamed during the work item generation stage.
+
+    Cook (In-Process):
+	The file(s) will be renamed during the cook and within the graph cooking process.
+
+    Cook (Out-of-Process):
+	The file(s) will be renamed during the cook and within their own process.
+
+~~~~ Source ~~~~
+
+File Source:
+    #id: filesource
+
+    Specifies the source for the file that should be renamed.
+
+    Upstream Output File:
+	Get the file path from the incoming work item's file outputs that match the __File Tag__ parameter. If multiple outputs match, the first one if selected.
+
+    Custom File Path:
+	Copy the file specified by the `File Path` parameter.
+
+File Path:
+    #id: originalpath
+
+    The path to the file to move/rename, if __File Source__ set seto __Custom File Path__.
+
+File Tag:
+    #id: filetag
+
+    The file tag to use when selecting input files, if __File Source__ is set to __Upstream Output File__.
+
+~~~~ Destination ~~~~
+
+File Path:
+    #id: newpath
+
+    The new path of the file. This is used as the `output` of the work item(s).
+
+File Tag:
+    #id: resultdatatag
+
+    The [file tag|/tops/filetags] to assign to the `output` filename.
+
+== Schedulers ==
+
+:include processor_common#topscheduler:
+
+:include processor_common#pdg_schedulewhen:
+
+:include processor_common#pdg_workitemlabel:
+
+:include processor_common#pdg_workitemlabelexpr:
+
+:include processor_common#pdg_workitempriority:
+
+:include processor_common#pdg_workitempriorityexpr:
+
+:include processor_common#pdg_commandtype:
+
+:include processor_common#pdg_command:
+

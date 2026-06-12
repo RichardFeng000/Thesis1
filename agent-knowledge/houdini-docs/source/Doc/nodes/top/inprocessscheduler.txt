@@ -1,0 +1,141 @@
+#type: node
+#context: top
+#internal: inprocessscheduler
+#icon: TOP/scheduler
+#tags: scheduler, inprocess, top, pdg
+#since: 18.0
+
+= In Process Scheduler =
+
+"""Controls the scheduling of in-process work items."""
+
+By default, PDG _automatically_ runs in-process work items as part of the graph cook, and it also runs as many in-process items as it can based on the value of `HOUDINI_MAX_THREADS`. 
+
+You can use this scheduler node to _manually_ control the number of in-process work items that can run at the same time. For example, you can use this node to limit the number of work items that can cook simultaneously in an [Icon:SOP/invoke.svg] [Invoke|Node:top/invoke] node. 
+
+This node is most commonly used to _reduce_ the number of concurrent in-process work items to a value that is _less than_ the number of threads in Houdini. The settings in this scheduler are also limited by the value of `HOUDINI_MAX_THREADS`. For example, if your Houdini is configured to use 16 threads, then this scheduler would only able to cook a maximum of 16 work items.
+
+If you want to use an instance of this scheduler to control in-process work items, then you must specify this scheduler as the __TOP Scheduler Override__ on the node to which the work items belong. Otherwise, that node would continue to use the default in-process scheduling. 
+
+Examples of TOP nodes that create in-process work items include: the [Icon:SOP/invoke.svg] [Invoke|Node:top/invoke] node, the [Icon:TOP/filecopy.svg] [File Copy|Node:top/filecopy] node, and the [Icon:MISC/python.svg] [Python Script|Node:top/pythonscript] node when __Evaluate In Process__ is turned on in its parameter settings.
+
+NOTE:
+    You _cannot_ use the __In Process Scheduler__ node to run out-of-process work items.
+
+@parameters
+
+== Scheduler ==
+
+The global parameters for all work items using this scheduler.
+
+Max Work Items:
+    #id: maxworkitems
+
+    Determines the maximum number of work items that can be scheduled at the same time by this scheduler.
+
+    By default, the number of work items that can execute _concurrently_ is limited by the number of available threads in your Houdini session as set by `HOUDINI_MAX_THREADS`.
+
+    Equal to CPU Count:
+        When selected, all in-process work items are scheduled automatically as part of the PDG graph evaluation.
+
+    Custom Count:
+        Specifies a custom limit for the number of concurrent in-process work items.
+
+~~~ Paths ~~~
+
+:include _scheduler_common#pdg_workingdir:
+
+:include _scheduler_common#pdg_validateoutputs:
+
+:include _scheduler_common#pdg_checkexpectedoutputs:
+
+~~~ Temp Directory ~~~
+
+    Location:
+	#id: tempdirmenu
+
+	Determines where the local temporary files are written to. Files that are written to this location are needed for the PDG cook, but are _not_ typically the end product and can be removed when the cook completes. 
+
+	For example, log files and python scripts are some of the files that are usually written during the cook.
+
+	Working Directory:
+	    Use `pdgtemp` subdirectory specified in the __Working Directory__ field.
+
+	Houdini Temp:
+	    Use `pdgtemp` subdirectory of `$HOUDINI_TEMP_DIR`.
+
+	Custom:
+	    Use the custom directory specified by in the __Custom__ field.
+
+    Append PID:
+	#id: tempdirappendpid
+
+	When on, a subdirectory is added to the location specified by the __Location__ parameter and is named after the value of your Houdini session's PID (Process Identifier). The PID is typically a 3-5 digit number.
+
+	This is necessary when multiple sessions of Houdini are cooking TOP graphs at the same time.
+
+    Custom:
+	#id: tempdircustom
+
+	The full path to the custom temporary directory.
+
+	This parameter is only available when __Directory Location__ is set to __Custom__.
+
+
+    :include _scheduler_common#pdg_deletetempdir:
+
+== Job Parms ==
+
+The job-specific parameters.
+
+TIP:
+    You can override these parameters per node with the __Edit Parameter Interface__. For more information, see [Scheduler Job Parms / Properties|/tops/schedulers#jobparms].
+
+~~~ Scheduling ~~~
+
+    Single:
+	   #id: inprocess_single
+
+	   When on, the scheduler is only be able to run one work item at a time. Work items in other nodes where __Single__ is turned _off_ are still able to run concurrently.
+
+    Run on Main Thread:
+	   #id: inprocess_mainthread
+
+	   When on, the scheduler will run the work item on the main thread instead of in the background. While the work item is running the UI will be unresponsive, however this allows you to safely run work items that modify the `.hip` file, node graph or UI.
+
+~~~ Tasks ~~~
+    #id: tasks
+
+    When an in-process work item encounters an error while cooking, it is marked as _failed_ by default. These parameters allow you to change that behavior.
+
+    On Task Failure:
+        #id: inprocess_onfailure
+
+        Determines what happens when a work item fails.
+
+        Report Error:
+            The work item fails and an error message is added to the scheduler.
+
+        Report Warning:
+            The work item succeeds and a warning message is added to the scheduler.
+
+        Retry Task:
+            The work item restarts immediately according to the current __Maximum Retries__ and __Retry Count Attribute__ parameter settings.
+
+        Ignore:
+            The work item succeeds and no message is issued.
+
+    Maximum Retries:
+        #id: inprocess_maximumretries
+
+        Sets the maximum number of times the work item will be restarted.
+
+        This parameter is only available when __On Task Failure__ is set to __Retry Task__.
+
+    Retry Count Attribute:
+        #id: inprocess_failcountattr
+
+        When on, adds an `int` attribute set to the number of times the task was restarted.
+
+@related
+- [Node:top/localscheduler]

@@ -1,0 +1,177 @@
+#type: node
+#context: top
+#internal: partitionbybounds
+#icon: TOP/partitionbybounds
+#tags: partition, bounds
+#since: 17.5
+
+= Partition by Bounds =
+
+"""Partitions source items spatially using the bounding items."""
+
+A partition is created for each bounds item, and includes all of the source items that overlap with that bounds item. This is done by comparing each source item with each bounds item, using the Compiled Block to do the test.
+
+The default internal Compiled Block creates a Bounding Box for the bounds item to do the overlap test. This test can be overridden by specifying another external Compiled Block. The Compiled Block must return non-empty geometry if there is overlap. Therefore an empty geometry result means that there is no overlap.
+
+TIP:
+    The `$HH/help/files/pdg_examples/top_roadbuilder` example shows how you can use this node to determine which terrain tile(s) intersect an input road curve.
+
+@parameters
+
+== Bounding Geometry Parms == (boundinggeo)
+
+Controls for specifying the geometry bounds for the intersection test.
+
+<!-- The Partition by Bounds TOP now has additional controls for specifying a custom box or sphere bounding region rather than using input bounding geometry. When using input geometry it is also now possible to change the way the node interprets that geometry when performing the bounds test, e.g. using it either as a box, sphere, generic object or volume. -->
+
+Bounds Source:
+    #id: boundstype
+
+    Determines how the node loads bounding geometry.
+
+    Upstream Geometry:
+        Geometry comes from work items on the first input.
+
+    Bounding Box:
+        Geometry is a custom generated box.
+
+    Bounding Sphere:
+        Geometry is a custom generated sphere.
+
+Invert Bounds:
+    #id: invertbounds
+
+    Inverts the notion of what it means to be inside the bounds. When on, partitions will contain all source geometry that is _not_ entirely contained within the bounding region.
+
+Check Bounds Against:
+    #id: boundselement
+
+    Determines what elements in the source geometry are compared against the bounding region.
+
+    This parameter is only available when __Bounds Source__ is set to __Bounding Box__ or __Bounding Sphere__.
+
+Size:
+    #id: size
+
+    The x, y, and z size of the bounding box or sphere.
+
+Center:
+    #id: center
+
+    The center point of the bounding box or sphere.
+
+Include Partially Contained Entities:
+    #id: includenotwhollycontained
+
+    When on, entities not completely encompassed by the bounding region will not be included in the partition.
+
+Use Geometry As:
+    #id: boundsintersect
+
+    Determines how the upstream geometry should be handled when performing intersections tests. For example, you can choose to intersect source geometry with a bound region around the bounds geometry, or directly with the bounding geometry itself.
+
+    Bounding Box:
+	   The bounding box around the bounds geometry is used for intersection tests.
+
+    Bounding Sphere:
+	   The bounding sphere around the bounds geometry is used for intersection tests.
+
+    Bounding Object:
+	   The bounds geometry itself with the source geometry is used for intersection tests. Note that this generally expensive, especially if the bounding geometry is complicated.
+
+    Bounding Volume:
+	   The bounding geometry is interpreted as volumes when performing intersection tests.
+
+Orient Bounding Box:
+    #id: orientedbbox
+
+    When on, an oriented bounding box is used instead of an axis-aligned bounding box.
+
+    This parameter is only available when __Use Geometry As__ is set to __Bounding Box__.
+
+Iso Surface:
+    #id: iso
+
+    Configures the iso surface parameter for checking if a point is the volume.
+
+    This parameter is only available when __Use Geometry As__ is set to __Bounding Volume__.
+    
+    See [Node:sop/groupcreate#iso] for details.
+
+:include geometryimport#geometrysource:
+
+:include geometryimport#soppath:
+
+:include geometryimport#time:
+
+:include geometryimport#evaluateattributes:
+
+:include geometryimport#filetag:
+
+:include geometryimport#asyncload:
+
+:include geometryimport#mergeinput:
+
+:include geometryimport#filepath:
+
+== Source Geometry Parms ==
+
+The source geometry that will be tested for intersection.
+    
+:include geometryimport#geometrysource:
+
+Pre-Process Geometry:
+    #id: src_preprocess
+
+    Determines how the source geometry should be pre-processed before partitioning.
+
+    Use Geometry As Is:
+
+	The source geometry is not changed, and is compared as-is against the bounding regions.
+
+    Convert to Bounds:
+	
+	The source geometry is converted to a bounding box before comparing with the bounding regions.
+
+    Convert to Polygons:
+
+	The source geometry is converted to polygons before compaying with the bounding regions.
+
+:include geometryimport#soppath:
+
+:include geometryimport#time:
+
+:include geometryimport#evaluateattributes:
+
+:include geometryimport#filetag:
+
+:include geometryimport#asyncload:
+
+:include geometryimport#mergeinput:
+
+:include geometryimport#filepath:
+
+    
+== Compiled Block Parms ==
+
+This allows to override the default intersection test by specifying another Compiled Block.
+    
+Compiled Block:
+    #id: blockpath
+
+    The Compiled Block used for the overlap test. The default Compiled Block uses a Bounding Box for the bounds item. The Compiled Block returns non-empty geometry if there is overlap. Therefore an empty geometry result means that there is no overlap.
+
+Compiled Block Bounds:
+    #id: inputname1
+    
+    When using another Compiled Block, as an override, this should specify the Block Begin Compile's Input Name, so it can be used to forward the bounds input items.
+
+Compiled Block Source:
+    #id: inputname2
+
+    When using another Compiled Block, as an override, this should specify the Block Begin Compile's Input Name, so it can be used to forward the source input items.
+    
+    
+@related
+- [Node:top/partitionbytile]
+

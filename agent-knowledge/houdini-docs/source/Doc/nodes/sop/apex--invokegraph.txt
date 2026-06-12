@@ -1,0 +1,143 @@
+#type: node
+#context: sop
+#namespace: apex
+#internal: invokegraph
+#icon: SOP/apex-invokegraph
+#tags: apex
+#since: 20.0
+
+= APEX Invoke Graph =
+
+"""Invokes an APEX graph with the connected inputs, and fetches the results."""
+
+This node invokes an APEX graph with the connected inputs, and fetches the results. For more information on creating and running APEX graphs, see [APEX graph basics|/character/kinefx/apexgraphbasics] and [graphs for numerical operations|/character/kinefx/numericalgraphs].
+
+@parameters
+
+~~~ Input Bindings ~~~
+    #id: inputbindings
+
+    Dictionary To Bind:
+        #id: dictattrib
+
+        When turned on, sets the input graph parameters from the specified dictionary attribute connected to the Graph Inputs.
+
+    Bind To Geometry Parameter:
+        #id: apexgeoparm
+
+        When turned on, sets the specified input geometry parameter on the graph from the input geometry (connected to Graph Inputs). If __Bind To Geometry Parameter__ is a graph type (ApexGraphHandle), this node tries to automatically convert the input geometry to an APEX graph. The drop-down menu displays the available geometry and graph options.
+
+    Bind Named Primitives as Inputs:
+        #id:  bindnamedprims
+
+        When turned on, attempts to set the geometry parameters on the graph from packed primitives on the geometry connected to the Graph Inputs, matching parameter names to the `s@name` primitive attribute.
+
+    Apply Transforms:
+        #id: applytransforms
+
+        When turned on, applies packed primitive transforms when __Bind Named Primitives as Inputs__ is on.
+
+~~~ Output Bindings ~~~
+
+    Output Type Info:
+        #id: outputtypeinfo
+        When turned on, adds additional `<key>.__type__` entries to the output dictionary attribute to specify the type of the `<key>` if it does not have a direct representation in dictionary attributes. This is done for types like ramps, vector arrays, and geometries. When these keys are added to the dictionaries, APEX graphs and the apex.Dict type in python automatically interprets these values as the specified types.
+
+    ~~~ Output Dictionary Bindings ~~~
+        #id: dictbindings
+
+        Apex Outputs Group:
+            #id: apexoutputgroup
+
+            The name of an `output` node in the APEX Graph input. All of the output ports on that node are included in the dictionary written to the output geometry.
+
+        Output Attrib:
+            #id: outputattrib
+
+            The name of the dictionary attribute to create on the output geometry.
+
+    Bind Output Geometry:
+        #id: apexgeooutput
+
+        When turned on, copies the geometry on the specified graph output port to this node's output. If __Bind Output Geometry__ is a graph type (ApexGraphHandle), this node tries to automatically convert the graph to geometry. The drop-down menu displays the available geometry and graph options.
+
+    Geometry Output Type:
+        #id: outputmode
+
+        APEX Output:
+            #id: output
+
+            Fetches the geometry specified in __Bind Output Geometry__ from the graph's evaluation. 
+
+        Debug Graph:
+            #id: debug
+
+            Writes out a copy of the graph including various attributes containing information from the graph's compilation and evaluation. When __Debug Evaluation__ is turned on, a dictionary point attribute named `output` is created containing per-node output data.
+
+    Debug Evaluation:
+        #id: debugevaluation
+
+        When turned on, and the __Geometry Output Type__ is set to __Debug Graph__, writes per-node output data to this node's output geometry.
+
+    Force Reload Graph:
+        #id: forcereloadgraph
+
+        When turned on, reloads and recompiles the graph from the APEX Graph input.
+
+        NOTE:
+            This option is useful for debugging, but should not be used in production scenes, as performance will be severely impacted.
+
+    Enable Partial Evaluation:
+        #id: partialeval
+
+        When turned on, provides partial evaluation optimizations on the graph by only executing the portions of the graph that:
+
+        * Depend on input parameters that have changed.
+
+            _and_
+
+        * Contribute to the outputs requested by this node.
+
+        When turned off, the evaluation assumes that all input parameters have changed, and does not check the propogation of all the individual parameters through the graph. In some cases, this can actually lead to a performance improvement, especially when there are a large number of animated input parameters, as APEX will skip checking the propagation of the large number of changed graph inputs.
+
+        NOTE:
+            If there are multiple parameters in a dictionary (multiple entries in an [Attribute Adjust Dictionary SOP|Node:sop/attribadjustdict]) that is connected to this node, but only one of the parameters is changed, APEX still executes the portions of the graph that are connected to _all_ the parameters in the dictionary. To avoid this, create separate Attribute Adjust Dictionary SOPs for different sets of parameters to isolate the graph evaluation to specific groups of parameters.
+
+    Error Handling:
+        #id: errorhandlingmode
+
+        Sets the runtime error handling during graph evaluation.
+
+        Ignore:
+            #id: Ignore
+
+            Silently continues graph evaluation when a runtime error is encountered.
+
+        Report As Warnings:
+            #id: warn
+
+            Adds a warning to the APEX Invoke Graph SOP when a runtime error is encountered, but continues evaluation.
+
+        Abort:
+            #id: Abort
+
+            Adds an error to the APEX Invoke Graph SOP and halts evaluation of the graph.
+
+@inputs
+
+APEX Graph:
+    The APEX graph to invoke with the Graph Inputs.
+
+Graph Inputs:
+    The source data for setting the graph input parameters.
+
+@outputs
+
+Output:
+    The result of the graph invocation. These are the results fetched from the graph, specified in __Output Dictionary Bindings__ and __Bind Output Geometry__. 
+
+@related
+- [APEX graph basics|/character/kinefx/apexgraphbasics]
+- [APEX graphs for numerical operations|/character/kinefx/numericalgraphs]
+- [Node:sop/attribadjustdict]
+- [Node:sop/attribfromparm]

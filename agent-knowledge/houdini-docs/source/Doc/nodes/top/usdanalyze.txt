@@ -1,0 +1,112 @@
+#type: node
+#context: top
+#internal: usdanalyze
+#icon:
+#tags: usd, analyze, tops, pdg
+#since: 20.0
+
+= USD Analyze =
+
+""" Fetches metadata, dependencies, and external references for a LOP Node or file. """
+
+This node takes in file input(s) or a LOP Node and attaches attributes to them based on what data the user wants to be fetched. The node accepts file outputs from upstream TOPs, a custom file path, or a LOP Node. The data retrieved includes some or all of the following:
+- Various counts such as total # of prims, # of models, # of instanced models, etc.
+- A list of dependencies grouped by layers, unresolved paths, and other.
+- A list of external references grouped by references to sublayers, payloads, and other.
+
+@parameters
+
+== Create Attributes ==
+
+:include processor_common#pdg_workitemgeneration:
+
+~~~ Source ~~~
+
+    The input the node reads to fetch data from.
+
+    File Source:
+        #id: sourcefile
+
+        Determines the source of the file or LOP node. Any type of file can be used as input but only attributes relevant to that file type will be added to the work item.
+
+        Custom File Path:
+	       Uses the file specified by the custom file path.
+
+        Upstream Output File:
+	       Uses the output file produced by the upstream work item as the path to the file.
+
+        LOP Node:
+            Reads the composed stage from the specified LOP node.
+
+    File Tag:
+        #id: filetag
+
+        The data tag that identifies the result from the upstream work item.
+
+        This parameter is only available when __File Source__ is set to __Upstream Output File__.
+
+    File Path:
+        #id: filepath
+
+        The path to the file to be read.
+
+        This parameter is only available when __File Source__ is set to __Custom File Path__.
+
+    LOP Path:
+        #id: loppath
+
+        The path to the LOP node from which to read the composed stage.
+
+        This parameter is only available when __File Source__ is set to __LOP Node__.
+
+~~~ Evaluation Time ~~~
+
+    The time at which to analyze the scene.
+
+    Evaluation Time:
+        #id: usetime
+
+        Determines how attribute keyframe values from the input stage are interpolated.
+
+        Work Item Frame:
+            Uses the frame on the generated work item.
+
+        Custom Time:
+            Uses the given time in seconds.
+
+        Houdini Time:
+            Uses the Houdini playbar time.
+
+    Custom Time:
+        #id: time
+
+        Specify the number of seconds to use when the __Evaluation Time__ is set to __Custom Time__.
+
+~~~ Analyze ~~~
+
+    The stats to retrieve from the scene.
+
+    Store Results As:
+	#id: storage
+
+	Determines whether the analysis results should be stored as invidual work item attributes, or as a single dictionary attribute containing all fields.
+
+    Dictionary Name:
+	#id: dictionaryname
+
+	When __Store Results As__ is set to __Dictionary Attribute__, this parameter determines the name of the dictionary attribute to create with the anaylsis results.
+
+    Get Stage Stats:
+        #id: usestats
+
+        When on, computes various counts such as total # of prims, # of models, # of instanced models, etc. and adds each count as an attribute to each work item. Counts that are not applicable (such as # of instanced prims when no instancing is used) may not be added.
+
+    Compute Dependencies:
+        #id: usedeps
+
+        When on, adds three attributes to each work item: a list of layer dependencies, unresolved paths, and other dependencies. This option is only available when __File Source__ is not __Lop Node__.
+
+    Get External References:
+        #id: useexternals
+
+        When on, adds three attributes to each work item: a list of external sublayer references, payload references, and other references. This option is only available when __File Source__ is not __Lop Node__.

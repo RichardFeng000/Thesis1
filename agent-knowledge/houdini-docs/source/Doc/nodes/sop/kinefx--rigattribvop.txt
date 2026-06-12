@@ -1,0 +1,184 @@
+= Rig Attribute VOP =
+
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: rigattribvop
+#icon: SOP/kinefx-rigattribvop
+#tags: attrs, vex, vops, rigs, characters, kinefx
+#since: 18.5
+#verb_since: 18.5
+
+"""Runs a VOP network to modify geometry attributes on a KineFX rig."""
+
+== Overview ==
+
+This node behaves in the same way as the [Icon:/icons/SOP/attribvop.svg] [Attribute VOP|/nodes/sop/attribvop], except it has a __Rig__ tab in its parameters. The __Rig__ tab exposes a custom viewport state and parameters to automatically recompute the point transforms for the node's inputs and output.
+
+You can use this node to build a VOP network for your KineFX rig. To access the KineFX VOP nodes, double ((LMB))-click this node and build your VOP network inside. Alternatively, you can specify a SHOP node containing the VOP network or specify a `.vfl` file containing the CVEX program.
+
+NOTE:
+    KineFX VOP networks run in the CVEX context, _not_ the SOP context. This means that SOP-specific VOPs and VEX operations are not available inside this node. Please use the From File variants and the provided operator input strings instead.
+
+This node also modifies geometry attributes. To specify inputs, create [Icon:/icons/VOP/parameter.svg] [Parameter VOPs|/nodes/vop/parameter] with the names of attributes and then in those nodes' parameters turn on _exporting_ (__Export__ parameter set to __Always__ or __When Input is Connected__) to allow the writing to or creation of the corresponding attributes.
+
+
+@parameters
+
+Group:
+    Only run the VOP network on this group in the input geometry. Leave this parameter field blank to modify all the input geometry.
+
+Group Type:
+    What the group is made of.
+
+:include _run_over:
+
+
+== Vex Setup ==
+
+VEX Source:
+    Determines where to get the program to modify the attributes from.
+
+    Myself:
+        Use a VOP network from inside this node.
+
+    SHOP:
+        Use a SHOP node containing a CVEX VOP network. You can specify the node in the __SHOP Path__ parameter field. 
+
+        This can also point to any node that contains a CVEX VOP Network.
+
+        NOTE:
+            Referenced nodes' parameters can be used.
+
+    Script:
+        Use a file containing a CVEX program. You can specify the file path in the __Script__ parameter field.
+
+SHOP Path:
+    Specifies the SHOP node that contains a CVEX VOP network.
+
+    This parameter is only available when __VEX Source__ is set to __SHOP__.
+
+Script:
+    Specifies a path to a file containing a CVEX script.
+
+    This parameter is only available when __VEX Source__ is set to __Script__.
+
+Re-load VEX Functions:
+    Reloads any `.vex` files to account for changes made outside of Houdini.
+
+    This parameter is only available when __VEX Source__ is set to __Script__.
+
+Compiler:
+    Specifies the command line Houdini uses to compile the VOP network inside this node.
+
+    This parameter is only available when __VEX Source__ is set to __Myself__.
+
+Force Compile:
+    Recompiles the VOP network inside this node.
+
+    This parameter is only available when __VEX Source__ is set to __Myself__.
+
+Evaluation Node Path:
+    VEX functions like `ch()` usually evaluate with respect to this node. This parameter lets you specify a node path to override where the path search starts from. This is useful for embedding in a digital asset, where you want searches to start from the asset root.
+
+Export Parameters:
+    When a VEX parameter is exported, the bound attribute will be created if one doesn't exist. This parameter lets you specify a pattern that can be used to override the export option on the VEX shader to avoid writing to or creating certain attributes. When the pattern matches the VEX parameter, _not_ the bound attribute, the attribute will still be bound for reading.
+
+Enable Multithreading:
+    When on, in the unlikely event that there is a threading issues with VEX, this parameter will allow you to determine which node is guilty and work around it without having to turn off threading on a global scale.
+
+== Attribute Bindings ==
+
+VEX Precision:
+    #id: vex_precision
+
+    Evaluates VEX at 32-bit or 64-bit precision. 64-bit provides higher accuracy, especially for transforms.
+
+    Use the [Icon:/icons/SOP/attribcast.svg] [Attribute Cast SOP|/nodes/sop/attribcast] to change the preferred precision.
+    
+    NOTE:
+        Incoming attributes will preserve their original precision, so using 64-bit VEX on 32-bit positions will convert them to 64-bit, apply the operation, then convert back to 32-bit when writing out.
+    
+    Auto:
+        Switches between 32-bit and 64-bit depending on the preferred precision of the incoming geometry. 
+
+    32 Bit:
+        Any created attributes will be 32-bit. 
+
+    64 Bit (Experimental):
+        Any created attributes will be 64-bit.
+
+Autobind by Name:
+    When on, automatically binds attributes to parameters by name. If for some reason you need CVEX parameters to have different names than their corresponding attributes, turn off this parameter and use the __Number of Bindings__ multiparm instead.
+
+Number of Bindings:
+    Multiparm that lets you set up mappings between __Attribute Name__ and __VEX Parameter__. Integer attributes will bind to integer parameters. Float attributes will bind to float, vector, point, matrix, or matrix4 parameters depending on their tuple size. String attributes will bind to string parameters.
+
+    Attribute Name:
+        Name of the attribute to bind to the specified __VEX Parameter__.
+
+    VEX Parameter:
+        Name of the parameter to bind to the specified __Attribute Name__.
+
+Autobind Groups by Name:
+    When on, automatically binds any groups to the integer parameter prefixed with `group_`.
+
+Group Bindings:
+    Multiparm that lets you manually specify the bindings of each group by setting up the mappings between groups and parameters.
+    
+    Group Name:
+        Name of the group to bind to the specified __VEX Parameter__.
+
+    VEX Parameter:
+        Name of the parameter to bind to the specified __Group Name__.
+
+Update Normals If Displaced:
+    If points are being run over and the `P` attribute is written to, but the `N` attribute is not written to, then any incoming normals will become out-of-date. When this parameter is on, vertex and point normals will be updated when this occurs.
+
+Attribute to Match:
+    #id: vex_matchattrib
+    
+    The `@opinput<<inputnum>>_<<name>>` syntax lets you get the value of an attribute from the corresponding element on another input. If this parameter field is empty, then the corresponding element is the element with the same index (for example, point number) as the element the node is currently processing. If you specify the name of an attribute in this parameter field, then the corresponding element is the element that has the same value in the named attribute as the current element. 
+
+    For example, if you use `id` as the __Attribute to Match__, and you process a point with attribute `id` set to `12`, then `@opinput1_P` would give you the `P` attribute on the point in the second input that also has `id` set to `12`.
+
+    See [accessing attributes from other inputs|/vex/snippets#other_inputs] on the VEX snippets page for more information.
+
+Compute Results In Place:
+    When on, the Rig Attribute VOP node is able to work on the incoming geometry in place without making a copy of it. This can speed up processing as one less copy is made, but requires that the VEX code doesn't bind for writing any attributes that are read from the first input.
+
+Output Selection Group:
+    Specifies the name of a group to use as the output selection. When the highlight flag is enabled for the Rig Attribute VOP node, this group will be the output selection used by downstream modeling tools (if they exists).
+
+== Rig ==
+
+Viewport State:
+    #id: viewerstate
+    Specifies a string pointing to a valid viewport state name.
+
+Compute Transforms for Output:
+    #id: compute
+    When on, computes the transforms for the output. Gives you the same behavior as adding a [Compute Transform|Node:sop/kinefx--computetransform] after the output.
+
+Compute Transforms for Input 1:
+    #id: compute1
+    When on, computes the transforms for Input 1. Gives you the same behavior as adding a [Compute Transform|Node:sop/kinefx--computetransform] before the input.
+
+Compute Transforms for Input 2:
+    #id: compute2
+    When on, computes the transforms for Input 2. Gives you the same behavior as adding a [Compute Transform|Node:sop/kinefx--computetransform] before the input.
+
+Compute Transforms for Input 3:
+    #id: compute3
+    When on, computes the transforms for Input 3. Gives you the same behavior as adding a [Compute Transform|Node:sop/kinefx--computetransform] before the input.
+
+Compute Transforms for Input 4:
+    #id: compute4
+    When on, computes the transforms for Input 4. Gives you the same behavior as adding a [Compute Transform|Node:sop/kinefx--computetransform] before the input.
+
+@related
+
+- [Node:sop/attribvop]
+- [Node:sop/attribwrangle]
+- [Node:sop/kinefx--computetransform]
+- [Node:sop/kinefx--rigattribwrangle]

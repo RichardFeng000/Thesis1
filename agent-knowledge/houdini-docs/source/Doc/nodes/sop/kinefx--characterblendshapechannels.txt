@@ -1,0 +1,105 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: characterblendshapechannels
+#icon: SOP/kinefx-characterblendshapechannels
+#tags: animation, character, kinefx
+#since: 19.5
+
+= Character Blend Shape Channels =
+
+"""Creates node parameters and/or detail attributes on the character's skeleton to drive its blend shapes."""
+
+The node parameters/driver detail attributes are created from the blend shapes found on the inputs as follows:
+If the __Mesh__ input is connected, it will be used as a reference and one entry will be created per unique
+blend shape name as stored in the `blendshape_channel` primitive attribute. If this input is not connected, the __Skeleton__
+will be used for this same purpose.
+
+If the __Mesh__ input is not connected, one entry will be created per unique attribute found in the `clipchannels` dictionary
+attribute. If the __Skeleton__ input has no `clipchannels` attribute, an entry will be created for every float detail attribute.
+
+If the unique blend shape found on the __Mesh__ input already has a driver detail attribute on the __Skeleton__ input,
+or if you only have the __Skeleton__ input connected, you have the option to set the __Blend__ value on the created entry
+from this driver attribute.
+
+@parameters
+
+Update from Input:
+    #id: updatefrominput
+    Create an entry for each unique blend shape from the __Mesh__ input, if connected,
+    or from the __Skeleton__ input otherwise. Opens a dialog with more options:
+
+    Blend Shapes:
+        Select which blend shapes found on the inputs you want to create entries for.
+        You can use group syntax, like for example `Erik:test*` that would select all blend shapes that
+        start with `Erik:test`.
+
+    Update Values:
+        Enable this option in order to set the __Blend__ value for the selected __Blend Shapes__ from the __Skeleton__ input
+        blend shape driver detail attribute, if present, at the current frame.
+
+    Update from Frame Range:
+        Set the __Blend__ value for the selected __Blend Shapes__ from the __Skeleton__ input blend shape driver detail attribute,
+        if present, by baking it on each frame within the specified __Frame Range__. Useful if the driver detail attribute
+        from the __Skeleton__ input is animated and you want to copy that value over to the parameter instance for further
+        modifications.
+
+    :include _kinefx_common#cliprangemode:
+
+    Frame Range:
+        #id: framerange
+        The custom frame range to use to read the attribute values from, when __Update from Frame Range__ is enabled. 
+        When __Clip Range__ is set to __Use clipinfo Detail Attribute__, this parameter is disabled. 
+        Use the action button on this parameter to populate it with values from the clipinfo detail
+        attribute, from the scene frame range or from the playback frame range.
+
+Toggle Entries:
+    #id: toggleentries
+    Select node parameter instances, that have already been created, and toggle their __Enable__ parameter.
+
+Create Attributes from Mesh:
+    #id: createattributesfrommesh
+    Create driver detail attributes from the unique blend shapes found on the __Mesh__ input without creating any parameter
+    instances. Useful when you want to quickly create the driver attributes on the __Skeleton__ for exporting.
+
+Enable:
+    #id: enable
+    Disabling this option for a specific entry will make it so that no changes will be applied to the detail attribute that
+    corresponds to the current entry: if the attribute does not exist it will not be created, if it does exist, its blend value
+    will not be set. It effectively acts like a muting option.
+    Useful for seeing the blend value from the driver detail attribute on the __Skeleton__ input,
+    if it has one, without overwriting it. The __Toggle Entries__ can be used to manage this option for
+    multiple entries at once.
+
+Name:
+    #id: name
+    The name of the driver detail attribute that will get created.
+    You can use group syntax, like for example `Erik:test*` that would select all blend shapes that
+    start with `Erik:test`.
+
+Blend:
+    #id: blend
+    The blend driver value for the corresponding detail attribute. A value of 0 means that the blend shape should not take effect,
+    a valueof 1 means that the blend shape should take full effect.
+
+@inputs
+
+Skeleton:
+    The input skeleton to create the blend shape driver detail attributes.
+
+Mesh:
+    The mesh that contains the blend shapes you want to initialize driver detail attributes for.
+
+@outputs
+
+Skeleton:
+    The input skeleton with the blend shape driver detail attributes created.
+
+@related
+
+- [Node:sop/mergepacked]
+- [Node:sop/filemerge]
+- [Node:sop/kinefx--characterblendshapes]
+- [Node:sop/kinefx--characterblendshapesextract]
+- [Node:sop/kinefx--characterblendshapesadd]
+- [Blend shapes|/character/kinefx/blendshapes]

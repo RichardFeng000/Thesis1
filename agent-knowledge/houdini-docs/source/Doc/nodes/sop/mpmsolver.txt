@@ -1,0 +1,518 @@
+#type: node
+#context: sop
+#icon: SOP/mpmsolver
+#internal: mpmsolver
+#tags: MPM
+#since: 20.5
+
+= MPM Solver =
+
+"""Solves the MPM simulation described by its inputs and parameters."""
+
+== Overview ==
+
+The [MPM Solver|Node:sop/mpmsolver] can simulate many material types in a multi-physic context. MPM is an extension of FLIP to solid mechanics that was first introduced to graphics to simulate snow. It is particularly efficient at solving elastoplastic "chunky" materials where large chunks are expected to stick together, such as with snow and soil. It is also possible to simulate complex interactions like water carrying large chunks of soil or concrete.
+
+The different materials are defined using the [MPM Source|Node:sop/mpmsource] while colliders are expected to come from the [MPM Collider|Node:sop/mpmcollider]. The solver also requires the global resolution and start frame to be defined by the [MPM Container|Node:sop/mpmcontainer]. It uses sparse background grids and does not require a domain to be specified, although it can often be a useful optimization in practice. The solver is fully written in OpenCL to take advantage of the powerful GPUs available in most workstations.
+
+@inputs
+
+MPM Sources:
+    All [MPM Sources|Node:sop/mpmsource] merged as a single geometry.
+
+MPM Colliders:
+    All [MPM Colliders|Node:sop/mpmcollider] merged as a single geometry.
+
+MPM Container:
+    The [MPM Container|Node:sop/mpmcontainer] that defines the start frame, global resolution, and domain boundaries of the simulation if any.
+    
+    NOTE:
+        The [MPM Container|Node:sop/mpmcontainer] should also be referenced or connected by all [MPM Sources|Node:sop/mpmsource] and [MPM Colliders|Node:sop/mpmcollider] used in the simulation.
+
+@parameters
+
+Reset Simulation:
+    #id: resimulate
+    Clears the entire simulation cache.   Ctrl-click to also jump to the
+    start frame.
+    
+    
+== Solver ==
+
+=== Iterations ===
+
+Time Scale:
+    #id: timescale
+    Multiplier applied to the timestep used by the solver.
+    
+Global Substeps:
+    #id: globalsubsteps
+    The number of DOP substeps for each simulated frame. This should generally be kept to `1` for performance reasons, but could be increased to achieve smooth continuous emission.
+
+CFL Condition:
+    #id: cflcondition
+    The fraction of voxel width that a particle is allowed to travel within a single timestep.
+    
+Material Condition:
+    #id: materialcondition
+    A multiplier on the maximum timestep allowed based on the simulated material properties. To maintain the integrity of stiff materials, impulses need to travel very fast through the material. This imposes a constraint on the maximum allowed timestep similar to the __CFL Condition__. Increasing this value or reducing the stiffness of the simulated materials will relax this constraint and could speed up the simulation.
+    
+Substeps Min/Max:
+    #id: substeprange
+    Limits on the minimum and maximum number of substeps.
+    
+    The solver dynamically picks the lowest substep count based on the type and speed of the material. Although the max value is set at 10,000 by default, it doesn't mean 10,000 are necessarily being used. You can see the actual substep count on the outputted geometry as a detail attribute. The high default value is to account for stiffer materials, like concrete or metal, that will require more substeps and are expected to be slow.
+
+    TIP:
+        When facing instability, it is recommended to look at the [MPM Solver|Node:sop/mpmsolver]'s detail attributes to find the number substeps actually being computed on each frame. Using this information, it is often easy to raise the minimum substeps or reduce the __CFL__ / __Material Condition__ to prevent it from dipping below a certain number which will often solve the issue.
+
+    NOTE:
+        Both the __CFL__ and __Material Conditions__ impose their own independent constraint on the maximum timestep allowed. The most strict constraint will drive the timestep while the more permissive one will have little impact. This means that, when simulating very stiff materials (bounded by the __Material Condition__ like metal or concrete), objects will be allowed to move relatively fast without noticeable changes on the number of substeps required by the __CFL Condition__. 
+    
+=== Forces ===
+
+Gravity:
+    #id: gravity
+    The gravity acceleration.
+    
+Air Drag:
+    #id: airdrag
+    The amount of air resistance bringing the material to match the wind's velocity.
+    
+Wind Velocity:
+    #id: windvelocity
+    The uniform wind's velocity.
+    
+=== Surface Tension ===
+
+Enable Surface Tension:
+    #id: stenable
+    Enables surface tension with both liquid and viscous material types.
+    
+Method:
+    #id: stmethod
+    The implementation used to compute surface tension.
+
+    Point Based:
+        More accurate and stable but slower. Use this for macro effects like a droplet of water on a leaf. Strong surface tension values should yield predictable results.
+    Grid Based:
+        Less accurate and stable but faster. Use this for larger simulations with a lot of points. Moderate surface tension values should yield correct results.
+        
+Strength:
+    #id: surfacetension
+    The strength of the surface tension effect.
+
+Kernel Width:
+    #id: kernelwidth
+    When using the __Point Based__ implementation, this represents the size of the neighborhood around each particle to use when estimating surface tension. This value is a scale on the particles' `pscale` attribute.
+    
+External Forces Only:
+    #id: externalforcesonly
+    When using the __Grid Based__ implementation with higher surface tension value you could run into "ghost forces" where blobs of liquid will move in directions that are not physically motivated. You can reduce these artifacts by constraining the surface tension to only affect the surface of the material and skip internal forces.
+    
+=== Sleeping ===
+
+Enable Auto Sleep:
+    #id: enablesleep
+    Instructs part of the simulation to be ignored when particles are not moving. This mechanism can speed up the simulation, especially in cases where most of the particles are static for a large proportion of the sequence.
+    
+Initial State:
+    #id: initstate
+    The default initial state of the particles on emission.
+    
+    Passive:
+        The material will be emitted as asleep.
+    Active:
+        The material will be emitted as awake.
+
+    NOTE:
+        A state defined on the [MPM Source|Node:sop/mpmsource] will have precedence over this default.
+
+Velocity Threshold:
+    #id: speedtol
+    The minimum speed to trigger an instantaneous reactivation of a particle.
+
+Sleep Delay:
+    #id: delay
+    The amount of seconds a particle has to stay under the __Velocity Threshold__ to trigger a deactivation.
+
+    Each particle has its own `sleep_delay` point attribute that counts down to `0`. It is reset when the particle exceeds the __Velocity Threshold__. When `0` is reached, the particle gets deactivated.
+    
+== Collision ==
+
+Detection Distance:
+    #id: projdist
+    Scales the collision detection distance which is the radius of the particles by default. It can be helpful to increase this value in cases where you want the material to stick more strongly to colliders.
+    
+Prune Interior Points:
+    #id: pruneintpts
+    Prune the points that are inside colliders, ground plane or boundary walls at emission.
+    
+Surface Offset:
+    #id: surfoffset
+    Dilate or erode the colliders' surface before pruning.
+    
+Enable Particle-Level Collisions:
+    #id: particlelevelcollisions
+    Allows a second collision step to be performed directly on the material points. This adds some computation but yields more accurate collisions. In general, this can be turned off unless very precise collisions are required such as with thin colliders.
+    
+Move Outside Colliders:
+    #id: moveoutsidecolliders
+    Specifies how particles sinking into colliders should be treated.
+    
+    Don't Move Outside Colliders:
+        Only apply the collision response to the particles' velocity. While more accurate, this won't prevent particles from sinking into the colliders.
+        
+    Position-Based Move Outside Colliders:
+        Apply the collision response to the particles' velocity and move them out of the colliders acting on position directly. This can lead to a loss of volume.
+        
+    Velocity-Based Move Outside Colliders:
+        Apply the collision response to the particles' velocity and further adjust the velocity such that the particles are moved outside of the colliders during the next integration step. This is the most accurate way to make sure particles do not sink inside the collider but can lead to instability.
+        
+Assume Uniform Collider Scaling:
+    #id: uniscale
+    Consider the voxel size to always be uniform by picking the X axis scale as the true voxel size along all axes.
+
+    TIP:
+        VDB voxel size is always implicitly defined as it is extracted from the transformation of the grid. When the grid is rotated, it is very common for the voxel size to be approximated as non-uniform. This can lead to oscillation between frames as the solver will interpolate between these inaccurate estimates of the scale. Assuming the collider has uniform scale can mitigate these issues.
+    
+=== Ground Plane ===
+
+Enable:
+    #id: groundactive
+    Creates a ground plane.
+    
+Response:
+    #id: groundresponse
+    Defines how the ground plane should affect the material on contact.
+    
+    Bounce:
+        Bounce or stop the material depending on its constitutive model.
+        
+    Delete:
+        Delete material points.
+        
+Position:
+    #id: groundpos
+    Location of the ground plane in space.
+    
+Up Direction:
+    #id: groundup
+    Normal vector or orientation of the ground plane.
+    
+Rotate:
+    #id: groundrot
+    Rotation applied to the normal vector of the ground plane.
+    
+Uniform Scale:
+    #id: groundscale
+    Scaling factor applied to the infinite ground plane visualization in the viewport.
+    
+Friction:
+    #id: groundfriction
+    Amount of friction applied from the ground plane to the material, when in contact.
+    
+Sticky:
+    #id: groundsticky
+    Allows projection of the material velocity even when moving away from the ground plane. This prevents the material from detaching from the ground plane, making it sticky if friction is high enough. If the dot product between the normal vector of the ground plane and the velocity of the material is smaller than this value, the velocity of the material gets projected onto the ground plane.
+    
+== Advanced ==
+
+=== Simulation ===
+    
+Cache Memory (MB):
+    #id: cachemaxsize
+    Amount of memory to use to cache the simulation.
+
+Enable Automatic Resimulation:
+    #id: autoresim
+    When any parameter inside a DOP simulation is changed, or
+    when any referenced external node is changed, the cache of
+    the simulation is marked as invalid. If this parameter is
+    turned on, the next time the playbar is moved to reach a
+    simulation time of 0, the cache will be cleared and the
+    first simulation timestep will be recalculated. If the cache
+    is invalidated while at a simulation time of 0, the initial
+    state is recalculated immediately. If the current time is
+    beyond time 0, then the most recent timestep will be
+    recooked, and the cache beyond the current time will be
+    cleared. But all prior timesteps will be left untouched
+    other than to be marked invalid. If this parameter is off,
+    the cache is marked as invalid in exactly the same way, but
+    the cache is never cleared automatically. To recook a
+    simulation in this mode, the Recook Simulation button on
+    this parameter dialog or above the viewport must be used.
+    
+Assume Unchanging Material Properties:
+    #id: staticmaterials
+    Assumes that the material properties are constant throughout the simulation. This is an optimization that prevents the solver from recomputing the __Material Condition__ on every frame. This should be turned off if different materials are sourced on different frames or if the dive target inside the solver is dynamically modifying the material properties as the simulation runs. Turning this off will slow down the simulation but will ensure stability by keeping the __Material Condition__ consistent.
+    
+Enable Affine Velocity (C) Clamping:
+    #id: cclamping
+    Limits the magnitude of the __Affine Velocity__ matrix `C`'s determinant. This prevents `C` from becoming unreasonably large which often leads to `inf` and `nan` velocities. Instability should always be resolved with more substeps or by modifying the material properties, but this parameter can prevent some issues without affecting the amount of energy in the simulation.
+    
+=== Background Grids ===
+
+Deterministic Particle-to-Grid Transfer:
+    #id: deterministic
+    Ensures that the particle-to-grid transfer is performed in a deterministic manner, which means that running a simulation multiple times will always yield the exact same result. Disabling this feature will prevent the simulation from being consistently reproducible. In general, the deterministic algorithm will yield better performance when particles are tightly packed together (8 points per voxel, which is the default). On the other hand, very thin material or isolated particles that are sparsely distributed in space like rain droplets or explosive debris could benefit from the non-deterministic version of the transfer algorithm if reproducibility is not required.
+
+Rebuild Background Grids with OpenCL:
+    #id: gpugridrebuild
+    Rebuild the VDB sparse background grids on the OpenCL device (GPU) instead of the host (CPU). This feature is turned off by default because of its high memory consumption which imposes a rather restrictive upper bound on the maximum resolution that can be simulated on a standard GPU.
+    
+    
+Velocity Driven Grid Activation:
+    #id: velbasedgridactivation
+    Use the velocity vector to directionally activate the background grids. This experimental feature can save a lot of memory by being more conservative in the amount of voxels that it activates. On the other hand, this assumes that the particles are moving linearly between frames which is rarely the case. For this reason, the background grids are by default unidirectionally activated to prevent artifacts.
+    
+Min/Max Voxel Dilation:
+    #id: minmaxvoxelpadding
+    Imposes constraints on the dilation of the sparse background grid in terms of voxel. The sparse background grid is only rebuilt every DOP substep (once per frame by default). To make sure material points do not land in inactive regions of the grid, it is being dilated to account for the motion that takes place between two consecutive DOP substeps.
+
+    TIP:
+        Particles trying to move outside of the activated regions will be stopped at the boundary. Increasing the maximum dilation will solve this issue.
+
+    NOTE:
+        Keep in mind that the dilation is defined in terms of voxels and not world units. Doubling the resolution of the simulation will effectively reduce by half the minimum and maximum padding in world units.
+
+Dilation Units:
+    #id: dilationunits
+    Express the dilation amount in terms of voxels or world space units.
+    
+=== OpenCL ===
+
+Finish Kernels:
+    #id: finish
+    :include opencl#finish/:
+    
+Recompile Kernel:
+    #id: recompile
+    :include opencl#recompile/:
+    
+    
+Kernel Options:
+    #id: kerneloptions
+    :include opencl#kerneloptions/:
+    
+=== Checkpoints ===
+
+Save Checkpoints:
+    #id: savecheckpoints
+    Save DOP checkpoints to be able to resume a crashed simulation or to ensure continuity between shots.
+    
+Base Name:
+    #id: checkpoint_basename
+    Name of the checkpoint file on disk.
+    
+Base Folder:
+    #id: checkpoint_basedir
+    Location of the checkpoint directory on disk.
+    
+Version:
+    #id: checkpoint_version
+    Version of the checkpoint file on disk.
+
+:include /nodes/obj/dopnet#explicitcachensteps:
+:include /nodes/obj/dopnet#explicitcachecheckpointspacing:
+    
+== Visualize ==
+
+Show Container:
+    #id: showdomain
+    Displays the [MPM Container|Node:sop/mpmcontainer]'s guide geometry.
+    
+Show Container:
+    #id: showdomaincolor
+    Displays the [MPM Container|Node:sop/mpmcontainer]'s guide geometry.
+    
+Show Colliders:
+    #id: showcolliders
+    Displays the [MPM Colliders|Node:sop/mpmcollider]' guide geometry.
+    
+Show Colliders:
+    #id: showcolliderscolor
+    Defines the display color of the [MPM Colliders|Node:sop/mpmcollider]' geometry.
+    
+Show Ground Plane:
+    #id: showground
+    Displays the [MPM Solver|Node:sop/mpmsolver]'s ground plane guide geometry.
+    
+Show Ground Plane:
+    #id: showgroundcolor
+    Defines the display color of the [MPM Solver|Node:sop/mpmsolver]'s ground plane geometry.
+    
+Show Background Grid:
+    #id: showbggrid
+    Displays the VDB background grids' geometry.
+    
+Show BG Grid:
+    #id: showbggridcolor
+    Defines the display color of the VDB background grids' geometry.
+    
+=== Particles ===
+
+=== Color From Attribute ===
+
+Point Attribute:
+    #id: pointattribname
+    Point attribute to remap to a color for visualization in the viewport.
+
+Min:
+    #id: attribmin
+    Point attribute minimum to map to the `0` of the color ramp.
+    
+Max:
+    #id: attribmax
+    Point attribute maximum to map to the `1` of the color ramp.
+
+Compute Range from Data:
+    #id: computerange
+    Adjusts the min and max parameters such that the selected attribute is remapped to the `[0, 1]` range based on the current data.
+    
+Remap to Color:
+    #id: remaptocolor
+    Remap the fitted point attribute values to colors.
+    
+Enable Display as Sphere:
+    #id: enabledisplayassphere
+    Render particles as spheres in the viewport.
+    Override the particle rendering method defined by the [MPM Sources|Node:sop/mpmsource].
+    
+Display Particles as Spheres:
+    #id: displayassphere
+    Render particles as spheres in the viewport.
+    
+Enable Point Scale:
+    #id: enablepscalemult
+    Override the point scale defined by the [MPM Sources|Node:sop/mpmsource].
+    
+Point Scale:
+    #id: pscalemult
+    Multiplies the `pscale` attribute. This is strictly used for visualization and meshing post-simulation. The volume of each particle is always computed using the global particle separation cubed.
+    
+Display Pinned-to-Animation Guide:
+    #id: displaypinned
+    Display a blue wireframe sphere around the pinned particles.
+    
+== Output ==
+
+=== Point Attributes ===
+
+Deformation Gradient (`F`):
+    #id: exportf
+    Exports the 3x3 __Deformation Gradient__ matrix `F` as a point attribute.
+
+    TIP:
+        This attribute keeps track of the local rotation and all local elastic deformations (`scale`, `shear`). It can be used to copy geometry onto the simulated material points.
+        
+    WARNING:
+        The deformation gradient `F` needs to be on for the destruction workflow.
+    
+Orientation (`orient`):
+    #id: exportorient
+    Exports the quaternion `orient` as a point attribute. This attribute is extracted from the deformation gradient `F`.
+    
+Affine Velocity (`C`):
+    #id: exportc
+    Exports the 3x3 __Affine Velocity__ matrix `C` as a point attribute.
+    
+Velocity (`v`):
+    #id: exportv
+    Exports the particle velocity `v` as a point attribute.
+    
+Plastic Compression/Stretching (`Jp`):
+    #id: exportjp
+    Exports the determinant of the __Deformation Gradient__'s plastic component `Jp` as a point attribute.
+
+    TIP:
+        This attribute keeps track of how much compression and stretching was applied to the material as plastic deformation. Values below `1.0` represents compression while values above `1.0` represent stretching. The stretching information can easily drive secondary emission of dust or debris as it highlights where things are breaking and tearing.
+    
+Elastic Compression/Stretching (`Je`):
+    #id: exportje
+    Exports the determinant of the __Deformation Gradient__'s elastic component `Je` as a point attribute.
+    
+Radius (`pscale`):
+    #id: exportpscale
+    Exports the particle radius `pscale` as a float point attribute.
+    
+Unique Identifier (`id`):
+    #id: exportid
+    Exports unique particle identifier `id` as a point attribute.
+    
+Pinned (`pintotanimation`):
+    #id: exportpintoanimation
+    Exports the pinned particles' flag as the `pintoanimation` integer point attribute.
+    
+State (`state`):
+    #id: exportstate
+    Exports the `state` integer point attribute used in the Auto Sleep mechanism.
+    
+Sleep Delay (`sleep_delay`):
+    #id: exportsleepdelay
+    Exports the `sleep_delay` float point attribute used in the Auto Sleep mechanism.
+    
+Age (`age`):
+    #id: exportage
+    Exports the particle age as the `age` float point attribute.
+    
+Source Name (`source_name`):
+    #id: exportsourcename
+    Exports the particles' source name as the `sourcename` string point attribute. This attribute is defined by the [MPM Sources|Node:sop/mpmsource] for post-sim manipulations.
+    
+Extra Attributes:
+    #id: pointextraattributes
+    Exports additional point attributes by name.
+    
+=== Detail Attributes ===
+
+Start Frame (`startframe`):
+    #id: exportstartframe
+    Exports the start frame `startframe` of the simulation as an int detail attribute.
+
+Time Scale (`timescale`):
+    #id: exporttimescale
+    Exports the time scale `timescale` of the simulation as a float detail attribute.
+
+Substep Count (`substepcount`):
+    #id: exportsubstepcount
+    Exports the actual number of computed substeps `substepcount` as an integer detail attribute.
+    
+Voxel Size (`dx`):
+    #id: exportdx
+    Exports the voxel width of the background grid `dx` as a float detail attribute.
+    
+Grid Scale (`gridscale`):
+    #id: exportgridscale
+    Exports the `gridscale` float detail attribute that defines the voxel size of the background grid in terms of the particle separation.
+    
+Particle Separation (`particlesep`):
+    #id: exportparticlesep
+    Exports the particle separation `particlesep` as a float detail attribute.
+    
+State Distribution (distribution):
+    #id: distribution
+    Exports the state distribution `distribution` as a string detail attribute.
+
+    TIP:
+        This attribute can give you some insights about the proportion of particles that are active vs passive.
+
+Extra Attributes:
+    #id: detailextraattributes
+    Exports additional detail attributes by name.
+    
+=== Background Grids ===
+
+Mass:
+    #id: massgrid
+    Export the `mass` background grid from the solver.
+    
+Velocity:
+    #id: velgrid
+    Export the `vel` background grid from the solver.
+    
+@related
+- [MPM Source|Node:sop/mpmsource]
+- [MPM Collider|Node:sop/mpmcollider]
+- [MPM Container|Node:sop/mpmcontainer]
+

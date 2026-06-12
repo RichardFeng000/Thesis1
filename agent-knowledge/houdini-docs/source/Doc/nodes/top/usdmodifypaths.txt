@@ -1,0 +1,109 @@
+#type: node
+#context: top
+#internal: usdmodifypaths
+#icon:
+#tags: usdmodifypaths, paths, tops, pdg
+#since: 20.0
+
+= USD Modify Paths =
+
+""" Modify asset path attribute values. """
+
+This node finds all asset path referenced by any prim in the root layer of a USD file, and modifies the path values. This can be useful when receiving USD files from other users which may contain absolute paths that need to be converted to relative paths. It is also useful for converting texture map files into a renderer-specific format (such as `.rat` files for rendering in Karma).
+
+Two attributes are added to each work item if at least one asset path is changed.
+- "matched_paths": A list of paths matched by at least one of the patterns or Python code specified.
+- "new_paths": A list of paths that each path in matched_paths was replaced with. This list follows the same order as matched_paths, that is, the first path in new_paths is the string that replaces the first path in matched_paths.
+
+@parameters
+
+== Create Attributes ==
+
+:include processor_common#pdg_workitemgeneration:
+
+~~~ Source ~~~
+
+    The input the node reads to fetch data from.
+
+    File Source:
+        #id: sourcetype
+
+        Determines the source of the file. A USD file should be supplied, either as the output from the upstream node or as a custom file path.
+
+        Custom File Path:
+	       Uses the file specified by the custom file path.
+
+        Upstream Output File:
+	       Uses the output file produced by the upstream work item as the path to the file.
+
+    File Path:
+        #id: filepath
+
+        The path to the file to be read.
+
+        This parameter is only available when __File Source__ is set to __Custom File Path__.
+
+    File Tag:
+        #id: filetag
+
+        The data tag that identifies the result from the upstream work item.
+
+        This parameter is only available when __File Source__ is set to __Upstream Output File__.
+
+~~~ Destination ~~~
+
+    Where to write the modified USD file.
+
+    Overwrite Source File:
+        #id: overwriteinput
+
+        If checked, the file at the path of the input source file will be overwritten with the changed made by this node.
+    
+    Destination File:
+        #id: savedest
+
+        The path at which to save the modified USD file. This field is disabled if __Overwrite Input File__ is checked.
+    
+    Add Destination Path to Output:
+        #id: outputdest
+
+        If checked, the destination file path will be set as a file output for each of this node's work items.
+
+~~~ Modifications ~~~
+
+    A list of the modifications to make to each asset path.
+
+    Allow Chaining:
+        #id: allowchaining
+
+        If checked, multiple modification blocks can be applied to a single asset path. The blocks are checked top to bottom, and if a block causes modifications to occur, the remaining blocks will only be processed for that path if this box is checked. Chaining is always on within a single block - the prefix pattern will be checked, then the suffix, then the Python code.
+
+    Number of Modifications:
+        #id: nummods
+
+        The number of modification blocks in this node. Each block allows for specification of a prefix, suffix, and custom Python code to use for searching and replacing asset paths.
+
+    Find Prefix:
+        #id: findprefix
+
+        The glob pattern that will be matched against the start of every asset path. If the pattern does not start with "^", it will be prepended internally.
+    
+    Replace Prefix:
+        #id: replaceprefix
+
+        The string to replace every prefix that matches the pattern specified in __Find Prefix__. This cannot be a pattern.
+    
+    Find Suffix:
+        #id: findsuffix
+
+        The glob pattern that will be matched against the end of every asset path. If the pattern does not end with "$", it will be appended internally.
+    
+    Replace Suffix:
+        #id: replacesuffix
+
+        The string to replace every suffix that matches the pattern specified in __Find Suffix__. This cannot be a pattern.
+    
+    Python Code:
+        #id: pythoncode
+
+        The Python code to run for each asset path. The "assetpath" variable is made available in this code block, a string representing the asset path currently being processed. If "None" is returned by this code, no change will be made as a result of the Python code. If a string is returned, that string will be used as the new asset path.

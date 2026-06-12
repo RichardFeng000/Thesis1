@@ -1,0 +1,198 @@
+#type:     node
+#context:  sop
+#namespace: apex
+#internal: addgroom
+#icon:     SOP/apex-addgroom
+#since:    20.5
+
+= APEX Add Groom =
+
+"""Adds a groom to an existing APEX Character."""
+
+Adds a groom from the second input to the first input's APEX character.
+
+Without further setup, this will deform curves with the character, simply
+sticking each curves root to the closest location on the skin.
+
+You can also add controls to a subset of curves. Other curves will then move
+and deform with these directly controlled curves.
+
+This operator works for both hair and feather grooms.
+
+== Feather Grooms ==
+
+When dealing with feathers, polygon surfaces are automatically generated and
+added to the rig. These are what animators will see in the Animate state. These
+can be fetched from the animated scene using [Node:sop/apex--sceneinvoke] for
+further processing, simulation & rendering.
+
+The original curves are resampled and also output as part of the rig. They are
+a required part of the deformer used to deform surfaces.
+
+You may input custom polygon surface (Usually generated using
+[Node:sop/feathersurface]) via the third input. This allows
+you to make custom tweaks to the polygon surfaces.
+
+@parameters
+
+== Groom ==
+
+Group:
+    #id: group
+
+    The groom curves to add to the groom.
+
+Short Curve Mode:
+    #id: shortcurvemode
+
+    Keep:
+        Keep all curves
+    Cull:
+        Cull curves below the __Length Threshold__.
+
+Length Threshold:
+    #id: lengththreshold
+
+    The length below which curves will be culled.
+
+Output Curves:
+    #id: outputcurves
+
+    Output curves from the APEX rig. This will make curves visible in the
+    animate state, and will make it possible to fetch them using
+    [Node:sop/apex--sceneinvoke].
+
+Output Surfaces:
+    #id: outputsurfaces
+
+    Output feather surfaces from the APEX rig. This will make feather surfaces
+    visible in the animate state and will make it possible to fetch them using
+    [Node:sop/apex--sceneinvoke].
+
+== Joints ==
+
+Name Prefix:
+    #id: joint_nameprefix
+
+    An arbitrary prefix to add to joint names.
+
+Append Name Attribute:
+    #id: joint_appendnameattrib
+
+    Append name primitive attribute found on curves to generated joint names.
+
+Skin Vector Attribute:
+    #id: skinvectorattrib
+
+    A vector attribute on the skin which can be used to calculate joint
+    transforms. The default `N` can often work fine, but in some cases you may
+    need to generate a specific attribute for this purpose - for example a
+    tangent attribute using the [Node:sop/polyframe] SOP.
+
+Output Influence Regions as Color:
+    #id: outputinfluence
+
+    Colors curves within the influence area of each joint group using the
+    group's color.
+
+=== Control Groups ===
+
+Group:
+    #id: group#
+
+    The group of curves to serve as controls.
+
+Suffix:
+    #id: joint_namesuffix#
+
+    An arbitrary suffix to add to joint names.
+
+=== Joint Properties ===
+
+Naming Order:
+    #id: joint_nameprimorder#
+
+    Defines the order of joint chains for naming purposes, this is done by
+    sorting curve root positions along an axis.
+
+Joint Count:
+    #id: joint_count#
+
+    The number of joints in each joint chain. Setting this to `0` will create
+    a joint for each segment in the input curve.
+
+Orient to Skin Vector Attribute:
+    #id: orienttoskin#
+
+    Orient the Y axis of joint chains to the __Skin Vector Attribute__.
+
+Flip Axes:
+    #id: joint_flipaxes#
+
+    Flip a pair of axes on each joint chain.
+
+Root Color:
+    #id: rootcolor#
+
+    The root color of each joint chain. The color of joint between root and tip
+    will be a blend of the two.
+
+Tip Color:
+    #id: tipcolor#
+
+    The tip color of each joint chain. The color of joint between root and tip
+    will be a blend of the two.
+
+Width:
+    #id: width#
+
+    The width of controls geometries.
+
+=== Joint Influence ===
+
+Mask Attribute:
+    #id: maskattrib#
+
+    An attribute to define the influence of this joint group over each curve in
+    the groom. This is expected to be a primitive attribute on the input
+    curves.
+
+Limit Influence Distance:
+    #id: limitdist#
+
+    Limit the influence of this joint group to a maximum distance from a control curve.
+
+Core Distance:
+    #id: coredist#
+
+    This control group can exert full control over curves within this distance of a control curve.
+
+Maximum Distance:
+    #id: maxdist#
+
+    The maximum radius of control for this joint group. Influence of a control
+    group fades between the __Core Distance__ and this __Maximum Distance__.
+
+== Rig ==
+
+Set Up Rig:
+    #id: rig_setup
+
+    Sets up the curve deformer & constraints within the APEX rig. When this is
+    disabled, the curve & surface geometries will be added to the character,
+    but will not be set up to animate in any way.
+
+Node Prefix:
+    #id: rig_nodeprefix
+
+    A prefix to prepend to the name of all created APEX node.
+
+skinnormalattrib:
+    #id: skinnormalattrib
+
+    The skin normal attribute to use for constraining curves to skin geometry.
+
+skintangentattrib:
+    #id: skintangentattrib
+
+    The skin tangent attribute to use for constraining curves to skin geometry.

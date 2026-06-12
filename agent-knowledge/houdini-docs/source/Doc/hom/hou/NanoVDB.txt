@@ -1,0 +1,141 @@
+= hou.NanoVDB =
+#type: homclass
+#cppname: HOM_NanoVDB
+#group: layer
+
+"""An NanoVDB object contains the voxels that define a sparse 3D vdb
+volume.  For example, COP nodes in Houdini can generate multiple
+NanoVDB objects."""
+
+
+If you ask a COP for its geometry via the [Hom:hou.CopNode#vdb],
+you'll cook the COP and get a read-only hou.NanoVDB.  Unlike with
+SOPs and Geometry objects, the result is no longer tied to the COP
+Node so it stays the same if the COP node recooks or is deleted.
+
+Call [Hom:hou.NanoVDB#freeze] to edit an NanoVDB. This returns another NanoVDB object
+that's an independent writeable copy.  Writing to the frozen
+layer doesn't affect the earlier read-only versions.
+
+@methods
+
+::`close(self)`:
+    #cppname: HOM_NanoVDB::close
+    
+    Resets this object to be an empty object.  This stops it holding a
+    reference to the underlying NanoVDB data.  This will also happen when
+    the object goes out of scope and is garbage collected, but the
+    close() provides exact control over the timing.
+
+    NanoVDBs also support contexts so the with statement can be used
+    to auto-close the nanovdb at the with-block end.
+    
+::`vdbType(self)` -> `hou.EnumValue`:
+    #cppname: HOM_NanoVDB::vdbType
+    
+    Returns the vdb's vdb type, which consists of its precision, float
+    vs integer, and vector size.
+    
+
+::`typeInfo(self)` -> `hou.EnumValue`:
+    #cppname: HOM_NanoVDB::typeInfo
+    Returns the semantic type of the vdb.  This is used for things
+    like automatic visualizations.
+    
+
+::`setTypeInfo(self, storagetype)`:
+    #cppname: HOM_NanoVDB::setTypeInfo
+    
+    Changes the semantic type of the vdb.
+
+    Requires a writable layer.
+
+
+::`leafCount(self)` -> `int64`:
+    #cppname: HOM_NanoVDB::leafCount
+
+    Returns the number of active leaf nodes in the VDB.  If the leaf
+    nodes are fully active, the active voxels will be 512 times this.
+
+::`onCPU(self)` -> `bool`:
+    #cppname: HOM_NanoVDB::onCPU
+    
+    A NanoVDB may be stored on the CPU or GPU.  This is true if it
+    is stored on the CPU.
+    
+
+::`onGPU(self)` -> `bool`:
+    #cppname: HOM_NanoVDB::onGPU
+    
+    A NanoVDB may be stored on the CPU or GPU.  This is true if it
+    is stored on the GPU.
+    
+
+::`voxelSize(self)` -> `hou.Vector3`:
+    #cppname: HOM_NanoVDB::voxelSize
+    
+    The world space size of voxels in the VDB.
+    
+
+::`indexToWorldTransform(self)` -> `hou.Matrix4`:
+    #cppname: HOM_NanoVDB::indexToWorldTransform
+    
+    A transform from the voxel indices into worlds space.  Note this
+    does not account for tapers.
+    
+
+::`worldToIndexTransform(self)` -> `hou.Matrix4`:
+    #cppname: HOM_NanoVDB::worldToIndexTransform
+    
+    A transform from the world space into the voxel indices.  Note this
+    does not account for tapers.
+    
+
+::`freeze(self)` -> `hou.NanoVDB`:
+    #cppname: HOM_NanoVDB::freeze
+    
+    Create a writable copy of this and return it.  
+
+    NOTE:
+        The actual buffer duplication won't be done until a write is performed.
+
+::`isFrozen(self)` -> `bool`:
+    #cppname: HOM_NanoVDB::isFrozen
+    Returns if this is frozen, and hence writable.
+    
+
+::`attributes(self)` -> `std::map<std::string,hboost::any>`:
+    #cppname: HOM_NanoVDB::attributes
+    Returns the vdb attributes present on this layer.
+    
+    
+
+::`setAttributes(self, std::map<std::string, p)`:
+    #cppname: HOM_NanoVDB::setAttributes
+    Replaces the vdb attributes with the provided dictionary.
+    
+    
+
+::`updateAttributes(self, std::map<std::string, p)`:
+    #cppname: HOM_NanoVDB::updateAttributes
+    
+    Updates the layer attributes with the provided dictionary,
+    replacing any matching keys.
+    
+
+::`rawNanoVDB(self)` -> `hou.BinaryString`:
+    #cppname: HOM_NanoVDB::rawNanoVDB
+    
+    Return all the voxels as a binary string.  This is in the NanoVDB
+    memory layout, so can be re-interpreted into third party tools
+    that understand NanoVDB.
+
+    Note NanoVDB is not meant as a long term storage format, so it is
+    recommended any long term storage is done with VDBs rather than
+    relying on this format being the same.
+
+::`setFromRawNanoVDB(self, values, length)`:
+    #cppname: HOM_NanoVDB::setFromRawNanoVDB
+
+    Take a binary string in `values` and replaces this NanoVDB with
+    the NanoVDB so encoded.

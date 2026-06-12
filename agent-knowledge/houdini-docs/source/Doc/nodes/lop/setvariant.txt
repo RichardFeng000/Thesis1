@@ -1,0 +1,85 @@
+= Set Variant =
+#type: node
+#context: lop
+#internal: setvariant
+#icon: LOP/setvariant
+#group: variants
+#since: 17.0
+
+"""Selects (switches to) one of the variants stored in a variant set on a primitive."""
+
+
+== Overview ==
+
+USD allows storing multiple named _variants_ of a primitive on the primitive. Each variant can have different attributes, relationships, and children. You can switch the primitive between different variants in different layers. Each primitive can store multiple groups of variants in named _variant sets_. [See Variant Set in Pixar USD glossary|https://graphics.pixar.com/usd/docs/USD-Glossary.html#USDGlossary-VarientSet].
+
+This node switches the currently selected variant in a variant set. To create variants, use the [Add Variant LOP|Node:lop/addvariant].
+
+
+== Tips ==
+
+* If the named variant set does not exist, the node does not change the primitive.
+
+* If the named variant set exists, but the named variant does not exist within it, this node _clears_ the current variant selection on the primitive. This does not produce any warning or error.
+
+* If a list of variant names is provided, this node will pick the first one that matches a valid variant name for the given variant set per prim.  If none of the variant names in the list match a valid variant for the given variant set this node will not affect the prim.  Note this is different behavior than if a single variant name is supplied but doesn't exist for the given variant set.
+
+* If you want to select a random variant, turn on __Choose Variant Name by Index__. This sets the node to choose the variant by position instead of by name. Then set the __Variant Name Index__ to an expression like `int(rand(0.1) * (N - 1))` (where N is the number of variants, and `0.1` is the random seed). 
+
+* In any parameter for picking a variant set or variant name, you can use the
+  following local variables:
+
+    `@numprim`:
+        The total number of primitives being affected by this multiparm instance.
+    `@prim`:
+        Index of the primitive having its variant selection set. This value goes from `0` to `@numprim-1` for each multiparm instance.
+    `@primpath`:
+        The path of the primitive having its variant selection set.
+    `@numvariantsets`:
+        The number of variant sets on the current primitive.
+    `@numvariants`:
+        The number of variants in the chosen variant set on the current primitive.
+
+@parameters
+
+Number of Variants:
+    #id: num_variants
+
+    You can perform multiple variant selections in a single Set Variant node. Set this to the number of selections you want to make, or use the plus and minus buttons to add or remove selections.
+
+:include _primpattern:
+
+Choose Variant Set by Index:
+    #id: variantsetuseindex
+
+    When this is on, you specify the variant set using a number representing the index of a variant set in the alphabetically sorted list of variant sets, rather than a name. If you are doing something like choosing a variant set using a random number generator, it's easier to deal with variant sets by their index rather than their name.
+
+Variant Set:
+    #id: variantset
+
+    The name of the variant set to select a variant from.
+
+Variant Set Index:
+    #id: variantsetindex
+    When __Choose Variant Set by Index__ is on, the index of the variant set (in an alphabetically sorted list of variant sets on the primitive).
+
+Choose Variant Name by Index:
+    #id: variantnameuseindex
+
+    When this is on, you specify the variant using a number representing the index of a variant in the alphabetically sorted list of variants, rather than a name. If you are doing something like choosing a variant using a random number generator, it's easier to deal with variant sets by their index rather than their name.
+
+Variant Name:
+    #id: variantname
+
+    If not choosing the variant by index, this parameter is the name of the variant that should be selected within the specified variant set. If this value is an empty string, any existing variant selection specified in the active layer will be cleared. This will "reveal" any variant selection opinions authored in weaker layers. If this value is set to the special string `<block>`, an explicit empty variant selection will be made, blocking any variant selection opinions from weaker layers, leaving the chosen set without any variant selected.  If this is set to a list of variant names (space or comma- separated), then this will use the first one that matches a valid variant name in each prim's variant set.
+
+Variant Name Index:
+    #id: variantnameindex
+
+    If choosing the variant by index, this parameter specifies the variant to select as an index into the alphabetically sorted list of variants in the variant set.
+
+
+@related
+
+::[Node:lop/addvariant]
+::[Node:lop/autoselectlod]

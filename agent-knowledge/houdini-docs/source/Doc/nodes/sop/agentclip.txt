@@ -1,0 +1,197 @@
+#type: node
+#context: sop
+#internal: agentclip
+#icon: CROWDS/agentedit
+#version: 2.0
+#since: 17.0
+
+= Agent Clip =
+
+"""Adds new clips to agent primitives."""
+
+This node adds additional [animation clips|/crowds/agents] to an agent primitive's definition for driving its skeleton.
+
+When loading a clip from a CHOP or a file, the channels within the clip should
+be of the form `<transform_name>:<channel_name>`, where `<transform_name>` is a string
+that matches the values returned by the [agenttransformnames()|Vex:agenttransformnames] VEX
+function, and `<channel_name>` is one of `tx`, `ty`, `tz`, `rx`, `ry`, `rz`, `sx`,
+`sy`, or `sz`. The channels that start with `t` denote translation, `r` denotes
+rotation, and `s` denotes scale. The resulting transforms are treated as
+_local_ transforms, such as those returned by the [agentlocaltransforms()|Vex:agentlocaltransforms]
+VEX function (ie. they are relative to the corresponding parent transform in
+the agent's skeleton).
+
+@parameters
+
+Group:
+    The agent primitives in the input geometry to modify.
+
+~~~ Clip Preview ~~~
+
+    Set Current Clip:
+        When turned on, changes the current animation clip of the agent. This can be useful for previewing new clips.
+
+    Clip Time:
+        When turned on, sets the current time for the agent's animation clip.
+
+    Apply Clip Locomotion:
+        When turned on, applies the clip's `__locomotion__` transform so that you can easily test locomotive clips.
+
+~~~ Locomotion Settings ~~~
+
+    :include /nodes/sop/agent#createlocomotionjoint:
+
+    :include /nodes/chop/extractlocomotion#locomotionnode:
+
+    :include /nodes/chop/extractlocomotion#locomotionorient:
+
+    Reload:
+        Reloads the clips.
+
+    Clips:
+        The number of clips to add.
+
+    Name:
+        #id: name
+        The name to identify the clip.
+        All the clips in an agent definition must have a unique name.
+
+    Input:
+        #id: source
+        The source of the clip to add. See [input sources|#inputsources] for details on the parameters of the sources.
+
+        Character Rig:
+            Creates an animation clip from a character subnetwork/asset in the scene.
+
+        FBX:
+            The disk path to an [FBX file|/io/fbx].
+            As with the [Agent SOP|Node:sop/agent], a clip is created for each take in the FBX file.
+            The `${FBX_TAKE_NAME}` and `${FBX_TAKE_INDEX}` local variables can be used with the __Name__ parameter to generate clip names based on the take name and index from the FBX file.
+
+        File:
+            The disk path to a `.clip` or `.bclip` to use.
+            As with the [Agent SOP|Node:sop/agent], the `${CLIP}` local variable can be used as a `*` placeholder to load a set of files.
+            The name of the clip is inferred by substituting the string matched by `${CLIP}` for `${CLIP}` in the __Name__ parameter.
+
+        CHOP:
+    	   The path to a CHOP to load the clip data from.
+
+        USD:
+            Creates an animation clip from one or more USD `Skeleton` primitives.
+            The source USD stage can be a file on disk or a LOP node.
+            The `${USD_PRIM_NAME}` local variable can be used with the __Name__ parameter to generate clip names based on the USD primitive's name.
+            The animation clip's frame range is determined from the stage's `startTimeCode` and `endTimeCode` metadata, which can be modified using the [Configure Layer LOP|Node:lop/configurelayer].
+
+        MotionClip:
+            Creates the clip from a [MotionClip|Node:sop/kinefx--motionclip], provided via the second input.
+            The clip's name, sample rate, and length are determined from the geometry's [clipinfo attribute|Node:sop/kinefx--configureclipinfo], but the name can be optionally overridden using the __Name__ parameter.
+            Multiple clips can be imported by [packing|Node:sop/pack] each clip and turning on __Treat Packed Primitives as Inputs__.
+
+== Input sources == (inputsources)
+
+=== Character Rig ===
+
+    :include /nodes/sop/agent#objsubnet:
+
+    :include /nodes/sop/agent#traverseoutputs:
+
+    :include /nodes/sop/agent#objpattern:
+
+    :include /nodes/sop/agent#objtype:
+
+    Start/End/Inc:
+        The range of frames for the clip (start frame, end frame, and increment), inclusive.
+
+    :include /nodes/chop/fbx#minimalnodes:
+
+    :include /nodes/chop/fbx#keepdeformingshapexforms:
+
+    :include /nodes/chop/extractlocomotion#converttoinplace:
+
+    :include /nodes/sop/agent#projectondominantaxis:
+
+=== FBX ===
+
+    File:
+        #id: file
+        The file to load the clip from.
+
+    Take Name:
+        The take(s) in the FBX file to import animation from.
+        This supports the standard pattern matching syntax to specify multiple takes.
+        If empty, all takes are loaded.
+
+    :include /nodes/sop/agent#convertunits:
+
+    :include /nodes/sop/agent#removenamespaces:
+
+    :include /nodes/chop/fbx#minimalnodes:
+
+    :include /nodes/chop/fbx#keepdeformingshapexforms:
+
+    :include /nodes/sop/agent#fbxsamplerate:
+
+    :include /nodes/chop/extractlocomotion#converttoinplace:
+
+    :include /nodes/sop/agent#projectondominantaxis:
+
+=== File ===
+
+    :include /nodes/sop/agentclip#file:
+
+    Keep External Reference:
+        #id: keepref
+        When turned on, the external reference is maintained when the geometry is saved.
+        If the reference is maintained, the original source of the clip needs to be available when the saved geometry is used.
+        Otherwise, a copy of the clip is inlined when saving out the geometry so that the original clip is no longer needed.
+
+    Delay Load:
+        :include /nodes/sop/agent#delayloadclips/:
+
+=== CHOP ===
+
+CHOP:
+    The CHOP node to load the clip from.
+
+=== USD ===
+
+    :include /nodes/sop/agent#usdsource:
+
+    :include /nodes/sop/agent#loppath:
+
+    :include /nodes/sop/agent#usdfile:
+
+    Skeleton Primitives:
+        The `Skeleton` primitive(s) to import animation from.
+        You can also use [primitive patterns|/solaris/pattern] for advanced matching, including matching all prims in a collection (using `/path/to/prim.collection:<<name>>`).
+
+        If a `SkelRoot` primitive is specified instead, the animation is imported from its first skeleton binding.
+        If the pattern is empty, the first `Skeleton` prim in the stage is used.
+
+    :include /nodes/chop/extractlocomotion#converttoinplace:
+
+=== MotionClip ===
+
+    Treat Packed Primitives as Inputs:
+        When turned on, creates a clip from the contents of each packed geometry primitive in the second input's geometry.
+        This can be used to procedurally import several [MotionClips|Node:sop/kinefx--motionclip].
+
+    :include /nodes/chop/extractlocomotion#converttoinplace:
+
+@inputs
+
+Agents:
+    The agent primitives to add clips to.
+
+MotionClip:
+    The geometry that contains the MotionClip (or a set of packed MotionClips) to import when __Input__ is set to __MotionClip__.
+
+@outputs
+
+Output:
+    The original agent primitives with the added clips.
+
+@related
+- [Node:chop/agent]
+- [Node:sop/agentedit]
+- [Node:sop/agentlayer]

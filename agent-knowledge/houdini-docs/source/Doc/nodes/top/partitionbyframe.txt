@@ -1,0 +1,232 @@
+#type: node
+#context: top
+#internal: partitionbyframe
+#icon: TOP/partitionbyframe
+#tags: partition, frame
+#since: 17.5
+
+= Partition by Frame =
+
+"""Partitions work items based on their frame"""
+
+Partitions work items based on their frame and the selected frame rounding mode.
+
+You can use this node to combine multiple subframes into a single frame unit, or 
+to separate frames from different wedge variations. This allows you to run a simulation with integer frames that is internally loading source geometry at subframes.
+
+For example, you can use this node to help with the following:
+* You have a simulation where the initial sim source is written out in half (0.5) frame steps, but its actual sim is output in single (1.0) frame steps.
+* You have four wedge variations and for each variation you run two simulations of 20 frames each. This gives you 1 frame per sim for each wedge, which is eight frame 1s, eight frame 2s, and so on. To render this sim, you need both sim outputs (per frame, per wedge), but you don't want all the frame 1s from all four wedges in the same partition. You want one partition per frame for each wedge.
+
+TIP:
+    * The `$HH/help/files/pdg_examples/top_partitioners` example shows how you can use common partitioner like targeted partitioning, controls for merging attributes, and splitting by attribute.
+    * The `$HH/help/files/pdg_examples/top_multishot` and `$HH/help/files/pdg_examples/top_rop` examples show how you can use this node to group multiple simulation or render work items by their frame value.
+
+@parameters
+
+== Frame ==
+
+Create Partitions For:
+    #id: createpartitionsfor
+
+    Determines which frames the partitions are created for.
+
+    Individual Frames:
+        Create partitions for individual frames.
+
+    Distinct Frame Ranges
+        Combine blocks of work items from the same range into a single partition.
+
+    Frame Sequences
+	Creates a partition for each unique sequence of frames in the input work items.
+
+Frame Rounding:
+    #id: framerounding
+    
+    When partitioning work items with fractional frames, determines how the frame is converted to an integer for partitioning.
+
+    This parameter is only available when __Create Partitions For__ is set to __Individual Frames__.
+
+    Round Down:
+        Rounds the frame value _down_ to the nearest integer. For example, values from 1.0 to 1.9 are treated as frame 1.
+
+    Round Up:
+       Rounds the frame value _up_ to the nearest integer. For example, values from	1.1 to 2.0 are treated as frame 2.
+
+    Round Nearest:
+       Rounds the frame value to the nearest frame. For example, values from 1.0 to 1.49 are treated as frame 1.0, and values from 1.5 to 2.0 are treated as frame 2.
+
+Missing Frame:
+    #id: ignoremissing
+
+    Determines how the node should handle work items without a frame value.
+
+    Report Error:
+	   The node will report an error if any of the input work items are missing a frame.
+
+    Ignore Work Item:
+	   Work items without a frame will be ignored and won't be added to any partitions.
+
+    Add Work Item to All Partitions
+	   Work items without a frame will be added to all partitions. Note that this operation is applied after the __Split by Attribute__.
+
+Update Range Attrib:
+    #id: updaterange
+
+    When this parameter is enabled, the specified range attribute is updated to reflect the union of the ranges from all work items in the partition.
+
+    For example, if the partition is for Frame #4, and the work items inside of the partition come from original frame ranges of `3-8`, `2-6`, and `1-4`, then enabling this parameter will set the range attribute on the parition itself to be `1-8`.
+
+Use Frame for Partition Index:
+    #id: indexfromframe
+
+    When on, the partitions that are created have their indexes set to the frame number assigned to the partition. When off, the partitions have their indexes set from 0 up to the number of partitions created.
+
+    When __Wedge Attribute__ is also _on_, and you want to split frames by wedge index, it isn't always possible to set the partition index to the frame number. That is because there may be different wedge variations with the same frame number. In this case, the node maintains a unique index for each partition, but the indexing begins at the first frame in the first wedge instead of at 0.
+
+Missing Range Attribute:
+    #id: rangemissing
+
+    Determines how the node deals with work items that are missing the range attribute.
+
+    This parameter is only available when __Create Partitions For__ is set to __Frame Ranges__.
+
+    Report Error:
+        If an input work item is missing the range attribute, the node will fail to partition and report a cook error.
+
+    Report Warning:
+        Work items that are missing the range attribute will be reported as a warning.
+
+    Ignore Work Item:
+        Work Items that are missing the range attribute will be silently ignored.
+
+    Add To All Partitions:
+        All work items that are missing the range attribute will be added to every partition created by the node.
+
+    Add To Last Partition:
+        A special partition is included at the end of the list which contains all work items that are missing the range attribute.
+
+    Add to Unique Partition:
+	   A unique partition is created for each input work item that is missing the range attribute.
+
+Range Attribute Name:
+    #id: rangeattribute
+
+    Determines the name of the attribute that has the work item's frame range start/end/step value. The attribute must have at least 2 components and be numeric.
+
+    This parameter is only available when __Create Partitions For__ is set to __Frame Ranges__.
+
+Isolate Static Frames:
+    #id: isolate
+
+    When on, work items that represent a single frame are put into individual partitions. The node detects static frames by checking if the start and end value in the frame range are the same.
+
+    This parameter is only available when __Create Partitions For__ is set to __Frame Ranges__.
+
+Filter Frames:
+    #id: filtertype
+
+    Enables filtering of input work item by frame. Work items with frames that are filtered out will not be added to any of the partitions created by the node.
+
+    Include All Frames:
+	No filtering occurs, and all work items are partitioned normally.
+
+    Using Value Range:
+	Work items are filtered by comparing their frame to the value range specified using the __Value Range__ parameter.
+
+    Using Pattern:
+	Work items are filtered by comparing their frame to the pattern specified using the __Pattern__ parameter.
+
+Value Range:
+    #id: filterrange
+
+    A contiguous start/end frame range that determines which incoming work items to keep, when __Filter Frames__ is set to __Using Value Range__.
+
+Pattern:
+    #id: filterpattern
+
+    A [Value Pattern|/tops/attributes#valuepattern] used to determine which incoming work items to keep, when __Filter Frames__ is set to __Using Pattern__.
+
+Inclusive:
+    #id: filterinclusive
+
+    Determines whether or not filtering is inclusive, i.e. if the right value in the filter range(s) should be kept or filtered out.
+
+Split by Attribute:
+    #id: pdg_partitionsplitattrib
+
+    When on, work items are split into separate groups before the items are partitioned. This parameter specifies the name of the attribute on the input work items that is used to determine those groups. 
+
+    For example, you can set this parameter to `wedgeindex` in order to keep wedge variations in different partitions.
+
+    The following extra steps are performed when using a split attribute:
+	* The node looks up the value of the split attribute for each input work item.
+	* The work items are then grouped based on their split attribute value. One group is created for each unique value of the split attribute.
+	* The regular partitioning process is applied to each group of work items. Work items in different groups are always be in different partitions. Groups are processed in ascending order of their split attribute value.
+
+Missing Attribute:
+    #id: pdg_partitionsplitmissing
+
+    Determines how the node should handle an input work item that does _not_ have the split attribute.
+
+    This parameter is only available when __Split by Attribute__ is _on_.
+
+    Ignore Work Item:
+	   Input work items that are missing the split attribute are _not_ added to any of the partitions.
+
+    Add to Partitions with Matching Frame:
+	   Input work items that are missing the split attribute are added to partitions that have the same frame as the work item.
+
+    Add to All Partitions:
+	   Input work items that are missing the split attribute are added to all partitions produced by the node.
+
+    Use Default Value:
+	   Input work items that are missing the split attribute will use the value specified in the __Default Value__ parameter instead.
+
+Default Value:
+    #id: pdg_partitionsplitdefault
+
+    When __Missing Attribute__ is set to __Use Default Value__, this parameter specifies the value to use for the split attribute for work items that don't have the attribute.
+
+Allow Partial Matches:
+    #id: pdg_partitionsplitpartial
+
+    When __Split by Attribute__ is set to a list of attribute names, this parameter determines how work items with only some of the attributes should be processed. If partial matches are enabled then work items will be included in partitions based on the attributes that do exist. Otherwise, work items with only a subset of the attributes will be excluded from the partitioning step.
+
+== Merge Attributes ==
+
+These parameters control how attributes from input work items are merged onto the partitions produced by the node.
+
+:include partitioner_common#pdg_partitionmergeoutputs:
+
+:include partitioner_common#pdg_partitionmergeattributes:
+
+:include partitioner_common#pdg_partitionmergeoperation:
+
+:include partitioner_common#pdg_partitionmergepattern:
+
+:include partitioner_common#pdg_partitionmergepreserve:
+
+== Advanced ==
+
+These are advanced parameters that give you a finer level of control over the behavior of the partitioner.
+
+:include partitioner_common#pdg_partitionwhen:
+
+:include partitioner_common#pdg_partitiontargettype:
+
+:include partitioner_common#pdg_partitiontarget:
+
+:include partitioner_common#pdg_partitionignorefailures:
+
+:include partitioner_common#pdg_partitionsort:
+
+:include partitioner_common#pdg_partitionsortdirection:
+
+:include partitioner_common#pdg_partitionsortattrib:
+
+:include partitioner_common#pdg_partitionidattrib:
+
+@related
+- [Node:top/partitionbyexpression]
+- [Node:top/partitionbynode]

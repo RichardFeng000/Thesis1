@@ -1,0 +1,113 @@
+= hou.AdvancedDrawable =
+#type: homclass
+#cppname: HOM_AdvancedDrawable
+#superclass: hou.Drawable
+#group: view
+
+"""The base class for advanced drawables."""
+
+This base class provides a common interface for drawables such as [Hom:hou.GeometryDrawable] and [Hom:hou.TextDrawable]. 
+These are advanced drawables used by [custom python states|/hom/python_states] for drawing text and guide geometries in the 
+viewport and, to convey visual information from the state to the user. 
+
+@related
+    - [Hom:hou.GeometryDrawable]
+    - [Hom:hou.GeometryDrawableGroup]
+    - [Hom:hou.SimpleDrawable]
+    - [Hom:hou.TextDrawable]
+
+@methods
+
+::`setParams(self, params)`:
+    #cppname: HOM_AdvancedDrawable::setParams
+    Sets the parameters of the drawable. The settings will take effect in the viewport the next time 
+    [Hom:hou.AdvancedDrawable#draw] is called. 
+
+    `params`:
+        A dictionary of parameters for setting the drawable options. Each drawable type uses a specific 
+        set of parameters, detailed information can be found in the drawable derived class params documentation 
+        such as [GeometryDrawable|Hom:hou.GeometryDrawable#__init__] and [TextDrawable|Hom:hou.TextDrawable#__init__].
+
+        The following are parameters common to all `hou.AdvancedDrawable` types:
+
+        `color1` |
+            [Hom:hou.Vector4] |
+                Vector representing an `rgba` value used as the main color of a drawable. This color 
+                is multiplied by the overlay stencil colors at the time of compositing. The default 
+                value is hou.Vector4(1, 1, 1, 1).
+
+                For [Hom:hou.TextDrawable], `color1` is the default foreground color for drawing the text. 
+
+        `color2` |
+            [Hom:hou.Vector4] |
+                Vector representing an `rgba` value for setting the glow color around the drawable 
+                generated matte. Defaults to hou.Vector4(0, 0, 0, 0.25).
+
+                For instance, `color2` can be used for drawing a glow around the generated matte for a face 
+                or point [drawable|Hom:hou.GeometryDrawable].
+
+        `fade_factor` |
+            double |
+                Value used as the occlusion factor of the overlay in areas occluded by the existing geometry 
+                as determined by the depth buffer. A fade factor of 1.0 means no distinction must be made and 
+                a value of 0.0 completely hides occluded parts. Defaults to 0.
+
+        `glow_width` |
+            int |
+                Sets the glow width value. For instance, this changes the glow width of line segments or text. Defaults to 0.
+
+        `highlight_mode` |
+            [Hom:hou.drawableHighlightMode] |
+                Sets the mode for highlighting the generated matte of the drawable. Defaults to [Hom:hou.drawableHighlightMode#Matte].
+
+        `translate` |
+            [Hom:hou.Vector3] or sequence of 3 doubles |
+                Position of the geometry in 3D space. 
+
+                For [Hom:hou.TextDrawable], it's the position of the text to display in viewport coordinates.
+
+                Defaults to hou.Vector3(0, 0, 0).
+
+        `rotation` |
+            [Hom:hou.Vector3] or sequence of 3 doubles |
+                Rotation vector in degrees. Defaults to hou.Vector3(0, 0, 0).
+
+        `scale` |
+            [Hom:hou.Vector3] or sequence of 3 doubles |
+                Scaling vector. Defaults to hou.Vector3(1, 1, 1).
+
+        `screen_space` |
+            Sequence of doubles or ints|
+                Assigns a 2D window to the viewport, in viewport coordinates, for drawing a geometry. 
+                The sequence defines the location and size of the window, and must contain the following 
+                values: 
+                * X position (defaults to 0)
+                * Y position (defaults to 0)
+                * Width (defaults to 0)
+                * Height (defaults to 0)
+                * X margin (defaults to 0)
+                * Y margin (defaults to 0)
+       
+        `use_cd` |
+            Bool |
+                Specifies if the drawable should use the `Cd` attribute of the attached geometry (if any). If an `Alpha` attribute exists, the drawable will use it as well. Defaults to True.
+
+        `use_uv` |
+            Bool |
+                Specifies if the drawable should use the `Uv` attribute of the attached geometry (if any). Defaults to True.
+
+::`draw(self, handle, params=None)`:
+    #cppname: HOM_AdvancedDrawable::draw
+    Method implemented by leaf classes to support the drawing of elements in a viewport. This method should normally 
+    be called from the python state [onDraw|/hom/python_states#lifecycle] or 
+    [onDrawInterrupt|/hom/python_states#lifecycle] event to render the drawable in the current viewport.
+
+    `handle`:
+        This is an opaque value created by Houdini to render the drawable. This `handle` value is passed 
+        to the python state `onDraw` callback by Houdini and should be passed directly to the drawable object's draw
+        method. 
+
+    `params`:        
+        An optional dictionary of parameters for setting the drawable parameters. These are the same parameters 
+        [Hom:hou.AdvancedDrawable#setParams] is using.
+

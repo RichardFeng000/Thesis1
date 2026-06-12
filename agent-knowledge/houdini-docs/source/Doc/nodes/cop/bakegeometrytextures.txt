@@ -1,0 +1,524 @@
+#type:     node
+#context:  cop
+#internal: bakegeometrytextures
+#icon:     COP/bakegeometrytextures
+#since:    21.0
+
+= Bake Geometry Textures =
+
+"""Generates textures by baking between a low-resolution and high-resolution mesh at interactive speeds."""
+
+This node is a baker that transfers geometry data from one mesh to another. The node represents detailed features of the high-resolution surface as texture maps on the low-resolution.
+
+Bake Geometry Textures is a near real-time baker that provides quick previews of baking parameters or maps. This node also provides instant access to baked maps and AOVs in Copernicus networks for further processing or manipulation to build shaders or materials.
+
+NOTE:
+    Bake Geometry Textures and [Karma Texture Baker|Node:lop/karmatexturebaker] use the same tracing but are fundamentally different. Bake Geometry Textures is an interactive geometry baker that bakes geometry data such as curvature and tangent normals. The Karma Texture Baker is capable of this type of baking, but also focuses on Lighting, Material, and Shader baking and should be used for those baking types.
+
+@parameters
+
+== Tracer ==
+
+Tracer:
+    #id: tracer
+    The tracer to use. This is an automatic menu that shows only available options based on your hardware.
+    
+    NOTE:
+        OptiX is only available on NVIDIA hardware.
+    
+Tracing Mode:
+    #id: tracingmode
+    The tracing mode that the baker utilizes.
+
+    Surface Normal:
+        Traditional baking by firing rays bidirectionally from the normals of the low-resolution geometry. Requires a `low` and `high` input.
+
+    Cage Mesh:
+        A cage mesh is an extra mesh that helps improve the texture maps. It's sometimes problematic to determine the direction of the rays from the low-resolution mesh to the high-resolution mesh.
+        
+        When you specify a cage mesh, rays are sent from the position on the cage mesh towards the corresponding position on the low-resolution mesh. When you bake with a cage, the cage must be entirely outside of the high-resolution mesh.
+
+        NOTE:
+            The low-resolution and cage mesh must have the same topology. Cage meshes are used only when the __Tracing Mode__ is `Cage Mesh`.
+  
+    Single Mesh (low):
+        Bakes the data of a single mesh, and uses the same mesh for the low-resolution and high-resolution mesh. Requires a `low` input.
+
+UDIM Override:
+    #id: overrideudim, udim
+    Select a UDIM to bake, which overrides the UDIM context option.
+    
+Face Visibility Culling:
+    #id: visibilityculling
+    The method used to handle secondary rays that interact with the geometry. This can allow floaters on the geometry to be projected onto the low-resolution map without casting a shadow.
+
+    No Culling:
+        Don't ignore any secondary rays.
+
+    Backface:
+        Ignore any secondary rays that hit the backfaces of the geometry.
+        
+Sample Multiplier:
+    #id: samplemultiplier
+    The amount to multiply against the Sample parameters, such as __Occlusion Samples__ and __Thickness Samples__. This acts as a general quality scale.
+    
+    For example, a __Sample Multiplier__ of `0.5` and __Occlusion Samples__ of `256` bakes occlusion at `128`.
+    
+=== Auto Generate Cage ===
+
+Auto Generate Cage:
+    #id: createcage
+    Creates a duplicate mesh of the low-resolution mesh. This automatically generates a cage mesh internally instead of requiring a `cage` input.
+
+Cage Offset:
+    #id: cageoffset
+    How far the duplicate mesh peaks out from the normals of the original low-resolution mesh.
+    
+Soften Cage:
+    #id: cagesoften
+    Facets the geometry before applying the __Cage Offset__. A soft cage isn't faceted and ensures a seamless result across sharp edges, but can cause projection errors and skewed detail as the normals are averaged. An unsoftened cage (which is faceted) can fix this projection skewing, but can cause missing detail capture on sharp edges.
+
+    TIP:
+        A `skew` input can apply projection error fixes on the output maps. It works by creating a copy of the cage mesh, but averages and softens its normals by face area. The final ray directions are then blended between the original low-resolution normals and the softened normals based on this mono map.
+
+=== Setup ===
+
+Normals:
+    #id: normals
+    How the node deals with low-resolution geometry that's missing normals. For texture baking to work, the low-resolution mesh should have normals.
+    
+    Error if Low Res Mesh Missing Normals:
+        Produces an error if no normal attribute is present.
+
+    Warning if Low Res Mesh Missing Normals:
+        Produces a warning if no normal attribute is present, but adds point normals weighted by vertex angle internally.
+
+    Silently Create Missing Normals:
+        Silently adds point normals weighted by vertex angle internally.
+
+Tangents:
+    #id: tangents
+    How the node deals with low-resolution geometry that's missing tangent attributes. For texture baking to work, the low-resolution mesh should have tangent attributes.
+
+    Add MikkT Tangents if Needed:
+        Adds MikkT tangents using a [Polyframe SOP|Node:sop/polyframe] internally.
+
+    Add Texture UV Tangents if Needed:
+        Adds texture UV tangents using a [Polyframe SOP|Node:sop/polyframe] internally.
+
+    Error if No Tangent Attributes Present:
+        Produces an error if tangent attributes are missing.
+    
+==== Advanced ====
+
+UV Attribute:
+    #id: uvattribute
+    The attribute to use for UV unwrapping and rasterization. This can be a vertex or point.
+    
+Ray Bias:
+    #id: raybias
+    The amount to offset a ray's origin from the surface of the low-resolution mesh when rays are sent from the low-resolution mesh to the scene.
+
+    You can use this parameter to arbitrarily offset the low-resolution mesh along its normal without having to define a cage mesh.
+    
+=== Match Pieces by Name ===
+
+:task: Use Match Pieces by Name:
+    # Create a piece attribute (such as using a [Name|Node:sop/name] node) and assign the same name to primitives on both the low-resolution and high-resolution that you would like to trace purely against each other.
+        
+        If you have a character with a backpack on for example, set the shirt primitives on both the low and high to contain a name attribute of `shirt`, and the backpack on both the low and high to have the name attribute `backpack`.
+
+    # Turn on __Match Pieces by Name__ and set the __Piece Attribute__ to the piece attribute you used to assign the sets. This is `name` by default.
+
+    # (Optional) Update __Include Pieces__ with space-separated names. By default, it contains `*` to use all sets. For example, `shirt backpack` bakes only shirt and backpack trace sets.
+        
+        If you have a lot of sets, you can exclude a few. 
+
+Match Pieces by Name:
+    #id: enablematchpieces
+    Lets you control which primitives are visible when computing ray tracing effects like occlusion and curvature. This matches primitives between the low-resolution and high-resolution geometry and isolates them in their own pocket dimension, which can be used to prevent intersection errors. If a ray hits an object that doesn't belong to the current matched piece, it's ignored. This causes a rebake and changes the bake results.
+
+    NOTE:
+        This parameter is internally known as __Trace Sets__.
+
+Piece Attribute:
+    #id: pieceattrib
+    The primitive piece attribute to use to identify the different pieces across the low-resolution, high-resolution, and cage. 
+    
+Include Pieces:
+    #id: includeset
+    The sets to always include in the bake. This uses standard Houdini pattern matching.
+    
+Exclude Pieces:
+    #id: excludeset
+    The sets to always exclude from the bake. This happens after the include pieces are gathered. This uses standard Houdini pattern matching.
+    
+    For example, if your include is `*` but your exclude is `hat`, the baker bakes every set available except `hat`.
+    
+=== Enable UV Boundary Filling ===
+
+Enable UV Boundary Filling:
+    #id: enableuvfilling
+    Fills empty areas of the image using colors at the edges of non-empty areas. This is a post-process that fixes darker pixel values at the edges of UV seams, and can produce better results when MIP-mapping the textures.
+
+    NOTE:
+        This process can be time consuming. For faster iterations, turn this feature on only for the final baking.
+
+Exterior:
+    #id: exterior
+    The method used to set the pixels beyond the edge padding.
+    
+    Unchanged:
+        Leave the pixels unchanged.
+        
+    Black:
+        Set the pixels to black (`0`).
+        
+    Diffuse Fill:
+        Run a [Smooth Fill COP|Node:cop/smoothfill] over the region, which smoothly interpolates the pixel values.
+    
+Edge Padding:
+    #id: edgepadding
+    The distance (in image coordinates) to directly copy pixel values into the exterior.
+    
+Edge Offset:
+    #id: edgeoffset
+    When reading the original value to copy outwards for edge padding, the value exactly at the edge padding may already have exterior color incorporated. This is the distance (in image coordinates) to backtrack and read clean values for extrapolation.
+    
+Exclude Alpha from UV Fill:
+    #id: excludealphafromuvfill
+    Turns off UV filling on the `alpha` map. Adding UV filling to `alpha` often results in a fully white output.
+    
+== Texture Maps ==
+
+=== Tangent Space ===
+
+==== Alignment ====
+
+Normal Y Direction:
+    #id: flipN
+    Determines the direction of the Y value of the tangent-space normal (or rounded normal) AOVs.
+
+==== Tangent Normal ====
+This map type is what you most probably know from assets or game engines. The colors represent the normal directions. With tangent-space normal maps it's possible to fake bumps and dents to create surface structures that are otherwise represented as true geometry.
+
+Tangent Normal:
+    #id: bakenormal
+    Turns on baking of the __Tangent Normal__ map. When off, the `normal` output is a [Null|Node:cop/null] layer.
+
+Normal Space:
+    #id: normaltype
+    The normal type the layer outputs as.
+
+    The natural way to represent normals and how they're represented in geometry is to use signed normals. The red, green, and blue channel can store the x, y, and z components of the normal and range from `-1` to `1`. However, historically GPUs and photoediting software don't support negative ranges, so normal maps in image files are usually stored in an offset format where they have values from `0` to `1`.
+
+    Signed (-1 to 1):
+        Signed normals where the x, y, and z components range from `-1` to `1`.
+
+    Offset (0 to 1):
+        Offset normals where the x, y, and z components range from `0` to `1`.
+
+==== Rounded Edge Normal ====
+Instead of modelling round edges, you can also simulate them by using a special type of normal map. With rounded normal maps, it's possible to create smooth transitions between surfaces without additional geometry.
+
+Rounded Edge Normal:
+    #id: bakeroundednormal
+    Turns on baking of the __Rounded Edge Normal__ map. When off, the `edgenormal` output is a [Null|Node:cop/null] layer.
+
+Rounded Normal Space:
+    #id: roundednormaltype
+    The normal type the layer outputs as.
+
+    The natural way to represent normals and how they're represented in geometry is to use signed normals. The red, green, and blue channel can store the x, y, and z components of the normal and range from `-1` to `1`. However, historically GPUs and photoediting software don't support negative ranges, so normal maps in image files are usually stored in an offset format where they have values from `0` to `1`.
+
+    Signed (-1 to 1):
+        Signed normals where the x, y, and z components range from `-1` to `1`.
+
+    Offset (0 to 1):
+        Offset normals where the x, y, and z components range from `0` to `1`.
+        
+Rounded Samples:
+    #id: roundednormalsamples
+    The number of indirect rays used when computing __Rounded Edge Normal__. If the resulting AOV is noisy, increase __Rounded Samples__ to reduce noise.
+
+Mode:
+    #id: roundednormalmode
+    Whether to capture concave or convex edges in the rounded edge normal map.
+
+Radius:
+    #id: roundednormalradius
+    The radius for the rounded normals.
+
+Cusp Angle:
+    #id: roundednormalcuspangle
+    Polygons that have an angle less than this threshold are assumed to be a smooth surface and not appear in the rounded normal map.
+
+=== World Space ===
+
+==== Alignment ====
+World Space:
+    #id: worldspace
+    Whether to record the world space position in left or right handed space with Y or Z as the up axis.
+
+==== World Normal ====
+The __World Normal__ map contains the interpolated normals of the surface, also known as [Phong shading|Wp:Phong_shading]. Shading normals are often used for relighting purposes, but can create noise.
+
+World Normal:
+    #id: bakeworldnormal
+    Turns on baking of the __World Normal__ map. When off, the `worldnormal` output is a [Null|Node:cop/null] layer.
+    
+World Normal Space:
+    #id: worldnormaltype
+    How to represent the normal map.
+
+    Signed (-1 to 1):
+        Signed normals where the x, y, and z components range from `-1` to `1`.
+
+    Offset (0 to 1):
+        Offset normals where the x, y, and z components range from `0` to `1`.
+    
+==== Position ====
+Bakes the world position values to the RGB components of the layer. The gradient is a visual representation of an object element's distance from the world's origin. You can, for example, use this map to create dust or weathering effects that depend on an object's position.
+
+Position:
+    #id: bakeposition
+    Turns on baking of the __Position__ map. When off, the `position` output is a [Null|Node:cop/null] layer.
+    
+Position Space:
+    #id: positiontype
+    How to represent the position map.
+
+    Absolute ( Use Actual Position Values ):
+        The position isn't normalized and dependent on object size and world position.
+
+    Relative  ( Use Position Within Bounding Box):
+        The position is normalized relative to its bounding box.
+    
+Bounding Box:
+    #id: bounds
+    When the __Position__ is stored, this is how the position is represented.
+
+    Fit to Bounding Box:
+        The shading position is fit to the bounding box of the low-resolution mesh.
+
+    Fit to Uniform Box (No Stretching):
+        The shading position is fit to a uniform bounding box of the low-resolution mesh. In this mode, all three axes of the bounding box have the same length.
+
+=== Geometry ===
+
+==== Ambient Occlusion ====
+An occlusion map represents the amount of ambient light a 3D model receives. Ambient occlusion is what you get when you put an object inside an evenly lit room. Corners and less exposed areas receive a smaller amount of light and appear darker. Occlusion is one of the most important map types, because it can greatly enhance realism. However, the creation of occlusion maps is computationally expensive. Baking occlusion maps is an effective method to cut down render times.
+
+Ambient Occlusion:
+    #id: bakeocclusion
+    Turns on baking of the __Ambient Occlusion__ map. When off, the `occlusion` output is a [Null|Node:cop/null] layer.
+    
+Occlusion Samples:
+    #id: occlusionsamples
+    The number of indirect rays used when computing __Occlusion__. If the resulting AOV is noisy, increase __Occlusion Samples__ to reduce noise.
+
+Max Distance:
+    #id: useocclusionmaxdist, occlusionmaxdist
+    The maximum distance to consider when computing __Occlusion__. A small distance can speed up occlusion shading at the cost of accuracy.
+    
+==== Curvature ====
+You can measure the roundness of an object and bake this information to a curvature map. Technically, the map stores the convexity and concavity of a surface. Curvature maps are often used as masks for worn edges or damages. Curvature maps are similar to cavity maps, but cavity maps mainly focus on detail while curvature maps emphasize the overall shape of a surface.
+
+Curvature:
+    #id: bakecurvature
+    Turns on baking of the __Curvature__ map. When off, the `curvature` output is a [Null|Node:cop/null] layer.
+
+Curvature Samples:
+    #id: curvaturesamples
+    The number of indirect rays used when computing __Curvature__. If the resulting AOV is noisy, increase __Curvature Samples__ to reduce noise.
+    
+Curvature Scale:
+    #id: curvaturescale
+    Controls the overall intensity or contrast of the curvature by amplifying the difference between convex and concave responses.
+    
+Max Distance:
+    #id: curvaturemaxdist
+    Smaller values (which create smaller distance) emphasize the concavity. Larger values (which represent greater distance) reveal more curvature and improve the visibility of the convex features.
+
+Bias:
+    #id: curvaturebias
+    Controls whether the map looks more concave or more convex. Smaller values emphasize concavity, higher values enhance convexity.
+    
+==== Edge ====
+This map type is often used as a mask to create worn edges or enhance an object's shape by colorizing its edges. Choose whether you want to calculate the edges from the object's convex or concave polygons, or both.
+
+Edge:
+    #id: bakeedge
+    Turns on baking of the __Edge__ map. When off, the `edge` output is a [Null|Node:cop/null] layer.
+    
+Edge Samples:
+    #id: edgesamples
+    The number of indirect rays used when computing __Edge__.  If the resulting AOV is noisy, increase __Edge Samples__ to reduce noise.
+    
+Mode:
+    #id: edgemode
+    The types of edges (concave or convex) to smooth.
+        
+Radius:
+    #id: edgeradius
+    The radius of the rounded edge.
+    
+Cusp Angle:
+    #id: edgecuspangle
+    Polygons with an angle below this threshold are considered smooth and don't appear in the __Edge__ map.
+    
+==== Cavity ====
+Cavity maps are similar to occlusion maps, but cover more details. In conjunction with organic tissues you can, for example, enhance pores or other high-frequency structures. In contrast to occlusion maps, with cavity maps there's no interaction between mesh parts that are close by.
+
+Cavity:
+    #id: bakecavity
+    Turns on baking of the __Cavity__ map. When off, the `cavity` output is a [Null|Node:cop/null] layer.
+    
+Cavity Samples:
+    #id: cavitysamples
+    The number of indirect rays used when computing __Cavity__. If the resulting AOV is noisy, increase __Cavity Samples__ to reduce noise.
+
+Max Distance:
+    #id: usecavitymaxdist, cavitymaxdist
+    Limits how far rays can detect nearby geometry. Smaller values (smaller distance) emphasize concavity.
+
+Bias:
+    #id: cavitybias
+    Blends between a full cavity contrast (`0`) and a flat result (`1`).
+    
+==== Thickness ====
+With thickness maps you can mimic light passing through a surface when lit from behind. Light penetrates an object to a certain depth and is then diffusely scattered. A good example is candle wax or skin. The effect is similar to subsurface scattering. The map encodes thick and thin areas as grayscales.
+
+Thickness:
+    #id: bakethickness
+    Turns on baking of the __Thickness__ map. When off, the `thickness` output is a [Null|Node:cop/null] layer.
+
+Thickness Samples:
+    #id: thicknesssamples
+    The number of indirect rays used when computing __Thickness__. If the resulting AOV is noisy, increase __Thickness Samples__ to reduce noise.
+    
+Invert Thickness Map:
+    #id: thicknessinvert
+    Inverts the __Thickness__ map so that thinner areas create darker values and thicker areas create brighter values.
+    
+==== Height ====
+The height map creates a map computing the displacement between the low-resolution and high-resolution meshes.
+    
+Height:
+    #id: bakeheight
+    Turns on baking of the __Height__ map. When off, the `height` output is a [Null|Node:cop/null] layer.
+
+Height Space:
+    #id: heighttype
+    Height bakes the true displacement between the low-resolution and high-resolution. This distance may be miniscule so the output image can appear nearly entirely black, which may not be useful when used in masking or shaders so may require manual remapping later. Set this to `Custom` to remap the height map.
+
+    True Displacement:
+        True displacement values. These may be visually unfriendly results, and for some bake meshes appear completely black if the geometric difference between the low-resolution and high-resolution is small.
+
+    Custom:
+        Remap the height layer according to inner and outer distance parameters.
+    
+Inner Distance:
+    #id: heightinnerdistance
+    Remaps the data within the height map from the inner distance to `0.0`.
+    
+Outer Distance:
+    #id: heightouterdistance
+    Remaps the data within the height map from the outer distance to `1.0`.
+    
+==== Alpha ====
+The alpha map represents the area of an object without any surface structures. Black areas are treated as invisible to any rays and white areas are fully opaque. The map's grayscales represent semi-opaque (or semi-transparent) values.
+
+Alpha:
+    #id: bakealpha
+    Turns on baking of the __Alpha__ map. When off, the `alpha` output is a [Null|Node:cop/null] layer.
+
+Mask Out High Resolution Mesh:
+    #id: maskhighres
+    Checks for any valid hits on the high-resolution mesh and creates an alpha mask from this, rather than the low-resolution UV map.
+            
+=== Custom Attributes ===
+
+Quick Setups:
+    #id: quicksetup
+    Add a geometry attribute to bake.
+        
+Attribute Name:
+    #id: doattrib#
+    Turns on the Position map's baking, which bakes the world position values to the RGB components of the layer. When off, the `position` output is a [Null|Node:cop/null] layer.
+    
+Attribute Name:
+    #id: attrib#
+    The name of the attribute to rasterize. This must match the attribute present on the geometry. This can be a Point, Vertex, or Primitive.
+    
+Type:
+    #id: type#
+    The [output type|/copernicus/glossary#data_type] for the rasterized attribute. To be rasterized, an attribute must either be an integer or a float of four or less components.
+
+    Mono:
+        Mono layer for single float attributes.
+    UV:
+        UV layer for float2 attributes.
+    RGB:
+        RGB layer for float3 attributes.
+    RGBA:
+        RGBA layer for float4 attributes.
+    ID:
+        ID layer for integer attributes.
+        
+@inputs
+    :include /nodes/cop/_input_descriptions#size_ref/:
+
+    low:
+        A mesh that fires rays and has the final texture maps projected onto. The polygons are rasterized based on the mesh's UV coordinates.
+
+    high:
+        The mesh to bake.
+
+    cage:
+        An optional custom cage geometry. When __Tracing Mode__ is `Cage Mesh`, rays are fired from the normals of this mesh instead of the low-resolution mesh.
+
+    skew:
+        An input map for where to apply skew correction.
+
+@outputs
+    normal:
+        The map of the tangent space normals of the high-resolution.
+        
+    edgenormal:
+        The map of the rounded edge tangent space normals of the high-resolution.
+
+    worldnormal:
+        The map of the world space normals of the high-resolution.
+
+    position:
+        The map of the world position values to the RGB components of the layer.
+
+    occlusion:
+        The map of the effect of indirect lighting and shadows from the high-resolution mesh.
+
+    curvature:
+        The map of the concavity and convexity of the high-resolution mesh. Concave details are brighter while convex details are darker.
+
+    edge:
+        The map of the edge details of the high poly mesh.
+
+    cavity:
+        The map of the concave details of the high-resolution mesh.
+
+    thickness:
+        The map based on the thickness of the high poly mesh. Thicker areas create darker values and thinner areas create brighter values.
+
+    height:
+        The map of the displacement between the low-resolution and high-resolution meshes.
+
+    alpha:
+        The map that outputs white where geometry exists and black where it doesn't.
+
+    custom:
+        A [cable|/copernicus/cables] of custom attributes.
+
+@related
+- [Node:cop/raytrace]
+- [Node:lop/karmatexturebaker]
+- [Node:cop/rop_image]

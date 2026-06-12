@@ -1,0 +1,207 @@
+#type:     node
+#context:  top
+#internal: pythonprocessor
+#icon:     MISC/python
+#since: 17.5
+
+= Python Processor =
+
+"""Generates work items using a Python script."""
+
+This node lets you write custom processor logic using the Python API. PDG evaluates scripts on this node when it generates or cooks work items. 
+
+For a detailed explanation of each of the callback functions you can implement, see the [Processor node API reference|/tops/processors].
+
+For use cases that require a single work item per upstream item that runs a
+Python Script, please use the simpler [Icon:MISC/python.svg] [Python Script|Node:top/pythonscript] or
+[Icon:TOP/genericgenerator.svg] [Generic Generator|Node:top/genericgenerator] TOP nodes.
+
+@parameters
+
+== Processor ==
+
+:include python_common#savenodescript:
+:include python_common#savenodehda:
+:include processor_common#pdg_workitemgeneration:
+:include processor_common#pdg_command:
+
+=== Generate ===
+
+onGenerate Callback:
+    #id: generate
+
+    The script the node runs whenever it needs to generate new work items from upstream items or from nothing (if it has no inputs). You can use this script for generating both static and dynamic work items.
+
+    When generating static work items, a single call will be made to the script and 
+    it will receive the entire list of upstream static items in the
+    `upstream_items` variable. When generating dynamic work items, the script
+    is called once for each upstream item that has finished cooking.
+    
+    The following variables are available:
+
+    `self`:
+        The underlying _PDG node_ associated with the TOP node. This is different from the TOP node itself, which is a standard Houdini operator.
+
+        Any spare parameters added to the TOP node's parameter interface are also automatically added to the PDG node.
+
+    `item_holder`:
+        The work item holder used to construct new work items. Items in the
+        holder are committed to the node once the script has finished running. If
+        the script fails, the items are discarded.
+
+    `upstream_items`:
+        The list of upstream items.
+
+    `generation_type`:
+        The type of work item generation the script is performing.
+
+=== Regenerate  ===
+
+Use Custom Regenerate Implementation:
+    #id: usecustregen
+
+    When on, the script in __onRegenerate Callback__ is used by the node instead of the built-in one.
+
+onRegenerate Callback:
+    #id: regeneratestatic
+
+    This parameter is only available when __Use Custom Regenerate Implementation:__ is _on_.
+
+    The script the node runs whenever it needs to generate items but already has existing items. You can uses this script to add new work items and dirty or delete existing ones.
+
+    The following variables are available:
+
+    `self`:
+        The underlying PDG node associated with the TOP node.
+
+    `item_holder`:
+        The work item holder used to construct new work items.
+
+    `existing_items`:
+        The list of existing work items currently in the node.
+
+    `upstream_items`:
+        The list of upstream work items.
+
+    `generation_type`:
+        The type of work item generation the script is performing.
+
+=== Add Internal Dependencies ===
+
+onAddInternalDependencies Callback:
+    #id: addinternaldependencies
+
+    The script the node calls when it wants to add dependencies between sibling work items. This script is called once for each call to __onGenerate Callback__. You can use this script to add dependencies between the items created in that 
+    callback invocation.
+
+    The following variables are available:
+
+    `self`:
+        The underlying PDG node associated with the TOP node.
+
+    `dependency_holder`:
+        The work item holder used to assign dependency pairs.
+
+    `internal_items`:
+        The list of work items added by the last __onGenerate Callback__
+        execution.
+
+    `is_static`:
+        Boolean that is set to `True` if the last generation was static, else
+        `False`.
+
+=== Cook Task ===
+
+onCookTask Callback:
+    #id: cooktask
+
+    The script the node calls when it wants to cook an in-process work item. This script is called for each in-process item produced by __onGenerate Callback__ when those items need to cook. You can create in-process work items when constructing a work item by passing the `inProcess=True` flag.
+
+    The following variables are available:
+
+    `self`:
+        The underlying PDG node associated with the TOP node.
+
+    `work_item`:
+        The work item that is cooking in-process.
+
+=== Node Options ===
+
+These parameters give you easy access to a selection of methods from the [pdg.NodeOptions|Py:pdg.NodeOptions] class.
+
+Service Name:
+    #id: servicename
+
+    Specifies the name of the service that the node is using. Leave this field empty if your node is not using a service.
+
+Always Regenerate:
+    #id: alwaysregenerate
+
+    When on, the node regenerates work items every cook.
+
+Dirty on Regenerate:
+    #id: dirtyonregenerate
+
+    When on, the node dirties all work items when it regenerates.
+
+Dirty on Incomplete:
+    #id: dirtyonincomplete
+
+    When on, the node dirties itself every graph cook unless the node successfully cooked all work items on the previous cook.
+
+Requires Generated Inputs:
+    #id: requiresgeneratedinputs
+
+    When on, the node requires that all its input nodes be fully generated before it can generate work items.
+
+Requires Cooked Inputs:
+    #id: requirescookedinputs
+
+    When on, the node requires that input work items are cooked before the it can generate work items.
+
+Requires Scene File:
+    #id: requiresscenefile
+
+    When on, the node creates work items that require access to the current scene file.
+
+Requires Input Data:
+    #id: requiresinputdata
+
+    When on, the node needs access to input file data in order to generate work items. Note that this is different from just needing to know the input file paths. You only need to turn on this parameter if your node actually reads the contents of input files when generating its work items.
+
+Uses Dynamic Batching:
+    #id: usesdynamicbatching
+
+    When on, indicates that the node intends to create dynamic batch work items that expand in size when they cook.
+
+Input State Filter:
+    #id: statefilter
+
+    When this parameter is enabled, it can be used to specify which upstream work item state(s) should trigger work item generation. When this parameter is off the node will only generate from work items that cooked successfully or from cache. This parameter is only meaningful if the Python Processor is dynamic, e.g. it has __Requires Cooked Inputs__ enabled or __Generate When__ set to __Each Upstream Item is Cooked__.
+
+Ignore Failed Dependencies:
+    #id: clearfailures
+
+    When this parameter is enabled, worked items in the node will cook even if they have failed upstream dependencies. In order to dynamically generate work items from failed upstream items, an __Input State Filter__ is required.
+
+== Files ==
+
+:include processor_common#pdgnodedeps:
+
+== Schedulers ==
+
+:include processor_common#topscheduler:
+
+:include processor_common#pdg_schedulewhen:
+
+:include processor_common#pdg_workitemlabel:
+
+:include processor_common#pdg_workitemlabelexpr:
+
+:include processor_common#pdg_workitempriority:
+
+:include processor_common#pdg_workitempriorityexpr:
+
+@related
+- [Node:top/genericgenerator]
+- [Node:top/pythonscript]

@@ -1,0 +1,216 @@
+= hou.GeometryDrawable=
+#type: homclass
+#cppname: HOM_GeometryDrawable
+#superclass: hou.AdvancedDrawable
+#group: view
+
+"""Advanced drawable for drawing guide geometries."""
+
+
+== Overview ==
+`hou.GeometryDrawable` lets you draw guide geometries like `hou.SimpleDrawable`, but offers more drawing options 
+with various kind of visualization effects. For instance, you can use a `hou.GeometryDrawable` object for drawing the 
+faces of the attached geometry, drawing points in different shapes, drawing lines or vectors. You may also use a 
+glow matte effect to highlight faces, lines, point radius, etc... 
+
+Like [Hom:hou.SimpleDrawable], `hou.GeometryDrawable` uses mostly the same services for managing geometries in the 
+viewer without being part of the actual scene. Like [Hom:hou.TextDrawable], `hou.GeometryDrawable` is designed for 
+[python states|/hom/python_states] and requires the [onDraw|/hom/python_states#lifecycle] handler for drawing its 
+attached geometry.
+
+NOTE:
+    `hou.GeometryDrawable` can only be used with polygon mesh geometries.
+
+@related
+    - [Hom:hou.GeometryDrawableGroup]
+    - [Hom:hou.SimpleDrawable]
+    - [Hom:hou.TextDrawable]
+
+
+@methods
+::`__init__(self, scene_viewer, geo_type, name, label=None, geometry=None, params=None)`:
+    #cppname: HOM_GeometryDrawable::HOM_GeometryDrawable
+
+    Creates a new drawable object of a given highlight type. The new drawable is hidden by default.
+
+    `scene_viewer`:
+        A [Hom:hou.SceneViewer] reference to the viewer the guide geometry will appear in.
+
+    `geo_type`:
+        A [Hom:hou.drawableGeometryType] value for specifying the kind of drawable to create.
+
+    `name`:
+        A string to identify this drawable object. 
+
+    `label`:
+        An optional string for the drawable label. Defaults to empty.
+
+    `geometry`:
+        An optional [Hom:hou.Geometry] object containing the geometry to draw.
+
+    `params`:
+        An optional parameter dictionary for setting the drawable parameters. The parameters contained 
+        in `params` must match the `geo_type` drawable being created or they will be ignored. These 
+        are the same parameters you can use with [Hom:hou.AdvancedDrawable#setParams] and 
+        [Hom:hou.AdvancedDrawable#draw].
+
+        Other common parameters are listed in [Hom:hou.AdvancedDrawable#setParams].
+
+        Common parameter ||
+            Type ||
+                Description ||
+        
+        `clip_plane` |
+            [Hom:hou.Vector4] or sequence of 4 doubles |
+                Vector representing a clip plane in world coordinates. `(a, b, c, d)` represents a plane
+                `ax + by + cz + d = 0`, and geometry behind the plane is clipped. The default value is
+                hou.Vector4(0, 0, 0, 0). Setting this param also enables the use of clip plane on this drawable.
+                This can be enabled/disabled with [useClipPlane|Hom:hou.GeometryDrawable#useClipPlane].
+
+        Line parameter ||
+            Type ||
+                Description ||
+
+        `line_width` |
+            double |
+                Sets the line width value. Defaults to 1.0. 
+
+        `style` |
+            [Hom:hou.drawableGeometryLineStyle] or sequence of 2 doubles |
+                Sets the line style to draw: solid, dashed, or dotted. When passing in 2 doubles, the first value is the length of the
+                dash in pixels and the second is the length of the gap between dashes in pixels. Defaults to [Hom:hou.drawableGeometryLineStyle#Plain].
+
+        Face parameter ||
+            Type ||
+                Description ||
+
+        `backface_culling` |
+            Bool |
+                Enable or disable backface culling. Defaults to the current viewport Remove Backfaces display option.
+
+        `color_ramp_parm` |
+            [Hom:hou.Parm] |
+                Sets the drawable with a color ramp object. If the ramp is enabled (i.e. `use_ramp_color`=True), the drawable 
+                hilites the geometry polygons with the ramp value settings along with a pre-existing `Cd` attribute on the 
+                geometry. Defaults to an `RGB` ramp object type.
+                
+                The ramp works as a transformation on values from the `Cd`. It's done per component, so, if your `Cd` doesn't have 
+                the same value in all the three components, you won't get the colors from the ramp.
+
+                The way it works is that the ramp ends up being a 1-dimensional OpenGL texture (512 pixels long). The drawable takes 
+                each component (R, G, B) of each fragment color and maps it linearly (using the `ramp_range` min and max values) into 
+                an index in (0...511) and reads off the corresponding color component from the texture and substitutes the `Cd` value 
+                with that value for that component.
+
+                If the value ends up out of min-max range, then depending on the `ramp_clamp` setting it either gets clamped to one of 
+                the two ends of the range, or is taken modulo the range interval (repeating cyclically), or is just blacked out.
+
+        `glyphe_scale` |
+            double |
+                A scale value for the face patterns. Default to 1.0.
+
+        `indices` |
+            sequence of int |
+                A list of indices representing the geometry faces to draw. All geometry faces are drawn by default.
+
+        `period` |
+            double |
+                A value for displaying faces in patterns based on the `style` option selected. Defaults to 0.
+
+        `style` |
+            [Hom:hou.drawableGeometryFaceStyle] |
+                Sets the face style to draw. Defaults to [Hom:hou.drawableGeometryFaceStyle#Plain].
+
+        `ramp_clamp` |
+            [Hom:hou.drawableRampClamp] |
+                Sets the ramp clamp type for `color_ramp_parm`. Defaults to [Hom:hou.drawableRampClamp#Edge].
+
+        `ramp_range` |
+            [Hom:hou.Vector2] |
+                Sets the minimum and maximum ramp value for `color_ramp_parm`. Defaults to hou.Vector2(-1,-1).
+
+        `reverse_winding` |
+            Bool |
+                Pick which side of a face to remove when backface culling is active. Defaults to False;
+
+        `use_color_ramp` |
+            Bool |
+                Enable the use of the color ramp if one is set on the drawable. Defaults to False.
+
+        Point parameter ||
+            Type ||
+                Description ||
+
+        `falloff_range` |
+            [Hom:hou.Vector2] |
+                Sets the falloff range value. Defaults to hou.Vector2(0, 0).
+
+        `indices` |
+            sequence of int |
+                A list of polygon point indices, only the points of the corresponding indices are drawn. If no indices are provided, all geometry points are drawn by default.
+
+        `num_rings` |
+            int |
+                Sets the number of rings around the point. Works with [Hom:hou.drawableGeometryPointStyle#RingsCircle] or [Hom:hou.drawableGeometryPointStyle#RingsSquare]. Defaults to 0.
+
+        `radius` |
+            double |
+                Sets the point radius value. Defaults to 0.05.
+
+        `style` |
+            [Hom:hou.drawableGeometryPointStyle] |
+                Sets the point style to draw. Ring styles work better when the max `falloff_range` value is > 0. Defaults to [Hom:hou.drawableGeometryPointStyle#LinearCircle].
+
+        Vector parameter ||
+            Type ||
+                Description ||
+
+        `indices` |
+            sequence of int |
+                A list of polygon point indices, only the vectors for the points of the corresponding indices are drawn. If no indices are provided, all vectors are drawn by default.
+
+        `bidirect` |
+            Bool |
+                Draws the vector segment with an arrow on both end. Defaults to False.
+
+        `length_scale` |
+            double |
+                Sets the length of the vector segment. Defaults to 1.0.
+
+        `vector_width` |
+            int |
+                Sets the width of the vector segment in pixel units. Defaults to 0.
+
+        `use_arrow` |
+            Bool |
+                Draws the vector segment with an arrow on one end. Defaults to False.
+
+        `base_fade_factor` |
+            double |
+                Fades the entire vector by this factor if the base point of the vector is occluded. Can be used in conjunction with `fade_factor` to achieve different levels of fading if the vector is occluded and the base of the vector is occluded, in which case the product of the two fade factors is used. Defaults to 0.25.
+
+::`geometry(self)` -> [Hom:hou.Geometry]:
+    #cppname: HOM_GeometryDrawable::geometry
+
+    Returns the drawable's geometry object. The returned geometry is `read-only`.
+        
+::`setGeometry(self, geometry)`:
+    #cppname: HOM_GeometryDrawable::setGeometry
+
+    Sets the drawable with a new geometry. The changes will appear the next time the viewer redraws.
+
+    `geometry`:
+        A [Hom:hou.Geometry] object.
+
+::`type(self)` -> [Hom:hou.drawableGeometryType]:
+    #cppname: HOM_GeometryDrawable::type
+
+    Returns the type of drawable as specified at creation time.
+
+::`useClipPlane(self, value)`:
+    #cppname: HOM_GeometryDrawable::useClipPlane
+
+    Enable or disable the clip plane while rendering this drawable. It is disabled by default.
+
+    `value`:
+        `True` to enable the clip plane and `False` to disable it.

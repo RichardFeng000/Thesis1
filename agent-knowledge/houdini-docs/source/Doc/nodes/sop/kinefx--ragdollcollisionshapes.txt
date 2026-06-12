@@ -1,0 +1,113 @@
+#type: node
+#context: sop
+#namespace: kinefx
+#internal: ragdollcollisionshapes
+#icon: SOP/kinefx-ragdollcollisionshapes
+#tags: animation, character, kinefx, ragdoll, rbd, bullet
+#version: 2.0
+#since: 20.0
+
+= Ragdoll Collision Shapes =
+
+"""Creates collision shapes for a KineFX skeleton to be used in a ragdoll RBD simulation."""
+
+This node provides an interactive way of creating and modifying collision shapes for a KineFX skeleton for the purpose of running it through a ragdoll RBD simulation.
+
+@parameters
+
+Group:
+    #id: group
+    The joints to build collision shapes for.
+    Joints outside of this group are not configurable.
+
+Rest Pose Attribute:
+    #id: restposeattribute
+    The specified rest transform point attribute is used to set the skeleton to its rest state before creating the collision shapes.
+
+Group Name:
+    #id: groupname
+    When turned on, outputs the specified point group on the skeleton which holds all the joints that have a corresponding collision shape. 
+
+Clear Overrides:
+    #id: clearoverrides
+    Clears all manual overrides added from the node's viewer state.
+
+~~~ Generate Shapes ~~~
+
+    Generate Shapes Group:
+        #id: generateshapesgroup
+        The joints to build collision shapes for, using the __Generate Convex Hulls from Skin Geometry__ and __Generate Basic Shapes__ options. If __Generate Convex Hulls from Skin Geometry__ or __Generate Basic Shapes__ is turned off, joints that are not included in the __Generate Shapes Group__ are unconfigurable.
+
+        If __Generate Convex Hulls from Skin Geometry__ is turned on, joints that are not included in the __Generate Shapes Group__ will have their corresponding collision shapes merged together with the shape of the first found parent joint. This is useful in scenarios when, for example, you want to treat the hand of a humanoid character as a single shape and not have a separate shape for each finger segment.
+ 
+    Generate Convex Hulls from Skin Geometry:
+        #id: outputconvexhulls
+        When turned on, generates collision shapes for all the joints in the input skeleton that have an influence on the deformation of the Rest Geometry input, i.e. joints that have been skinned to the Rest Geometry. The resulting shapes are built using the selected algorithm that creates convex hulls. The available algorithms from the drop-down menu are __Shrinkwrap__ and __Convex Decomposition__. See the [Shrinkwrap|Node:sop/shrinkwrap] and [Convex Decomposition|Node:sop/convexdecomposition] SOPs for more information.
+
+        This option requires a Rest Geometry input with a valid `boneCapture` point attribute.
+
+        NOTE:
+            The resulting collision shapes are built from the Rest Geometry input and are not transformed based on the __Rest Pose Attribute__ of the skeleton. The skeleton is only used here to slice up the skin by capture regions. This means that if the provided __Rest Pose Attribute__ is different from the [Capture Pose|Node:sop/kinefx--jointdeform#inputs] of the skeleton, the __Rest Pose Attribute__ pose and the resulting collision shapes will not match, which will cause issues downstream. 
+
+            If the __Rest Pose Attribute__ pose is different from the skeleton's Capture Pose, you can:
+
+            * Use a [Joint Deform SOP|Node:sop/kinefx--jointdeform] upstream from this SOP to deform the Rest Geometry input so that it matches the __Rest Pose Attribute__ of the skeleton.
+
+                _or_
+
+            * Deform the resulting collision shapes downstream from this SOP so that the shapes match the __Rest Pose Attribute__ of the skeleton.
+
+    Max Concavity:
+        #id: maxconcavity
+        This parameter is available when __Generate Convex Hulls from Skin Geometry__ is turned on, and the algorithm selected from the drop-down menu is __Convex Decomposition__. See the [Convex Decomposition SOP|Node:sop/convexdecomposition] for more information.
+    
+    Generate Basic Shapes:
+        #id: outputbasicshapes
+        When turned on, generates basic collision shapes for all the joints in the input skeleton. This method attempts to position and scale the newly created basic shapes using the skeleton's hierarchy. Select the basic shape to use from the drop-down menu.
+
+~~~ Guide Geometry ~~~
+
+    Display Guides at Rest Transform:
+        #id: displayguidesatrest
+        When turned on, displays the guide geometry at the rest transform.
+
+        TIP:
+            Turning this off allows you to visualize the shape intersections that may appear throughout the input animation.
+
+    Display Collision Shapes:
+        #id: displaycollisiongeoemtry
+        When turned on, displays the guide geometry for the collision shapes in the viewport.
+
+    Display Intersections:
+        #id: displayintersections
+        When turned on, guide geometry showing intersections between collision shapes is displayed in bright red.
+        These intersections usually cause instability when trying to run the solver.
+
+@inputs
+
+Skeleton:
+    The input skeleton to be processed.
+
+Collision Shapes:
+    Custom shapes to assign as collision shapes.
+    These shapes are expected to be in a packed geometry format and have a valid `name` primitive attribute.
+
+Rest Geometry:
+    The character's skin, at rest pose, that is used to procedurally generate collision shapes using the capture data.
+
+    See __Generate Convex Hulls from Skin Geometry__ for more details.
+
+@outputs
+
+Skeleton:
+    The input skeleton unmodified.
+
+    If __Group Name__ is turned on, a point group is created on the skeleton.
+
+Collision Shapes:
+    The collision shape geometry.
+
+@related
+- [Ragdoll simulations for characters|/character/kinefx/ragdoll]
+- [Node:sop/kinefx--ragdollsolver]
+- [Node:sop/kinefx--configurejointlimits]

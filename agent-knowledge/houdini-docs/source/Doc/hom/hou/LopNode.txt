@@ -1,0 +1,512 @@
+= hou.LopNode =
+#type: homclass
+#cppname: HOM_LopNode
+#superclass: hou.OpNode
+#group: nodes
+
+"""Represents a lighting node."""
+
+@methods
+
+== General ==
+
+::`bypass(self, on)`:
+    #cppname: HOM_LopNode::bypass
+
+    Turns this node's bypass flag on or off, making this node have no effect.
+
+::`displayNode(self)` -> Node:
+    #cppname: HOM_LopNode::displayNode
+
+    If this is a LOP Network or a subnet LOP, return the LOP node inside the
+    subnet with its display flag on. Otherwise, return None.
+
+::`viewerNode(self)` -> Node:
+    #cppname: HOM_LopNode::viewerNode
+
+    If this is a subnet LOP, return the LOP node inside the
+    subnet with its display flag on. If the subnet LOP doesn't contain any
+    children with a display flag set, the viewer node of the containing LOP
+    Network or subnet is returned. This algorithm is the one used to determine
+    which LOP node's stage to display in the 3D viewport. This recursive
+    approach allows the user to work on the nodes inside a sub-network while
+    viewing the result of the containing LOP network in the viewport.
+
+::`isBypassed(self)` -> `bool`:
+    #cppname: HOM_LopNode::isBypassed
+
+    Returns whether this node's bypass flag is on.
+
+::`isDisplayFlagSet(self)` -> `bool`:
+    #cppname: HOM_LopNode::isDisplayFlagSet
+
+    Returns whether this node's display flag is on.
+
+::`setDisplayFlag(self, on)`:
+    #cppname: HOM_LopNode::setDisplayFlag
+
+    Turn this node's display flag on or off.
+
+::`isDebugFlagSet(self)` -> `bool`:
+    #cppname: HOM_LopNode::isDebugFlagSet
+
+    Returns True if the node's debug flag is turned on.  Returns False
+    otherwise.
+
+::`setDebugFlag(self, on)`:
+    #cppname: HOM_LopNode::setDebugFlag
+
+    Turns the node's debug flag on or off. The debug flag on a LOP node is
+    used to force the node to create its own USD Layer and apply its edits
+    in that new layer. This makes it easier to track which scene graph
+    modifications were made by which LOP node. Setting this flag will also
+    affect the performance of the LOP Network since composition of the USD
+    stage takes longer if there are more layers.
+
+    Raises [Hom:hou.PermissionError] if the node is unwritable.
+
+::`activeLayer(self, output_index = -1, ignore_errors = False, use_last_cook_context_options = True, frame = None, context_options = {})` -> `pxr.Sdf.Layer`:
+    #cppname: HOM_LopNode::activeLayer
+
+    Returns a pxr.Sdf.Layer object representing the USD layer that has been
+    modified by this node.
+
+    The `output_index` specifies which output of a multi-output LOP to
+    access. The special value `-1` in most cases is simply treated as meaning
+    `0` (the first output). However, when use as part of a parameter expression
+    in a LOP node, it indicates the output that is connected to the input of
+    the node that owns the parameter being evaluated. This can greatly simplify
+    the authoring of expressions that need to access data from the connected
+    input LOP.
+
+    The `ignore_errors` can be set to True to indicate that if this LOP node
+    is in an error state after cooking, this method should search up the
+    network looking for the first node not in an error state, and return
+    the active layer from that node instead.
+
+    The `use_last_cook_context_options` flag indicates that when cooking this
+    node, the context option values used on the previous cook should be used
+    if any context options used by this node do not exist in the global
+    context option set. If the `HOUDINI_NEW_CONTEXT_OPTION_RULES` environment
+    variable is set, the last cook context options will take priority over any
+    global options, unless the node being cooked has its display flag set in
+    which case last cook context options are never used.
+
+    A `frame` number can be provided to return the result of cooking the LOP
+    node at a particular frame.
+
+    The `context_options` parameter is a `dict` of `str` to either `str` or
+    `float` values. These context options are used to cook the LOP node,
+    overriding the current global context options.
+
+::`stage(self, output_index = -1, apply_viewport_overrides = False, ignore_errors = False, use_last_cook_context_options = True, apply_post_layers = True, frame = None, context_options = {}})` -> `pxr.Usd.Stage`:
+    #cppname: HOM_LopNode::stage
+
+    Returns a pxr.Usd.Stage object representing the USD stage output from
+    this node. Set `apply_viewport_overrides` to `True` to return a stage with
+    its session layer set with any temporary activation or visibility settings
+    configured in the scene graph tree. Set it to `False` to return the stage
+    without these overrides applied in the session layer.
+
+    The `output_index` specifies which output of a multi-output LOP to
+    access. The special value `-1` in most cases is simply treated as meaning
+    `0` (the first output). However, when use as part of a parameter expression
+    in a LOP node, it indicates the output that is connected to the input of
+    the node that owns the parameter being evaluated. This can greatly simplify
+    the authoring of expressions that need to access data from the connected
+    input LOP.
+
+    The `apply_viewport_overrides` flag controls whether or not the returned stage
+    will have the LOP Network's current set of viewport overrides applied to the
+    session layer. These viewport overrides are authored by interacting with
+    the Scene Graph Tree pane.
+
+    The `ignore_errors` flag can be set to True to indicate that if this LOP
+    node is in an error state after cooking, this method should search up the
+    network looking for the first node not in an error state, and return
+    the stage from that node instead.
+
+    The `use_last_cook_context_options` flag indicates that when cooking this
+    node, the context option values used on the previous cook should be used
+    if any context options used by this node do not exist in the global
+    context option set. If the `HOUDINI_NEW_CONTEXT_OPTION_RULES` environment
+    variable is set, the last cook context options will take priority over any
+    global options, unless the node being cooked has its display flag set in
+    which case last cook context options are never used.
+
+    The `apply_post_layers` flag controls whether or not the returned stage
+    will have the LOP Network's post-layers applied to the session layer.
+
+    A `frame` number can be provided to return the result of cooking the LOP
+    node at a particular frame.
+
+    The `context_options` parameter is a `dict` of `str` to either `str` or
+    `float` values. These context options are used to cook the LOP node,
+    overriding the current global context options.
+
+::`isMostRecentStageLock(self)` -> `bool`
+    #cppname: HOM_LopNode::isMostRecentStageLock
+
+    Return `True` if this LOP node was the node that most recently locked its
+    shared USD stage. Since many LOP nodes can share a single USD stage, it is
+    generally node safe to hold onto the result of a call to `stage()` beyond
+    the invocation of a single python function. Houdini may need to cook
+    another node in the LOP network that shares the USD stage with this node.
+    At which point accessing data from this previously fetched stage object
+    can return unexpected results. If this method returns `True`, then it
+    is safe to read from the previously fetched stage object, and expect the
+    results to reflect the state of the stage as output by this LOP node.
+
+::`stagePrimStats(self, primpath = None, output_index = -1, apply_viewport_overrides = False, ignore_errors = False, do_geometry_counts = False, do_separate_purposes = False, use_last_cook_context_options = True, apply_post_layers = True, frame = None, context_options = {}, do_kind_counts = False, include_root = True)` -> `dict`:
+    #cppname: HOM_LopNode::stagePrimStats
+
+    Returns a dictionary of statistics about the specified USD primitive on
+    the USD stage output from this node. These statistics include a count of
+    primitives of each type, the number of primitives with loaded and unloaded
+    payloads, and other useful information about the type and complexity of
+    information under the specified primitive.
+
+    The `output_index` specifies which output of a multi-output LOP to
+    access. The special value `-1` in most cases is simply treated as meaning
+    `0` (the first output). However, when use as part of a parameter expression
+    in a LOP node, it indicates the output that is connected to the input of
+    the node that owns the parameter being evaluated. This can greatly simplify
+    the authoring of expressions that need to access data from the connected
+    input LOP.
+
+    Set `apply_viewport_overrides` to `True` to return statistics from a
+    stage with its session layer set with any temporary activation or
+    visibility settings configured in the scene graph tree. Set it to `False`
+    to return the statistics for the stage with an empty session layer.
+
+    The `apply_post_layers` flag controls whether or not the stats will be
+    generated with the LOP Network's post-layers applied to the session layer.
+
+    The `ignore_errors` parameter can be set to True to indicate that if this
+    LOP node is in an error state after cooking, this method should search up
+    the network looking for the first node not in an error state, and return
+    the statistics from that node instead.
+
+    The `do_geometry_counts` parameter can be set to True to generate more
+    details information about some USD primitive types, such as the total
+    number of polygons on Mesh primitives, the number of curves on BasisCurves
+    primitives, and the number of instances in PointInstancer primitives.
+    The generation of these statistics may involve reading additional data from
+    USD files on disk.
+
+    Set `do_separate_purposes` to `True` to return per-purpose statistics, as
+    well as the total counts. This separation into purposes applies to both
+    basic primitive counts and the detailed geometry counts.
+
+    Set `do_kind_counts` to `True` to return counts of the number of prims of
+    each Kind. The returned dictionary of stats puts the count for each kind
+    under a key of the form `Kind:<kind_name>:count`. The validity of the
+    model hierarchy is taken into account, so a prim that specifies `group`
+    kind but which is not part of a valid model hierarchy will not be counted.
+
+    Set `include_root` to `False` if you do not want the prim specified by
+    `primpath` to be included in the counts.
+
+    The `use_last_cook_context_options` flag indicates that when cooking this
+    node, the context option values used on the previous cook should be used
+    if any context options used by this node do not exist in the global
+    context option set. If the `HOUDINI_NEW_CONTEXT_OPTION_RULES` environment
+    variable is set, the last cook context options will take priority over any
+    global options, unless the node being cooked has its display flag set in
+    which case last cook context options are never used.
+
+    A `frame` number can be provided to return the result of cooking the LOP
+    node at a particular frame.
+
+    The `context_options` parameter is a `dict` of `str` to either `str` or
+    `float` values. These context options are used to cook the LOP node,
+    overriding the current global context options.
+
+::`loadMasks(self, output_index = -1, force_cook = False, use_last_cook_context_options = True, frame = None, context_options = {})` -> [Hom:hou.LopViewportLoadMasks]:
+    #cppname: HOM_LopNode::loadMasks
+
+    Returns the load masking configuration cooked into the stage at this
+    LOP node. This object controls stage population masking and layer muting.
+    These masks can be set using the [Configure Stage LOP|Node:lop/configurestage]. These load masks will
+    affect the primitives available on the stage when cooking this node or
+    nodes below it.
+
+    The `output_index` specifies which output of a multi-output LOP to
+    access. The special value `-1` in most cases is simply treated as meaning
+    `0` (the first output). However, when use as part of a parameter expression
+    in a LOP node, it indicates the output that is connected to the input of
+    the node that owns the parameter being evaluated. This can greatly simplify
+    the authoring of expressions that need to access data from the connected
+    input LOP.
+
+    The `force_cook` flag can be set to `True` to cause the LOP node to cook
+    before returning the load mask.
+
+    The `use_last_cook_context_options` flag indicates that when cooking this
+    node, the context option values used on the previous cook should be used
+    if any context options used by this node do not exist in the global
+    context option set. If the `HOUDINI_NEW_CONTEXT_OPTION_RULES` environment
+    variable is set, the last cook context options will take priority over any
+    global options, unless the node being cooked has its display flag set in
+    which case last cook context options are never used.
+
+    A `frame` number can be provided to return the result of cooking the LOP
+    node at a particular frame.
+
+    The `context_options` parameter is a `dict` of `str` to either `str` or
+    `float` values. These context options are used to cook the LOP node,
+    overriding the current global context options.
+
+::`lastModifiedPrims(self)` -> `tuple` of `pxr.Sdf.Path`:
+    #cppname: HOM_LopNode::lastModifiedPrims
+
+    Returns the paths of the USD primitives modified by this node's last cook.
+
+::`inputPrims(self, inputidx)` -> `tuple` of `pxr.Sdf.Path`:
+    #cppname: HOM_LopNode::inputPrims
+
+    Returns the paths of the USD primitives modified by the specified input of
+    this node. Returns None if the input is not connected. This method is
+    roughly equivalent to:
+    {{{
+    #!python
+    lopnode.inputs()[inputidx].lastModifiedPrims()
+    }}}
+
+::`savePaths(self)` -> `list` of `str`
+    #cppname: HOM_LopNode::savePaths()
+
+    Returns a list of all the save paths for all layers used by the stage.
+
+::`selectionRule(self, inputidx=-1, pattern=None)` -> [Hom:hou.LopSelectionRule]:
+    #cppname: HOM_LopNode::selectionRule
+
+    Returns a selection rule pre-configured to evaluate its pattern using
+    this node as the source of the USD stage when calling
+    [Hom:hou.LopSelectionRule#expandedPaths] or similar methods that take a
+    LOP node as a parameter. The `inputidx` parameter can further be used to
+    cause selection rule evaluations to use the USD stage of one of the inputs
+    to this node, instead of this node itself. This shortcut can simplify the
+    code for evaluating a rule repeatedly.
+
+    The optional `pattern` parameter populates the selection rule with the
+    supplied pattern string. This is equivalent to creating the rule and then
+    calling [Hom:hou.LopSelectionRule#setPathPattern].
+
+::`setLastModifiedPrims(self, primpaths)`:
+    #cppname: HOM_LopNode::setLastModifiedPrims
+
+    When used in a Python based LOP node, this method sets the value that
+    will be returned by subsequent calls to `lastModifiedPrims`. The
+    `primpaths` parameter must be an iterable of `pxr.Sdf.Path` objects or
+    strings.
+
+::`sourceLayer(self, layer_index = 0, output_index = -1, use_last_cook_context_options = True, frame = None, context_options = {})` -> `pxr.Sdf.Layer`:
+    #cppname: HOM_LopNode::sourceLayer
+
+    Return a pxr.Sdf.Layer object representing the specific requested USD
+    layer that is used to build the stage that is the output of this node.
+
+    The `output_index` specifies which output of a multi-output LOP to
+    access. The special value `-1` in most cases is simply treated as meaning
+    `0` (the first output). However, when use as part of a parameter expression
+    in a LOP node, it indicates the output that is connected to the input of
+    the node that owns the parameter being evaluated. This can greatly simplify
+    the authoring of expressions that need to access data from the connected
+    input LOP.
+
+    The `use_last_cook_context_options` flag indicates that when cooking this
+    node, the context option values used on the previous cook should be used
+    if any context options used by this node do not exist in the global
+    context option set. If the `HOUDINI_NEW_CONTEXT_OPTION_RULES` environment
+    variable is set, the last cook context options will take priority over any
+    global options, unless the node being cooked has its display flag set in
+    which case last cook context options are never used.
+
+    A `frame` number can be provided to return the result of cooking the LOP
+    node at a particular frame.
+
+    The `context_options` parameter is a `dict` of `str` to either `str` or
+    `float` values. These context options are used to cook the LOP node,
+    overriding the current global context options.
+
+::`sourceLayerCount(self, output_index = -1, use_last_cook_context_options = True, frame = None, context_options = {})` -> `int`:
+    #cppname: HOM_LopNode::sourceLayerCount
+
+    Returns the number of source layers that are used to build the stage at
+    the output of this node. The result from this method will be one greater
+    than the maximum value that can be passed to the `sourceLayer` method.
+
+    The `output_index` specifies which output of a multi-output LOP to
+    access. The special value `-1` in most cases is simply treated as meaning
+    `0` (the first output). However, when use as part of a parameter expression
+    in a LOP node, it indicates the output that is connected to the input of
+    the node that owns the parameter being evaluated. This can greatly simplify
+    the authoring of expressions that need to access data from the connected
+    input LOP.
+
+    The `use_last_cook_context_options` flag indicates that when cooking this
+    node, the context option values used on the previous cook should be used
+    if any context options used by this node do not exist in the global
+    context option set. If the `HOUDINI_NEW_CONTEXT_OPTION_RULES` environment
+    variable is set, the last cook context options will take priority over any
+    global options, unless the node being cooked has its display flag set in
+    which case last cook context options are never used.
+
+    A `frame` number can be provided to return the result of cooking the LOP
+    node at a particular frame.
+
+    The `context_options` parameter is a `dict` of `str` to either `str` or
+    `float` values. These context options are used to cook the LOP node,
+    overriding the current global context options.
+
+::`layersAboveLayerBreak(self, output_index = -1, use_last_cook_context_options = True, frame = None, context_options = {})` -> `tuple` of `str`:
+    #cppname: HOM_LopNode::layersAboveLayerBreak
+
+    Returns the identifiers of all layers that will be removed by layer
+    flattening or USD save operations because they were added to the stage
+    above a [Layer Break LOP|Node:lop/layerbreak]. These are identifiers may
+    include anonymous layer identifiers and paths to USD layers on disk.
+
+    The `output_index` specifies which output of a multi-output LOP to
+    access. The special value `-1` in most cases is simply treated as meaning
+    `0` (the first output). However, when use as part of a parameter expression
+    in a LOP node, it indicates the output that is connected to the input of
+    the node that owns the parameter being evaluated. This can greatly simplify
+    the authoring of expressions that need to access data from the connected
+    input LOP.
+
+    The `use_last_cook_context_options` flag indicates that when cooking this
+    node, the context option values used on the previous cook should be used
+    if any context options used by this node do not exist in the global
+    context option set. If the `HOUDINI_NEW_CONTEXT_OPTION_RULES` environment
+    variable is set, the last cook context options will take priority over any
+    global options, unless the node being cooked has its display flag set in
+    which case last cook context options are never used.
+
+    A `frame` number can be provided to return the result of cooking the LOP
+    node at a particular frame.
+
+    The `context_options` parameter is a `dict` of `str` to either `str` or
+    `float` values. These context options are used to cook the LOP node,
+    overriding the current global context options.
+
+== Python LOP Scripting Only ==
+
+::`editableLayer(self)` -> `pxr.Sdf.Layer`:
+    #cppname: HOM_LopNode::editableLayer
+
+    Returns a `pxr.Sdf.Layer` object with permission to edit that represents
+    the active layer in a Python LOP. After calling this method, the
+    `uneditableStage` method can be called to access a read-only `pxr.Usd.Stage`
+    representation of the input to the Python LOP.
+
+::`editableStage(self)` -> `pxr.Usd.Stage`:
+    #cppname: HOM_LopNode::editableStage
+
+    Returns a `pxr.Usd.Stage` object with permission to edit that represents
+    the USD stage input to a Python LOP.
+
+::`uneditableStage(self)` -> `pxr.Usd.Stage`:
+    #cppname: HOM_LopNode::uneditableStage
+
+    Returns a pxr.Usd.Stage object after requesting either the `editableStage`
+    or `editableLayer` of the currently running Python LOP node. If this node
+    is not a Python LOP or neither editable object has yet been retrieved, this
+    method returns `None`.
+
+    If this method is called after calling `editableStage`, it returns exactly
+    the same stage object, so it will in fact be editable, and any changes made
+    through one stage object will be immediately visible on the other stage
+    object.
+
+    If this method is called after calling `editableLayer`, the returned stage
+    will not have write permissions, and changes made to the editable layer
+    will not be reflected on this stage object. The editable layer is not
+    composed onto the returned stage object so changing it has no effect.
+
+::`addSubLayer(self, identifier)`:
+    #cppname: HOM_LopNode::addSubLayer
+
+    Add the USD layer specified by the `identifier` argument as a sublayer to
+    the root layer of the USD stage. The layer identifier can refer to an
+    existing file on disk, or an anonymous layer created earlier in the python
+    script. Call `editableStage()` before calling this method, or it will
+    raise an exception.
+
+    Houdini has certain requirements for anonymous layers authored by LOP nodes
+    to ensure that they can be saved to disk in a predictable way. The
+    `loputils.createPythonLayer` method creates a new layer, properly
+    configured so that it can be added to the LOP stage and saved to
+    disk like any other LOP-authored layer.
+
+    {{{
+    #!python
+    import loputils
+    from pxr import Sdf
+    node = hou.pwd()
+    stage = node.editableStage()
+    layer = loputils.createPythonLayer(node, '$HIP/myfile.usda')
+    p = Sdf.CreatePrimInLayer(layer, '/cube')
+    p.specifier = Sdf.SpecifierDef
+    p.typeName = 'Cube'
+    node.addSubLayer(layer.identifier)
+    }}}
+
+::`addLockedGeometry(self, identifier, geo, args = {})` -> `str`:
+    #cppname: HOM_LopNode::addLockedGeometry
+    
+    Adds a locked copy of a `hou.Geometry` to a registry, so that it can be
+    used as a USD reference or sublayer.
+    
+    The returned string is a USD layer identifier that can be used when
+    adding a composition arc.
+    
+    If an `args` dictionary is specified, the contents must be pre-converted
+    to be strings. For example: `{ 't': '1.0' }` is valid, but `{ 't': 1.0 }`
+    is not.
+    
+    NOTE:
+        The registry entries created by using this function are tied to this
+        LOP node and will be destroyed when the LOP node is destroyed. 
+    
+    Example:
+    
+    {{{
+    #!python
+    geo = hou.Geometry()
+    geo.loadFromFile('$HH/geo/shaderteapot.bgeo')
+    node = hou.pwd()
+    stage = node.editableStage()
+    layer_id = node.addLockedGeometry('teapot', geo)
+    node.addSubLayer(layer_id)
+    }}}
+
+    See also [Hom:hou.lop#addLockedGeometry]
+    
+::`addHeldLayer(self, identifier)`:
+    #cppname: HOM_LopNode::addHeldLayer
+
+    Add the USD layer specified by the `identifier` argument to an internal
+    registry to prevent it from being deleted by USD if the layer is no longer
+    part of a composed stage (for example if it was created by a Python LOP
+    inside as Subnet which then had the Bypass flag enabled).
+
+    Note the `loputils.createPythonLayer` method will automatically call this,
+    and `hou.LopNode.addSubLayer` similarly holds the layer automatically.
+
+    {{{
+    #!python
+    import loputils
+    from pxr import Sdf
+    node = hou.pwd()
+    stage = node.editableStage()
+    layer = loputils.createPythonLayer(node)
+    subLayer1 = loputils.createPythonLayer(node)
+    subLayer2 = Sdf.Layer.CreateAnonymous()
+    node.addHeldLayer(subLayer2.identifier)
+    layer.subLayerPaths.append(subLayer1)
+    layer.subLayerPaths.append(subLayer2)
+    node.addSubLayer(layer.identifier)
+    }}}
+

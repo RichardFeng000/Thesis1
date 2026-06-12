@@ -1,0 +1,484 @@
+#type: node
+#context: sop
+#internal: attribadjustfloat
+#icon: SOP/attribadjustfloat
+#since: 18.5
+
+= Attribute Adjust Float =
+
+"""Modifies floating point attribute values on the incoming geometry."""
+
+== Overview ==
+
+The Attribute Adjust Float SOP provides an interface to vary `float` type attribute values, reducing the need to create VOP networks or write VEX code. It allows modification by a uniform value or a varying value for each element. The varying values can be generated fully randomly or sampled from a spatially-coherent noise pattern.
+
+This node can also post-process the values, for example by blending them with another attribute or limiting them to the specified range. Additionally, it has the functionality to convert between units of frame and time or between degrees and radians. 
+
+The following graph provides a basic schematic view of the processes behind Attribute Adjust Float.
+
+[Image:/images/sop/aa_graph.svg]
+
+@parameters
+
+~~ General ~~
+    #id: linkgeneral
+
+Group:
+    #id: group
+    The subset of the input geometry to apply the modifications to. Leave this blank to affect all elements.
+
+:include attribnoise#blendweight:
+
+:include attribnoise#blendattrib:
+  
+Attribute Name:
+    #id: attrib
+    The name of the attribute to create or modify. If the attribute does not exist with the given name, it will be added to the selected __Attribute Class__. As this node can be used on `vector` type attributes, if you just give it the vector attribute itself, it will adjust the vector's length, which is a scalar quantity. But you can also use this node to adjust a single component of the vector, which is also a scalar. To identify which vector component, you can either use the square bracket indexing or dotted subscripts.
+
+    When adjusting the vector type `v` attribute you can access the components as follows:
+    
+    First Component ||
+        Second Component || 
+            Third Component || 
+                Fourth Component || 
+    `v[0]`|         
+        `v[1]`| 
+            `v[2]`|
+                `v[3]` 
+    `v.x`|
+        `v.y`|
+             `v.z`|
+                 `v.w`
+    `v.r`|
+        `v.g`|
+             `v.b`|
+                 `v.a`  
+    `v.u`|
+        `v.v`|
+             ``|
+                ``
+               
+
+
+Attribute Class:
+    #id: class
+    Element type for the destination attribute (specified by __Attribute Name__).
+
+~~ Units ~~
+
+Unit Settings:
+    #id: unitsettings
+    You may want to specify parameter values in different units from the ones
+    the attribute is stored in. As an example, a `life` attribute stores its
+    values in seconds, while it might be more intuitive to set it in terms of
+    frames. __Unit Settings__ allows you to specify units for the attribute and
+    parameters, and the node will internally perform the conversions. There are
+    presets for commonly-used combinations, as well as the __Custom__ option if
+    you'd like to provide your own conversion formula.
+
+Attribute:
+    #id: attribunit
+    Sets the units for attribute values. The node will internally convert
+    relevant parameter values from units of __Parameters__ to units of
+    __Attribute__.
+
+Parameters:
+    #id: parmunit
+    Sets the units of parameter values. The node will internally convert
+    relevant parameter values from these units to units of __Attribute__.
+
+Some example uses of of __Units__ are given below.
+
+:task: Set particles to live for exactly 10 frames:
+    # Set __Attribute Name__ to `life`.
+    # Set __Operation__ to __Set Always__.
+    # Set __Constant Value__ to `10`.
+    # Set __Unit Settings__ to __Duration__, make sure __Attribute__ is __Seconds__ and __Parameters__ is set to __Frames__.
+
+    This will give you the value, 0.416667 and your particles will live for exactly 10 frames.
+:task: Extend particle's `life` attribute exactly 14 frames:
+    # Set __Attribute Name__ to `life`.
+    # Set __Operation__ to __Add__.
+    # Set __Constant Value__ to `14`.
+    # Set __Unit Settings__ to __Duration__, make sure __Attribute__ is __Seconds__ and __Parameters__ is set to __Frames__.
+:task: Limit the `life` attribute to 5 frames:
+    # Set __Attribute Name__ to `life`.
+    # Set __Operation__ to __Set Always__.
+    # Disable __Adjust Value__.
+    # Turn on __Enable Post-Process__.
+    # Turn on __Maximum__ and set it to 5.
+    After this no value will be larger than 0.208333.
+:task: Limit the `life` attribute between 24 to 72 frames:
+    # Set __Attribute Name__ to `life`.
+    # Set __Pattern Type__ to __Random__.
+    # Set __Operation__ to __Minimum__. This will pick the lowest value between the incoming attribute and the adjustment value.
+    # Set __Min Value__ to 24 and __Max Value__ to 72.
+    # Optionally, set __Enable Stepping__ with a __Step Size__ of 1.
+    # Set __Unit Settings__ to __Duration__, make sure __Attribute__ is __Seconds__ and __Parameters__ is set to __Frames__.
+:task: Set `starttime` attribute as unit of `frame` to 10, then offset it by 14 frames.
+    # Set __Attribute Name__ to `starttime`.
+    # Set __Operation__ to __Set Always__.
+    # Set __Constant Value__ to `10`.
+    # Set __Unit Settings__ to __Time__, make sure __Attribute__ is __Seconds__ and __Parameters__ is set to __Frames__.
+
+    This will output the value of 0.375, which is equal to frame 10. You have to use __Time__, as frame one is equal to time zero, which requires you to offset the frame unit for the correct conversion.
+    To offset this value by 14 frames:
+    # Append an other [Attribute Adjust Float | Node:sop/attribadjustfloat].
+    # Set __Attribute Name__ to `starttime`.
+    # Make sure __Operation__ is set to __Add__.
+    # Set __Constant Value__ to `14`.
+    # Set __Unit Settings__ to __Duration__, make sure __Attribute__ is __Seconds__ and __Parameters__ is set to __Frames__.
+    This will output the value of 0.958333, which is equal to frame 24 as the correct output. Here __Duration__ is used instead, as we need to offset the value by an interval.
+:task: Set `startframe` attribute as unit of `time` to half a second:
+    # Set __Attribute Name__ to `startframe`.
+    # Set __Operation__ to __Set Always__.
+    # Set __Constant Value__ to `0.5`, which represents half a second.
+    # Set __Unit Settings__ to __Time__, make sure __Attribute__ is __Frames__ and __Parameters__ is set to __Seconds__.
+    This will output the value of 13, which is the frame at half a second.
+:task: Offset `startframe` attribute as unit of `time` by one and a half seconds:
+    # Set __Attribute Name__ to `startframe`.
+    # Set __Operation__ to __Add__.
+    # Set __Constant Value__ to `1.5`, which represents one and a half seconds.
+    # Set __Unit Settings__ to __Time__, make sure __Attribute__ is __Frames__ and __Parameters__ is set to __Seconds__.
+:task: Convert `startframe` attribute to a new `starttime` attribute.
+    # Set __Attribute Name__ to `starttime`, this is the attribute we are converting to.
+    # Set __Operation__ to __Set Always__.
+    # Set __Pattern Type__ to __Attribute__ and __Adjustment Attribute__ to `startframe`, which is the attribute we want to convert.
+    # Set __Unit Settings__ to __Time__, make sure __Attribute__ is __Seconds__ and __Parameters__ is set to __Frames__.
+    This will create a new attribute with the name `starttime`, and it's value is equal to `startframe` in units of `time`.
+
+~~ Adjustment Value ~~
+    #id: linkadjustmentvalue
+
+Adjust Value: 
+    #id: adjustvalue
+    Generates a value that will be combined with the incoming attribute value. When this option is turned off, only post-processing will be done.
+
+Operation:
+    #id: operation
+    Specifies how to combine the generated adjustment value with the incoming attribute value. If the target attribute does not exist on the input geometry, all operations will have the same effect.
+
+    Set Initial:
+        Use this operation if you want to ensure the attribute is created, but don't want to overwrite any existing value. If the target attribute is already present, its values will be left untouched.
+        
+    Set Always:
+        Use this operation if you want to overwrite any existing value with the generated adjustment value.
+
+    Add:
+        The generated adjustment value will be added to the existing attribute value.
+
+    Subtract:
+        The generated adjustment value will be subtracted from the existing attribute value.
+
+    Multiply:
+        The existing attribute value will be multiplied by the generated adjustment value.
+
+    Minimum:
+        Output will be minimum of the existing attribute value and the adjustment value.
+        
+    Maximum:
+        Output will be maximum of the existing attribute value and the adjustment value.
+
+Pattern Type:
+    #id: valuetype
+    Specifies how the adjustment value is generated. __Constant Value__ will use the same __Value__ for every element. __Random__ and __Noise__ will generate varying values across each element of the geometry, in which case varying values will be inside a well defined range or selected from a list of specific values. Additionally, you can provide another attribute to use as the adjustment value for every element.
+
+    Constant:
+        The adjustment value will be the same for all elements in the geometry. Use this to do simple math operations for all elements. For example, to offset all element values.
+
+    Random:
+        The adjustment values will be sampled fully randomly. Adjustment values can be inside a well defined range or selected from a list of specific values.
+
+    Noise:
+        The adjustment values will be sampled based on a coherent noise field using the [Attribute Noise SOP|Node:sop/attribnoise]. Adjustment values can be inside a well defined range or selected from a list of specific values.
+
+    Attribute:
+        Value of the attribute specified in __Attribute Name__ will be used as the adjustment value.
+
+Range Values:
+    #id: rangemethod
+    The adjustment value will be generated in the selected range. This parameter governs how this range is specified. You can also provide a list of specific values or multiple ranges by selecting __Specific Values__, which can be useful to create attribute values representing specific trigger frames.
+
+    Min/Max:        
+        The range contains all values between __Min Value__ and __Max Value__.
+
+        Min Value ||
+            Max Value || 
+                Custom Range || 
+        0 |            
+            1 |
+                0 to 1
+        5 |            
+            10 |
+                5 to 10
+        -5 |            
+            7 |
+                -5 to 7
+
+    Min + Range Length:
+        The range contains all values between __Min Value__ and __Min Value + Range Length__. For instance, if __Min Value__ is `2` and __Range Length__ is `5`, the minimum and maximum limits of the range will be `2` and `7`, respectively.
+
+        Min Value ||
+            Range Length || 
+                Custom Range || 
+        0 |            
+            1 |
+                0 to 1
+        5 |            
+            10 |
+                5 to 15
+        -5 |            
+            7 |
+                -5 to 2
+
+    Middle ± Range Length:
+        The range contains all values between __Middle Value - Range Length / 2__ and __Middle Value + Range Length / 2__. For instance, if __Middle Value__ is `8` and __Range Length__ is `4`, the minimum and maximum limits of the range will be `6` and `10`, respectively.
+        
+        Middle Value ||
+            Range Length || 
+                Custom Range || 
+        0 |            
+            1 |
+                -0.5 to 0.5
+        5 |            
+            10 |
+                0 to 10
+        -5 |            
+            7 |
+                -8.5 to 1.5
+
+    Specific Values:
+        The adjustment value will be one of the discrete listed values. The probability of selecting each value is proportional to its __Weight__. __Pattern Type__ controls how the adjustment value is sampled for each element.
+         
+Constant Value:
+    #id: singlevalue
+    Sets the adjustment to this value for every element in the geometry.
+    
+Min Value:
+    #id: minvalue
+    Sets the minimum limit of the custom range. 
+    
+Max Value:
+    #id: maxvalue
+    Sets the maximum limit of the custom range. 
+    
+Middle Value:
+    #id: midvalue
+    This value lies in the center of the custom range. 
+    
+Range Length:
+    #id: rangevalue
+    Sets the length of the custom range; that is, the difference between the maximum and minimum of the range will be equal to the value of this parameter.
+    
+Value Distribution:
+    #id: distribinrange
+    Provides a way to control distribution of the generated adjustment values.
+
+    Uniform:
+        Generated adjustment values will be uniformly distributed within the custom range.
+
+        Elements are distributed in `-1` to `1` range using different pattern types:
+        
+        [Image:/images/sop/aaf_pattern_type.jpg]
+
+    Uniform with Remapping:
+        The generated value will be fed through the __Remap Ramp__ to produce the final adjustment value. You can use this option to shift the values or create gaps in the given range.
+
+        Elements are distributed in `-1` to `1` range using different pattern types, while shifting values towards the minimum limit of the range:
+        
+        [Image:/images/sop/aaf_remapping.jpg]
+
+    Uniform with Outliers:
+        Allows for a percentage of elements to extend beyond the given range. Use the outlier visualizer button next to __Outlier Attribute__ to see which elements are selected as outliers. It is possible to extend the range beyond the minimum and/or maximum limits, either by adding or multiplying the selected limits with __Outlier Range__. For example, when modifying a `life` attribute, you can set __Outlier Percent__ to `15` and __Outlier Range__ to `2`, forcing 15% of the points to live up to 2 seconds longer (in __Additive__ mode) or twice as long (in __Multiplicative__ mode).
+
+        Using outliers to extend both minimum and maximum range limit:
+        
+        [Image:/images/sop/aaf_use_outliers.jpg] 
+
+        NOTE:
+            It is possible to achieve similar value manipulation by using __Uniform with Remapping__. However, __Uniform with Outliers__ lets you to precisely control the proportion of points that fall outside the proper range.
+
+Remap Ramp:
+    #id: remapramp    
+    The intermediate uniformly-distributed value will be fed through this ramp to obtain the adjustment value. Vertical axis of this ramp spans the custom range.
+    
+Outlier Percent:
+    #id: outlierpercent
+    Controls the number of outliers. Value of `15` means that the adjustment value for 15% of all elements will fall outside the original range.
+    
+Outlier Attribute:
+    #id: outlierattrib
+    Integer attribute to store whether an element is outlier (indicated by `1`) or not (signaled with `0`).
+    
+Outlier Range:
+    #id: outlierrange
+    Controls how much the outlier range extends beyond the original. You can extend the maximum range, minimum range, or both either by multiplication or addition.
+   
+    Additive:
+        __Outlier Range__ will be added to the maximum and/or minimum of the original range.
+
+        Elements are distributed in `-2` to `2` range with __Outlier Range__ set to `3`:
+        
+        [Image:/images/sop/aaf_outlier_additive.jpg] 
+
+
+    Multiplicative:
+        __Outlier Range__ will multiply the maximum and/or minimum of the original range.
+
+        Elements are distributed in `-2` to `2` range with __Outlier Range__ set to `3`:
+
+        [Image:/images/sop/aaf_outlier_additiveabove.jpg] 
+        
+    Below Min Value:
+        Only extend the minimum limit of the range.
+
+        Elements are distributed in `-2` to `2` range with __Outlier Range__ set to `3`:
+
+        [Image:/images/sop/aaf_outlier_additivebelow.jpg] 
+
+    Both:        
+        Extend both the minimum and maximum limit of the range.
+
+        Elements are distributed in `-2` to `2` range with __Outlier Range__ set to `3`:
+
+        [Image:/images/sop/aaf_outlier_additiveboth.jpg] 
+        
+Seed:
+    #id: outlierseed
+    Controls random selection of outliers. Change the value of the __Seed__ if the outlier selection is undesirable. 
+     
+Enable Stepping:
+    #id: enablestepping
+    If this checkbox is turned on, possible adjustment values will be quantized to the __Step Size__. For example, if the minimum and maximum of the range are `0.1` and `3`, and the __Step Size__ is set to `1`, then the possible adjustment values are `0.1, 1.1, 2.1`.
+
+    TIP:
+        To create a float type attribute `startframe` with values rounded to integer values, turn on this checkbox and set the __Step Size__ to 1.
+    
+Step Size:
+    #id: stepsize
+    Controls the spacing between the generated adjustment values.
+    
+    [Image:/images/sop/aaf_stepping.jpg]
+
+Number of Values:
+    #id: nvalues
+    Controls the number of sets of possible adjustment values. Each set can be a single value or a list of numbers. Probability of selecting each adjustment from each set is proportional to its __Weight__.
+
+Value:
+    #id: value#
+    Sets an exact adjustment value.
+    
+Value Type:
+    #id: valuetype#
+    In __Constant__ mode, the set will only contain the __Value__. In __List of Values__ mode, __Value List__ defines the set of values.
+    
+Weight:
+    #id: weight#
+    Samples the given adjustment value with the specified weight. Values with lower __Weight__ will be selected less frequently. When all weights are the same, each adjustment value has the same probability.
+
+Value List:
+    #id: values#
+    Sets adjustment values by a list of independent range sequences or numbers. The listings can be separated by whitespace, commas and semi-colons. Use the syntax `min-max:stepsize`, which expands to values between `min` and `max`, separated by `stepsize`. When `stepsize` is not provided, the default value of  `1` is used.  
+
+    NOTE:
+        Each expanded values will be assigned the same __Weight__.
+
+    Value List ||
+        Expanded Values || 
+
+    5 |            
+        5.0 
+
+    3;5 7 |            
+        3.0, 5.0, 7.0
+
+    1-3 |        
+        1.0, 2.0, 3.0
+    
+    0-1:0.25 |
+        0.0, 0.25, 0.5, 0.75, 1.0
+
+    0-1:0.25 5; 8-12:2 |
+        0.0, 0.25, 0.5, 0.75, 1.0, 5.0, 8.0, 10.0, 12.0
+
+Adjustment Attribute:
+    #id: adjustmentattrib
+    Specifies the attribute storing the adjustment value to use. The attribute value can be pre-scaled (__Scale Value__), pre-offset (__Offset Value__) or both (__Apply Both__) before it is combined with the incoming attribute value.
+
+Scale: 
+    #id: adjustmentattribscale
+    Scales the adjustment value before it is combined with the incoming attribute value.
+
+Offset: 
+    #id: adjustmentattriboffset
+    Offsets the adjustment value before it is combined with the incoming attribute value.
+
+~~ Random ~~
+    #id: linkrandom
+
+    Randomization By:
+        #id: randmethod
+        Specifies how the pseudo-random number generator is seeded for each element to produce the adjustment value. __Element Number__ will use the point, primitive, or vertex number depending on __Attribute Class__. Topology changes on the input geometry can shift element numbers, causing different adjustment values to be used. __Custom Attribute__ lets you provide an integer attribute to make sure the random value is not dependent on element order.
+    
+        TIP:
+            In case of a particle simulation, use `id` attribute to apply the same random value to the particles throughout their lifetime. You can also use __Custom Attribute__ to apply the same random value to multiple elements.
+     
+    Custom Attribute:
+        #id: randattrib
+        The attribute to use for seeding random number generation.
+        
+    Seed:
+        #id: randomseed    
+    
+        All generated values depend randomly on this value. Choose a different value if the current seed produces undesirable samples. 
+
+~~ Noise Pattern ~~
+    #id: linknoise
+
+    :include /nodes/vop/unifiednoise#basis:
+     
+    :include attribnoise#locationattrib:
+
+    :include attribnoise#elementsize:
+
+    :include attribnoise#elementscale:
+
+    :include attribnoise#offset:
+
+    :include attribnoise#offsetv:
+
+    :include attribnoise#usenoiseexpression:
+
+    :include attribnoise#linkanimation:
+
+    :include attribnoise#linkfractal:
+
+    :include attribnoise#linkwarping:
+
+~~ Post-Process ~~
+
+Enable Post-Process:
+    #id: enable_postprocess
+    Displays a set of controls to further fine tune the output attribute value. All post-process modifications will take place after adjustment is applied to the attribute, unless set otherwise.
+
+Minimum:
+    #id: clampminvalue
+    If this checkbox is turned on, output attribute values are clamped to the specified __Minimum__.
+    
+Maximum:
+    #id: clampmaxvalue
+    If this checkbox is turned on, output attribute values are clamped to the specified __Maximum__.
+
+~~ Attribute Properties ~~
+    #id: linkattribproperties
+ 
+    Default Value:
+        #id: default
+        If this checkbox is turned on, it overwrites the default value property for the target attribute. Merging the output of this node with another geometry that is missing the attribute guarantees that new values will be initialized to this __Default Value__.
+       
+@related
+
+- [Attribute Adjust Color|Node:sop/attribadjustcolor]
+- [Attribute Adjust Integer|Node:sop/attribadjustinteger]
+- [Attribute Adjust Vector|Node:sop/attribadjustvector]
+- [Attribute Noise|Node:sop/attribnoise]

@@ -1,0 +1,271 @@
+#type: node
+#context: sop
+#namespace: apex
+#internal: apexscript
+#icon: SOP/apex-script
+#tags: apex
+#since: 20.5
+
+= APEX Script =
+
+"""Executes code snippets written with the APEX Script syntax."""
+
+This node executes code snippets written in the [APEX Script syntax|/character/kinefx/apexscriptlanguage], and creates an APEX graph that represents the snippet. The resulting graph can be executed using the [APEX Invoke Graph SOP|Node:sop/apex--invokegraph]. The graph can also be used in combination with other graph operations, allowing for procedural graph modifications and workflows before it is executed. 
+
+@parameters
+
+View Log [Icon:BUTTONS/debug]:
+    #id: viewlog
+    Opens the [log viewer|/character/kinefx/apexscriptlanguage#logging]. 
+
+Clear Setup Parms [Icon:BUTTONS/clear]:
+    #id: resetparms
+    Clears all the numerical and string spare parameters used as input parameters for the snippet. 
+
+Reload Setup Parms [Icon:BUTTONS/reload]:
+    Adds or updates the numerical and string spare parameters used by the snippet. Inputs to the snippet can be defined using the [BindInput()|/character/kinefx/apexscriptlanguage#simpleexample] function in the snippet.
+
+Snippet:
+    #id: snippet
+    The APEX Script snippet to execute. 
+
+~~~ Script ~~~
+    #id: folder0
+
+    Inspect Line:
+        #id: highlightlines
+        When turned on, the specified line of code in the __Snippet__ is colored red. This helps with debugging.
+
+    <!--
+    Debug:
+        #id: debug
+        When turned on, prints out the underlying Python ast module syntax structure of the snippet. 
+    -->
+
+    Show Traceback:
+        #id: traceback
+        When turned on, shows all the error messages with a full traceback. 
+
+~~~ Decompile ~~~
+    #id: folder1
+
+    Convert To Snippet:
+        #id: converttosnippet
+        Converts the pre-shipped component script or graph input (in the second input of this node) to an APEX Script snippet. The functionality of the APEX Script snippet and the input graph are exactly the same.
+
+    Keep Node Positions:
+        #id: decompileposition
+        When turned on, adds the position metadata of all the nodes from the input graph to the decompiled APEX Script snippet. This generates considerably more lines of code. 
+
+    Keep Node Color:
+        #id: decompilecolor
+        When turned on, adds the color metadata of all the nodes from the input graph to the decompiled APEX Script snippet. This generates considerably more lines of code. 
+
+    Keep Node Names:
+        #id: decompilename
+        When turned on, keeps the [special function argument|/character/kinefx/apexscriptfunctions#specialargs] `__name` in the decompiled code.
+
+~~~ Subgraphs ~~~
+    When turned on, the extra __Subgraphs__ snippet section is used. 
+
+    Geometry File:
+        #id: subgraphlibfile
+        The location to save the subgraphs defined in the __Subgraphs__ snippet. 
+
+    Save Subgraphs:
+        #id: savesubgraphs
+        Saves or updates all the functions decorated with the `@subgraph` [decorator|/character/kinefx/apexscriptfunctions#decorators] to a subgraph library located at the path specified in the __Geometry File__ parameter. Once saved, the subgraphs are available as global functions in any other APEX Script SOP, or as a subgraph in the APEX network view. 
+
+    Clear Existing Library:
+        #id: clearexisting
+        When turned on, all the existing functions in a library are removed and replaced with the currently defined subgraph/global functions.
+
+    Export Snippet:
+        #id: exportsubgraphsnippet
+        When turned on, saves the snippet for the subgraph.
+
+    Load as Snippet:
+        #id: loadsubgraphsnippet
+        Loads the source snippet for the subgraph.
+
+    Subgraphs:
+        An APEX Script snippet that allows you to store functions decorated with `@subgraph`. The function is stored to disk as a subgraph, and can be used in any other node like a regular function (it acts like a global function).
+        
+~~~ Header ~~~
+    #id: folder2
+    When turned on, a header and footer is added to the snippet. Headers and footers are predefined code snippets that are inserted before and after the current snippet, and are executed together with the snippet. The header and footer help to standardize common operations such as converting a geometry input to a graph and then back into a geometry, and fetching a rig graph from a character folder structure. 
+
+    Template:
+        #id: headertemplate
+        The header template to use for the current snippet.
+
+        Basic: 
+            Adds an empty template. 
+
+        Graph: 
+            Converts a geometry that is bound to one of the graph inputs to a graph (in the header), and rewrites the graph back to geometry (in the footer). 
+
+        Component: 
+            Fetches the rig graph from a packed character geometry (in the header), and updates the packed character geometry with the graph at the footer. 
+
+        Custom: 
+            Allows the user to edit the header and footer. 
+
+    Add Version:
+        #id: addversion
+        When turned on, adds the Houdini version to the header, which sets the version of APEX functions to use. This allows for backward compatibility in case new versions of functions with different arguments are added. See [special functions|/character/kinefx/apexscriptfunctions#specialfunctions] for more information.
+
+    Application Version:
+        #id: applicationversion
+        The Houdini version of the APEX functions to use.
+
+    Show:
+        #id: showheader
+        When turned on, shows the header and footer.
+
+    Edit:
+        #id: editheader
+        When turned on, allows the header and footer to be manually edited. 
+
+~~~ File ~~~
+
+    File Type:
+        #id: filetype
+        Defines the format used to store the snippet. 
+
+        Graph: 
+            Stores or loads the snippet as a graph, with the snippet text stored as a detail property.
+
+        Text: 
+            Stores or loads the snippet from a text file. 
+
+    Graph File:
+        #id: graphfile
+        When __File Type__ is set to __Graph__, this is the location to load or store the snippet as a graph.
+
+    Load As Snippet:
+        #id: sourceassnippet
+        When __File Type__ is set to __Graph__, this loads the __Graph File__ and interprets it as a snippet. If the graph was created with APEX Script, the snippet is fetched from the geometry's detail property.
+
+    Save Graph:
+        #id: savegraph
+        When __File Type__ is set to __Graph__, this stores the current snippet as a graph, with the snippet text stored as a detail property. 
+
+    Text File:
+        #id: textfile
+        When __File Type__ is set to __Text__, this is the location to load or store the snippet as text.
+
+    Save Text:
+        #id: savetext
+        When __File Type__ is set to __Text__, this saves the current snippet to the specified __Text File__.
+
+    Save Parm Interface:
+        #id: saveparminterface
+        When turned on, saves the parameter interface to the specified __Text File__.
+    <!--
+    Save Header:
+        #id: saveheader
+        When turned on, 
+    
+    Load Text:
+        #id: loadsnippet
+        When __File Type__ is set to __Text__, this loads the current text to the __Snippet__ parameter.
+    -->
+    Load Parm Interface:
+        #id: loadparminterface
+        When turned on, loads the parameter interface from the specified __Text File__.
+    <!--
+    Load Header:
+        #id: loadheader
+        When turned on, 
+    -->
+~~~ Invocation ~~~
+
+    ~~~ Input Bindings ~~~
+        #id: inputbindings
+
+        Dictionary To Bind:
+            #id: dictattrib
+            When turned on, sets the input graph parameters from the specified dictionary attribute connected to this SOP's Invoke Input.
+
+        Bind To Geometry Parameter:
+            #id: apexgeoparm
+            When turned on, sets the specified geometry parameter on the graph from the geometry connected to this SOP's Invoke Input.
+
+        Bind Named Primitives as Inputs:
+            #id:  bindnamedprims
+            When turned on, attempts to set the geometry parameters on the graph from packed primitives on the geometry connected to this SOP's Invoke Input, matching parameter names to the `s@name` primitive attribute.
+
+    ~~~ Output Dictionary Bindings ~~~
+        #id: dictbindings
+
+        Apex Outputs Group:
+            #id: apexoutputgroup
+            The name of an `output` node in this SOP's Invoke Input. All of the output ports on the `output` node are included in the dictionary written to the output geometry.
+
+        Output Attrib:
+            #id: outputattrib
+            The name of the dictionary attribute to create on the output geometry.
+
+    Do Bind Output Geometry:
+        #id: bindoutputgeo
+        When turned on, copies the geometry in __Bind Output Geometry__ to the Invoked output.
+
+    Bind Output Geometry:
+        #id: apexgeooutput
+        The geometry on the specified output port to copy to the Invoked output.
+    
+    Force Reload Graph:
+        #id: forcereloadgraph
+        When turned on, reloads and recompiles the graph from this SOP's Invoke Input.
+
+        NOTE:
+            This option is useful for debugging, but should not be used in production scenes, as performance will be severely impacted.
+
+    Enable Partial Evaluation:
+        #id: partialeval
+        When turned on, provides partial evaluation optimizations on the graph by only executing the portions of the graph that:
+
+        * Depend on input parameters that have changed.
+
+            _and_
+
+        * Contribute to the outputs requested by this node.
+
+        When turned off, the evaluation assumes that all input parameters have changed, and does not check the propogation of all the individual parameters through the graph. In some cases, this can actually lead to a performance improvement, especially when there are a large number of animated input parameters, as APEX will skip checking the propagation of the large number of changed graph inputs.
+
+        NOTE:
+            If there are multiple parameters in a dictionary (multiple entries in an [Attribute Adjust Dictionary SOP|Node:sop/attribadjustdict]) that are connected to this node, but only one of the parameters is changed, APEX still executes the portions of the graph that are connected to _all_ the parameters in the dictionary. To avoid this, create separate Attribute Adjust Dictionary SOPs for different sets of parameters to isolate the graph evaluation to specific groups of parameters.
+
+~~~ Visualizer ~~~
+
+    Show:
+        #id: showgraph
+        Specifies the graph to show in the APEX network view. 
+
+        Component Script: 
+            The APEX Script snippet represented as a graph.
+
+        Output 1: 
+            The result of the execution of the APEX Script snippet. 
+
+@inputs
+
+Invoke Input:
+    The source data used for setting the APEX Script input parameters.
+
+@outputs
+
+Invoked:
+    The result of the APEX Script invocation. These are the results fetched from the graph, specified in __Output Dictionary Bindings__ and __Bind Output Geometry__. 
+
+APEX Script Graph:
+    The APEX graph that represents the APEX Script snippet. 
+
+@related
+- [APEX graph basics|/character/kinefx/apexgraphbasics]
+- [APEX Script basics|/character/kinefx/apexscriptbasics]
+- [APEX Script special function arguments|/character/kinefx/apexscriptfunctions#specialargs]
+- [APEX Script language reference|/character/kinefx/apexscriptlanguage]
+- [Node:sop/apex--editgraph]
+- [Node:sop/apex--invokegraph]

@@ -1,0 +1,190 @@
+= Explore Variants =
+#type: node
+#context: lop
+#internal: explorevariants
+#icon: LOP/explorevariants
+#group: variants
+#since: 18.5
+
+"""Visualize, set, or extract variants on primitives."""
+
+
+== Overview ==
+
+USD allows primitives to have _variants_: separate, named groups of properties you can switch between. This is often used to switch between different geometry representations of a prim. For example, a `Lamp` prim might contain variants representing different sizes and styles of lamp, allowing the layout artist to choose one appropriate to the scene.
+
+The node provides some convenient tools to manage variants:
+
+* Show all the geometry variants on a prim side-by-side in the viewer.
+
+    [Image:/images/nodes/lop/explore_variants_visualize.jpg]
+
+* Set the active variant in different variant sets on the selected prim(s).
+
+* Duplicate the variant geometry from the selected prim(s) into new prims.
+
+:video:
+    #src: /videos/explore_variants.mp4
+
+
+== How to ==
+
+:task: Set up an Explore Variants node:
+
+    # Append an Explore Variants node to your network.
+
+    # In the __Source Prims__ parameter, enter the path(s) of the prim(s) you want to visualize.
+
+        You can click the [Smallicon:BUTTONS/reselect] __Reselect__ button next to the textbox to choose the prims, or you can drag prims from the Scene Graph Tree pane into the textbox.
+
+    Now you can follow the steps below to use the node to show, set, or duplicate variants.
+
+:task: Display available variants on a prim or prims in the viewer:
+
+    # Set up the Explore Variants node (see above).
+
+    # In the parameter editor, set the __Mode__ to __Explore Variants__.
+
+    # Use the __Layout__ parameter to control the major direction of the grid of variants. Use the __Spacing__ parameter to space them out so you can see they don't overlap.
+
+        [Image:/images/nodes/lop/explore_variants_visualize.jpg]
+
+:task: Set the active variants in different variant sets on a prim or prims:
+    
+    # Set up the Explore Variants node (see above).
+
+    # In the parameter editor, set the __Mode__ to __Set Variants__.
+
+    # Click the [Smallicon:BUTTONS/reselect] __Reselect__ button next to the __Variant Selection__ parameter.
+
+    # The node switches to __Explore__ mode. While in this mode, you can use the __Layout__ parameter to control the major direction of the grid of variants. Use the __Spacing__ parameter to space them out so you can see they don't overlap.
+
+    # In the viewer, select one or more variants (for polygonal geometry, you can just pick a face or faces, the node will figure it out), then press ((Enter)).
+
+        The node will return to __Set Variants__ mode and fill in paths representing the selected variants in the __Variant Selection__ parameter. These are not the paths of "real" prims in the scene (they refer to temporary prims created in the operation of this node), they are simply there to record which variants you picked.
+
+        The node will author opinions on the selected prims, making the variants you chose active.
+
+:task: Duplicate variant geometry into new prims:
+
+    # Set up the Explore Variants node (see above).
+
+    # In the parameter editor, set the __Mode__ to __Duplicate Variants__.
+
+    # Set __Destination Prim__ to the _destination prim_ under which this node will create the duplicates.
+
+    # Click the [Smallicon:BUTTONS/reselect] __Reselect__ button next to the __Variant Selection__ parameter.
+
+    # The node switches to __Explore__ mode. While in this mode, you can use the __Layout__ parameter to control the major direction of the grid of variants. Use the __Spacing__ parameter to space them out so you can see they don't overlap.
+
+    # In the viewer, select one or more variants (for polygonal geometry, you can just pick a face or faces, the node will figure it out), then press ((Enter)).
+
+        The node will return to __Duplicate Variants__ mode and fill in paths representing the selected variants in the __Variant Selection__ parameter. These are not the paths of "real" prims in the scene (they refer to temporary prims created in the operation of this node), they are simply there to record which variants you picked.
+
+        The node will create new prims for each chosen geometry prim at a generated path like this:
+
+        `<<destination_path>>/<<source_prim>>/<<variantset>>_<<variant>>/<<geo_prim>>`
+
+
+TIP:
+    If you only want to display certain variant sets, or certain variants, you can enter names/patterns in the __Variant Set Filter__ and __Variant Filter__ parameters.
+
+
+== Tips and notes ==
+
+* USD prims can have multiple _variant sets_ containing different variants. For example, you could have a `model` variant set with different geometry, and a `paint` variant set with different paint jobs. This node shows the variants in all variant sets across all selected prims.
+
+* When this node is active in the viewer (select the node and press ((Enter)) in the viewer to switch to the [Icon:TOOLS/handles] Handles tool), you can press ((RMB)) to open a context menu that lets you switch between the modes.
+
+* This node can be used to generate a prototype-per-variant for the [Instancer|Node:lop/instancer] LOP. When you connect this node to the Instancer's second input, you need to turn _off_ __Only Copy Specified Prototype Prims__ to specify the prototypes.
+
+
+@parameters
+
+~~~ Input ~~~
+
+Source Prims:
+    A space-separated list of prims to visualize, set the variant on, or copy variants from, depending on the __Mode__.
+
+Nested Variants:
+    Recurse through all variant combinations to find variants that might only be available when certain variant sets and variants are set.
+
+Include Variant Sets with No Selection:
+    Include variants with no name.
+
+Variant Set Filter:
+    Specify a subset of the variant sets to explore as a space separated list. Wildcards are supported.
+
+Variant Selection Filter:
+    Specify a subset of the variants to explore as a space separated list. Wildcards are supported.
+
+~~~ Output ~~~
+
+Mode:
+    Duplicate Variants:
+        Creates new primitives of the selected variants with the specified variant and variant set, under the __Destination Prim__.
+
+    Explore Variants:
+        Displays all available variants under the specified primitives.
+
+    Set Variants:
+        Sets the variant and variant set for the specified primitives.
+
+Destination Prim:
+    When __Mode__ is __Duplicate Variants__, this is the _destination_ path under which the node creates duplicated prims. By default, the node's name is being used (`/$OS`).
+
+Flatten Hierarchy:
+    Copy all variant primitives directly under the __Destination Prim__ path.
+
+Create References:
+    Rather than creating copies of all the variant primitives data, creates references to the original explored prim(s).
+
+Flatten Input Layers:
+    When __Create References__ is disabled, the Sdf.CopySpec method requires all opinions relating to the explored primitives' to live on a single layer. This ensures the input layers are flattened before copying the variant data. 
+
+Include Input Stage:
+    When disabled, copies/references all variants into an empty stage to simplify instancing variants.
+
+Variant Selection:
+    When __Mode__ is __Explore Variants__ or __Set Variants__, select the variants to duplicate or set, from the variants created.
+
+    NOTE:
+        When setting variants, if multiple variants are selected for a single primitive, the last selected variant will be used.
+
+~~~ Layout ~~~
+
+This section is only visible with __Mode__ set to __Duplicate Variants__ or __Explore Variants__.
+
+Layout:
+    At Origin:
+        Creates the duplicated variants, centered at the world origin.
+
+    Stacked (XY):
+        Creates/displays the variants in a vertical grid, along the XY plane with 1 row per primitive, with its bottom left corner at the world origin.
+
+    Side by Side (XZ):
+        Creates/displays the variants in a horizontal grid, along the XZ plane with 1 row per primitive, with its bottom left corner at the world origin.
+
+Use Bounds:
+    When enabled, uses each variants bounds to avoid overlaps when created/displayed in a grid.
+
+Spacing:
+    Adds spacing between variants created/displayed in a grid.
+
+Use Extents Hint:
+    When __Use Bounds__ is enabled, use primitive extent hints for bounding box instead of computing them. 
+
+Justify:
+    None:
+        Space out the variants visually using their actual pivot points.
+
+    Center:
+        Space out the variants based on the centroids of the models.
+
+    Y Min:
+        Space out the variants based on their bottoms (minimum Y coordinate)
+
+@related
+
+::[Node:lop/addvariant]
+::[Node:lop/setvariant]

@@ -1,0 +1,176 @@
+= Karma Cryptomatte =
+#type: node
+#context: lop
+#internal: karmacryptomatte
+#icon: LOP/karmacryptomatte
+#tags: rendering,karma
+#since: 19.5
+
+"""Setup Cryptomatte AOVs for Karma."""
+
+== Overview == (overview)
+
+:compare_images:
+    #image2: /images/nodes/lop/karmacryptomatte_beauty.jpg
+    #image1: /images/nodes/lop/karmacryptomatte_kind_paths.jpg
+
+Karma supports [Cryptomatte|Wp:Cryptomatte], and this node simplifies setting up Cryptomatte IDs when rendering with Karma. Karma has built-in support for generating IDs from materials and primitives. Users can also specify [primvars|/solaris/glossary#attrs] to use as Cryptomatte IDs. These primvars must be integers or strings, and have constant or uniform [interpolation|/solaris/glossary#interp]. This node also takes care of generating useful primvars based on [Kind|/solaris/glossary#kind].
+
+NOTE:
+    Third-party renderers are responsible for implementing Cryptomatte support in their Hydra render delegates.
+
+=== Instances ===
+
+Cryptomatte IDs involving instances usually behave as expected. Point instancers and native instances are very different in USD, though they look the same to Karma after passing through Hydra. Just as instances in USD share data, Cryptomatte IDs will also be shared if they are based on instanced data. 
+
+Here is a comparison render. Asset references that includes shaders will result in different Material ID for each reference of the asset (left). Instanceable references of that asset will instead share Material IDs (right). 
+
+:compare_images:
+    #image2: /images/nodes/lop/karmacryptomatte_materials.jpg
+    #image1: /images/nodes/lop/karmacryptomatte_materials_instances.jpg
+
+== Tips == (tips)
+
+* In its default mode, wire this node upstream of a [Karma Render Settings LOP|Node:lop/karmarendersettings], and the Karma LOP automatically includes the Cryptomatte render vars into the render product.
+
+* When creating new render products for Cryptomatte passes, add this node downstream of a Karma Render Settings LOP, to add the render product to the given render settings.
+
+* When specifying custom primvars, the _primvars:_ prefix does not need to be included. Custom primvars can be name-spaced like `foo:bar`
+
+* Any constant or uniform primvar, that is an integer or string type, can be used to generate primvar-driven Cryptomatte passes.
+
+* Tagging GeomSubsets is best accomplished via Material IDs, as face-group material assignments is the reason GeomSubsets exist in USD.
+
+* Cryptomatte render vars ending with numbers can cause problems in some compositing applications. This node tries to warn about these situations.
+
+* This node can be connected by itself to the second input on the Karma Render Settings, and most Cryptomattes will work. However the *Kind IDs* require the main stage, as it authors both the Cryptomatte vars and specific primvars to prims on the stage.
+
+* The Cryptomatte plugins for some compositing applications may only support the pre-2013 EXR format. Adding `--exrmode 0` to your husk command will use this legacy version of EXR.
+
+@parameters
+
+~~~ Render Product ~~~
+
+Mode:
+    Add to Existing Render Product:
+        Adds the Cryptomatte passes to an existing `Render Product's` image. If the specified render product doesn't exist, the `Render Vars` are still created.
+
+    Create Render Product:
+        Generates a new `Render Product`, for writing the Cryptomatte passes to a separate file. If the specified `Render Settings` primitive doesn't exist, the product/vars are still created
+
+    Create Render Product for Each ID:
+        Generates a new `Render Var` and `Render Product` for each Cryptomatte ID, for writing the Cryptomatte passes to separate files. If the specified `Render Settings` primitive doesn't exist, the product/vars are still created
+
+Product Primitives:
+    The render creates this node will add the Cryptomatte render vars from this node. If the product doesn't exist, will do nothing.
+
+Primitive Path:
+    Location in the Scene Graph Tree for the new Cryptomatte Render Product.
+
+Render Settings:
+    The `Render Settings` primitive to which the new Cryptomatte Render Product is added.
+
+Output Picture:
+    Location for rendered images will be rendered to disk, when in __Create Render Product__ mode.
+
+    In __Create Render Product for Each ID__ mode, each Cryptomatte ID specifies its own image path.
+
+~~~ Meta Data ~~~
+
+    Artist:
+        Name of the artist.
+
+    Comment:
+        Any comments to add.
+
+    Hostname:
+        Name of the computer used.
+
+    EXR Compression:
+        Type of EXR compression for the Cryptomatte passes.
+
+~~~ Cryptomatte ID ~~~
+
+The various inputs that can be used to generate Cryptomatte passes.
+
+
+~~~ Render Options ~~~
+
+    NOTE:
+        This parameter set configures the `Render Vars` created for the Cryptomatte passes. It is common to all Cryptomatte IDs and therefore only explained _once_.
+
+    TIP:
+        Also see the [Render Var LOP|Node:lop/rendervar] for more info.
+
+    Pixel Filter:
+        #contentfrom: rendervar#karma:plane:filter
+
+    Max Overlap:
+        Maximum number of IDs that can be stored in a single pixel. A value of `6` is recommended.
+
+    :include rendervar#multiSampled:
+
+    Sidecar File:
+        Optional manifest external file. It will be saved into same directory as the render product. If this path is unspecified, the manifest will be embedded into render product as metadata.
+
+~~~ Primitives ~~~
+
+    Primitive:
+        Individual geometry primitives on the stage (i.e. `gprims`).
+
+        :fig: [Image:/images/nodes/lop/karmacryptomatte_prims.jpg]
+
+    Name:
+        Name of the RenderVar prim for this Cryptomatte pass.
+
+~~~ Materials ~~~
+
+    Material:
+        Each material on the stage.
+
+        :fig: [Image:/images/nodes/lop/karmacryptomatte_materials.jpg]
+
+    Name:
+        Name of the RenderVar prim for this Cryptomatte pass.
+
+~~~ Kind ~~~
+
+    Vars:
+        The number of Kind-related Cryptomatte passes.
+
+    Kind:
+        Primitives that use the [Kind|/solaris/glossary#kind] metadata are added.
+
+    Match By:
+        Choose how to group primitives that match the given kind.
+
+        Prim Path:
+            Individual primitives of the given kind.
+
+            :fig: [Image:/images/nodes/lop/karmacryptomatte_kind_paths.jpg]
+
+        AssetInfo:
+            AssetInfo is special metadata, useful for identifying prims referencing the same asset definition.
+
+            :fig: [Image:/images/nodes/lop/karmacryptomatte_kind_assetinfo.jpg]
+
+    Strict Model Hierarchy:
+        Enabling this will only match __Kinds__ that follow correct model hierarchy. This generally means any prims with component-based kind only have ancestors of Group or Assembly-based kinds.
+
+    Name:
+        Name of the RenderVar prim for this Cryptomatte pass.
+
+~~~ Primvar ~~~
+
+    Primvar (String/Int):
+        Use custom string or integer primvars to generate Cryptomatte IDs.
+
+        :fig: [Image:/images/nodes/lop/karmacryptomatte_primvars.jpg]
+
+    Name:
+        Name of the RenderVar prim for this Cryptomatte pass.
+
+@related
+
+- [Node:cop2/cryptomatte]
+- [/solaris/support/aovs]

@@ -1,0 +1,247 @@
+#type:     node
+#context:  sop
+#internal: otisconfiguremuscleandtissue
+#icon:     SOP/otisconfiguremuscleandtissue
+#since:    21.0
+
+= Otis Muscle and Tissue Configure =
+
+"""Creates Muscle & Tissue constraints compatible the Otis Solver SOP."""
+
+This node merges Muscle, Tissue and bone geometries into a combined simulation geometry that the [Otis Solver SOP|Node:sop/otissolver] uses as input to muscle and tissue simulation. Constraints are created based on the attributes on the incoming geometries, and are passed to the solver via the second output.
+
+
+@parameters
+
+Reference Frame:
+    #id: refframe
+    A reference frame that all inputs are shifted to while creating constraints. This allows the constraints to be created & computed only once during a simulation.
+
+Rest Blend:
+    #id: restblend
+
+    Blends in any effects that would change the rest state of the simulation, like muscle flexing effects caused by the `muscletension` attribute.
+
+    This is typically used to fade in these effects during the first few frames of simulation, reducing any popping which may cause collision detection to fail or simply excessive jiggling which would take a while to settle. To do this set a keyframe on this parameter at the start of the simulation and set the value to 0. Set a keyframe with a value of 1 a few frames later.
+
+== Muscles ==
+
+Simulate:
+    #id: muscles_simulate
+    When enabled, this sets up muscle geometry for simulation. If tissue is connected as well, muscles and tissue will both be simulated at once, reacting to one another.
+
+Enable Muscle End Constraints:
+    #id: muscleends_enable
+
+    Enables muscle end constraints. These attach muscle ends to the nearest bone. This would typically be enabled, disabling is usually only advisable for debugging purposes.
+
+Muscle End Mask Threshold:
+    #id: muscleends_threshold
+
+    Only create end constraints for points with a `muscleendmask` values above this threshold.
+
+Muscle Ends Mode:
+    #id: muscleends_mode
+
+    Determines the type of target the Muscle Ends constraint will constrain the Muscle Ends to.
+
+    Constrain to Input Animation:
+        Constrains to input animation. This requires that muscle points (at least those with `muscleendmask` above the configured threshold) be moving with bone geometry.
+
+    Constrain to Nearest Bone:
+        Constrains each muscle end point (points with `muscleendmask` values above the configured threshold) to the nearest point on any bone. With this option, muscle geometry can be left at rest (must not be animated) on the input.
+        
+    
+Enable Muscle Glue Constraints:
+    #id: muscleglue_enable
+    
+    Enables muscle-to-muscle glue constraints.
+    
+== Tissue ==
+
+Fascia Collisions:
+    #id: tissue_fasciacollisions
+    
+    Enables fascia to muscle & bone collisions. With this enabled, muscles & bones collide with the outer surface of fascia geometry. Disabling this might improve reliability in difficult scenarious with a lot of pressure on collisions. You should still see most of the wanted effects of fascia, like to coherent muscle motion, thanks to muscle to tissue constraints.
+    
+Enable Rigid Group:
+    #id: tissuerigidpoints_enable
+    Enables rigid points that follow the input animation.
+    
+Rigid Points Group:
+    #id: tissuerigidpoints_group
+
+    Tissue points in this group will rigidly follow the input bone animation. To use a subset of bones to drive animation, use the __Bone Group__ parameter.
+    
+Rigid Points Mode:
+    #id: tissuerigidpoints_mode
+
+    Determines the type of target the points in the Rigid Group be constrained to.
+    
+    Constrain to Input Animation:
+        Constrains points in the Rigid Group to their input animation.
+
+    Constrain to Nearest Bone:
+        Deforms points in the Rigid Group with the nearest bone geometry. With this option, tissue geometry can be left at rest (must not be animated) on the input.
+    
+Enable Tissue to Bone Constraints:
+    #id: tissuetobones_enable
+    
+    Enables tissue to bone constraints, i.e. constraints that cause tissue to move with bone animation. This is usually required for reasonable simulation results. The toggle serves as a debugging tool.
+    
+Bone Group:
+    #id: tissuetobones_bonegroup
+    
+    Bones in this group will drive muscle & tissue animation when "Constrain to Nearest Bone" options are used for Rigid Points Mode or Muscle Ends Mode.
+    
+Enable Tissue to Muscle Constraints:
+    #id: tissuetomuscle_enable
+    
+    Toggles the creation of tissue to muscle constraints. These are typically needed for good simulation results. The toggle exists as a debugging tool.
+    
+== Tetrahedron Quality Tresholds ==
+
+Use Quality Thresholds:
+    #id: tetquality_enable
+    
+    Enables quality thresholds for incoming tetrahedra. Constraints created from tetrahedra that fail to match the thresholds have their stiffness values set to 0 in an attempt to stabilize simulations.
+    
+Min Quality:
+    #id: tetquality_minquality
+
+    Uses the [FEM Quality SOP|Node:sop/femquality] to measure quality. Tetrahedra with quality below the threshold will not contribute to the simulation, potentially improving solver stability.
+    
+Min Volume Fraction:
+    #id: tetquality_volfraction
+    
+    Computes volume of each tetrahedron as a fraction of mean tet volume. Tets with a fraction below the threshold will not contribute to the simulation, potentially improving solver stability.
+    
+== T-Pose Attributes ==
+
+Muscle T-Pose Attribute:
+    #id: muscles_tposeattrib
+    
+    The position attribute on muscle geometry to use while building constraints.
+    
+Tissue T-Pose Attribute:
+    #id: tissue_tposeattrib
+    
+    The position attribute on tissue geometry to use while building constraints.
+    
+Bone T-Pose Attribute:
+    #id: tposeattrib
+    
+    The position attribute on bone geomtery to use while building constraints.
+    
+== Visualizations ==
+
+Always Show Visualizations:
+    #id: alwaysshowvis
+    
+    Always show the visualizations configured below, even when not entering the state of the node.
+    
+Show Bone Geometry:
+    #id: vis_bonegeo
+    
+    Display any bone geometry.
+    
+Show Muscle Geometry:
+    #id: vis_musclegeo
+    
+    Display any muscle geometry.
+    
+Show Tissue Geometry:
+    #id: vis_tissuegeo
+    
+    Display any tissue geometry.
+    
+Muscle End Constraints:
+    #id: vis_muscleendconstraints
+    
+    Show muscle end constraints when enabled.
+    
+Muscle Ends:
+    #id: vis_muscleendconstraintscolor
+    
+    The color of muscle end constraints.
+    
+Muscle Glue Constraints:
+    #id: vis_muscleglueconstraints
+    
+    Show muscle glue constraints when enabled.
+    
+Muscle Glue:
+    #id: vis_muscleglueconstraintscolor
+    
+    The color of muscle glue constraints.
+    
+Rigid Points:
+    #id: vis_rigidpoints
+    
+    Visualize rigid points when enabled.
+    
+Rigid Points:
+    #id: vis_rigidpointscolor
+    
+    The color of rigid points.
+    
+Tissue to Bone Constraints:
+    #id: vis_tissuetoboneconstraints
+    
+    Visualize tissue to bone constraints when enabled.
+    
+Tissue to Bone:
+    #id: vis_tissuetoboneconstraintscolor
+    
+    The color of tissue to bone constraints.
+    
+Tissue to Muscle Constraints:
+    #id: vis_tissuetomuscleconstraints
+    
+    Show Tissue to Muscle Constraints when enabled.
+    
+Tissue to Muscle:
+    #id: vis_tissuetomuscleconstraintscolor
+
+    The color of tissue to muscle constraints.
+    
+== Cleanup ==
+
+Clean Up Attributes:
+    #id: cleanupattribs
+    Delete any attributes not directly related to Otis simulation. You can specify additional attributes to keep using the __Keep Point Attributes__, __Keep Vertex Attributes__, __Keep Primitive Attributes__ and __Keep Detail Attributes__ parameters.
+
+Keep Point Attributes:
+    #id: keepptattribs
+    Additional point attributes to keep on the output geometry.
+
+Keep Vertex Attributes:
+    #id: keepvtxattribs
+    Additional vertex attributes to keep on the output geometry.
+
+Keep Primitive Attributes:
+    #id: keepprimattribs
+    Additional primitive attributes to keep on the output geometry.
+
+Keep Detail Attributes:
+    #id: keepdetailattribs
+    Additional detail attributes to keep on the output geometry.
+
+Clean Up Groups:
+    #id: cleanupgroups
+
+    Removes all groups not needed by the [Otis Solver SOP|Node:sop/otissolver].
+
+@outputs
+
+Otis Geometry:
+    The simulation-ready configured geometry, to be connected to the first input of the [Otis Solver SOP|Node:sop/otissolver].
+
+Constraint Geometry:
+    The simulation-ready constraint geometry, to be connected to the second input of the [Otis Solver SOP|Node:sop/otissolver].
+
+
+@related
+- [Otis Solver SOP|Node:sop/otissolver]
+- [Test Geometry: Otto Muscle and Tissue Simulation|/muscles/muscle_ottomuscletissuesim]
+- [Test Geometry: Otto Muscle Transfer|/muscles/muscle_muscletransfer]

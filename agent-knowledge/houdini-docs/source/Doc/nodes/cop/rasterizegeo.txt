@@ -1,0 +1,86 @@
+#type:     node
+#context:  cop
+#internal: rasterizegeo
+#icon:     COP/rasterizegeo
+
+= Rasterize Geometry =
+
+"""Rasterizes geometry onto a layer."""
+
+This node rasterizes geometry onto a layer. This also lets you rasterize arbitrary attributes. The incoming geometry must be polygons. This node does not work on packed geometry or volumes.
+
+NOTE:
+    A [Camera Import node|Node:/cop/cameraimport] can be plugged into the `camera_ref` input to rasterize from a specific camera. That camera metadata can be modified using the [Camera Properties COP|Node:/cop/cameraproperties].
+    If no `camera_ref` input is provided, the camera uses the resolution set on the COPnet and sits at the origin, looking down the negative z axis.
+
+TIP:
+    When camera metadata is plugged into the `camera_ref` input, the layer will be generated where the camera's focus plane is. You can transform the plane back to the origin using the [Match Camera COP|Node:/cop/matchcamera]. Plug the output of the Rasterize Geometry COP into the `source` input and leave the `camera_ref` input blank.
+
+TIP:
+    The [Rasterize Setup COP|Node:/cop/rasterizesetup] can be used to configure what space the rasterization happens in, which is useful if you want to work in UV space.
+
+@parameters
+
+Quick Setups:
+    #id: quicksetup
+    Add a geometry attribute to rasterize.
+
+    Add Alpha:
+
+        Rasterizes the alpha. This means that the layer will be white where the geometry exists and black where it does not.
+
+    Add Position:
+
+        Rasterizes the P attribute. This is the position of the geometry in world space.
+
+    Add Normal:
+
+        Rasterizes the N attribute. This attribute must exist on the input geometry.
+
+    Add UV:
+
+        Rasterizes the UV attribute. This attribute must exist on the input geometry.
+
+    Add Depth from Eye:
+
+        Rasterizes the depth from the camera. This is in Houdini units.
+
+Move to Origin:
+    #id: resetorig
+    Moves the output layers to canonical space.
+
+:include /nodes/cop/_parameter_descriptions#border/:
+        
+== Number of Attributes ==
+
+Output Type:
+    #id: outtype#
+    Specifies the output type for the rasterized attribute. To be rasterized, an attribute must either be an integer or a float of 4 or less components.
+
+
+Name:
+    #id: name#
+    Specifies the name of the attribute to rasterize. This must match the
+    attribute present on the geometry.
+
+    You can also use the following special tokens to generate layers from the
+    rasterization:
+    * `intrinsic:alpha` that stores which pixels hit the geometry
+    * `intrinsic:depth_ndc` depth to each fragment in [Vulkan|/ref/windows/mainprefs#3dview] device coordinate
+    space
+    * `intrinsic:depth_eye` for the world-space depth
+
+@inputs
+    camera_ref:
+        If you connect to this input, this is the camera metadata to use for the raster.
+
+    geometry:
+        The geometry to rasterize. This is usually the output of a [SOP Import COP|Node:/cop/sopimport].
+
+@outputs
+    output1:
+        The rasterized attributes.
+
+@related:
+- [Node:cop/rasterizesetup]
+- [Node:cop/rasterizelayer]
