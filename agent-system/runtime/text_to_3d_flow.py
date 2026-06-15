@@ -34,6 +34,7 @@ if str(TOOLS_DIR) not in sys.path:
 
 from model import model_api
 from rules import rules_manager
+from runtime import knowledge_retrieval
 from runtime import modeling_audit
 from runtime import trace_repair
 from runtime import visual_feedback
@@ -87,7 +88,49 @@ def load_model_config(config_name: str) -> dict[str, Any]:
     return data
 
 
-def _build_messages(prompt: str, rules_text: str) -> list[dict[str, str]]:
+def _offline_execution_context(task_name: str) -> dict[str, Any]:
+    execution_dir = ROOT / "agent-execution"
+    project_dir = execution_dir / f"project_{task_name}"
+    stamp = datetime.now().strftime("%Y%m%dT%H%M%S")
+    run_dir = project_dir / "sessions" / f"session_{stamp}"
+    suffix = 1
+    while run_dir.exists():
+        suffix += 1
+        run_dir = project_dir / "sessions" / f"session_{stamp}_{suffix}"
+    outputs_dir = run_dir / "outputs"
+    logs_dir = run_dir / "logs"
+    project_dir.mkdir(parents=True, exist_ok=True)
+    outputs_dir.mkdir(parents=True, exist_ok=True)
+    logs_dir.mkdir(parents=True, exist_ok=True)
+    (project_dir / "latest_session.txt").write_text(str(run_dir) + "\n", encoding="utf-8")
+    context = {
+        "task_name": task_name,
+        "mode": "project",
+        "offline": True,
+        "repo_root": str(ROOT),
+        "execution_root": str(execution_dir),
+        "project_dir": str(project_dir),
+        "run_dir": str(run_dir),
+        "session_dir": str(run_dir),
+        "session_name": run_dir.name,
+        "outputs_dir": str(outputs_dir),
+        "logs_dir": str(logs_dir),
+        "mcp_api_url": "http://localhost:8100/api",
+        "bridge_validation": {
+            "ok": True,
+            "skipped": True,
+            "detail": "TEXT_TO_3D_OFFLINE=1 skipped bridge/MCP validation.",
+        },
+        "created_at": datetime.now().isoformat(timespec="seconds"),
+    }
+    (run_dir / "execution_context.json").write_text(
+        json.dumps(context, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return context
+
+
+def _build_messages(prompt: str, rules_text: str, knowledge_text: str = "") -> list[dict[str, str]]:
     system = (
         "You are the planning stage of a Houdini text-to-3D system. "
         "Do not execute tools. Do not assume final code is approved. "
@@ -109,8 +152,46 @@ def _build_messages(prompt: str, rules_text: str) -> list[dict[str, str]]:
         "orthowidth at least 1.35 times the relevant bounding-box extent, place each camera "
         "outside the bounding box along its viewing axis, and place the perspective camera "
         "far enough to see the full model with margin. "
-        "Use conservative Houdini SOP node types known to exist across versions: "
-        "box, sphere, tube, xform, merge, null, color, curve, polyextrude. "
+        "Use native Houdini SOP node networks, not only primitive assembly. "
+        "Stable modeling SOPs you may use include these common Houdini SOP families. "
+        "Primitives and base geometry: box, sphere, tube, grid, torus, platonic, font, "
+        "curve, line, circle, add, merge, switch, null. "
+        "Transforms and layout: xform/transform, matchsize, copytopoints, copyxform, "
+        "pack, unpack, sort, enumerate. "
+        "Curve and surface construction: resample, carve, convertline, polywire, sweep, "
+        "skin, polyextrude, polybevel, polyfill, polycap, fuse, join, ends, fillet. "
+        "Topology and cleanup: facet, normal, subdivide, remesh, divide, triangulate2d, "
+        "clean, dissolve, edgecusp, polydoctor, measure, connectivity. "
+        "Deformation and shaping: bend, twist, lattice, softxform, edit, mountain, smooth, "
+        "peak, ray, shrinkwrap, boolean, clip. "
+        "Attributes, groups, and procedural control: attribcreate, attribtransfer, "
+        "attribpromote, attribrename, attribdelete, attribwrangle, pointwrangle, "
+        "primitivewrangle, attribvop, groupcreate, groupcombine, groupexpression, "
+        "groupdelete, groupcopy, blast, name, partition. "
+        "UV and projection: uvproject, uvunwrap, uvflatten, uvlayout, texture. "
+        "Volume and VDB shaping: vdbfrompolygons, vdbcombine, vdbsmooth, vdbreshape, "
+        "vdbactivate, vdbanalysis, convertvdb, volume, isooffset. "
+        "Look setup: color and material. Use these nodes when available in the local "
+        "Houdini version, and gracefully fall back to simpler stable SOPs if a node type "
+        "or parameter is missing. "
+        "For nontrivial modeling prompts, use at least two non-primitive construction SOPs "
+        "from different families, such as curve+sweep/polywire, polyextrude+polybevel, "
+        "ray/attribtransfer/uvproject surface patches, resample/carve guide curves, "
+        "group/attribute-driven copytopoints, boolean/clip shaping, bend/twist/lattice "
+        "deformation, remesh/subdivide/smooth cleanup, or VDB smooth-union style nodes. "
+        "Avoid relying mainly on box/sphere/tube/xform/color. "
+        "Retrieved knowledge is mandatory design input, not decorative context: "
+        "the JSON must include `retrieval_keywords` and `modeling_plan` items that name "
+        "2 to 3 retrieved construction patterns being used, and the Python draft must "
+        "visibly implement them with node choices and node names. If the retrieved idea "
+        "uses unavailable advanced nodes, translate the idea into the allowed node set "
+        "using guide curves, sweep/polywire, polyextruded outlines, projected-looking "
+        "surface patches, boolean/VDB blends, deformation nodes, grouped modules, and "
+        "clean connection structure. "
+        "For character or mascot prompts, do not build a final result that is merely "
+        "a stack of independent sphere/tube/box primitives. Use curves or polyextruded "
+        "outlines for distinctive parts such as ears, tails, mouths, markings, or patches, "
+        "and use explicit connector/blend geometry so appendages do not look detached. "
         "Do not use createNode('cone'); make nose cones from sphere/tube/xform instead. "
         "For Houdini parameters: use parm('scalar').set(value) for scalar parms such as "
         "rad1, rad2, height, rows, cols, type; use parmTuple('t'/'s'/'r'/'size').set(tuple) "
@@ -130,6 +211,8 @@ def _build_messages(prompt: str, rules_text: str) -> list[dict[str, str]]:
     )
     if rules_text:
         system += "\n\n" + rules_text
+    if knowledge_text:
+        system += "\n\n" + knowledge_text
     user = (
         "Text-to-3D prompt:\n"
         f"{prompt}\n\n"
@@ -139,15 +222,199 @@ def _build_messages(prompt: str, rules_text: str) -> list[dict[str, str]]:
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
-def call_model(prompt: str, config: dict[str, Any], rules_text: str) -> dict[str, Any]:
-    messages = _build_messages(prompt, rules_text)
+def call_model(prompt: str, config: dict[str, Any], rules_text: str, knowledge_text: str = "") -> dict[str, Any]:
+    messages = _build_messages(prompt, rules_text, knowledge_text)
     return _call_model_messages(messages, config)
+
+
+def _mock_retrieval_plan() -> dict[str, Any]:
+    content = {
+        "queries": [
+            "卡通角色 圆形身体 耳朵 尾巴",
+            "动画角色 外形部件 建模",
+            "电流 闪电 特征 材质",
+            "Houdini 角色 模块化 建模",
+        ],
+        "reasoning": "Mock retrieval terms for system-only testing.",
+    }
+    return {"ok": True, "content": json.dumps(content, ensure_ascii=False)}
+
+
+def _mock_model_response() -> dict[str, Any]:
+    code = r'''
+import hou
+
+OWNER_KEY = 'fxhoudinimcp.owner'
+OWNER_VALUE = 'text_to_3d_offline_mock_001'
+result = {'cameras': {}, 'lights': {}, 'hidden_existing_geo': [], 'network_boxes': [], 'viewport_lighting_mode': 'no_light'}
+obj = hou.node('/obj')
+for node in obj.children():
+    if node.type().name() == 'geo' and node.userData(OWNER_KEY) != OWNER_VALUE:
+        node.setDisplayFlag(False)
+        result['hidden_existing_geo'].append(node.path())
+
+geo = obj.createNode('geo', 'offline_mock_model')
+geo.setUserData(OWNER_KEY, OWNER_VALUE)
+geo.setPosition(hou.Vector2(0, 2))
+for child in geo.children():
+    if child.userData(OWNER_KEY) == OWNER_VALUE:
+        child.destroy()
+
+body = geo.createNode('tube', 'BODY_main_volume')
+body.setUserData(OWNER_KEY, OWNER_VALUE)
+body.setPosition(hou.Vector2(0, 0))
+body.parm('rad1').set(0.8)
+body.parm('rad2').set(0.8)
+body.parm('height').set(2.0)
+
+nose = geo.createNode('sphere', 'NOSE_rounded_cap')
+nose.setUserData(OWNER_KEY, OWNER_VALUE)
+nose.setPosition(hou.Vector2(3, 0))
+nose.parmTuple('t').set((0, 1.15, 0))
+
+merge = geo.createNode('merge', 'ASSEMBLY_merge_visible_parts')
+merge.setUserData(OWNER_KEY, OWNER_VALUE)
+merge.setPosition(hou.Vector2(6, 0))
+merge.setInput(0, body)
+merge.setInput(1, nose)
+
+out = geo.createNode('null', 'OUT_OFFLINE_MOCK')
+out.setUserData(OWNER_KEY, OWNER_VALUE)
+out.setPosition(hou.Vector2(9, 0))
+out.setInput(0, merge)
+out.setDisplayFlag(True)
+out.setRenderFlag(True)
+
+body_box = geo.createNetworkBox()
+body_box.setComment('Body module')
+body_box.addNode(body)
+assembly_box = geo.createNetworkBox()
+assembly_box.setComment('Assembly and output')
+assembly_box.addNode(merge)
+assembly_box.addNode(out)
+result['network_boxes'] = [body_box.comment(), assembly_box.comment()]
+
+key_light = obj.createNode('hlight', 'offline_mock_key_light')
+key_light.setUserData(OWNER_KEY, OWNER_VALUE)
+key_light.setPosition(hou.Vector2(4, -3))
+result['lights']['key'] = key_light.path()
+
+cameras = {}
+for name, pos in {
+    'front': (-4, 0, 0),
+    'side': (0, 0, -4),
+    'top': (0, 4, 0),
+    'perspective': (4, 3, 4),
+}.items():
+    cam = obj.createNode('cam', 'offline_mock_review_' + name + '_cam')
+    cam.setUserData(OWNER_KEY, OWNER_VALUE)
+    cam.setPosition(hou.Vector2(-6, {'front': 0, 'side': -2, 'top': -4, 'perspective': -6}[name]))
+    cam.parm('orthowidth').set(4.0)
+    cam.parmTuple('t').set(pos)
+    cameras[name] = cam.path()
+result['cameras'] = cameras
+
+bbox = out.geometry().boundingBox()
+center = bbox.center()
+size = bbox.sizevec()
+for camera_path in cameras.values():
+    cam = hou.node(camera_path)
+    cam.parm('orthowidth').set(max(size[0], size[1], size[2]) * 1.35)
+result['framing_center'] = (center[0], center[1], center[2])
+'''
+    content = {
+        "task_understanding": "offline mock response for testing the system-only text-to-3D flow",
+        "retrieval_keywords": ["offline", "houdini", "smoke test"],
+        "modeling_plan": ["create owned mock geometry", "create cameras and light", "record network boxes"],
+        "audit_notes": ["This response is only used when TEXT_TO_3D_MOCK_MODEL=1."],
+        "houdini_python_draft": code.strip(),
+    }
+    return {"ok": True, "content": json.dumps(content, ensure_ascii=False)}
+
+
+def call_model_retrieval_plan(
+    prompt: str,
+    config: dict[str, Any],
+    purpose: str,
+    feedback: dict[str, Any] | None = None,
+    previous_content: str = "",
+) -> dict[str, Any]:
+    system = (
+        "You are the retrieval-query planner for a Houdini text-to-3D system. "
+        "Generate multiple short search queries for a local Houdini case knowledge base. "
+        "Do not generate Houdini code. Return JSON only with key `queries`, a list of 4 to 8 strings. "
+        "The goal is to retrieve advanced procedural modeling construction patterns, not direct object matches. "
+        "Do not search mainly for the requested object's proper name or surface appearance. Instead, decompose "
+        "the object into reusable Houdini modeling problems: guide curves, sweep/extrude/taper/bend, projected "
+        "surface patches, silhouette/outline construction, VDB or smooth union, procedural masks/groups, "
+        "attribute-driven placement, modular SOP graph organization, and clean network-box structure. "
+        "Use English technical terms as the main query language, for example curve sweep, taper, bend, "
+        "projected surface patches, outline extraction, VDB smooth union, attribute-driven placement, "
+        "copy-to-points arrays, path search, shortest-path connection, edge transport, rest-space masks, "
+        "surface normal orientation, UV projection, matrix transform, quaternion orientation, procedural "
+        "noise displacement, boolean cutting, seam smoothing, resample density, growth systems, woven "
+        "structures, modular SOP graph, and network boxes. Add short Chinese aliases only "
+        "when they help match local Chinese case titles, such as 曲线生成, 线条缠绕, 轮廓提取, 表面投射, "
+        "贴片, 弯曲权重, 挤出, 属性驱动, 复制阵列, 体积融合, 路径搜索, 边缘传输, 最短路径, "
+        "重采样, 法线朝向, 矩阵变换, 噪波置换, 布尔切割, 平滑接缝, 生长, 编织."
+    )
+    user = (
+        f"Purpose: {purpose}\n\n"
+        f"User prompt:\n{prompt}\n\n"
+        f"Previous model response, if any:\n{previous_content[:6000]}\n\n"
+        f"Current feedback/audit/execution/visual context:\n{json.dumps(feedback or {}, ensure_ascii=False, default=str)[:6000]}\n\n"
+        "Return JSON only."
+    )
+    return _call_model_messages(
+        [{"role": "system", "content": system}, {"role": "user", "content": user}],
+        config,
+        mock_kind="retrieval_plan",
+    )
+
+
+def _parse_retrieval_queries(plan_result: dict[str, Any], fallback: str) -> list[str]:
+    content = str(plan_result.get("content") or "").strip()
+    queries: list[str] = []
+    try:
+        data = json.loads(content)
+        raw_queries = data.get("queries") if isinstance(data, dict) else None
+        if isinstance(raw_queries, list):
+            queries = [str(item).strip() for item in raw_queries if str(item).strip()]
+    except Exception:
+        queries = []
+    if not queries and fallback.strip():
+        queries.insert(0, fallback.strip())
+    deduped: list[str] = []
+    seen: set[str] = set()
+    for query in queries:
+        key = query.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(query)
+    return deduped[:10]
+
+
+def _parsed_model_retrieval_text(content: str) -> str:
+    try:
+        data = modeling_audit.parse_model_json(content)
+    except Exception:
+        return ""
+    pieces: list[str] = []
+    for key in ("retrieval_keywords", "modeling_plan", "audit_notes", "task_understanding"):
+        value = data.get(key)
+        if isinstance(value, list):
+            pieces.extend(str(item) for item in value)
+        elif value:
+            pieces.append(str(value))
+    return "\n".join(pieces)
 
 
 def call_model_audit_revision(
     prompt: str,
     config: dict[str, Any],
     rules_text: str,
+    knowledge_text: str,
     previous_content: str,
     audit_result: dict[str, Any],
 ) -> dict[str, Any]:
@@ -158,6 +425,8 @@ def call_model_audit_revision(
     )
     if rules_text:
         system += "\n\n" + rules_text
+    if knowledge_text:
+        system += "\n\n" + knowledge_text
     user = (
         "Original text-to-3D prompt:\n"
         f"{prompt}\n\n"
@@ -177,6 +446,7 @@ def call_model_execution_revision(
     prompt: str,
     config: dict[str, Any],
     rules_text: str,
+    knowledge_text: str,
     previous_content: str,
     execution_result: dict[str, Any],
     *,
@@ -188,13 +458,23 @@ def call_model_execution_revision(
         previous_response=previous_content,
         execution_step=execution_result,
         rules_text=rules_text,
+        knowledge_text=knowledge_text,
         attempt_num=attempt_num,
         max_attempts=max_attempts,
     )
     return _call_model_messages(messages, config)
 
 
-def _call_model_messages(messages: list[dict[str, str]], config: dict[str, Any]) -> dict[str, Any]:
+def _call_model_messages(
+    messages: list[dict[str, str]],
+    config: dict[str, Any],
+    *,
+    mock_kind: str = "modeling",
+) -> dict[str, Any]:
+    if os.environ.get("TEXT_TO_3D_MOCK_MODEL", "0") == "1":
+        if mock_kind == "retrieval_plan":
+            return _mock_retrieval_plan()
+        return _mock_model_response()
     provider = str(config.get("provider") or "openai").lower()
     model = str(config.get("model") or "")
     base_url = str(config.get("base_url") or config.get("api_url") or "")
@@ -237,6 +517,7 @@ def call_visual_feedback(
     prompt: str,
     config: dict[str, Any],
     rules_text: str,
+    knowledge_text: str,
     previous_content: str,
     render_paths: list[Path],
     iter_num: int,
@@ -249,6 +530,7 @@ def call_visual_feedback(
         iter_num=iter_num,
         max_iter=max_iter,
         rules_text=rules_text,
+        knowledge_text=knowledge_text,
     )
     return _call_model_messages(messages, config)
 
@@ -648,6 +930,28 @@ def _owner_value_from_code(code: str) -> str | None:
     return match.group(1) if match else None
 
 
+def _brief_step_error(step: dict[str, Any] | None) -> str:
+    if not step:
+        return ""
+    for key in ("error", "detail", "diagnostic"):
+        value = step.get(key)
+        if value:
+            return str(value).splitlines()[0]
+    result = step.get("result") if isinstance(step, dict) else None
+    if isinstance(result, dict):
+        for key in ("error", "message", "detail"):
+            value = result.get(key)
+            if value:
+                return str(value).splitlines()[0]
+        data = result.get("data")
+        if isinstance(data, dict):
+            for key in ("error", "message", "stderr", "stdout"):
+                value = data.get(key)
+                if value:
+                    return str(value).splitlines()[0]
+    return ""
+
+
 def _audit_content(content: str) -> tuple[dict[str, Any] | None, str, dict[str, Any]]:
     try:
         parsed, code = modeling_audit.extract_houdini_python_draft(content)
@@ -668,16 +972,49 @@ def run_text_to_3d_flow(
     config_name: str = "gpt_5_4_mini.yaml",
     progress: Any = None,
 ) -> dict[str, Any]:
-    log = progress or _default_progress
+    progress_fn = progress or _default_progress
+    buffered_log_lines: list[str] = []
+    flow_log_path: Path | None = None
+
+    def log(message: str) -> None:
+        nonlocal flow_log_path
+        progress_fn(message)
+        line = str(message)
+        if flow_log_path is None:
+            buffered_log_lines.append(line)
+            return
+        with flow_log_path.open("a", encoding="utf-8") as handle:
+            handle.write(line + "\n")
+
+    def attach_flow_log(logs_dir: Path) -> Path:
+        nonlocal flow_log_path
+        logs_dir.mkdir(parents=True, exist_ok=True)
+        flow_log_path = logs_dir / "flow.log"
+        flow_log_path.write_text(
+            "".join(line + "\n" for line in buffered_log_lines),
+            encoding="utf-8",
+        )
+        buffered_log_lines.clear()
+        return flow_log_path
+
     log("[flow] text_to_3d started")
     log(f"[input] prompt={prompt}")
     log(f"[config] model_config={config_name}")
 
-    log("[bridge] preparing execution project and validating bridge/MCP")
-    execution_flow = _load_execution_flow()
-    execution_context = execution_flow.prepare_execution("text_to_3d_smoke_test", mode="project")
+    offline_mode = os.environ.get("TEXT_TO_3D_OFFLINE", "0") == "1"
+    if offline_mode:
+        log("[bridge] skipped: TEXT_TO_3D_OFFLINE=1, running system-only flow without Houdini/MCP")
+        execution_context = _offline_execution_context("text_to_3d_smoke_test")
+    else:
+        log("[bridge] preparing execution project and validating bridge/MCP")
+        execution_flow = _load_execution_flow()
+        execution_context = execution_flow.prepare_execution("text_to_3d_smoke_test", mode="project")
+    flow_log = attach_flow_log(Path(execution_context["logs_dir"]))
+    log(f"[session] dir={execution_context.get('session_dir') or execution_context.get('run_dir')}")
+    log(f"[log] flow={flow_log}")
     out_dir = Path(execution_context["outputs_dir"]) / "text_to_3d_smoke"
     out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "prompt.txt").write_text(prompt, encoding="utf-8")
     bridge_validation = execution_context.get("bridge_validation") or {}
     log(f"[bridge] validation ok={bridge_validation.get('ok')} log={bridge_validation.get('log')}")
 
@@ -686,9 +1023,39 @@ def run_text_to_3d_flow(
     rules_text = rules_manager.get_rules_for_prompt()
     log(f"[rules] injected={bool(rules_text)}")
 
+    knowledge_history: list[dict[str, Any]] = []
+
+    def retrieve_for_loop(
+        purpose: str,
+        feedback: dict[str, Any] | None = None,
+        previous_content: str = "",
+    ) -> tuple[dict[str, Any], str]:
+        feedback_payload = {"purpose": purpose, **(feedback or {})}
+        log(f"[knowledge-plan] {purpose} generating retrieval queries")
+        plan_result = call_model_retrieval_plan(prompt, config, purpose, feedback_payload, previous_content)
+        fallback_parts = [prompt, _parsed_model_retrieval_text(previous_content)]
+        fallback = "\n".join(part for part in fallback_parts if part)
+        queries = _parse_retrieval_queries(plan_result, fallback)
+        retrieval = knowledge_retrieval.retrieve_knowledge(
+            prompt,
+            feedback_payload,
+            queries=queries,
+        )
+        knowledge_history.append({
+            "purpose": purpose,
+            "query_plan": plan_result,
+            "queries": queries,
+            "retrieval": retrieval,
+        })
+        hits = retrieval.get("hits") or []
+        titles = "; ".join(str(hit.get("title") or "")[:60] for hit in hits[:3])
+        log(f"[knowledge] {purpose} queries={len(queries)} hits={len(hits)} top={titles or '-'}")
+        return retrieval, knowledge_retrieval.format_knowledge_for_prompt(retrieval)
+
     model_attempts: list[dict[str, Any]] = []
+    _, knowledge_text = retrieve_for_loop("initial_generation")
     log(f"[model] attempt 1 initial_generation model={config.get('model')}")
-    model_result = call_model(prompt, config, rules_text)
+    model_result = call_model(prompt, config, rules_text, knowledge_text)
     model_attempts.append({"attempt": 1, "purpose": "initial_generation", "result": model_result})
     log(f"[model] attempt 1 ok={model_result.get('ok')} chars={len(model_result.get('content') or '')}")
     if not model_result.get("ok"):
@@ -707,10 +1074,16 @@ def run_text_to_3d_flow(
         log("[audit] skipped model audit_revision: initial model API call failed, so there is no valid response to revise")
     elif not audit_result.get("passed"):
         log("[audit] failed; requesting model audit_revision")
+        _, knowledge_text = retrieve_for_loop(
+            "audit_revision",
+            {"audit_result": audit_result},
+            str(model_result.get("content") or ""),
+        )
         revision = call_model_audit_revision(
             prompt,
             config,
             rules_text,
+            knowledge_text,
             str(model_result.get("content") or ""),
             audit_result,
         )
@@ -734,12 +1107,14 @@ def run_text_to_3d_flow(
     post_audit_step: dict[str, Any] | None = None
     capture_steps: list[dict[str, Any]] = []
     render_paths: list[Path] = []
+    trace_repair_history: list[dict[str, Any]] = []
     visual_feedback_history: list[dict[str, Any]] = []
     cleanup_steps: list[dict[str, Any]] = []
     execution_blocked = not audit_result.get("passed")
     visual_feedback_enabled = os.environ.get("TEXT_TO_3D_ENABLE_VISUAL_FEEDBACK", "1") == "1"
     max_trace_attempts = _env_int("TEXT_TO_3D_TRACE_ATTEMPTS", 5)
     max_visual_iters = _env_int("TEXT_TO_3D_VISUAL_FEEDBACK_ITERS", 5)
+    mcp_skipped_offline = False
 
     def execute_current_with_trace_repair(reason: str) -> None:
         nonlocal execute_step, post_audit_step, parsed_model, draft_code, audit_result, model_result
@@ -752,16 +1127,25 @@ def run_text_to_3d_flow(
             log(f"[mcp] {reason} execution attempt {execution_attempt} ok={execute_step.get('ok')}")
             if execute_step.get("ok"):
                 break
+            failure_summary = _brief_step_error(execute_step)
+            if failure_summary:
+                log(f"[trace] trigger=mcp_execution_failure reason={failure_summary}")
             if owner_value:
                 log(f"[cleanup] execution failed; cleaning owned nodes owner={owner_value}")
                 cleanup_steps.append(cleanup_owned_nodes(api_url, owner_value))
             if execution_attempt >= max_trace_attempts:
                 break
             log(f"[trace] repair attempt {execution_attempt + 1}/{max_trace_attempts}")
+            _, knowledge_text = retrieve_for_loop(
+                "trace_repair",
+                {"execution_result": execute_step},
+                str(model_result.get("content") or ""),
+            )
             revision = call_model_execution_revision(
                 prompt,
                 config,
                 rules_text,
+                knowledge_text,
                 str(model_result.get("content") or ""),
                 execute_step,
                 attempt_num=execution_attempt + 1,
@@ -775,6 +1159,19 @@ def run_text_to_3d_flow(
             draft_code = revised_code
             audit_result = revised_audit
             log(f"[audit] trace repair static audit passed={audit_result.get('passed')} blocking={len(audit_result.get('blocking_issues') or [])}")
+            trace_repair_history.append({
+                "trigger": "mcp_execution_failure",
+                "reason": reason,
+                "failed_execution_attempt": execution_attempt,
+                "failure_summary": failure_summary,
+                "owner_value_before_cleanup": owner_value,
+                "repair_model_attempt": len(model_attempts),
+                "repair_model_ok": revision.get("ok"),
+                "repair_chars": len(revision.get("content") or ""),
+                "repair_static_audit_passed": audit_result.get("passed"),
+                "repair_static_audit_blocking": audit_result.get("blocking_issues") or [],
+                "failed_step": execute_step,
+            })
             if not audit_result.get("passed"):
                 execute_step = {
                     "name": "execute_houdini_python_draft",
@@ -815,11 +1212,18 @@ def run_text_to_3d_flow(
                     "result": post_audit_step.get("result") if post_audit_step else None,
                     "diagnostic": "Generated scene executed but post-audit failed. Ensure OWNER_VALUE is a fixed string literal, every generated /obj node is marked with setUserData, the final OUT node is display/render flagged, visible geometry is connected to OUT, /obj nodes have semantic task-related names and explicit separated setPosition() layout, the SOP Network View is readable, and cameras are reframed after geometry creation from the final display geometry bounding box: front/side/top must be orthographic with enough orthowidth and distance, and perspective must be far enough to see the full model.",
                 }
+                post_failure_summary = _brief_step_error(repair_signal) or "post execution structural audit failed"
                 log("[trace] repair after post-audit failure")
+                _, knowledge_text = retrieve_for_loop(
+                    "post_audit_revision",
+                    {"execution_result": repair_signal},
+                    str(model_result.get("content") or ""),
+                )
                 revision = call_model_execution_revision(
                     prompt,
                     config,
                     rules_text,
+                    knowledge_text,
                     str(model_result.get("content") or ""),
                     repair_signal,
                     attempt_num=1,
@@ -832,10 +1236,27 @@ def run_text_to_3d_flow(
                 draft_code = revised_code
                 audit_result = revised_audit
                 log(f"[audit] post-audit revision static audit passed={audit_result.get('passed')} blocking={len(audit_result.get('blocking_issues') or [])}")
+                trace_repair_history.append({
+                    "trigger": "post_execution_audit_failure",
+                    "reason": reason,
+                    "failure_summary": post_failure_summary,
+                    "owner_value_before_cleanup": owner_value,
+                    "repair_model_attempt": len(model_attempts),
+                    "repair_model_ok": revision.get("ok"),
+                    "repair_chars": len(revision.get("content") or ""),
+                    "repair_static_audit_passed": audit_result.get("passed"),
+                    "repair_static_audit_blocking": audit_result.get("blocking_issues") or [],
+                    "post_execution_audit": post_audit_step,
+                })
                 if audit_result.get("passed"):
                     execute_current_with_trace_repair("post_audit_revision")
 
-    if not execution_blocked:
+    if offline_mode:
+        mcp_skipped_offline = True
+        log("[mcp] skipped: TEXT_TO_3D_OFFLINE=1 system-only run; Houdini code was not executed")
+        if visual_feedback_enabled:
+            log("[visual] skipped: TEXT_TO_3D_OFFLINE=1, no Houdini screenshots are available")
+    elif not execution_blocked:
         execute_current_with_trace_repair("initial")
         if not visual_feedback_enabled:
             log(
@@ -850,10 +1271,19 @@ def run_text_to_3d_flow(
                 log("[visual] skipped: no successful execution captures available")
                 break
             log(f"[visual] iteration {visual_iter}/{max_visual_iters} start")
+            _, knowledge_text = retrieve_for_loop(
+                "visual_feedback",
+                {
+                    "assessment": visual_feedback_history[-1].get("assessment") if visual_feedback_history else "",
+                    "visual_result": visual_feedback_history[-1].get("result") if visual_feedback_history else None,
+                },
+                str(model_result.get("content") or ""),
+            )
             visual_result = call_visual_feedback(
                 prompt,
                 config,
                 rules_text,
+                knowledge_text,
                 str(model_result.get("content") or ""),
                 render_paths,
                 visual_iter,
@@ -871,6 +1301,8 @@ def run_text_to_3d_flow(
             }
             visual_feedback_history.append(visual_entry)
             log(f"[visual] iteration {visual_iter} decision={decision}")
+            if assessment:
+                log(f"[visual] iteration {visual_iter} assessment={assessment.splitlines()[0][:240]}")
             if decision == "DONE":
                 break
             if decision != "FIX" or not corrected_json:
@@ -893,12 +1325,27 @@ def run_text_to_3d_flow(
         log("[mcp] skipped: static audit did not pass")
 
     steps = [
-        {"name": "prepare_execution", "ok": True},
+        {"name": "prepare_execution", "ok": True, "offline": offline_mode},
         {"name": "load_rules", "ok": bool(rules_text)},
         {"name": "call_model_api", "ok": bool(model_result.get("ok"))},
         {"name": "audit_houdini_python_draft", "ok": bool(audit_result.get("passed"))},
     ]
-    if execution_blocked:
+    if mcp_skipped_offline:
+        steps.append({
+            "name": "mcp_code_execution",
+            "ok": True,
+            "skipped": True,
+            "offline": True,
+            "detail": "TEXT_TO_3D_OFFLINE=1 skipped Houdini/MCP execution after system-layer checks.",
+        })
+        steps.append({
+            "name": "visual_feedback",
+            "ok": True,
+            "skipped": True,
+            "offline": True,
+            "detail": "TEXT_TO_3D_OFFLINE=1 skipped screenshot capture and visual feedback.",
+        })
+    elif execution_blocked:
         steps.append({
             "name": "mcp_code_execution",
             "ok": False,
@@ -958,13 +1405,16 @@ def run_text_to_3d_flow(
             "config_path": config.get("config_path"),
         },
         "execution_context": execution_context,
+        "offline": offline_mode,
         "rules_injected": bool(rules_text),
+        "knowledge_retrieval": knowledge_history,
         "model_result": model_result,
         "model_attempts": model_attempts,
         "parsed_model": parsed_model,
         "audit": audit_result,
         "mcp_execution": execute_step,
         "mcp_execution_attempts": execution_attempts,
+        "trace_repair_history": trace_repair_history,
         "cleanup_steps": cleanup_steps,
         "post_execution_audit": post_audit_step,
         "capture_steps": capture_steps,
@@ -975,6 +1425,9 @@ def run_text_to_3d_flow(
     response_path = out_dir / "model_response.txt"
     draft_path = out_dir / "houdini_python_draft.py"
     audit_path = out_dir / "audit.json"
+    trace_repair_path = out_dir / "trace_repair_history.json"
+    visual_feedback_path = out_dir / "visual_feedback_history.json"
+    run_manifest_path = Path(execution_context.get("session_dir") or execution_context.get("run_dir")) / "run_manifest.json"
     failed = [step for step in report["steps"] if not step.get("ok")]
     report["summary"] = {
         "passed": len(report["steps"]) - len(failed),
@@ -986,12 +1439,57 @@ def run_text_to_3d_flow(
         "model_response": str(response_path),
         "houdini_python_draft": str(draft_path),
         "audit": str(audit_path),
+        "trace_repair_history": str(trace_repair_path),
+        "visual_feedback_history": str(visual_feedback_path),
+        "prompt": str(out_dir / "prompt.txt"),
+        "flow_log": str(flow_log),
+        "execution_context": str(Path(execution_context.get("session_dir") or execution_context.get("run_dir")) / "execution_context.json"),
+        "run_manifest": str(run_manifest_path),
+        "session_dir": str(execution_context.get("session_dir") or execution_context.get("run_dir")),
         "renders_dir": str(out_dir / "renders"),
     }
     response_path.write_text(str(model_result.get("content") or ""), encoding="utf-8")
     draft_path.write_text(draft_code, encoding="utf-8")
     audit_path.write_text(json.dumps(audit_result, ensure_ascii=False, indent=2), encoding="utf-8")
+    trace_repair_path.write_text(
+        json.dumps(trace_repair_history, ensure_ascii=False, indent=2, default=str),
+        encoding="utf-8",
+    )
+    visual_feedback_path.write_text(
+        json.dumps(visual_feedback_history, ensure_ascii=False, indent=2, default=str),
+        encoding="utf-8",
+    )
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    run_manifest = {
+        "created_at": datetime.now().isoformat(timespec="seconds"),
+        "task": "text_to_3d",
+        "session_dir": report["artifacts"]["session_dir"],
+        "prompt": prompt,
+        "config_name": config_name,
+        "model_config": report["model_config"],
+        "environment": {
+            "TEXT_TO_3D_OFFLINE": os.environ.get("TEXT_TO_3D_OFFLINE"),
+            "TEXT_TO_3D_ENABLE_VISUAL_FEEDBACK": os.environ.get("TEXT_TO_3D_ENABLE_VISUAL_FEEDBACK"),
+            "TEXT_TO_3D_TRACE_ATTEMPTS": os.environ.get("TEXT_TO_3D_TRACE_ATTEMPTS"),
+            "TEXT_TO_3D_VISUAL_FEEDBACK_ITERS": os.environ.get("TEXT_TO_3D_VISUAL_FEEDBACK_ITERS"),
+        },
+        "summary": report["summary"],
+        "artifacts": report["artifacts"],
+        "step_statuses": [
+            {
+                "name": step.get("name"),
+                "ok": step.get("ok"),
+                "skipped": step.get("skipped"),
+                "decision": step.get("decision"),
+            }
+            for step in report["steps"]
+        ],
+    }
+    run_manifest_path.write_text(
+        json.dumps(run_manifest, ensure_ascii=False, indent=2, default=str),
+        encoding="utf-8",
+    )
     log(f"[report] {report_path}")
+    log(f"[manifest] {run_manifest_path}")
     log(f"[summary] passed={report['summary']['passed']} failed={report['summary']['failed']} total={report['summary']['total']}")
     return report

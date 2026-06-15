@@ -1,0 +1,666 @@
+# Houdini_落于ivi_大合集
+
+本案例库由本地目录 `/Users/fengruiding/Downloads/Houdini_落于ivi_大合集` 迁移而来。
+
+- 子案例数量: 614
+- 文件数量: 2956
+- 原始资产目录: `raw/`（本地忽略，不提交 git）
+- 结构化索引: `manifest.json`
+
+## 月份统计
+
+- 2401: 31
+- 2402: 28
+- 2403: 25
+- 落于ivi_Houdini_收集分享_10月: 31
+- 落于ivi_Houdini_收集分享_11月: 30
+- 落于ivi_Houdini_收集分享_12月: 31
+- 落于ivi_Houdini_收集分享_1月: 94
+- 落于ivi_Houdini_收集分享_2月: 84
+- 落于ivi_Houdini_收集分享_3月: 68
+- 落于ivi_Houdini_收集分享_4月: 39
+- 落于ivi_Houdini_收集分享_5月: 31
+- 落于ivi_Houdini_收集分享_6月: 30
+- 落于ivi_Houdini_收集分享_7月: 31
+- 落于ivi_Houdini_收集分享_8月: 31
+- 落于ivi_Houdini_收集分享_9月: 30
+
+## 文件类型 Top 20
+
+- `sc`: 1071
+- `png`: 701
+- `hip`: 627
+- `meta`: 140
+- `jpg`: 93
+- `fbx`: 64
+- `cs`: 52
+- `hda`: 25
+- `zip`: 24
+- `shader`: 22
+- `vf`: 21
+- `abc`: 13
+- `exr`: 12
+- `obj`: 8
+- `bgeo`: 7
+- `md`: 7
+- `mesh`: 7
+- `hipnc`: 6
+- `tga`: 5
+- `aiff`: 4
+
+## 子案例索引
+
+- `2401_01` Houdini 通过极坐标 实时控制 水波纹的蔓延（工具分享） [hip media] - `raw/2401/2401_01_Houdini 通过极坐标 实时控制 水波纹的蔓延（工具分享）`
+- `2401_02` Houdini 持续的 叶片发射 及飘落（工具分享） [hip media] - `raw/2401/2401_02_Houdini 持续的 叶片发射 及飘落（工具分享）`
+- `2401_03` Houdini 通过路径搜索 配合边缘传输 为多分支 配置直径（工具分享） [hip media] - `raw/2401/2401_03_Houdini 通过路径搜索 配合边缘传输 为多分支 配置直径（工具分享）`
+- `2401_04` Houdini 通过叉乘偏移 眼睛贴片 始终朝下（工具分享） [hip media] - `raw/2401/2401_04_Houdini 通过叉乘偏移 眼睛贴片 始终朝下（工具分享）`
+- `2401_05` Houdini 通过静态长度的混合 获得平面自然卷曲（工具分享） [hip media] - `raw/2401/2401_05_Houdini 通过静态长度的混合 获得平面自然卷曲（工具分享）`
+- `2401_06` Houdini 通过对颗粒 附加不同的密度 实现颜料扩散（工具分享） [hip media] - `raw/2401/2401_06_Houdini 通过对颗粒 附加不同的密度 实现颜料扩散（工具分享）`
+- `2401_07` Houdini 计算弯曲权重 为挤压区域 添加褶皱形变（工具分享） [hip media] - `raw/2401/2401_07_Houdini 计算弯曲权重 为挤压区域 添加褶皱形变（工具分享）`
+- `2401_08` Houdini 基于几何体生成 双线条缠绕 的效果（工具分享） [hip media] - `raw/2401/2401_08_Houdini 基于几何体生成 双线条缠绕 的效果（工具分享）`
+- `2401_09` Houdini 通过圈数节点 来快速实现 气泡粘连效果（工具分享） [hip media] - `raw/2401/2401_09_Houdini 通过圈数节点 来快速实现 气泡粘连效果（工具分享）`
+- `2401_10` Houdini 通过波纹起伏 逐渐激活 表面碎裂（工具分享） [hip media] - `raw/2401/2401_10_Houdini 通过波纹起伏 逐渐激活 表面碎裂（工具分享）`
+- `2401_11` Houdini 通过梯度向量 迭代置换 使线条收缩（工具分享） [hip media] - `raw/2401/2401_11_Houdini 通过梯度向量 迭代置换 使线条收缩（工具分享）`
+- `2401_12` Houdini 通过rest映射 获得较丰富的 噪波消散（工具分享） [hip media] - `raw/2401/2401_12_Houdini 通过rest映射 获得较丰富的 噪波消散（工具分享）`
+- `2401_13` Houdini 配合灯丝解算器 使物体 带动粒子运动（工具分享） [hip media] - `raw/2401/2401_13_Houdini 配合灯丝解算器 使物体 带动粒子运动（工具分享）`
+- `2401_14` Houdini 跟随模型运动 产生颤抖的 肥皂吧（工具分享） [hip media] - `raw/2401/2401_14_Houdini 跟随模型运动 产生颤抖的 肥皂吧（工具分享）`
+- `2401_15` Houdini 程序化生成 彩色玻璃（工具分享） [hip media] - `raw/2401/2401_15_Houdini 程序化生成 彩色玻璃（工具分享）`
+- `2401_16` Houdini 基于曲线 配置噪波速度场 驱动粒子（工具分享） [hip media] - `raw/2401/2401_16_Houdini 基于曲线 配置噪波速度场 驱动粒子（工具分享）`
+- `2401_17` Houdini 逐渐激活 布料的固定点 使其扭动（工具分享） [hip media] - `raw/2401/2401_17_Houdini 逐渐激活 布料的固定点 使其扭动（工具分享）`
+- `2401_18` Houdini 模型逐渐溶解为 水花（工具分享） [hip media] - `raw/2401/2401_18_Houdini 模型逐渐溶解为 水花（工具分享）`
+- `2401_19` Houdini 对未固定的区域 逐渐收缩至 最小面积（工具分享） [hip media] - `raw/2401/2401_19_Houdini 对未固定的区域 逐渐收缩至 最小面积（工具分享）`
+- `2401_20` Houdini 驱动静止长度 获得随时间 充气效果（工具分享） [hip media] - `raw/2401/2401_20_Houdini 驱动静止长度 获得随时间 充气效果（工具分享）`
+- `2401_21` Houdini 程序化生成 物理牵扯的桥A（工具分享） [hip media] - `raw/2401/2401_21_Houdini 程序化生成 物理牵扯的桥A（工具分享）`
+- `2401_22` Houdini 程序化生成 物理牵扯的桥B（工具分享） [hip media] - `raw/2401/2401_22_Houdini 程序化生成 物理牵扯的桥B（工具分享）`
+- `2401_23` Houdini 程序化生成 物理牵扯的桥C（工具分享） [hip media] - `raw/2401/2401_23_Houdini 程序化生成 物理牵扯的桥C（工具分享）`
+- `2401_24` Houdini 通过连接邻点 生成 几何镂空结构（工具分享） [hip media] - `raw/2401/2401_24_Houdini 通过连接邻点 生成 几何镂空结构（工具分享）`
+- `2401_25` Houdini 路径连接 在不同拓扑下 表现的效果（工具分享） [hip media] - `raw/2401/2401_25_Houdini 路径连接 在不同拓扑下 表现的效果（工具分享）`
+- `2401_26` Houdini 以属性递增趋势 作为实例的 方向（工具分享） [hip media] - `raw/2401/2401_26_Houdini 以属性递增趋势 作为实例的 方向（工具分享）`
+- `2401_27` Houdini 配合硬约束 实现撞击凹陷（工具分享） [hip media] - `raw/2401/2401_27_Houdini 配合硬约束 实现撞击凹陷（工具分享）`
+- `2401_28` Houdini 程序化生成 有机模型（工具分享） [hip media] - `raw/2401/2401_28_Houdini 程序化生成 有机模型（工具分享）`
+- `2401_29` Houdini 基于物体法线 作为磁力场 驱动颗粒（工具分享） [hip media] - `raw/2401/2401_29_Houdini 基于物体法线 作为磁力场 驱动颗粒（工具分享）`
+- `2401_30` Houdini 通过弹簧通道节点 实现回弹效果（工具分享） [hip media] - `raw/2401/2401_30_Houdini 通过弹簧通道节点 实现回弹效果（工具分享）`
+- `2401_31` Houdini 通过向量判定 获得科技线条 流动效果（工具分享） [hip media] - `raw/2401/2401_31_Houdini 通过向量判定 获得科技线条 流动效果（工具分享）`
+- `2402_02` Houdini 线条汇聚 文字模型A（工具分享） [hip media] - `raw/2402/2402_02_Houdini 线条汇聚 文字模型A（工具分享）`
+- `2402_03` Houdini 线条汇聚 文字模型B（工具分享） [hip media] - `raw/2402/2402_03_Houdini 线条汇聚 文字模型B（工具分享）`
+- `2402_04` Houdini 逐渐激活刚体 以速度方向 散落（工具分享） [hip media] - `raw/2402/2402_04_Houdini 逐渐激活刚体 以速度方向 散落（工具分享）`
+- `2402_05` Houdini 球体下落 粘连 碰撞物体表面（工具分享） [hip media] - `raw/2402/2402_05_Houdini 球体下落 粘连 碰撞物体表面（工具分享）`
+- `2402_06` Houdini 基于图像 生成动态起伏的立方体（工具分享） [hip media] - `raw/2402/2402_06_Houdini 基于图像 生成动态起伏的立方体（工具分享）`
+- `2402_07` Houdini 通过缝合约束 使部分区域 撕裂拉扯（工具分享） [hip media] - `raw/2402/2402_07_Houdini 通过缝合约束 使部分区域 撕裂拉扯（工具分享）`
+- `2402_08` Houdini 程序化生成 可开合 扇子模型（工具分享） [hip media] - `raw/2402/2402_08_Houdini 程序化生成 可开合 扇子模型（工具分享）`
+- `2402_09` Houdini 通过数组 累计求和 使物体 摞在一起（工具分享） [hip media] - `raw/2402/2402_09_Houdini 通过数组 累计求和 使物体 摞在一起（工具分享）`
+- `2402_10` Houdini 甩动绳子 并在表面发散 火花粒子（工具分享） [hip media] - `raw/2402/2402_10_Houdini 甩动绳子 并在表面发散 火花粒子（工具分享）`
+- `2402_11` Houdini 布料撕裂 在边缘 产生毛齿A（工具分享） [hip] - `raw/2402/2402_11_Houdini 布料撕裂 在边缘 产生毛齿A（工具分享）`
+- `2402_12` Houdini 布料撕裂 在边缘 产生毛齿B（工具分享） [hip media] - `raw/2402/2402_12_Houdini 布料撕裂 在边缘 产生毛齿B（工具分享）`
+- `2402_13` Houdini 布料撕裂 在边缘 产生毛齿C（工具分享） [hip media] - `raw/2402/2402_13_Houdini 布料撕裂 在边缘 产生毛齿C（工具分享）`
+- `2402_14` Houdini 通过牛皮纸线条 做代理 驱动锁链交互（工具分享） [hip media] - `raw/2402/2402_14_Houdini 通过牛皮纸线条 做代理 驱动锁链交互（工具分享）`
+- `2402_15` Houdini 房屋 万花筒拼接 的效果（工具分享） [hip media] - `raw/2402/2402_15_Houdini 房屋 万花筒拼接 的效果（工具分享）`
+- `2402_16` Houdini 程序化生成 被虫蛀的植物A（工具分享） [hip media] - `raw/2402/2402_16_Houdini 程序化生成 被虫蛀的植物A（工具分享）`
+- `2402_17` Houdini 程序化生成 被虫蛀的植物B（工具分享） [hip media] - `raw/2402/2402_17_Houdini 程序化生成 被虫蛀的植物B（工具分享）`
+- `2402_18` Houdini 磁力场驱动 相连并平滑 获得网状撕扯（工具分享） [hip media] - `raw/2402/2402_18_Houdini 磁力场驱动 相连并平滑 获得网状撕扯（工具分享）`
+- `2402_19` Houdini 模拟雪 碰撞 散落的效果（工具分享） [hip media] - `raw/2402/2402_19_Houdini 模拟雪 碰撞 散落的效果（工具分享）`
+- `2402_20` Houdini 物体随机充气 产生膨胀A（工具分享） [hip media] - `raw/2402/2402_20_Houdini 物体随机充气 产生膨胀A（工具分享）`
+- `2402_21` Houdini 物体随机充气 产生膨胀B（工具分享） [hip media] - `raw/2402/2402_21_Houdini 物体随机充气 产生膨胀B（工具分享）`
+- `2402_22` Houdini 提取变换信息 驱动物体 匹配运动（工具分享） [hip media] - `raw/2402/2402_22_Houdini 提取变换信息 驱动物体 匹配运动（工具分享）`
+- `2402_23` Houdini 粒子 驱动刚体碎块 逐渐散落（工具分享） [hip media] - `raw/2402/2402_23_Houdini 粒子 驱动刚体碎块 逐渐散落（工具分享）`
+- `2402_24` 粒子 [hip media] - `raw/2402/2402_24_粒子`
+- `2402_25`  [hip media] - `raw/2402/2402_25_`
+- `2402_26`  [hip media] - `raw/2402/2402_26_`
+- `2402_27`  [hip media] - `raw/2402/2402_27_`
+- `2402_28`  [hip media] - `raw/2402/2402_28_`
+- `2402_29`  [hip media] - `raw/2402/2402_29_`
+- `2403_01`  [hip media] - `raw/2403/2403_01_`
+- `2403_02`  [hip media] - `raw/2403/2403_02_`
+- `2403_03`  [hip media] - `raw/2403/2403_03_`
+- `2403_04`  [hip media] - `raw/2403/2403_04_`
+- `2403_05` 球 [hip media] - `raw/2403/2403_05_球`
+- `2403_06` 球2 [hip media] - `raw/2403/2403_06_球2`
+- `2403_07`  [hip media] - `raw/2403/2403_07_`
+- `2403_08`  [hip media] - `raw/2403/2403_08_`
+- `2403_09`  [hip media] - `raw/2403/2403_09_`
+- `2403_10`  [hip media] - `raw/2403/2403_10_`
+- `2403_11`  [hip media] - `raw/2403/2403_11_`
+- `2403_12`  [hip media] - `raw/2403/2403_12_`
+- `2403_13`  [hip media] - `raw/2403/2403_13_`
+- `2403_14`  [hip media] - `raw/2403/2403_14_`
+- `2403_15`  [hip media] - `raw/2403/2403_15_`
+- `2403_16` 2_ [hip media] - `raw/2403/2403_16_2_`
+- `2403_17`  [hip media] - `raw/2403/2403_17_`
+- `2403_18`  [hip media] - `raw/2403/2403_18_`
+- `2403_19`  [hip media] - `raw/2403/2403_19_`
+- `2403_20`  [hip media] - `raw/2403/2403_20_`
+- `2403_21`  [hip media] - `raw/2403/2403_21_`
+- `2403_22`  [hip media] - `raw/2403/2403_22_`
+- `2403_23`  [hip media] - `raw/2403/2403_23_`
+- `2403_24`  [hip media] - `raw/2403/2403_24_`
+- `2403_25`  [hip media] - `raw/2403/2403_25_`
+- `2310_0101` Houdini 空中炸裂的烟花 并产生烟雾（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_0101_Houdini 空中炸裂的烟花 并产生烟雾（工具分享）`
+- `2310_0201` Houdini 对线条塑性 配置速度 实现多层粒子扩散（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_0201_Houdini 对线条塑性 配置速度 实现多层粒子扩散（工具分享）`
+- `2310_0301` Houdini 通过粒子外推力 实现珊瑚 差异生长（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_0301_Houdini 通过粒子外推力 实现珊瑚 差异生长（工具分享）`
+- `2310_0401` Houdini 随时间 逐渐出现 附着电流（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_0401_Houdini 随时间 逐渐出现 附着电流（工具分享）`
+- `2310_0501` Houdini 程序化生成 基础桥梁（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_0501_Houdini 程序化生成 基础桥梁（工具分享）`
+- `2310_0601` Houdini 使用通道曲线 驱动布料运动 及碰撞（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_0601_Houdini 使用通道曲线 驱动布料运动 及碰撞（工具分享）`
+- `2310_0701` Houdini 以指定方向 或物体 对体积进行塑型（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_0701_Houdini 以指定方向 或物体 对体积进行塑型（工具分享）`
+- `2310_0801` Houdini 花瓣逐渐生长绽放 并自然飘落（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_0801_Houdini 花瓣逐渐生长绽放 并自然飘落（工具分享）`
+- `2310_0901` Houdini 通过混合模型 获得边缘破碎（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_0901_Houdini 通过混合模型 获得边缘破碎（工具分享）`
+- `2310_1001` Houdini 从物体上 吸取粒子 以及烟雾（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_1001_Houdini 从物体上 吸取粒子 以及烟雾（工具分享）`
+- `2310_1101` Houdini 烟雾转为点 实例物体 配合四元数自旋转（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_1101_Houdini 烟雾转为点 实例物体 配合四元数自旋转（工具分享）`
+- `2310_1201` Houdini 逐渐产生裂痕 并使部分墙体 脱落碎块（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_1201_Houdini 逐渐产生裂痕 并使部分墙体 脱落碎块（工具分享）`
+- `2310_1301` Houdini 逐渐产生裂痕 并产生碎屑 以及烟雾（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_1301_Houdini 逐渐产生裂痕 并产生碎屑 以及烟雾（工具分享）`
+- `2310_1401` Houdini 在网格表面 生成补丁的 缝合效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_1401_Houdini 在网格表面 生成补丁的 缝合效果（工具分享）`
+- `2310_1501` Houdini Vellum流体 基本概念 及配置流程（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_1501_Houdini Vellum流体 基本概念 及配置流程（工具分享）`
+- `2310_1601` Houdini Vellum流体 不同粘度质量混合（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_1601_Houdini Vellum流体 不同粘度质量混合（工具分享）`
+- `2310_1701` Houdini vellum流体交互 冰块漂浮（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_1701_Houdini vellum流体交互 冰块漂浮（工具分享）`
+- `2310_1801` Houdini Vellum流体 与布料交互（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_1801_Houdini Vellum流体 与布料交互（工具分享）`
+- `2310_1901` Houdini Vellum 流体 布料 手动绘制塑形（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_1901_Houdini Vellum 流体 布料 手动绘制塑形（工具分享）`
+- `2310_2001` Houdini Vellum提升 以及配置力场（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_2001_Houdini Vellum提升 以及配置力场（工具分享）`
+- `2310_2101` Houdini 基于动态的向量 驱动草 被吹动的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_2101_Houdini 基于动态的向量 驱动草 被吹动的效果（工具分享）`
+- `2310_2201` Houdini 将动画记录在数组中 依次调用 展开纸片（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_2201_Houdini 将动画记录在数组中 依次调用 展开纸片（工具分享）`
+- `2310_2301` Houdini 以指定走向 蔓延生长 冰刺（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_2301_Houdini 以指定走向 蔓延生长 冰刺（工具分享）`
+- `2310_2401` Houdini COP 将点属性 记录在贴图中 及法线烘焙（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_2401_Houdini COP 将点属性 记录在贴图中 及法线烘焙（工具分享）`
+- `2310_2501` Houdini 基于模型uv 在物表面 流动线条（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_2501_Houdini 基于模型uv 在物表面 流动线条（工具分享）`
+- `2310_2601` Houdini 模型 在高度场 及 合成模块 互相转换处理（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_2601_Houdini 模型 在高度场 及 合成模块 互相转换处理（工具分享）`
+- `2310_2701` Houdini 合成VOP模块 及该视窗 使用技巧（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_2701_Houdini 合成VOP模块 及该视窗 使用技巧（工具分享）`
+- `2310_2801` Houdini 合成模块 配置遮罩 及 映射颜色到模型（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_2801_Houdini 合成模块 配置遮罩 及 映射颜色到模型（工具分享）`
+- `2310_2901` Houdini 合成模块 导入遮罩 输出法线 及技巧整合（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_2901_Houdini 合成模块 导入遮罩 输出法线 及技巧整合（工具分享）`
+- `2310_3001` Houdini Vellum 水珠 蜘蛛网 碰撞扯断（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_3001_Houdini Vellum 水珠 蜘蛛网 碰撞扯断（工具分享）`
+- `2310_3101` Houdini 逐阶段 实现编织的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_10月/2310_3101_Houdini 逐阶段 实现编织的效果（工具分享）`
+- `2311_0101` Houdini 布料撕裂 同时产生 纤维拉扯（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_0101_Houdini 布料撕裂 同时产生 纤维拉扯（工具分享）`
+- `2311_0201` Houdini 火把燃烧 的制作流程（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_0201_Houdini 火把燃烧 的制作流程（工具分享）`
+- `2311_0301` Houdini 流体 以曲线方向 流动的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_0301_Houdini 流体 以曲线方向 流动的效果（工具分享）`
+- `2311_0401` Houdini ik骨骼配置 及驱动 摆尾的方法（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_0401_Houdini ik骨骼配置 及驱动 摆尾的方法（工具分享）`
+- `2311_0501` Houdini 通过路径变形 实现字母流动的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_0501_Houdini 通过路径变形 实现字母流动的效果（工具分享）`
+- `2311_0601` Houdini 通过两层模拟 实现鱼游动 摆尾的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_0601_Houdini 通过两层模拟 实现鱼游动 摆尾的效果（工具分享）`
+- `2311_0701` Houdini 通过粒子轨迹 实现珊瑚生长的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_0701_Houdini 通过粒子轨迹 实现珊瑚生长的效果（工具分享）`
+- `2311_0801` Houdini 线条捕捉工具 实现线缆下垂 及蛇扭动（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_0801_Houdini 线条捕捉工具 实现线缆下垂 及蛇扭动（工具分享）`
+- `2311_0901` Houdini 通过代理基元球体 驱动锁链交互（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_0901_Houdini 通过代理基元球体 驱动锁链交互（工具分享）`
+- `2311_1001` Houdini 绘制线条 实时切割 挖洞 并解算下落（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_1001_Houdini 绘制线条 实时切割 挖洞 并解算下落（工具分享）`
+- `2311_1101` Houdini 提取模型 中心线的一种方法（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_1101_Houdini 提取模型 中心线的一种方法（工具分享）`
+- `2311_1201` Houdini 通过多层体积噪波置换 制作饼干（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_1201_Houdini 通过多层体积噪波置换 制作饼干（工具分享）`
+- `2311_1301` Houdini 通过软体约束 动画 带动物理（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_1301_Houdini 通过软体约束 动画 带动物理（工具分享）`
+- `2311_1401` Houdini 通过速度场 使粒子流动时 避开障碍物（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_1401_Houdini 通过速度场 使粒子流动时 避开障碍物（工具分享）`
+- `2311_1501` Houdini 通过高度场 生成荒原 及功能注释（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_1501_Houdini 通过高度场 生成荒原 及功能注释（工具分享）`
+- `2311_1601` Houdini 刚体解算同时 根据参考点 产生膨胀（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_1601_Houdini 刚体解算同时 根据参考点 产生膨胀（工具分享）`
+- `2311_1701` Houdini 数组随机选择 配合最短路径 连接线条（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_1701_Houdini 数组随机选择 配合最短路径 连接线条（工具分享）`
+- `2311_1801` Houdini 通过线条求解器 获得线条拉丝的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_1801_Houdini 通过线条求解器 获得线条拉丝的效果（工具分享）`
+- `2311_1901` Houdini 通过体积数据 来抵消 膨胀产生的穿插（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_1901_Houdini 通过体积数据 来抵消 膨胀产生的穿插（工具分享）`
+- `2311_2001` Houdini 循环向中心位置 塌陷效果的思路（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_2001_Houdini 循环向中心位置 塌陷效果的思路（工具分享）`
+- `2311_2101` Houdini 两种 对几何体 或粒子运动 平滑的方法（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_2101_Houdini 两种 对几何体 或粒子运动 平滑的方法（工具分享）`
+- `2311_2201` Houdini 基于体积 来处理 倒角 不理想的情况（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_2201_Houdini 基于体积 来处理 倒角 不理想的情况（工具分享）`
+- `2311_2301` Houdini 通过点云搜索 获得菌丝生长蔓延（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_2301_Houdini 通过点云搜索 获得菌丝生长蔓延（工具分享）`
+- `2311_2401` Houdini 锥体 在球体表面 跟踪运动（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_2401_Houdini 锥体 在球体表面 跟踪运动（工具分享）`
+- `2311_2501` Houdini 持续发射 刚体立方体 及球体（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_2501_Houdini 持续发射 刚体立方体 及球体（工具分享）`
+- `2311_2601` Houdini 配合通道模块 为动态 添加抖动效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_2601_Houdini 配合通道模块 为动态 添加抖动效果（工具分享）`
+- `2311_2701` Houdini 在物体表面 附着 指定比例的球体（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_2701_Houdini 在物体表面 附着 指定比例的球体（工具分享）`
+- `2311_2801` Houdini FlownMap 驱动波纹 避开障碍物 流动（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_2801_Houdini FlownMap 驱动波纹 避开障碍物 流动（工具分享）`
+- `2311_2901` Houdini 烟雾 逐渐在容器内填充 并附带颜色（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_2901_Houdini 烟雾 逐渐在容器内填充 并附带颜色（工具分享）`
+- `2311_3001` Houdini 粒子 在两个形态中 混合消融（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_11月/2311_3001_Houdini 粒子 在两个形态中 混合消融（工具分享）`
+- `2312_0101` Houdini 动态切换的字母中 进行流体融合（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_0101_Houdini 动态切换的字母中 进行流体融合（工具分享）`
+- `2312_0201` Houdini 在物体之间 产生跳变电流A（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_0201_Houdini 在物体之间 产生跳变电流A（工具分享）`
+- `2312_0301` Houdini 在物体之间 产生跳变电流B（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_0301_Houdini 在物体之间 产生跳变电流B（工具分享）`
+- `2312_0401` Houdini 在物体之间 产生跳变电流C（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_0401_Houdini 在物体之间 产生跳变电流C（工具分享）`
+- `2312_0501` Houdini 通过VEX 实现线条缠绕扭曲（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_0501_Houdini 通过VEX 实现线条缠绕扭曲（工具分享）`
+- `2312_0601` Houdini 优化纹理提取模型 轮廓锯齿的情况（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_0601_Houdini 优化纹理提取模型 轮廓锯齿的情况（工具分享）`
+- `2312_0701` Houdini 基于线条 生成动态电流（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_0701_Houdini 基于线条 生成动态电流（工具分享）`
+- `2312_0801` Houdini 闪电在空中 蔓延扩散（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_0801_Houdini 闪电在空中 蔓延扩散（工具分享）`
+- `2312_0901` Houdini 基于模型轮廓 在内部 生成流动粒子（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_0901_Houdini 基于模型轮廓 在内部 生成流动粒子（工具分享）`
+- `2312_1001` Houdini 移动物体 向周围发散电流A（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_1001_Houdini 移动物体 向周围发散电流A（工具分享）`
+- `2312_1101` Houdini 移动物体 向周围发散电流B（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_1101_Houdini 移动物体 向周围发散电流B（工具分享）`
+- `2312_1201` Houdini 移动物体 向周围发散电流C（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_1201_Houdini 移动物体 向周围发散电流C（工具分享）`
+- `2312_1301` Houdini 正弦运动的点 待用球体膨胀 挤压（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_1301_Houdini 正弦运动的点 待用球体膨胀 挤压（工具分享）`
+- `2312_1401` Houdini 球体以不同方向 速度 围绕物体运动（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_1401_Houdini 球体以不同方向 速度 围绕物体运动（工具分享）`
+- `2312_1501` Houdini 跟随线条摆动的 闪电球体（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_1501_Houdini 跟随线条摆动的 闪电球体（工具分享）`
+- `2312_1601` Houdini 使用平面 带有衰减的 置换影响模型（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_1601_Houdini 使用平面 带有衰减的 置换影响模型（工具分享）`
+- `2312_1701` Houdini 基于曲线 生成粒子以及线条拖尾效果A（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_1701_Houdini 基于曲线 生成粒子以及线条拖尾效果A（工具分享）`
+- `2312_1801` Houdini 基于曲线 生成粒子以及线条拖尾效果B（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_1801_Houdini 基于曲线 生成粒子以及线条拖尾效果B（工具分享）`
+- `2312_1901` Houdini 基于正弦函数 生成圣诞树 及闪烁的星星（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_1901_Houdini 基于正弦函数 生成圣诞树 及闪烁的星星（工具分享）`
+- `2312_2001` Houdini 沿绘制路径 碎裂 发散碎石（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_2001_Houdini 沿绘制路径 碎裂 发散碎石（工具分享）`
+- `2312_2101` Houdini 软体支撑的 主要参数对比（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_2101_Houdini 软体支撑的 主要参数对比（工具分享）`
+- `2312_2201` Houdini 毛发工具的配置流程 及交互碰撞（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_2201_Houdini 毛发工具的配置流程 及交互碰撞（工具分享）`
+- `2312_2301` Houdini 修复粒子 在快速或 低迭代时 产生的空隙（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_2301_Houdini 修复粒子 在快速或 低迭代时 产生的空隙（工具分享）`
+- `2312_2401` Houdini 基于法线 或体积 将物体面朝向 统一（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_2401_Houdini 基于法线 或体积 将物体面朝向 统一（工具分享）`
+- `2312_2501` Houdini 通过vellum约束 实现棉花拉丝的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_2501_Houdini 通过vellum约束 实现棉花拉丝的效果（工具分享）`
+- `2312_2601` Houdini 配合求解器迭代 使图形 循环递进（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_2601_Houdini 配合求解器迭代 使图形 循环递进（工具分享）`
+- `2312_2701` Houdini 使用属性驱动片 获得路径塌陷的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_2701_Houdini 使用属性驱动片 获得路径塌陷的效果（工具分享）`
+- `2312_2801` Houdini 棒棒糖 制作流程（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_2801_Houdini 棒棒糖 制作流程（工具分享）`
+- `2312_2901` Houdini 噪波场 驱动软体 在容器内 漂浮膨胀（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_2901_Houdini 噪波场 驱动软体 在容器内 漂浮膨胀（工具分享）`
+- `2312_3001` Houdini 通过体积膨胀 程序化生成树莓（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_3001_Houdini 通过体积膨胀 程序化生成树莓（工具分享）`
+- `2312_3101` Houdini 通过路径搜索 实现万花筒的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_12月/2312_3101_Houdini 通过路径搜索 实现万花筒的效果（工具分享）`
+- `2301_0101` Houdini 砖墙工具（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0101_Houdini 砖墙工具（工具分享）`
+- `2301_0102` Houdini 优化挤出重叠（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0102_Houdini 优化挤出重叠（工具分享）`
+- `2301_0103` Houdini 曲线密度工具（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0103_Houdini 曲线密度工具（工具分享）`
+- `2301_0201` Houdini 点属性旋转工具（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0201_Houdini 点属性旋转工具（工具分享）`
+- `2301_0202` Houdini 生成屋顶和贴图（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0202_Houdini 生成屋顶和贴图（工具分享）`
+- `2301_0203` Houdini FBX导出命名导入Blender（技巧分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0203_Houdini FBX导出命名导入Blender（技巧分享）`
+- `2301_0301` Houdini 贴图颜色传递至点属性（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0301_Houdini 贴图颜色传递至点属性（工具分享）`
+- `2301_0302` Houdini 常用VEX整理01（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0302_Houdini 常用VEX整理01（工具分享）`
+- `2301_0303` Houdini 程序化塔柱生成（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0303_Houdini 程序化塔柱生成（工具分享）`
+- `2301_0401` Houdini 绳子扯断效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0401_Houdini 绳子扯断效果（工具分享）`
+- `2301_0402` Houdini 常用VEX整理02（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0402_Houdini 常用VEX整理02（工具分享）`
+- `2301_0403` Houdini UV重叠、松弛的方法（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0403_Houdini UV重叠、松弛的方法（工具分享）`
+- `2301_0501` Houdini 模型转换为平面线条效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0501_Houdini 模型转换为平面线条效果（工具分享）`
+- `2301_0502` Houdini 常用VEX整理03（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0502_Houdini 常用VEX整理03（工具分享）`
+- `2301_0503` Houdini to Blender 程序化吊灯（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0503_Houdini to Blender 程序化吊灯（工具分享）`
+- `2301_0601` Houdini 根据图片生成墙面（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0601_Houdini 根据图片生成墙面（工具分享）`
+- `2301_0602` Houdini 常用VEX整理04（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0602_Houdini 常用VEX整理04（工具分享）`
+- `2301_0603` Houdini 通过VEX对相邻面进行分隔（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0603_Houdini 通过VEX对相邻面进行分隔（工具分享）`
+- `2301_0701` Houdini 基于摄像机视角描线（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0701_Houdini 基于摄像机视角描线（工具分享）`
+- `2301_0702` Houdini 在物体表面生成枝叶（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0702_Houdini 在物体表面生成枝叶（工具分享）`
+- `2301_0703` Houdini 常用VEX整理05（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0703_Houdini 常用VEX整理05（工具分享）`
+- `2301_0801` Houdini 地形工具常用节点整理01（文件分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0801_Houdini 地形工具常用节点整理01（文件分享）`
+- `2301_0802` Houdini 蜘蛛网生成工具（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0802_Houdini 蜘蛛网生成工具（工具分享）`
+- `2301_0803` Houdini 对物体位置旋转归0，制作完再归位（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0803_Houdini 对物体位置旋转归0，制作完再归位（工具分享）`
+- `2301_0901` Houdini 地形工具常用节点整理02（文件分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0901_Houdini 地形工具常用节点整理02（文件分享）`
+- `2301_0902` Houdini 快捷翻译VEX注释的几种方法（技巧分享） [media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0902_Houdini 快捷翻译VEX注释的几种方法（技巧分享）`
+- `2301_0903` Houdini三种快速生成简单房间的思路（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_0903_Houdini三种快速生成简单房间的思路（工具分享）`
+- `2301_1001` Houdini 地形工具常用节点整理03（文件分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1001_Houdini 地形工具常用节点整理03（文件分享）`
+- `2301_1002` CG UV密度统一像素密度的方法和理论（Houdini） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1002_CG UV密度统一像素密度的方法和理论（Houdini）`
+- `2301_1003` Houdini使用中键在轴向上快速移动（技巧分享） [media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1003_Houdini使用中键在轴向上快速移动（技巧分享）`
+- `2301_1101` Houdini 巴拉草效果思路分享（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1101_Houdini 巴拉草效果思路分享（工具分享）`
+- `2301_1102` Houdini 图片转雕刻肌理的花纹模型（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1102_Houdini 图片转雕刻肌理的花纹模型（工具分享）`
+- `2301_1103` Houdini 修复传递代理导致的相近物体拉伸（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1103_Houdini 修复传递代理导致的相近物体拉伸（工具分享）`
+- `2301_1201` Houdini KineFX绑定常用功能速览1（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1201_Houdini KineFX绑定常用功能速览1（工具分享）`
+- `2301_1202` Houdini 获取两条线条之间最近距离的数值（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1202_Houdini 获取两条线条之间最近距离的数值（工具分享）`
+- `2301_1203`  Houdini 快速实现 物体 经过点 的位移（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1203_ Houdini 快速实现 物体 经过点 的位移（工具分享）`
+- `2301_1301` Houdini 四舍五入小数点后三位（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1301_Houdini 四舍五入小数点后三位（工具分享）`
+- `2301_1302` Houdini 绑定常用功能速览2（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1302_Houdini 绑定常用功能速览2（工具分享）`
+- `2301_1303` Houdini 大于1象限UV自动分配新材质（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1303_Houdini 大于1象限UV自动分配新材质（工具分享）`
+- `2301_1303` Houdini 常用VEX整理06（工具分享） [hip] - `raw/落于ivi_Houdini_收集分享_1月/2301_1303_Houdini 常用VEX整理06（工具分享）`
+- `2301_1401` Houdini Blend Shape 形态键 的导入方法（技巧分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1401_Houdini Blend Shape 形态键 的导入方法（技巧分享）`
+- `2301_1402` Houdini 从PSD图层提取模型（技巧分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1402_Houdini 从PSD图层提取模型（技巧分享）`
+- `2301_1403` Houdini 多个动骨骼画混合 并传递到自己模型（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1403_Houdini 多个动骨骼画混合 并传递到自己模型（工具分享）`
+- `2301_1501` Houdini 基于坡度添加鳞片（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1501_Houdini 基于坡度添加鳞片（工具分享）`
+- `2301_1502` Houdini 快速实现缓慢回弹的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1502_Houdini 快速实现缓慢回弹的效果（工具分享）`
+- `2301_1503` Houdini 快速实现纸片飘落的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1503_Houdini 快速实现纸片飘落的效果（工具分享）`
+- `2301_1601` Houdini 使用DOP代理快速制作刚体效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1601_Houdini 使用DOP代理快速制作刚体效果（工具分享）`
+- `2301_1602` Houdini 在物体表面生成根茎（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1602_Houdini 在物体表面生成根茎（工具分享）`
+- `2301_1603` Houdini 基于物体挤出类似羽毛的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1603_Houdini 基于物体挤出类似羽毛的效果（工具分享）`
+- `2301_1701` Houdini 对平面挤出不同高度的思路（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1701_Houdini 对平面挤出不同高度的思路（工具分享）`
+- `2301_1702` Houdini 快速实现简单编织绳子的方法（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1702_Houdini 快速实现简单编织绳子的方法（工具分享）`
+- `2301_1703` Houdini 实现简单吹动草地的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1703_Houdini 实现简单吹动草地的效果（工具分享）`
+- `2301_1801` Houdini 制作真菌物体的方法（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1801_Houdini 制作真菌物体的方法（工具分享）`
+- `2301_1802` Houdini 制作焊接效果的方法（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1802_Houdini 制作焊接效果的方法（工具分享）`
+- `2301_1803` Houdini 钢丝球逐渐燃烧的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1803_Houdini 钢丝球逐渐燃烧的效果（工具分享）`
+- `2301_1901` Houdini 粒子实现噪波湍流的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1901_Houdini 粒子实现噪波湍流的效果（工具分享）`
+- `2301_1902` Houdini 树枝缠绕扭曲的制作思路分享（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1902_Houdini 树枝缠绕扭曲的制作思路分享（工具分享）`
+- `2301_1903` Houdini 枫叶图片转换为模型（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_1903_Houdini 枫叶图片转换为模型（工具分享）`
+- `2301_2001` Houdini 实现动画环线效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2001_Houdini 实现动画环线效果（工具分享）`
+- `2301_2002` Houdini 导出FBX到外部 模型变成一体的处理方法（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2002_Houdini 导出FBX到外部 模型变成一体的处理方法（工具分享）`
+- `2301_2003` Houdini 通过循环一键导出多个FBX（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2003_Houdini 通过循环一键导出多个FBX（工具分享）`
+- `2301_2101` Houdini 输入为空时自动切换节点（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2101_Houdini 输入为空时自动切换节点（工具分享）`
+- `2301_2102` Houdini 随机将不同物体实例到物体表面上（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2102_Houdini 随机将不同物体实例到物体表面上（工具分享）`
+- `2301_2103` Houdini 通过Python删除切割后的外侧部分（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2103_Houdini 通过Python删除切割后的外侧部分（工具分享）`
+- `2301_2201` Houdini 使曲线匹配地形 生成河床 远离山脉（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2201_Houdini 使曲线匹配地形 生成河床 远离山脉（工具分享）`
+- `2301_2202` Houdini 将图片 转换为字符排列的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2202_Houdini 将图片 转换为字符排列的效果（工具分享）`
+- `2301_2203` Houdini 程序化齿轮小工具（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2203_Houdini 程序化齿轮小工具（工具分享）`
+- `2301_2301` Houdini 快速制作地面碎裂上升的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2301_Houdini 快速制作地面碎裂上升的效果（工具分享）`
+- `2301_2302` Houdini 将模型 转换为字符排列的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2302_Houdini 将模型 转换为字符排列的效果（工具分享）`
+- `2301_2303` Houdini 通过一维波动方程实现波动效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2303_Houdini 通过一维波动方程实现波动效果（工具分享）`
+- `2301_2401` Houdini 在动态物体上实例 随机晃动的解决方法（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2401_Houdini 在动态物体上实例 随机晃动的解决方法（工具分享）`
+- `2301_2402` Houdini 快速对环状UV进行拉直（技巧分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2402_Houdini 快速对环状UV进行拉直（技巧分享）`
+- `2301_2403` Houdini 以面方向投射UV 使瓦片以正确方向平铺纹理（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2403_Houdini 以面方向投射UV 使瓦片以正确方向平铺纹理（工具分享）`
+- `2301_2501` Houdini 导出多套UV的.abc格式 UV消失的解决方法（技巧分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2501_Houdini 导出多套UV的.abc格式 UV消失的解决方法（技巧分享）`
+- `2301_2502` Houdini 灵活调整曲线重采样 末端的点密度（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2502_Houdini 灵活调整曲线重采样 末端的点密度（工具分享）`
+- `2301_2503` Houdini 将不同的颜色属性 转换为不同的组（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2503_Houdini 将不同的颜色属性 转换为不同的组（工具分享）`
+- `2301_2601` Houdini 通过位移参考物体 实现变换的线条效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2601_Houdini 通过位移参考物体 实现变换的线条效果（工具分享）`
+- `2301_2602` Houdini 使用Kine FX 将曲线展开（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2602_Houdini 使用Kine FX 将曲线展开（工具分享）`
+- `2301_2603` Houdini 通过运动剪辑 精准控制模拟时的 运动轨迹（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2603_Houdini 通过运动剪辑 精准控制模拟时的 运动轨迹（工具分享）`
+- `2301_2701` Houdini 将刚体运动转为骨骼运动 减少体积 作为骨骼动画（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2701_Houdini 将刚体运动转为骨骼运动 减少体积 作为骨骼动画（工具分享）`
+- `2301_2702` Houdini 快速将模型转为积木效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2702_Houdini 快速将模型转为积木效果（工具分享）`
+- `2301_2703` Houdini 添加Blend Shap表情 并进行混合的方法（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2703_Houdini 添加Blend Shap表情 并进行混合的方法（工具分享）`
+- `2301_2801` Houdini 基于平面 使用rest 提取轮廓曲线（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2801_Houdini 基于平面 使用rest 提取轮廓曲线（工具分享）`
+- `2301_2802` Houdini 基于断裂处内外相交位置 生成特殊效果的线框（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2802_Houdini 基于断裂处内外相交位置 生成特殊效果的线框（工具分享）`
+- `2301_2803` Houdini 实现边缘不规整以及 边缘破损的方法（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2803_Houdini 实现边缘不规整以及 边缘破损的方法（工具分享）`
+- `2301_2901` Houdini 快速实现沃罗诺伊噪波衰减效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2901_Houdini 快速实现沃罗诺伊噪波衰减效果（工具分享）`
+- `2301_2902` Houdini 使用自定义几何图形作为切割平面（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2902_Houdini 使用自定义几何图形作为切割平面（工具分享）`
+- `2301_2903` Houdini 树木生成器（工具分享） [hip hda media] - `raw/落于ivi_Houdini_收集分享_1月/2301_2903_Houdini 树木生成器（工具分享）`
+- `2301_3001` Houdini 通过投射快速实现表面突起的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_3001_Houdini 通过投射快速实现表面突起的效果（工具分享）`
+- `2301_3002` Houdini 通过UV布局节点 实现书随机散落的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_3002_Houdini 通过UV布局节点 实现书随机散落的效果（工具分享）`
+- `2301_3003` Houdini 快速在散落粒子上投射贴图（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_3003_Houdini 快速在散落粒子上投射贴图（工具分享）`
+- `2301_3101` Houdini 生成简单程序化楼梯的方法（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_3101_Houdini 生成简单程序化楼梯的方法（工具分享）`
+- `2301_3102` Houdini 使用体积噪波 使点在表面附着移动的方法（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_3102_Houdini 使用体积噪波 使点在表面附着移动的方法（工具分享）`
+- `2301_3103` Houdini 使用实验室工具快速制作闪电效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_1月/2301_3103_Houdini 使用实验室工具快速制作闪电效果（工具分享）`
+- `2302_0101` Houdini 快速制作绳子缠绕的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0101_Houdini 快速制作绳子缠绕的效果（工具分享）`
+- `2302_0102` Houdini 快速制作电缆缠绕的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0102_Houdini 快速制作电缆缠绕的效果（工具分享）`
+- `2302_0103` Houdini 在不同拓扑模型之间进行UV传递（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0103_Houdini 在不同拓扑模型之间进行UV传递（工具分享）`
+- `2302_0201` Houdini 通过体积距离 实现对物体切片的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0201_Houdini 通过体积距离 实现对物体切片的效果（工具分享）`
+- `2302_0202` Houdini 程序化生成螺旋楼梯方法和思路（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0202_Houdini 程序化生成螺旋楼梯方法和思路（工具分享）`
+- `2302_0203` Houdini 瓶子生成器（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0203_Houdini 瓶子生成器（工具分享）`
+- `2302_0301` Houdini 实现曲线突起动画的小案例（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0301_Houdini 实现曲线突起动画的小案例（工具分享）`
+- `2302_0302` Houdini 程序化仙人掌建模分享（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0302_Houdini 程序化仙人掌建模分享（工具分享）`
+- `2302_0303` Houdini 快速实现跟随曲线的流体效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0303_Houdini 快速实现跟随曲线的流体效果（工具分享）`
+- `2302_0401` Houdini 通过VOP实现简单 湍流噪波的动画（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0401_Houdini 通过VOP实现简单 湍流噪波的动画（工具分享）`
+- `2302_0402` Houdini 快速实现流体混色的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0402_Houdini 快速实现流体混色的效果（工具分享）`
+- `2302_0403` Houdini 通过VOP快速实现波浪渐的变效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0403_Houdini 通过VOP快速实现波浪渐的变效果（工具分享）`
+- `2302_0501` Houdini 角色通过墙面时 自动开洞的思路（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0501_Houdini 角色通过墙面时 自动开洞的思路（工具分享）`
+- `2302_0502` Houdini 通过速度场驱动粒子流动的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0502_Houdini 通过速度场驱动粒子流动的效果（工具分享）`
+- `2302_0503` Houdini 快速制作字母生长时 发生火花的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0503_Houdini 快速制作字母生长时 发生火花的效果（工具分享）`
+- `2302_0601` Houdini 快速制作可控性较高的草堆（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0601_Houdini 快速制作可控性较高的草堆（工具分享）`
+- `2302_0602` Houdini 快速实现环绕曲线流动的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0602_Houdini 快速实现环绕曲线流动的效果（工具分享）`
+- `2302_0603` Houdini 在模拟与非模拟效果中 进行插值计算混合的方法（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0603_Houdini 在模拟与非模拟效果中 进行插值计算混合的方法（工具分享）`
+- `2302_0701` Houdini 通过布尔线条 实现等高线循环效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0701_Houdini 通过布尔线条 实现等高线循环效果（工具分享）`
+- `2302_0702` Houdini 通过属性传递 实现在表面拖尾的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0702_Houdini 通过属性传递 实现在表面拖尾的效果（工具分享）`
+- `2302_0703` Houdini 快速吸色 以及吸色颜色不准确的解决方法（技巧分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0703_Houdini 快速吸色 以及吸色颜色不准确的解决方法（技巧分享）`
+- `2302_0801` Houdini 通过几何参考 实现动态衰减的方法（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0801_Houdini 通过几何参考 实现动态衰减的方法（工具分享）`
+- `2302_0802` Houdini 通过体积追踪 实现线条流动的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0802_Houdini 通过体积追踪 实现线条流动的效果（工具分享）`
+- `2302_0803` Houdini 立方体旋转挤出的小案例（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0803_Houdini 立方体旋转挤出的小案例（工具分享）`
+- `2302_0901` Houdini 小球洒落文字效果的案例（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0901_Houdini 小球洒落文字效果的案例（工具分享）`
+- `2302_0902` Houdini 通过循环判定 实现线条拖尾的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0902_Houdini 通过循环判定 实现线条拖尾的效果（工具分享）`
+- `2302_0903` Houdini 实现在容器内随机排列字符的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_0903_Houdini 实现在容器内随机排列字符的效果（工具分享）`
+- `2302_1001` Houdini 通过粒子分裂 实现扰乱效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1001_Houdini 通过粒子分裂 实现扰乱效果（工具分享）`
+- `2302_1002` Houdini 静电球的制作思路（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1002_Houdini 静电球的制作思路（工具分享）`
+- `2302_1003` Houdini 快速实现蜘蛛网扩张的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1003_Houdini 快速实现蜘蛛网扩张的效果（工具分享）`
+- `2302_1101` Houdini 通过其他物体位置 激活粒子（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1101_Houdini 通过其他物体位置 激活粒子（工具分享）`
+- `2302_1102` Houdini 通过循环计数器 实现随时间偏移的小案例（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1102_Houdini 通过循环计数器 实现随时间偏移的小案例（工具分享）`
+- `2302_1103` Houdini 一种制作缝合效果的思路（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1103_Houdini 一种制作缝合效果的思路（工具分享）`
+- `2302_1201` Houdini 扭曲等高线效果的小案例（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1201_Houdini 扭曲等高线效果的小案例（工具分享）`
+- `2302_1202` Houdini 实现线框扭曲内插的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1202_Houdini 实现线框扭曲内插的效果（工具分享）`
+- `2302_1203` Houdini 基于UV属性 实现噪波拖尾的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1203_Houdini 基于UV属性 实现噪波拖尾的效果（工具分享）`
+- `2302_1301` Houdini 通过测量数据 实现线条闪烁的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1301_Houdini 通过测量数据 实现线条闪烁的效果（工具分享）`
+- `2302_1302` Houdini 添加集群属性 实现规整的 拼接的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1302_Houdini 添加集群属性 实现规整的 拼接的效果（工具分享）`
+- `2302_1303` Houdini 提取动态固定点 带动叶片摆动的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1303_Houdini 提取动态固定点 带动叶片摆动的效果（工具分享）`
+- `2302_1401` Houdini 快速实现在云中 发光的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1401_Houdini 快速实现在云中 发光的效果（工具分享）`
+- `2302_1402` Houdini 通过vellum解算并传递 实现饼干拉扯的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1402_Houdini 通过vellum解算并传递 实现饼干拉扯的效果（工具分享）`
+- `2302_1403` Houdini 通过距离函数 提取线段 实现沃罗诺伊网球效果 （工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1403_Houdini 通过距离函数 提取线段 实现沃罗诺伊网球效果 （工具分享）`
+- `2302_1501` Houdini 在物体表面生成捆绑的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1501_Houdini 在物体表面生成捆绑的效果（工具分享）`
+- `2302_1502` Houdini 通过沃洛诺伊噪波 实现破损的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1502_Houdini 通过沃洛诺伊噪波 实现破损的效果（工具分享）`
+- `2302_1503` Houdini 使用vellum制作飘落效果的小案例（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1503_Houdini 使用vellum制作飘落效果的小案例（工具分享）`
+- `2302_1601` Houdini 提取图片颜色信息 作为高度场的遮罩（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1601_Houdini 提取图片颜色信息 作为高度场的遮罩（工具分享）`
+- `2302_1602` Houdini 将相机范围外的点进行剔除（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1602_Houdini 将相机范围外的点进行剔除（工具分享）`
+- `2302_1603` Houdini 布尔运算两种常用的小技巧（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1603_Houdini 布尔运算两种常用的小技巧（工具分享）`
+- `2302_1701` Houdini 生成缠绕线条 并解决穿插 的制作思路（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1701_Houdini 生成缠绕线条 并解决穿插 的制作思路（工具分享）`
+- `2302_1702` Houdini 橡皮筋逐渐缠绕的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1702_Houdini 橡皮筋逐渐缠绕的效果（工具分享）`
+- `2302_1703` Houdini 只对绘制区域 产生布料破碎的小案例（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1703_Houdini 只对绘制区域 产生布料破碎的小案例（工具分享）`
+- `2302_1801` Houdini 快速实现球体蠕动的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1801_Houdini 快速实现球体蠕动的效果（工具分享）`
+- `2302_1802` Houdini 基于速度场 获得流动轨迹的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1802_Houdini 基于速度场 获得流动轨迹的效果（工具分享）`
+- `2302_1803` Houdini 通过几何连线 实现特殊的视觉效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1803_Houdini 通过几何连线 实现特殊的视觉效果（工具分享）`
+- `2302_1901` Houdini 将小球在圆环阵列中 循环偏移（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1901_Houdini 将小球在圆环阵列中 循环偏移（工具分享）`
+- `2302_1902` Houdini 通过吸引力 实现流动衰减的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1902_Houdini 通过吸引力 实现流动衰减的效果（工具分享）`
+- `2302_1903` Houdini 对物体经过区域 进行线条切换（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_1903_Houdini 对物体经过区域 进行线条切换（工具分享）`
+- `2302_2001` Houdini 在噪波地形中生长 扩散的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2001_Houdini 在噪波地形中生长 扩散的效果（工具分享）`
+- `2302_2002` Houdini 使用粒子流体 模拟水沸腾翻滚的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2002_Houdini 使用粒子流体 模拟水沸腾翻滚的效果（工具分享）`
+- `2302_2003` Houdini 实现物体下落 向外挤压的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2003_Houdini 实现物体下落 向外挤压的效果（工具分享）`
+- `2302_2101` Houdini 石板从中心 逐渐碎裂的小案例（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2101_Houdini 石板从中心 逐渐碎裂的小案例（工具分享）`
+- `2302_2102` Houdini 通过求解器 获得感染扩散的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2102_Houdini 通过求解器 获得感染扩散的效果（工具分享）`
+- `2302_2103` Houdini 车轱辘运动时 自适应地形的思路（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2103_Houdini 车轱辘运动时 自适应地形的思路（工具分享）`
+- `2302_2201` Houdini 通过求解器 快速实现小球拖尾（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2201_Houdini 通过求解器 快速实现小球拖尾（工具分享）`
+- `2302_2202` Houdini 通过图片 生成随机的鹅卵石（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2202_Houdini 通过图片 生成随机的鹅卵石（工具分享）`
+- `2302_2203` Houdini 使用高度场 在石头周围生成凹凸感（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2203_Houdini 使用高度场 在石头周围生成凹凸感（工具分享）`
+- `2302_2301` Houdini 使用求解器 获得简单的根茎生长的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2301_Houdini 使用求解器 获得简单的根茎生长的效果（工具分享）`
+- `2302_2302` Houdini 使用高度场生成陨石坑 并烘焙至低模的流程（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2302_Houdini 使用高度场生成陨石坑 并烘焙至低模的流程（工具分享）`
+- `2302_2303` Houdini 将物体 逐渐化为尘土（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2303_Houdini 将物体 逐渐化为尘土（工具分享）`
+- `2302_2401` Houdini 在物体表面 实现电流效果的方法（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2401_Houdini 在物体表面 实现电流效果的方法（工具分享）`
+- `2302_2402` Houdini 制作干冰烟雾 飘散效果的流程（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2402_Houdini 制作干冰烟雾 飘散效果的流程（工具分享）`
+- `2302_2403` Houdini 生成圆环节的小工具 （工具分享） [hip hda media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2403_Houdini 生成圆环节的小工具 （工具分享）`
+- `2302_2501` Houdini 对物体表面 逐渐粒子消散的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2501_Houdini 对物体表面 逐渐粒子消散的效果（工具分享）`
+- `2302_2502` Houdini 生成旋转楼梯的小工具（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2502_Houdini 生成旋转楼梯的小工具（工具分享）`
+- `2302_2503` Houdini 逐渐生长冰溜子的制作方法（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2503_Houdini 逐渐生长冰溜子的制作方法（工具分享）`
+- `2302_2601` Houdini 中实现blender搅拌机的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2601_Houdini 中实现blender搅拌机的效果（工具分享）`
+- `2302_2602` Houdini 对轴施加旋转力 快速实现龙卷风效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2602_Houdini 对轴施加旋转力 快速实现龙卷风效果（工具分享）`
+- `2302_2603` Houdini 杯内边缘气泡 逐渐合并消失的 实现思路（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2603_Houdini 杯内边缘气泡 逐渐合并消失的 实现思路（工具分享）`
+- `2302_2701` Houdini 通过求解器 快速实现踩雪效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2701_Houdini 通过求解器 快速实现踩雪效果（工具分享）`
+- `2302_2702` Houdini 通过速度场 实现有趣的破碎效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2702_Houdini 通过速度场 实现有趣的破碎效果（工具分享）`
+- `2302_2703` Houdini 使用噪波贴图 实现粉尘洒落的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2703_Houdini 使用噪波贴图 实现粉尘洒落的效果（工具分享）`
+- `2302_2801` Houdini 制作静帧茶壶破碎的小案例（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2801_Houdini 制作静帧茶壶破碎的小案例（工具分享）`
+- `2302_2802` Houdini 程序化生成山洞 以及 岩石（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2802_Houdini 程序化生成山洞 以及 岩石（工具分享）`
+- `2302_2803` Houdini 流体随温度逐渐凝固 并使用高度场 作为碰撞体（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_2月/2302_2803_Houdini 流体随温度逐渐凝固 并使用高度场 作为碰撞体（工具分享）`
+- `2303_0101` Houdini 基于燃烧属性 实现火焰行走的动态网格效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_0101_Houdini 基于燃烧属性 实现火焰行走的动态网格效果（工具分享）`
+- `2303_0102` Houdini 撞击地面 获得径向碎裂 并产生灰尘（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_0102_Houdini 撞击地面 获得径向碎裂 并产生灰尘（工具分享）`
+- `2303_0103` Houdini 在体积布料时 逐渐飘落的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_0103_Houdini 在体积布料时 逐渐飘落的效果（工具分享）`
+- `2303_0201` Houdini 刚体碎块在受到撞击时 产生二次碎裂 （工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_0201_Houdini 刚体碎块在受到撞击时 产生二次碎裂 （工具分享）`
+- `2303_0202` Houdini 十种切割物体的方法 扩展思路 在特殊情况使用（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_0202_Houdini 十种切割物体的方法 扩展思路 在特殊情况使用（工具分享）`
+- `2303_0203` Houdini 排列任意文字效果的制作方法（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_0203_Houdini 排列任意文字效果的制作方法（工具分享）`
+- `2303_0301` Houdini 生成晶体的小工具（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_0301_Houdini 生成晶体的小工具（工具分享）`
+- `2303_0302` Houdini 基于曲线力 实现液体 甩动或汇聚（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_0302_Houdini 基于曲线力 实现液体 甩动或汇聚（工具分享）`
+- `2303_0303` Houdini 三种风格的 洞洞管 生成器（工具分享） [hda media] - `raw/落于ivi_Houdini_收集分享_3月/2303_0303_Houdini 三种风格的 洞洞管 生成器（工具分享）`
+- `2303_0401` Houdini 水花溅射效果的制作思路（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_0401_Houdini 水花溅射效果的制作思路（工具分享）`
+- `2303_0402` Houdini 实现物体 逐渐融化的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_0402_Houdini 实现物体 逐渐融化的效果（工具分享）`
+- `2303_0403` Houdini 平滑布尔接缝的小工具（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_0403_Houdini 平滑布尔接缝的小工具（工具分享）`
+- `2303_0501` Houdini 使网格 产生冲击波形变的制作思路（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_0501_Houdini 使网格 产生冲击波形变的制作思路（工具分享）`
+- `2303_0502` Houdini 程序化生成科幻面板（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_0502_Houdini 程序化生成科幻面板（工具分享）`
+- `2303_0503` Houdini 在指定路径中 实现逐渐破碎的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_0503_Houdini 在指定路径中 实现逐渐破碎的效果（工具分享）`
+- `2303_0601` Houdini 液体逐渐流淌地面的小案例（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_0601_Houdini 液体逐渐流淌地面的小案例（工具分享）`
+- `2303_0602` Houdini 通过多模块配合 实现烟雾弹喷射的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_0602_Houdini 通过多模块配合 实现烟雾弹喷射的效果（工具分享）`
+- `2303_0603` Houdini 快速实现 物体逐渐膨胀的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_0603_Houdini 快速实现 物体逐渐膨胀的效果（工具分享）`
+- `2303_0701` Houdini 两种基于自定义曲线 逐渐撕开布料的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_0701_Houdini 两种基于自定义曲线 逐渐撕开布料的效果（工具分享）`
+- `2303_0702` Houdini 快速实现小车漂移 并产生粒子轨迹（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_0702_Houdini 快速实现小车漂移 并产生粒子轨迹（工具分享）`
+- `2303_0801` Houdini 快速在物体表面生成飘带 并吹动（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_0801_Houdini 快速在物体表面生成飘带 并吹动（工具分享）`
+- `2303_0802` Houdini 单独对切割边缘 添加进一步的细节（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_0802_Houdini 单独对切割边缘 添加进一步的细节（工具分享）`
+- `2303_0901` Houdini 将树枝生长形状 作为逐渐塌陷的路径（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_0901_Houdini 将树枝生长形状 作为逐渐塌陷的路径（工具分享）`
+- `2303_0902` Houdini 粒子在物体表面 流动的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_0902_Houdini 粒子在物体表面 流动的效果（工具分享）`
+- `2303_1001` Houdini 物体逐渐布尔溶解的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_1001_Houdini 物体逐渐布尔溶解的效果（工具分享）`
+- `2303_1002` Houdini 实现推力产生的烟雾 灰尘效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_1002_Houdini 实现推力产生的烟雾 灰尘效果（工具分享）`
+- `2303_1101` Houdini 基于烟雾 创建粒子 实现叶片翻滚的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_1101_Houdini 基于烟雾 创建粒子 实现叶片翻滚的效果（工具分享）`
+- `2303_1102` Houdini 对玻璃预切割并 清除未断裂的内部面（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_1102_Houdini 对玻璃预切割并 清除未断裂的内部面（工具分享）`
+- `2303_1201` Houdini 实现逐渐透明 消逝的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_1201_Houdini 实现逐渐透明 消逝的效果（工具分享）`
+- `2303_1202` Houdini 将粒子洒落在网格上 并保留路径颜色（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_1202_Houdini 将粒子洒落在网格上 并保留路径颜色（工具分享）`
+- `2303_1301` Houdini 基于体素 实现逐渐填充生长的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_1301_Houdini 基于体素 实现逐渐填充生长的效果（工具分享）`
+- `2303_1302` Houdini 使用通道模块 对部分区域 产生抖动的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_1302_Houdini 使用通道模块 对部分区域 产生抖动的效果（工具分享）`
+- `2303_1401` Houdini 角色在运动中 对局部 产生刚体破碎（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_1401_Houdini 角色在运动中 对局部 产生刚体破碎（工具分享）`
+- `2303_1402` Houdini 对刚体引导形变 快速实现有趣的碎裂效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_1402_Houdini 对刚体引导形变 快速实现有趣的碎裂效果（工具分享）`
+- `2303_1501` Houdini 对烟雾火焰等 手动添加变形效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_1501_Houdini 对烟雾火焰等 手动添加变形效果（工具分享）`
+- `2303_1502` Houdini 基于轴力 实现烟雾 逐渐旋转消散的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_1502_Houdini 基于轴力 实现烟雾 逐渐旋转消散的效果（工具分享）`
+- `2303_1601` Houdini 多米诺骨牌 以连锁反应 逐渐倒下（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_1601_Houdini 多米诺骨牌 以连锁反应 逐渐倒下（工具分享）`
+- `2303_1602` Houdini 使用动力学解算牛皮纸 实现撕裂拉扯的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_1602_Houdini 使用动力学解算牛皮纸 实现撕裂拉扯的效果（工具分享）`
+- `2303_1701` Houdini 基于烟雾 生成水墨效果的粒子（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_1701_Houdini 基于烟雾 生成水墨效果的粒子（工具分享）`
+- `2303_1702` Houdini 基于曲线 生成轨道和移动的列车（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_1702_Houdini 基于曲线 生成轨道和移动的列车（工具分享）`
+- `2303_1801` Houdini 基础刚体 碰撞砖块的小案例（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_1801_Houdini 基础刚体 碰撞砖块的小案例（工具分享）`
+- `2303_1802` Houdini 使用牛皮纸 制作拉丝的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_1802_Houdini 使用牛皮纸 制作拉丝的效果（工具分享）`
+- `2303_1901` Houdini 对指定区域 添加速度属性 产生破碎效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_1901_Houdini 对指定区域 添加速度属性 产生破碎效果（工具分享）`
+- `2303_1902` Houdini 模型边缘碎屑工具 以及案例演示（工具分享） [hip hda media] - `raw/落于ivi_Houdini_收集分享_3月/2303_1902_Houdini 模型边缘碎屑工具 以及案例演示（工具分享）`
+- `2303_2001` Houdini 实现撞击金属 略微回弹 并瞬间定型的流程（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_2001_Houdini 实现撞击金属 略微回弹 并瞬间定型的流程（工具分享）`
+- `2303_2002` Houdini 在模拟中 保留原始uv以及颜色的两种方法（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_2002_Houdini 在模拟中 保留原始uv以及颜色的两种方法（工具分享）`
+- `2303_2101` Houdini 动画角色 摔在沙子中的制作流程（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_2101_Houdini 动画角色 摔在沙子中的制作流程（工具分享）`
+- `2303_2102` Houdini 基于粒子vop模块 实现龙卷风样式 线条汇聚（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_2102_Houdini 基于粒子vop模块 实现龙卷风样式 线条汇聚（工具分享）`
+- `2303_2201` Houdini 毒液吞噬 效果的实现流程（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_2201_Houdini 毒液吞噬 效果的实现流程（工具分享）`
+- `2303_2202` Houdini 使用预设模块 快速实现水花交互的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_2202_Houdini 使用预设模块 快速实现水花交互的效果（工具分享）`
+- `2303_2301` Houdini 通过约束 实现悬挂回弹 缓冲的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_2301_Houdini 通过约束 实现悬挂回弹 缓冲的效果（工具分享）`
+- `2303_2302` Houdini 以适当属性 不断复制 实现细胞分裂（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_2302_Houdini 以适当属性 不断复制 实现细胞分裂（工具分享）`
+- `2303_2401` Houdini 通过投射 实现激光雷达的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_2401_Houdini 通过投射 实现激光雷达的效果（工具分享）`
+- `2303_2402` Houdini 基于爆炸发射源 更可控的制作水花效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_2402_Houdini 基于爆炸发射源 更可控的制作水花效果（工具分享）`
+- `2303_2501` Houdini 在两点之间 使用vex 控制闪电的思路（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_2501_Houdini 在两点之间 使用vex 控制闪电的思路（工具分享）`
+- `2303_2502` Houdini 到达自定义时间时 瞬间激活 产生炸裂效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_2502_Houdini 到达自定义时间时 瞬间激活 产生炸裂效果（工具分享）`
+- `2303_2601` Houdini 基于曲线 逐渐清除约束 使断裂路径 更可控（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_2601_Houdini 基于曲线 逐渐清除约束 使断裂路径 更可控（工具分享）`
+- `2303_2602` Houdini 使用VEX 制作随机分布的电击效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_2602_Houdini 使用VEX 制作随机分布的电击效果（工具分享）`
+- `2303_2701` Houdini 配合工具架预设 实现刚体碰撞的工作流（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_2701_Houdini 配合工具架预设 实现刚体碰撞的工作流（工具分享）`
+- `2303_2702` Houdini 液体粒子 喷射交互 的基础制作流程 （工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_2702_Houdini 液体粒子 喷射交互 的基础制作流程 （工具分享）`
+- `2303_2801` Houdini 基于物体运动的速度 生成自定形状的残影（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_2801_Houdini 基于物体运动的速度 生成自定形状的残影（工具分享）`
+- `2303_2802` Houdini 制作资产 导入Unity实现飞弹效果的准备阶段（工具分享） [hip hda media] - `raw/落于ivi_Houdini_收集分享_3月/2303_2802_Houdini 制作资产 导入Unity实现飞弹效果的准备阶段（工具分享）`
+- `2303_2901` Houdini 输出到Unity 速度场和纹理的 配置流程（工具分享） [media] - `raw/落于ivi_Houdini_收集分享_3月/2303_2901_Houdini 输出到Unity 速度场和纹理的 配置流程（工具分享）`
+- `2303_2902` Houdini 将特效资产 在Unity中进行整合（流程分享） [media] - `raw/落于ivi_Houdini_收集分享_3月/2303_2902_Houdini 将特效资产 在Unity中进行整合（流程分享）`
+- `2303_3001` Houdini 通过融球 实现形变切换 以及水流翻滚的玩法（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_3001_Houdini 通过融球 实现形变切换 以及水流翻滚的玩法（工具分享）`
+- `2303_3002` Houdini 水花在碰撞瞬间 以慢镜头效果展示的制作思路（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_3002_Houdini 水花在碰撞瞬间 以慢镜头效果展示的制作思路（工具分享）`
+- `2303_3101` Houdini 实现拉弓时 产生向心力的气流效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_3101_Houdini 实现拉弓时 产生向心力的气流效果（工具分享）`
+- `2303_3102` Houdini 将物体切开 实现藕断丝连 拉丝效果的小工具（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_3月/2303_3102_Houdini 将物体切开 实现藕断丝连 拉丝效果的小工具（工具分享）`
+- `2304_0101` Substance Designer 制作闪电 基础特效贴图（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_0101_Substance Designer 制作闪电 基础特效贴图（工具分享）`
+- `2304_0102` Houdini 对破碎物体 内部切割面 重新展开UV（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_0102_Houdini 对破碎物体 内部切割面 重新展开UV（工具分享）`
+- `2304_0201` Houdini 在UV重排列后 将原纹理 烘焙至新网格中（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_0201_Houdini 在UV重排列后 将原纹理 烘焙至新网格中（工具分享）`
+- `2304_0202` Houdini 使用毛发工具 基于引导物体 制作刺头的流程（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_0202_Houdini 使用毛发工具 基于引导物体 制作刺头的流程（工具分享）`
+- `2304_0301` Houdini 通过矩阵变换 使用球体 影响石块翻滚（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_0301_Houdini 通过矩阵变换 使用球体 影响石块翻滚（工具分享）`
+- `2304_0302` Houdini 碎块逐渐上升 凝练 并散开的小案例（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_0302_Houdini 碎块逐渐上升 凝练 并散开的小案例（工具分享）`
+- `2304_0401` Houdini 角色跳跃 脚底产生气流烟雾的小案例（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_0401_Houdini 角色跳跃 脚底产生气流烟雾的小案例（工具分享）`
+- `2304_0402` Houdini 基于粘度属性 实现流体逐渐定型的小案例（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_0402_Houdini 基于粘度属性 实现流体逐渐定型的小案例（工具分享）`
+- `2304_0501` Houdini 通过点序或体积 实现形变 混合的思路（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_0501_Houdini 通过点序或体积 实现形变 混合的思路（工具分享）`
+- `2304_0502` Houdini 线团缠绕 并与地面交互 的制作方法（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_0502_Houdini 线团缠绕 并与地面交互 的制作方法（工具分享）`
+- `2304_0601` Houdini 动画物体 逐渐激活动力学 实现消散的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_0601_Houdini 动画物体 逐渐激活动力学 实现消散的效果（工具分享）`
+- `2304_0602` Houdini 根据距离遮罩 实现两物体之间 粒子变换的效果 （工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_0602_Houdini 根据距离遮罩 实现两物体之间 粒子变换的效果 （工具分享）`
+- `2304_0701` Houdini 通过粘度属性 实现鸡蛋打碎的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_0701_Houdini 通过粘度属性 实现鸡蛋打碎的效果（工具分享）`
+- `2304_0702` Houdini 在饼干上方 逐渐洒落粘的稠液体（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_0702_Houdini 在饼干上方 逐渐洒落粘的稠液体（工具分享）`
+- `2304_0801` Houdini 基于遮罩和通道模块 实现拉丝过度的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_0801_Houdini 基于遮罩和通道模块 实现拉丝过度的效果（工具分享）`
+- `2304_0802` Houdini 对牛皮纸属性驱动 实现落地瞬间 大量提高刚性（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_0802_Houdini 对牛皮纸属性驱动 实现落地瞬间 大量提高刚性（工具分享）`
+- `2304_0901` Houdini 通过布尔接缝 实现物体逐渐消散的小案例（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_0901_Houdini 通过布尔接缝 实现物体逐渐消散的小案例（工具分享）`
+- `2304_0902` Houdini 在容器内 逐渐膨胀 挤压的小案例（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_0902_Houdini 在容器内 逐渐膨胀 挤压的小案例（工具分享）`
+- `2304_1001` Houdini 对爬行龙的部分区域 叠加一定物理效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_1001_Houdini 对爬行龙的部分区域 叠加一定物理效果（工具分享）`
+- `2304_1101` Houdini 通过取巧的方法 实现物体悬浮在水面上的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_1101_Houdini 通过取巧的方法 实现物体悬浮在水面上的效果（工具分享）`
+- `2304_1201` Houdini 烟雾体积 与布料交互 的实现思路（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_1201_Houdini 烟雾体积 与布料交互 的实现思路（工具分享）`
+- `2304_1301` Houdini 使用音频文件 驱动物体 产生形变（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_1301_Houdini 使用音频文件 驱动物体 产生形变（工具分享）`
+- `2304_1401` Houdini 使用音频文件 驱动粘连球体 溅射的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_1401_Houdini 使用音频文件 驱动粘连球体 溅射的效果（工具分享）`
+- `2304_1501` Houdini 通过混合约束 在解算时 产生动态形变的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_1501_Houdini 通过混合约束 在解算时 产生动态形变的效果（工具分享）`
+- `2304_1601` Houdini 包裹物体的外皮 逐渐脱落 飘散 的制作流程（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_1601_Houdini 包裹物体的外皮 逐渐脱落 飘散 的制作流程（工具分享）`
+- `2304_1701` Houdini 通过代理 复制人群 避开碰撞体的小案例（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_1701_Houdini 通过代理 复制人群 避开碰撞体的小案例（工具分享）`
+- `2304_1801` Houdini 通过工具架 快速配置人群 相互碰撞倒下的流程（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_1801_Houdini 通过工具架 快速配置人群 相互碰撞倒下的流程（工具分享）`
+- `2304_1901` Houdini 通过体积形变 实现龙卷风或缠绕 样式的火焰（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_1901_Houdini 通过体积形变 实现龙卷风或缠绕 样式的火焰（工具分享）`
+- `2304_2001` Houdini 在地面快速散落石块的制作流程（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_2001_Houdini 在地面快速散落石块的制作流程（工具分享）`
+- `2304_2101` Houdini  实现一种冲击波 发射效果 的小案例（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_2101_Houdini  实现一种冲击波 发射效果 的小案例（工具分享）`
+- `2304_2201` Houdini  将叶片花瓣 散落到地面 并将其吹散的小案例（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_2201_Houdini  将叶片花瓣 散落到地面 并将其吹散的小案例（工具分享）`
+- `2304_2301` Houdini 通过碎裂粒子烟雾 三种样式 获得飘散的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_2301_Houdini 通过碎裂粒子烟雾 三种样式 获得飘散的效果（工具分享）`
+- `2304_2401` Houdini 基于预设模块 快速实现 角色产生火焰冲击波（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_2401_Houdini 基于预设模块 快速实现 角色产生火焰冲击波（工具分享）`
+- `2304_2501` Houdini 飘落的纸片 逐渐附着 动画角色的小案例（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_2501_Houdini 飘落的纸片 逐渐附着 动画角色的小案例（工具分享）`
+- `2304_2601` Houdini 角色下落时 产生碎石及烟雾冲击波 效果的案例（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_2601_Houdini 角色下落时 产生碎石及烟雾冲击波 效果的案例（工具分享）`
+- `2304_2701` Houdini 通过vex 在参考点经过时 产生开花的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_2701_Houdini 通过vex 在参考点经过时 产生开花的效果（工具分享）`
+- `2304_2801` Houdini 球体挤压旋转 并在内部 产生不同效果的小案例（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_2801_Houdini 球体挤压旋转 并在内部 产生不同效果的小案例（工具分享）`
+- `2304_2901` Houdini 手动控制 流体模拟形态 引导溅射等效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_2901_Houdini 手动控制 流体模拟形态 引导溅射等效果（工具分享）`
+- `2304_3001` Houdini 基于粒子约束属性 实现粘性 拉扯效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_4月/2304_3001_Houdini 基于粒子约束属性 实现粘性 拉扯效果（工具分享）`
+- `2305_0101` Houdini 在容器内 实现干冰样式 的雾气效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_0101_Houdini 在容器内 实现干冰样式 的雾气效果（工具分享）`
+- `2305_0201` Houdini 玻璃碎裂 产生液体溅射 并配置USD渲染（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_0201_Houdini 玻璃碎裂 产生液体溅射 并配置USD渲染（工具分享）`
+- `2305_0301` Houdini 生成心形曲线 通过曲线力 附着流动的粒子（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_0301_Houdini 生成心形曲线 通过曲线力 附着流动的粒子（工具分享）`
+- `2305_0401` Houdini 生成随机排列地板 并产生冲击碎裂的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_0401_Houdini 生成随机排列地板 并产生冲击碎裂的效果（工具分享）`
+- `2305_0501` Houdini 车轱辘 摩擦 产生烟雾效果的小案例（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_0501_Houdini 车轱辘 摩擦 产生烟雾效果的小案例（工具分享）`
+- `2305_0601` Houdini 地面逐渐干裂 起皮 并产生碎裂的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_0601_Houdini 地面逐渐干裂 起皮 并产生碎裂的效果（工具分享）`
+- `2305_0701` Houdini 基于速度场 更灵活的控制粒子 实现发散效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_0701_Houdini 基于速度场 更灵活的控制粒子 实现发散效果（工具分享）`
+- `2305_0801` Houdini 将火焰 转换为体块样式的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_0801_Houdini 将火焰 转换为体块样式的效果（工具分享）`
+- `2305_0901` Houdini 角色挥剑 产生火焰拖尾效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_0901_Houdini 角色挥剑 产生火焰拖尾效果（工具分享）`
+- `2305_1001` Houdini 充气后 恢复原始模型样式的小案例（工具分型） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_1001_Houdini 充气后 恢复原始模型样式的小案例（工具分型）`
+- `2305_1101` Houdini 烟雾首先膨胀 然后快速收缩的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_1101_Houdini 烟雾首先膨胀 然后快速收缩的效果（工具分享）`
+- `2305_1201` Houdini 基于UV 实现螺旋魔法球的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_1201_Houdini 基于UV 实现螺旋魔法球的效果（工具分享）`
+- `2305_1301` Houdini 焦糖炸裂拉丝 效果的制作流程（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_1301_Houdini 焦糖炸裂拉丝 效果的制作流程（工具分享）`
+- `2305_1401` Houdini 通过VOP计算矩阵 从而带动其他物体（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_1401_Houdini 通过VOP计算矩阵 从而带动其他物体（工具分享）`
+- `2305_1501` Houdini 快速配置简易的 楼房倒塌效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_1501_Houdini 快速配置简易的 楼房倒塌效果（工具分享）`
+- `2305_1601` Houdini 逐渐施加速度属性 实现地面 逐渐炸裂（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_1601_Houdini 逐渐施加速度属性 实现地面 逐渐炸裂（工具分享）`
+- `2305_1701` Houdini 基于轴力 驱动龙卷风样式的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_1701_Houdini 基于轴力 驱动龙卷风样式的效果（工具分享）`
+- `2305_1801` Houdini 配置游戏中 地裂效果资产的流程（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_1801_Houdini 配置游戏中 地裂效果资产的流程（工具分享）`
+- `2305_1901` Houdini 闪电击落扩散的 击落部分 制作思路（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_1901_Houdini 闪电击落扩散的 击落部分 制作思路（工具分享）`
+- `2305_2001` Houdini 闪电的 扩散以及 二级分支和静电 的制作思路（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_2001_Houdini 闪电的 扩散以及 二级分支和静电 的制作思路（工具分享）`
+- `2305_2101` Houdini 电流击落 产生碎裂 以及粒子溅射的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_2101_Houdini 电流击落 产生碎裂 以及粒子溅射的效果（工具分享）`
+- `2305_2201` Houdini 物体与场景 产生闪电交互的 基本部分（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_2201_Houdini 物体与场景 产生闪电交互的 基本部分（工具分享）`
+- `2305_2301` Houdini 等离子球产生接触电流 以及刚体交互（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_2301_Houdini 等离子球产生接触电流 以及刚体交互（工具分享）`
+- `2305_2401` Houdini 循环刚体碎块 产生蓬松的感觉（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_2401_Houdini 循环刚体碎块 产生蓬松的感觉（工具分享）`
+- `2305_2501` Houdini 实现物体逐渐随机洒落的小案例（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_2501_Houdini 实现物体逐渐随机洒落的小案例（工具分享）`
+- `2305_2601` Houdini 线条跟随球体运动的制作思路（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_2601_Houdini 线条跟随球体运动的制作思路（工具分享）`
+- `2305_2701` Houdini 基于绘制曲线 生成放射的 冰溜子（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_2701_Houdini 基于绘制曲线 生成放射的 冰溜子（工具分享）`
+- `2305_2801` Houdini 将AB物体 以碎块的样式 混合变形（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_2801_Houdini 将AB物体 以碎块的样式 混合变形（工具分享）`
+- `2305_2901` Houdini 循环迭代上一帧 使其逐渐生长为珊瑚的样式（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_2901_Houdini 循环迭代上一帧 使其逐渐生长为珊瑚的样式（工具分享）`
+- `2305_3001` Houdini 循环迭代 获得逐渐生长的 抽象线条（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_3001_Houdini 循环迭代 获得逐渐生长的 抽象线条（工具分享）`
+- `2305_3101` Houdini 通过动力学模块 模拟面条下落（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_5月/2305_3101_Houdini 通过动力学模块 模拟面条下落（工具分享）`
+- `2306_0101` Houdini 基于引导模型 产生对应的烟雾爆炸（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_0101_Houdini 基于引导模型 产生对应的烟雾爆炸（工具分享）`
+- `2306_0201` Houdini 通过向量运算 驱动粒子 实现龙卷风的样式（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_0201_Houdini 通过向量运算 驱动粒子 实现龙卷风的样式（工具分享）`
+- `2306_0301` Houdini 石块逐渐挤出 汇聚的实现流程（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_0301_Houdini 石块逐渐挤出 汇聚的实现流程（工具分享）`
+- `2306_0401` Houdini 通过牛皮纸 模拟类似刚体的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_0401_Houdini 通过牛皮纸 模拟类似刚体的效果（工具分享）`
+- `2306_0501` Houdini 配置不同的粘度属性 并进行混合（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_0501_Houdini 配置不同的粘度属性 并进行混合（工具分享）`
+- `2306_0601` Houdini 通过控制压力属性 逐渐激活 膨胀（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_0601_Houdini 通过控制压力属性 逐渐激活 膨胀（工具分享）`
+- `2306_0701` Houdini 灵活控制粘度属性 模拟粘连 表面的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_0701_Houdini 灵活控制粘度属性 模拟粘连 表面的效果（工具分享）`
+- `2306_0801` Houdini 通过PDG工作流 生成楼房 的基础部分（工具分享） [hip hda media] - `raw/落于ivi_Houdini_收集分享_6月/2306_0801_Houdini 通过PDG工作流 生成楼房 的基础部分（工具分享）`
+- `2306_0901` Houdini 通过PDG工作流 生成城市  以及排列图像（工具分享） [hip hda media] - `raw/落于ivi_Houdini_收集分享_6月/2306_0901_Houdini 通过PDG工作流 生成城市  以及排列图像（工具分享）`
+- `2306_1001` Houdini 流体SOP节点的 基础使用流程（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_1001_Houdini 流体SOP节点的 基础使用流程（工具分享）`
+- `2306_1101` Houdini 通过火焰蔓延属性 驱动体积产生形变（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_1101_Houdini 通过火焰蔓延属性 驱动体积产生形变（工具分享）`
+- `2306_1201` Houdini 根据高度判定 抵消碎块 抖动的情况（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_1201_Houdini 根据高度判定 抵消碎块 抖动的情况（工具分享）`
+- `2306_1301` Houdini 通过数学运算 模拟逐渐生长 回弹（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_1301_Houdini 通过数学运算 模拟逐渐生长 回弹（工具分享）`
+- `2306_1401` Houdini 通过vex  旋转圆环线条 并模拟拖尾（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_1401_Houdini 通过vex  旋转圆环线条 并模拟拖尾（工具分享）`
+- `2306_1501` Houdini 配合通道模块 巧妙模拟 箭穿刺（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_1501_Houdini 配合通道模块 巧妙模拟 箭穿刺（工具分享）`
+- `2306_1601` Houdini 使用通道模块 驱动物体 翻滚的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_1601_Houdini 使用通道模块 驱动物体 翻滚的效果（工具分享）`
+- `2306_1701` Houdini 基于噪波场 引导水流 并对交接处平滑（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_1701_Houdini 基于噪波场 引导水流 并对交接处平滑（工具分享）`
+- `2306_1801` Houdini 通过扩散属性 驱动粒子 使模型逐渐汇聚（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_1801_Houdini 通过扩散属性 驱动粒子 使模型逐渐汇聚（工具分享）`
+- `2306_1901` Houdini sop刚体流程 系统整理01（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_1901_Houdini sop刚体流程 系统整理01（工具分享）`
+- `2306_2001` Houdini sop刚体流程 系统整理02（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_2001_Houdini sop刚体流程 系统整理02（工具分享）`
+- `2306_2101` Houdini sop刚体流程 系统整理03（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_2101_Houdini sop刚体流程 系统整理03（工具分享）`
+- `2306_2201` Houdini sop刚体流程 系统整理04（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_2201_Houdini sop刚体流程 系统整理04（工具分享）`
+- `2306_2301` Houdini sop刚体流程 系统整理05（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_2301_Houdini sop刚体流程 系统整理05（工具分享）`
+- `2306_2401` Houdini sop刚体流程 系统整理06（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_2401_Houdini sop刚体流程 系统整理06（工具分享）`
+- `2306_2501` Houdini sop刚体流程 系统整理07（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_2501_Houdini sop刚体流程 系统整理07（工具分享）`
+- `2306_2601` Houdini sop刚体流程 系统整理08（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_2601_Houdini sop刚体流程 系统整理08（工具分享）`
+- `2306_2701` Houdini sop刚体流程 系统整理09（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_2701_Houdini sop刚体流程 系统整理09（工具分享）`
+- `2306_2801` Houdini sop刚体流程 系统整理10（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_2801_Houdini sop刚体流程 系统整理10（工具分享）`
+- `2306_2901` Houdini 在动力学中 搭建基础刚体约束（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_2901_Houdini 在动力学中 搭建基础刚体约束（工具分享）`
+- `2306_3001` Houdini 列车撞击变形 并产生玻璃碎裂 案例流程（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_6月/2306_3001_Houdini 列车撞击变形 并产生玻璃碎裂 案例流程（工具分享）`
+- `2307_0101` Houdini 搭建基础速度场 驱动粒子运动（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_0101_Houdini 搭建基础速度场 驱动粒子运动（工具分享）`
+- `2307_0201` Houdini 面逐渐开裂 一同产生粒子 制作思路（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_0201_Houdini 面逐渐开裂 一同产生粒子 制作思路（工具分享）`
+- `2307_0301` Houdini 使用烟雾中的速度场 驱动粒子 产生冲击（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_0301_Houdini 使用烟雾中的速度场 驱动粒子 产生冲击（工具分享）`
+- `2307_0401` Houdini 制作龙卷风 使用获得的速度场 驱动刚体（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_0401_Houdini 制作龙卷风 使用获得的速度场 驱动刚体（工具分享）`
+- `2307_0501` Houdini 模型逐渐消散 并通过速度场 驱动粒子（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_0501_Houdini 模型逐渐消散 并通过速度场 驱动粒子（工具分享）`
+- `2307_0601` Houdini 搭建速度场 并 套用在不同系统中1（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_0601_Houdini 搭建速度场 并 套用在不同系统中1（工具分享）`
+- `2307_0701` Houdini 搭建速度场 并 套用在不同系统中2（工具分享） [media] - `raw/落于ivi_Houdini_收集分享_7月/2307_0701_Houdini 搭建速度场 并 套用在不同系统中2（工具分享）`
+- `2307_0801` Houdini 搭建速度场 并 套用在不同系统中3（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_0801_Houdini 搭建速度场 并 套用在不同系统中3（工具分享）`
+- `2307_0901` Houdini 搭建速度场 并 套用在不同系统中4（工具分享） [media] - `raw/落于ivi_Houdini_收集分享_7月/2307_0901_Houdini 搭建速度场 并 套用在不同系统中4（工具分享）`
+- `2307_1001` Houdini 球体在铁笼中 产生火花溅射（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_1001_Houdini 球体在铁笼中 产生火花溅射（工具分享）`
+- `2307_1101` Houdini 基于星月夜 的走向 配置场 驱动粒子（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_1101_Houdini 基于星月夜 的走向 配置场 驱动粒子（工具分享）`
+- `2307_1201` Houdini 简单的晶体生长 制作方法（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_1201_Houdini 简单的晶体生长 制作方法（工具分享）`
+- `2307_1301` Houdini 静帧 螺旋闪电的制作方法（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_1301_Houdini 静帧 螺旋闪电的制作方法（工具分享）`
+- `2307_1401` Houdini VEX初学笔记 以及 学习心得（工具分享） [media] - `raw/落于ivi_Houdini_收集分享_7月/2307_1401_Houdini VEX初学笔记 以及 学习心得（工具分享）`
+- `2307_1501` Houdini VEX条件语句 及该系列的食用方法（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_1501_Houdini VEX条件语句 及该系列的食用方法（工具分享）`
+- `2307_1601` Houdini VEX 函数 基础概念（学习分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_1601_Houdini VEX 函数 基础概念（学习分享）`
+- `2307_1701` Houdini VEX 通道函数 基础概念（学习分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_1701_Houdini VEX 通道函数 基础概念（学习分享）`
+- `2307_1801` Houdini VEX 循环 基础概念（学习分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_1801_Houdini VEX 循环 基础概念（学习分享）`
+- `2307_1901` Houdini VEX 正弦 余弦 基础概念（学习分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_1901_Houdini VEX 正弦 余弦 基础概念（学习分享）`
+- `2307_2001` Houdini VEX 正弦余弦 生成交错线条（学习分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_2001_Houdini VEX 正弦余弦 生成交错线条（学习分享）`
+- `2307_2101` Houdini VEX 循环运动的点 以及生成几何体（学习分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_2101_Houdini VEX 循环运动的点 以及生成几何体（学习分享）`
+- `2307_2201` Houdini VOP 间隔指定帧数 随机变化（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_2201_Houdini VOP 间隔指定帧数 随机变化（工具分享）`
+- `2307_2301` Houdini VOP 加减乘除 向量拆分 合并（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_2301_Houdini VOP 加减乘除 向量拆分 合并（工具分享）`
+- `2307_2401` Houdini VOP 波形的控制 衰减 递增等（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_2401_Houdini VOP 波形的控制 衰减 递增等（工具分享）`
+- `2307_2501` Houdini VOP  混合 映射颜色 等运算（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_2501_Houdini VOP  混合 映射颜色 等运算（工具分享）`
+- `2307_2601` Houdini VOP  物体经过 球体膨胀的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_2601_Houdini VOP  物体经过 球体膨胀的效果（工具分享）`
+- `2307_2701` Houdini VOP 模拟被风吹动的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_2701_Houdini VOP 模拟被风吹动的效果（工具分享）`
+- `2307_2801` Houdini VOP 通过四元数 驱动旋转（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_2801_Houdini VOP 通过四元数 驱动旋转（工具分享）`
+- `2307_2901` Houdini VOP 四元数驱动旋转 混合等（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_2901_Houdini VOP 四元数驱动旋转 混合等（工具分享）`
+- `2307_3001` Houdini VOP 基础矩阵变换（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_3001_Houdini VOP 基础矩阵变换（工具分享）`
+- `2307_3101` Houdini VOP 判定成立时 矩阵变换（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_7月/2307_3101_Houdini VOP 判定成立时 矩阵变换（工具分享）`
+- `2308_0101` Houdini VOP 指向目标物体类 控制（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_0101_Houdini VOP 指向目标物体类 控制（工具分享）`
+- `2308_0201` Houdini VOP 提取变换矩阵 驱动其他物体（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_0201_Houdini VOP 提取变换矩阵 驱动其他物体（工具分享）`
+- `2308_0301` Houdini VOP 基础部分整理 及之后的方向（学习分享） [media] - `raw/落于ivi_Houdini_收集分享_8月/2308_0301_Houdini VOP 基础部分整理 及之后的方向（学习分享）`
+- `2308_0401` Houdini VOP 色环循环偏移的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_0401_Houdini VOP 色环循环偏移的效果（工具分享）`
+- `2308_0501` Houdini VOP 通过基元属性节点 实现生长（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_0501_Houdini VOP 通过基元属性节点 实现生长（工具分享）`
+- `2308_0601` Houdini VOP 基于点范围 清除零散点（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_0601_Houdini VOP 基于点范围 清除零散点（工具分享）`
+- `2308_0701` Houdini VOP 基于映射颜色 剔除点（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_0701_Houdini VOP 基于映射颜色 剔除点（工具分享）`
+- `2308_0801` Houdini VOP 控制点 在线条上 分散的强度（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_0801_Houdini VOP 控制点 在线条上 分散的强度（工具分享）`
+- `2308_0901` Houdini VOP 根据线条长度 逐渐裁切（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_0901_Houdini VOP 根据线条长度 逐渐裁切（工具分享）`
+- `2308_1001` Houdini VOP 使用矩阵 驱动法线 速度等向量（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_1001_Houdini VOP 使用矩阵 驱动法线 速度等向量（工具分享）`
+- `2308_1101` Houdini VOP 判定相交 模拟软体碰撞（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_1101_Houdini VOP 判定相交 模拟软体碰撞（工具分享）`
+- `2308_1201` Houdini VOP 根据向量交点数量 划分组（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_1201_Houdini VOP 根据向量交点数量 划分组（工具分享）`
+- `2308_1301` Houdini VOP 动态模型 带动 静态发散粒子（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_1301_Houdini VOP 动态模型 带动 静态发散粒子（工具分享）`
+- `2308_1401` Houdini VOP 通过点乘 以参考方向 撒点（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_1401_Houdini VOP 通过点乘 以参考方向 撒点（工具分享）`
+- `2308_1501` Houdini VOP 输出 修改name属性（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_1501_Houdini VOP 输出 修改name属性（工具分享）`
+- `2308_1601` Houdini VOP 逻辑判定 以及 输出组（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_1601_Houdini VOP 逻辑判定 以及 输出组（工具分享）`
+- `2308_1701` Houdini VOP 判定区域的使用 以及嵌套（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_1701_Houdini VOP 判定区域的使用 以及嵌套（工具分享）`
+- `2308_1801` Houdini VOP 基于物体名称 逐渐删除碎块（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_1801_Houdini VOP 基于物体名称 逐渐删除碎块（工具分享）`
+- `2308_1901` Houdini VOP 根据字符规律 删除碎块（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_1901_Houdini VOP 根据字符规律 删除碎块（工具分享）`
+- `2308_2001` Houdini VOP 驱动内置属性 控制物体变换（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_2001_Houdini VOP 驱动内置属性 控制物体变换（工具分享）`
+- `2308_2101` Houdini VOP 计算碎块运动矩阵 应用给钢筋（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_2101_Houdini VOP 计算碎块运动矩阵 应用给钢筋（工具分享）`
+- `2308_2201` Houdini VOP 提取模拟布料矩阵 带动其他物体（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_2201_Houdini VOP 提取模拟布料矩阵 带动其他物体（工具分享）`
+- `2308_2301` Houdini VOP 间隔帧 随机放大圆环（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_2301_Houdini VOP 间隔帧 随机放大圆环（工具分享）`
+- `2308_2401` Houdini VOP 以各自参考区域 进行自旋转（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_2401_Houdini VOP 以各自参考区域 进行自旋转（工具分享）`
+- `2308_2501` Houdini VOP 配合解算器 实现蔓延的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_2501_Houdini VOP 配合解算器 实现蔓延的效果（工具分享）`
+- `2308_2601` Houdini VOP 以各自划分的区域 进行变换（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_2601_Houdini VOP 以各自划分的区域 进行变换（工具分享）`
+- `2308_2701` Houdini VOP 通过正弦函数 获得循环偏移（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_2701_Houdini VOP 通过正弦函数 获得循环偏移（工具分享）`
+- `2308_2801` Houdini VOP 细胞噪波的应用 及混合（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_2801_Houdini VOP 细胞噪波的应用 及混合（工具分享）`
+- `2308_2901` Houdini VOP 使用四元数 驱动局部旋转（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_2901_Houdini VOP 使用四元数 驱动局部旋转（工具分享）`
+- `2308_3001` Houdini VOP 基于体积 外推 模拟软体碰撞（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_3001_Houdini VOP 基于体积 外推 模拟软体碰撞（工具分享）`
+- `2308_3101` Houdini VOP 通过体积 优化物体之间穿插（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_8月/2308_3101_Houdini VOP 通过体积 优化物体之间穿插（工具分享）`
+- `2309_0101` Houdini VOP 提取体积数据 将粒子抑制在 发射源附近（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_0101_Houdini VOP 提取体积数据 将粒子抑制在 发射源附近（工具分享）`
+- `2309_0201` Houdini VOP 基于切线方向 驱动粒子（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_0201_Houdini VOP 基于切线方向 驱动粒子（工具分享）`
+- `2309_0301` Houdini VOP 使用骨骼矩阵 控制线条变换（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_0301_Houdini VOP 使用骨骼矩阵 控制线条变换（工具分享）`
+- `2309_0401` Houdini VOP 计算线条的曲率（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_0401_Houdini VOP 计算线条的曲率（工具分享）`
+- `2309_0501` Houdini VOP 循环剔除 缺口附近的点（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_0501_Houdini VOP 循环剔除 缺口附近的点（工具分享）`
+- `2309_0601` Houdini VOP 对两物体之间 以指定距离 创建线条（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_0601_Houdini VOP 对两物体之间 以指定距离 创建线条（工具分享）`
+- `2309_0701` Houdini VOP 连接两物体 所有的点（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_0701_Houdini VOP 连接两物体 所有的点（工具分享）`
+- `2309_0801` Houdini VOP 每个点 以指定范围 连接附近点（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_0801_Houdini VOP 每个点 以指定范围 连接附近点（工具分享）`
+- `2309_0901` Houdini VOP 配合几何求解器 实现颜色蔓延（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_0901_Houdini VOP 配合几何求解器 实现颜色蔓延（工具分享）`
+- `2309_1001` Houdini VOP 带有衰减的 属性扩散（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_1001_Houdini VOP 带有衰减的 属性扩散（工具分享）`
+- `2309_1101` Houdini VOP 生成多组 随机噪波线条（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_1101_Houdini VOP 生成多组 随机噪波线条（工具分享）`
+- `2309_1201` Houdini VOP 沿曲线 进行缠绕（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_1201_Houdini VOP 沿曲线 进行缠绕（工具分享）`
+- `2309_1301` Houdini VOP 环状扩散遮罩（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_1301_Houdini VOP 环状扩散遮罩（工具分享）`
+- `2309_1401` Houdini VOP 通过循环 和矩阵 生成螺旋线条（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_1401_Houdini VOP 通过循环 和矩阵 生成螺旋线条（工具分享）`
+- `2309_1501` Houdini VOP 对碎块颜色 以体为单位 进行填充（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_1501_Houdini VOP 对碎块颜色 以体为单位 进行填充（工具分享）`
+- `2309_1601` Houdini VOP 叠加噪波 提取部分区域 进行挤出（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_1601_Houdini VOP 叠加噪波 提取部分区域 进行挤出（工具分享）`
+- `2309_1701` Houdini VOP 叠加噪波 将球体 置换成岩石（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_1701_Houdini VOP 叠加噪波 将球体 置换成岩石（工具分享）`
+- `2309_1801` Houdini VOP 被淋湿 逐渐消融 再次接触刷新（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_1801_Houdini VOP 被淋湿 逐渐消融 再次接触刷新（工具分享）`
+- `2309_1901` Houdini VEX 粒子发射 根据速度 逐渐消散（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_1901_Houdini VEX 粒子发射 根据速度 逐渐消散（工具分享）`
+- `2309_2001` Houdini 模型逐渐被吸收 并一同产生烟雾（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_2001_Houdini 模型逐渐被吸收 并一同产生烟雾（工具分享）`
+- `2309_2101` Houdini 程序化生成 编织的筐（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_2101_Houdini 程序化生成 编织的筐（工具分享）`
+- `2309_2201` Houdini 粒子动力学 驱动线条运动（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_2201_Houdini 粒子动力学 驱动线条运动（工具分享）`
+- `2309_2301` Houdini 通过粒子分裂 实现病毒蔓延 几何体（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_2301_Houdini 通过粒子分裂 实现病毒蔓延 几何体（工具分享）`
+- `2309_2401` Houdini 刚体下落 接触瞬间 转为流体 溶解（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_2401_Houdini 刚体下落 接触瞬间 转为流体 溶解（工具分享）`
+- `2309_2501` Houdini 颗粒散落后 逐渐形成 输入图像（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_2501_Houdini 颗粒散落后 逐渐形成 输入图像（工具分享）`
+- `2309_2601` Houdini 多个颜色的流体 进行混色（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_2601_Houdini 多个颜色的流体 进行混色（工具分享）`
+- `2309_2701` Houdini 立方体 逐渐融化的效果（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_2701_Houdini 立方体 逐渐融化的效果（工具分享）`
+- `2309_2801` Houdini 粒子散落 底部产生紊乱拖尾（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_2801_Houdini 粒子散落 底部产生紊乱拖尾（工具分享）`
+- `2309_2901` Houdini 碎块逐渐上升 通过自身偏移 控制速度（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_2901_Houdini 碎块逐渐上升 通过自身偏移 控制速度（工具分享）`
+- `2309_3001` Houdini 粒子旋转 传送门 实现的思路（工具分享） [hip media] - `raw/落于ivi_Houdini_收集分享_9月/2309_3001_Houdini 粒子旋转 传送门 实现的思路（工具分享）`

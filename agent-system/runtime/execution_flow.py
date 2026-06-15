@@ -59,6 +59,17 @@ def _unique_run_dir(execution_root: Path, task_name: str) -> Path:
     return candidate
 
 
+def _unique_session_dir(project_dir: Path) -> Path:
+    stamp = datetime.now().strftime("%Y%m%dT%H%M%S")
+    base = project_dir / "sessions" / f"session_{stamp}"
+    candidate = base
+    suffix = 1
+    while candidate.exists():
+        suffix += 1
+        candidate = project_dir / "sessions" / f"session_{stamp}_{suffix}"
+    return candidate
+
+
 def _run_bridge_validation(root: Path, bridge_env_file: Path, logs_dir: Path) -> dict[str, Any]:
     """Run the same bridge entrypoint a user runs manually, scoped to this project."""
     command = [str(root / "agent-bridge" / "start"), "--once"]
@@ -122,9 +133,11 @@ def prepare_execution(
         raise FileNotFoundError(f"Missing source MCP directory: {source_mcp}")
 
     if mode == "project":
-        run_dir = _project_dir(execution_dir, task_name)
+        project_dir = _project_dir(execution_dir, task_name)
+        run_dir = _unique_session_dir(project_dir)
     elif mode == "run":
         run_dir = _unique_run_dir(execution_dir, task_name)
+        project_dir = run_dir
     else:
         raise ValueError(f"Unknown execution mode: {mode!r}")
 
@@ -134,6 +147,7 @@ def prepare_execution(
     bridge_env_file = run_dir / "bridge.env"
     houdini_package_file = run_dir / "fxhoudinimcp.local.json"
 
+    project_dir.mkdir(parents=True, exist_ok=True)
     run_dir.mkdir(parents=True, exist_ok=True)
     outputs_dir.mkdir(parents=True, exist_ok=True)
     logs_dir.mkdir(parents=True, exist_ok=True)
@@ -182,8 +196,10 @@ def prepare_execution(
         "mode": mode,
         "repo_root": str(root),
         "execution_root": str(execution_dir),
-        "project_dir": str(run_dir),
+        "project_dir": str(project_dir),
         "run_dir": str(run_dir),
+        "session_dir": str(run_dir),
+        "session_name": run_dir.name,
         "source_mcp_dir": str(source_mcp),
         "mcp_dir": str(mcp_dir),
         "outputs_dir": str(outputs_dir),
@@ -197,6 +213,8 @@ def prepare_execution(
         json.dumps(context, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
+    if mode == "project":
+        (project_dir / "latest_session.txt").write_text(str(run_dir) + "\n", encoding="utf-8")
     try:
         context["bridge_validation"] = _run_bridge_validation(root, bridge_env_file, logs_dir)
     except Exception as exc:

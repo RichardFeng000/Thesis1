@@ -27,6 +27,7 @@ def build_visual_feedback_messages(
     iter_num: int,
     max_iter: int,
     rules_text: str,
+    knowledge_text: str = "",
 ) -> list[dict[str, Any]]:
     render_list = "\n".join(f"- {path}" for path in render_paths) or "- (no renders found)"
     system = (
@@ -37,10 +38,18 @@ def build_visual_feedback_messages(
         "and the Houdini Network View organization. If good enough, return exactly "
         "NEEDS_FIX: NO. If important visual parts are missing or wrong, return "
         "NEEDS_FIX: YES, an <assessment>, and a corrected JSON response inside "
-        "<json>...</json> with a complete houdini_python_draft."
+        "<json>...</json> with a complete houdini_python_draft. "
+        "Do not accept a result just because the silhouette is recognizable: if a nontrivial "
+        "model is mostly independent box/sphere/tube primitives with weak construction logic, "
+        "blocky appendages, detached-looking parts, or no visible use of procedural construction "
+        "families such as curve/sweep/polywire, extrusion/bevel, projection/UV/ray patches, "
+        "attribute/group-driven placement, deformation, topology cleanup, VDB/boolean shaping, "
+        "or other retrieved construction patterns, return NEEDS_FIX: YES."
     )
     if rules_text:
         system += "\n\n" + rules_text
+    if knowledge_text:
+        system += "\n\n" + knowledge_text
     user_text = (
         "Original text-to-3D prompt:\n"
         f"{prompt}\n\n"
@@ -52,6 +61,8 @@ def build_visual_feedback_messages(
         "Evaluate all of these:\n"
         "- Does the model visually match the prompt?\n"
         "- Is the model sufficiently detailed for the prompt, rather than a bare placeholder made from only a few primitive shapes?\n"
+        "- Does the SOP network visibly use procedural construction patterns from retrieved knowledge, not only primitive sphere/tube/box/xform assembly?\n"
+        "- Does it combine multiple useful SOP families, e.g. curves, extrusion/bevels, projection, attributes/groups, deformation, topology cleanup, or VDB/boolean shaping?\n"
         "- Are major parts physically connected and plausible, e.g. a rocket nose touches the body, fins attach to the body, and engine/flame align with the bottom?\n"
         "- Are front/side/top/perspective camera views well framed, uncropped, and able to show the full object from useful angles?\n"
         "- Is the object readable under the review display/lighting setup?\n"

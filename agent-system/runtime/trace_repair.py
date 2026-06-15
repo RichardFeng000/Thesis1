@@ -37,6 +37,7 @@ def build_trace_repair_messages(
     previous_response: str,
     execution_step: dict[str, Any],
     rules_text: str,
+    knowledge_text: str = "",
     attempt_num: int,
     max_attempts: int,
 ) -> list[dict[str, str]]:
@@ -51,6 +52,8 @@ def build_trace_repair_messages(
     )
     if rules_text:
         system += "\n\n" + rules_text
+    if knowledge_text:
+        system += "\n\n" + knowledge_text
 
     user = (
         "Original text-to-3D prompt:\n"
